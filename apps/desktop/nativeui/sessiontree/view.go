@@ -194,7 +194,7 @@ func viewRow(r Row) {
 			style.NoShrink(true),
 			style.Margin(0, -theme.Space2, 0, 0),
 			style.BorderWidth(0, 0, 0, 1),
-			style.BorderColor(theme.TreeGuide),
+			style.BorderColor(style.Palette.Border),
 		)
 	}
 	fg, bg := KindColors(r.Node.Kind)
@@ -214,7 +214,7 @@ func viewRow(r Row) {
 	}
 	kit.CutTip(text)
 	if r.Node.Label != "" {
-		ui.Text(r.Node.Label).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.Accent), style.NoShrink(true))
+		ui.Text(r.Node.Label).Style(theme.Text(theme.TextSM), style.TextColor(theme.AccentInk), style.NoShrink(true))
 	}
 	if r.Current {
 		ui.Box().Label(locales.TreeCurrent()).Style(

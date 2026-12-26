@@ -268,7 +268,7 @@ func loginProgress(st *State, act Actions, login loginState) {
 			ui.Text(status).Selectable().Style(theme.Text(theme.TextMD), s.TextColor(col), s.Grow(1), s.MinWidth(0))
 			for i, code := range login.deviceCodes {
 				text := code
-				ui.Row().Key(fmt.Sprintf("ob-oauth-code:%d", i)).Style(s.Padding(theme.Space1, theme.Space2), s.Gap(theme.Space2), s.Radius(theme.RadiusSM), s.Background(theme.CodeSurfaceBg), s.Align(s.Center), s.NoShrink(true)).Children(func() {
+				ui.Row().Key(fmt.Sprintf("ob-oauth-code:%d", i)).Style(s.Padding(theme.Space1, theme.Space2), s.Gap(theme.Space2), s.Radius(theme.RadiusSM), s.Background(theme.SubtleBg), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 					ui.Text(text).Style(s.Font(monoFont(act)), theme.Text(theme.TextSM), s.FontWeight(theme.WeightSemibold), s.TextColor(theme.Cyan))
 					theme.SmallCopyIconButton(func() {
 						if act.CopyText != nil {
@@ -437,7 +437,7 @@ func pingButton(st *State, act Actions, p gateway.ProviderItem) {
 	if p.Status.Configured {
 		label = locales.OnboardingPing()
 	}
-	iconCol := s.Palette.Accent
+	iconCol := theme.AccentInk
 	textCol := s.Palette.Text
 	switch ping.phase {
 	case "running":

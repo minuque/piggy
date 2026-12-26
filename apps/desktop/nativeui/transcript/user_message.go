@@ -84,7 +84,7 @@ func viewUserContent(ts *theme.ThemeState, st *State, hub *session.Hub, slot *Ro
 				style.Padding(theme.Space2, theme.Space4),
 				style.Gap(theme.Space2),
 				style.Radius(theme.RadiusXL),
-				style.Background(theme.UserBubbleBg),
+				style.Background(style.Palette.Surface),
 				style.BorderWidth(1),
 				style.BorderColor(theme.BorderSubtle),
 			)
@@ -138,8 +138,8 @@ func viewUserContent(ts *theme.ThemeState, st *State, hub *session.Hub, slot *Ro
 							style.Height(36),
 							ui.GradientFill(ui.LinearGradient{
 								Angle: 180,
-								From:  theme.UserBubbleBg.Alpha(0),
-								To:    theme.UserBubbleBg,
+								From:  style.Palette.Surface.Alpha(0),
+								To:    style.Palette.Surface,
 							}),
 							ui.Animate(kit.FadeTx),
 							style.Enter(style.Opacity(0)),

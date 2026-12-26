@@ -39,7 +39,7 @@ func viewMcpDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 					kit.Tag(srv.Transport, s.Palette.TextMuted, s.Palette.SurfaceHover)
 				}
 				if srv.Override {
-					kit.Tag(locales.McpOverrideBadge(), s.Palette.Accent, s.Palette.Accent.Alpha(0.12))
+					kit.Tag(locales.McpOverrideBadge(), theme.AccentInk, theme.AccentSubtle)
 				}
 				ui.Dynamic(func() {
 					label, fg, bg, dot := status.Label, status.BadgeFg, status.BadgeBg, status.DotCol
@@ -194,7 +194,7 @@ func viewMcpToolsTab(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 					s.BorderWidth(1),
 					s.BorderColor(s.Palette.Border),
 					s.Hover(s.Background(theme.HoverBg)),
-					s.Checked(s.Background(theme.SelectedBg), s.BorderColor(s.Palette.Accent.Alpha(0.55))),
+					s.Checked(s.Background(theme.SelectedBg), s.BorderColor(theme.Line(theme.AccentInk))),
 				)
 				card.OnChange(func() {
 					patchMcp(st, hub, scope, map[string]any{"name": srv.Name, "exposure": exposure.Peek()}, "")
@@ -204,7 +204,7 @@ func viewMcpToolsTab(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 						ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 							theme.StaticIcon(o.Icon, theme.IconMD, func() s.Color {
 								if on() {
-									return s.Palette.Accent
+									return theme.AccentInk
 								}
 								return s.Palette.TextMuted
 							}()).Style(theme.TextIcon(theme.TextMD))
@@ -215,7 +215,7 @@ func viewMcpToolsTab(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 								return s.Palette.TextMuted
 							})))
 							ui.Show(on, func() {
-								theme.StaticIcon("circle-check", theme.IconMD, s.Palette.Accent).Style(theme.TextIcon(theme.TextMD))
+								theme.StaticIcon("circle-check", theme.IconMD, theme.AccentInk).Style(theme.TextIcon(theme.TextMD))
 							})
 						})
 						ui.Text(o.Desc).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.MaxLines(2))
@@ -431,7 +431,7 @@ func viewMcpToolsTab(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 						sel := ui.NewSignal(curLabel)
 						selStyle := []s.Attr{s.Width(124), s.NoShrink(true)}
 						if curExp != "" {
-							selStyle = append(selStyle, s.TextColor(s.Palette.Accent))
+							selStyle = append(selStyle, s.TextColor(theme.AccentInk))
 						}
 						kit.Select(sel, selectLabels).Key("mcp-tool-exp:" + srv.Name + ":" + t.Name).Label(t.Name).Style(selStyle...).OnChange(func() {
 							patchMcp(st, hub, scope, map[string]any{

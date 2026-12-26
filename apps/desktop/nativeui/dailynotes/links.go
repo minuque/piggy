@@ -55,7 +55,7 @@ func (s *State) known(id string) bool {
 }
 
 func (s *State) capsule(id string) style.Attr {
-	text, fill := style.Palette.Accent, theme.SelectedBg
+	text, fill := theme.AccentInk, theme.SelectedBg
 	switch s.hub.SessionState(id) {
 	case "running":
 		text, fill = theme.Cyan, theme.CyanSubtle

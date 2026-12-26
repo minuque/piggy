@@ -18,7 +18,14 @@ func subtle(p HexPair) s.Color {
 	return s.LightDark(s.Hex(p.Light).Alpha(0.08), s.Hex(p.Dark).Alpha(0.16))
 }
 
-var AccentHex = HexPair{"#4A61B8", "#566FC9"}
+var (
+	AccentHex    = HexPair{"#4A61B8", "#566FC9"}
+	AccentInkHex = HexPair{"#3C52B6", "#87A0F0"}
+)
+
+const lineAlpha = 0.4
+
+func Line(c s.Color) s.Color { return c.Alpha(lineAlpha) }
 
 var (
 	BackgroundHex     = HexPair{"#FFFFFF", "#0F0F0F"}
@@ -27,11 +34,10 @@ var (
 	SurfacePressedHex = HexPair{"#E5E5E5", "#333333"}
 	BorderHex         = HexPair{"#E5E5E5", "#2A2A2A"}
 	TextHex           = HexPair{"#0A0A0A", "#FAFAFA"}
-	TextStrongHex     = HexPair{"#0A0A0A", "#FFFFFF"}
-	LinkHex           = HexPair{"#0969DA", "#4493F8"}
 	TextMutedHex      = HexPair{"#666666", "#A1A1A1"}
 	SurfaceCardHex    = HexPair{"#FFFFFF", "#181818"}
 	CodeSurfaceHex    = HexPair{"#FAFAFA", "#161616"}
+	SubtleHex         = HexPair{"#FAFAFA", "#181818"}
 	CyanHex           = HexPair{"#0E7490", "#22D3EE"}
 	SuccessHex        = HexPair{"#007A55", "#00D492"}
 	WarningHex        = HexPair{"#BB4D00", "#FFB900"}
@@ -39,13 +45,13 @@ var (
 )
 
 var (
-	SidebarBg     = BackgroundHex.Color()
 	SurfaceCard   = SurfaceCardHex.Color()
 	SelectedBg    = s.LightDark(s.Hex("#F0F0F0"), s.Hex("#2A2A2A"))
 	HoverBg       = s.LightDark(s.Hex("#F5F5F5"), s.Hex("#222222"))
-	InboxCardLine = s.LightDark(s.Palette.Accent, s.Transparent)
-	TextStrong    = TextStrongHex.Color()
-	Link          = LinkHex.Color()
+	TextDim       = s.Palette.TextMuted.Alpha(0.6)
+	TextFaint     = s.Palette.TextMuted.Alpha(0.4)
+	AccentInk     = AccentInkHex.Color()
+	AccentSubtle  = subtle(AccentHex)
 	Cyan          = CyanHex.Color()
 	CyanSubtle    = subtle(CyanHex)
 	SuccessSubtle = subtle(SuccessHex)
@@ -53,24 +59,17 @@ var (
 	DangerSubtle  = subtle(DangerHex)
 	DangerSolid   = s.Hex("#FB2C36")
 	BorderSubtle  = s.LightDark(s.Hex("#EFEFEF"), s.Hex("#222222"))
-	TreeGuide     = s.LightDark(s.Hex("#E5E5E5"), s.Hex("#2E2E2E"))
-	MinimapMarker = s.LightDark(s.Hex("#D4D4D4"), s.Hex("#404040"))
-	RowFlash      = subtle(AccentHex)
-	UserBubbleBg  = s.LightDark(s.Hex("#F5F5F5"), s.Hex("#212121"))
 	CodeSurfaceBg = CodeSurfaceHex.Color()
-	StatusBarBg   = s.LightDark(s.Hex("#FAFAFA"), s.Hex("#181818"))
+	SubtleBg      = SubtleHex.Color()
 	FrameBg       = s.LightDark(s.Hex("#F5F5F5"), s.Hex("#080808"))
-	TooltipBg     = s.LightDark(s.Hex("#FFFFFF"), s.Hex("#1C1C1C"))
-	TooltipBorder = s.LightDark(s.Hex("#E5E5E5"), s.Hex("#303030"))
+	Marker        = s.LightDark(s.Hex("#C4C4C4"), s.Hex("#4A4A4A"))
 
-	ContextPrompt   = s.LightDark(s.Hex("#7C3AED"), s.Hex("#8B5CF6"))
-	ContextTools    = s.LightDark(s.Hex("#DB2777"), s.Hex("#EC4899"))
-	ContextMemory   = s.LightDark(s.Hex("#CA8A04"), s.Hex("#EAB308"))
-	ContextMcp      = s.LightDark(s.Hex("#059669"), s.Hex("#10B981"))
-	ContextSkills   = s.LightDark(s.Hex("#EA580C"), s.Hex("#F97316"))
-	ContextMessages = s.LightDark(s.Hex("#2563EB"), s.Hex("#3B82F6"))
-	ContextFree     = s.LightDark(s.Hex("#E5E5E5"), s.Hex("#2E2E2E"))
-	ContextReserved = s.LightDark(s.Hex("#C4C4C4"), s.Hex("#4A4A4A"))
+	Series1 = s.LightDark(s.Hex("#2563EB"), s.Hex("#3B82F6"))
+	Series2 = s.LightDark(s.Hex("#EA580C"), s.Hex("#F97316"))
+	Series3 = s.LightDark(s.Hex("#059669"), s.Hex("#10B981"))
+	Series4 = s.LightDark(s.Hex("#7C3AED"), s.Hex("#8B5CF6"))
+	Series5 = s.LightDark(s.Hex("#DB2777"), s.Hex("#EC4899"))
+	Series6 = s.LightDark(s.Hex("#CA8A04"), s.Hex("#EAB308"))
 
 	BrandSkyTop    = s.LightDark(s.Hex("#5C74CB"), s.Hex("#35457F"))
 	BrandSkyBottom = s.LightDark(s.Hex("#4A61B8"), s.Hex("#273465"))
@@ -87,10 +86,6 @@ var (
 	MediaHover      = White.Alpha(0.12)
 	MediaCheckerA   = s.Hex("#1B1D24")
 	MediaCheckerB   = s.Hex("#232630")
-
-	EmptyAccent  = s.LightDark(s.Hex("#7A7A7A"), s.Hex("#9E9E9E"))
-	EmptyNeutral = s.LightDark(s.Hex("#737373"), s.Hex("#8A8A8A"))
-	EmptyAlert   = s.LightDark(s.Hex("#B45353"), s.Hex("#D97A7A"))
 )
 
 func tooltipStyle(fontSize float32) s.Attr {

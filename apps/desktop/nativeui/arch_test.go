@@ -259,3 +259,26 @@ func TestOverlaysUseKitMotion(t *testing.T) {
 		t.Fatalf("walk nativeui: %v", err)
 	}
 }
+
+var accentFillAsInk = regexp.MustCompile(`(?:TextColor\(|(?:Icon|Glyph)\w*\([^)]*)(?:s|style)\.Palette\.Accent\b`)
+
+func TestAccentTextAndIconsUseAccentInk(t *testing.T) {
+	err := filepath.WalkDir(".", func(path string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+			return err
+		}
+		src, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		for i, line := range strings.Split(string(src), "\n") {
+			if accentFillAsInk.MatchString(line) {
+				t.Errorf("%s:%d: Palette.Accent is a fill and too dim for text, use theme.AccentInk: %s", path, i+1, strings.TrimSpace(line))
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}

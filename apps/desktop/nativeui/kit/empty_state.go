@@ -54,14 +54,10 @@ type EmptyStateSpec struct {
 }
 
 func emptyToneColor(kind EmptyKind) s.Color {
-	switch kind {
-	case EmptyFirstUse:
-		return theme.EmptyAccent
-	case EmptyFailed:
-		return theme.EmptyAlert
-	default:
-		return theme.EmptyNeutral
+	if kind == EmptyFailed {
+		return s.Palette.Danger
 	}
+	return s.Palette.TextMuted
 }
 
 func emptyMotionAttrs(c *ui.Context) []s.Attr {
@@ -232,7 +228,7 @@ func viewEmptyErrorDetail(label, detail string) {
 				s.MaxWidth(360),
 				s.Padding(theme.Space2, theme.Space3),
 				s.Radius(theme.RadiusMD),
-				s.Background(theme.CodeSurfaceBg),
+				s.Background(theme.SubtleBg),
 				s.BorderWidth(1),
 				s.BorderColor(theme.BorderSubtle),
 			).Children(func() {

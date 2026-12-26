@@ -67,15 +67,15 @@ func (ov *extOverviewState) collapsibleSignal(key string) *ui.Signal[bool] {
 func overviewToneColors(tone string) (fg, bg, border s.Color) {
 	switch strings.ToLower(strings.TrimSpace(tone)) {
 	case "accent":
-		return s.Palette.Accent, theme.SelectedBg, s.Palette.Accent.Alpha(0.45)
+		return theme.AccentInk, theme.SelectedBg, theme.Line(theme.AccentInk)
 	case "cyan":
-		return theme.Cyan, theme.CyanSubtle, theme.Cyan.Alpha(0.4)
+		return theme.Cyan, theme.CyanSubtle, theme.Line(theme.Cyan)
 	case "success":
-		return s.Palette.Success, theme.SuccessSubtle, s.Palette.Success.Alpha(0.4)
+		return s.Palette.Success, theme.SuccessSubtle, theme.Line(s.Palette.Success)
 	case "warning":
-		return s.Palette.Warning, theme.WarningSubtle, s.Palette.Warning.Alpha(0.4)
+		return s.Palette.Warning, theme.WarningSubtle, theme.Line(s.Palette.Warning)
 	case "danger":
-		return s.Palette.Danger, theme.DangerSubtle, s.Palette.Danger.Alpha(0.4)
+		return s.Palette.Danger, theme.DangerSubtle, theme.Line(s.Palette.Danger)
 	default:
 		return s.Palette.TextMuted, s.Palette.SurfaceHover, s.Palette.Border
 	}
@@ -205,7 +205,7 @@ func viewExtOverviewHighlights(items []gateway.ExtensionOverviewHighlight) {
 				ui.Text(h.Title).Style(
 					theme.Text(theme.TextMD),
 					s.FontWeight(theme.WeightSemibold),
-					s.TextColor(theme.TextStrong),
+					s.TextColor(s.Palette.Text),
 				)
 				ui.Text(h.Description).Style(
 					theme.Text(theme.TextSM),
@@ -237,7 +237,7 @@ func viewOverviewStepPills(ov *extOverviewState, extPath string, steps []gateway
 				}),
 				s.BorderColor(func() s.Color {
 					if active() {
-						return s.Palette.Accent.Alpha(0.55)
+						return theme.Line(theme.AccentInk)
 					}
 					return s.Palette.Border
 				}),
@@ -261,7 +261,7 @@ func viewOverviewStepPills(ov *extOverviewState, extPath string, steps []gateway
 					}),
 					s.TextColor(func() s.Color {
 						if active() {
-							return s.Palette.Accent
+							return theme.AccentInk
 						}
 						return s.Palette.TextMuted
 					}),

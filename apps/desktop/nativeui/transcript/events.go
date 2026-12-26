@@ -168,7 +168,7 @@ func viewEventRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 						style.MaxWidth(style.Percent(85)),
 						style.Padding(theme.Space2, theme.Space4),
 						style.Radius(theme.RadiusXL),
-						style.Background(theme.UserBubbleBg),
+						style.Background(style.Palette.Surface),
 						style.BorderWidth(1),
 						style.BorderColor(theme.BorderSubtle),
 					).Children(func() {

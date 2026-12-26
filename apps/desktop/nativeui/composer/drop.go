@@ -59,7 +59,7 @@ func viewDropVeil(act Actions, active func() bool, radius func() float32, stacke
 				Radius:   radius(),
 				Stacked:  stacked(),
 				Veil:     func() s.Color { return dropVeil },
-				IconCol:  func() s.Color { return s.Palette.Accent },
+				IconCol:  func() s.Color { return theme.AccentInk },
 				TextCol:  func() s.Color { return s.Palette.Text },
 			})
 		})

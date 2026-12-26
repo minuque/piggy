@@ -31,31 +31,26 @@ var colorTokens = []tokenGroup[s.Color]{
 		{"Palette.Border", s.Palette.Border},
 		{"Palette.Text", s.Palette.Text},
 		{"Palette.TextMuted", s.Palette.TextMuted},
-		{"TextStrong", theme.TextStrong},
-		{"Link", theme.Link},
+		{"TextDim", theme.TextDim},
+		{"TextFaint", theme.TextFaint},
 		{"Palette.Accent", s.Palette.Accent},
+		{"AccentInk", theme.AccentInk},
+		{"AccentSubtle", theme.AccentSubtle},
 		{"White", theme.White},
 		{"Black", theme.Black},
 	}},
 	{"容器与分隔", []themeToken[s.Color]{
 		{"FrameBg", theme.FrameBg},
-		{"SidebarBg", theme.SidebarBg},
 		{"SurfaceCard", theme.SurfaceCard},
-		{"StatusBarBg", theme.StatusBarBg},
-		{"UserBubbleBg", theme.UserBubbleBg},
+		{"SubtleBg", theme.SubtleBg},
 		{"CodeSurfaceBg", theme.CodeSurfaceBg},
-		{"TooltipBg", theme.TooltipBg},
-		{"TooltipBorder", theme.TooltipBorder},
 		{"BorderSubtle", theme.BorderSubtle},
-		{"InboxCardLine", theme.InboxCardLine},
-		{"TreeGuide", theme.TreeGuide},
-		{"MinimapMarker", theme.MinimapMarker},
+		{"Marker", theme.Marker},
 		{"Scrim", theme.Scrim},
 	}},
 	{"悬停与选中", []themeToken[s.Color]{
 		{"HoverBg", theme.HoverBg},
 		{"SelectedBg", theme.SelectedBg},
-		{"RowFlash", theme.RowFlash},
 		{"RaisedBg", theme.RaisedBg},
 		{"RaisedTrack", theme.RaisedTrack},
 		{"GlassHoverBg", theme.GlassHoverBg},
@@ -77,20 +72,13 @@ var colorTokens = []tokenGroup[s.Color]{
 		{"FieldBorder", theme.FieldBorder},
 		{"FieldHover", theme.FieldHover},
 	}},
-	{"上下文占用", []themeToken[s.Color]{
-		{"ContextPrompt", theme.ContextPrompt},
-		{"ContextTools", theme.ContextTools},
-		{"ContextMemory", theme.ContextMemory},
-		{"ContextMcp", theme.ContextMcp},
-		{"ContextSkills", theme.ContextSkills},
-		{"ContextMessages", theme.ContextMessages},
-		{"ContextFree", theme.ContextFree},
-		{"ContextReserved", theme.ContextReserved},
-	}},
-	{"空状态", []themeToken[s.Color]{
-		{"EmptyAccent", theme.EmptyAccent},
-		{"EmptyNeutral", theme.EmptyNeutral},
-		{"EmptyAlert", theme.EmptyAlert},
+	{"数据分类", []themeToken[s.Color]{
+		{"Series1", theme.Series1},
+		{"Series2", theme.Series2},
+		{"Series3", theme.Series3},
+		{"Series4", theme.Series4},
+		{"Series5", theme.Series5},
+		{"Series6", theme.Series6},
 	}},
 	{"图片查看与标注", []themeToken[s.Color]{
 		{"MediaScrim", theme.MediaScrim},
@@ -556,7 +544,7 @@ func viewMotionIcons() {
 			{"check", s.Palette.Success},
 			{"rotate-cw", theme.Cyan},
 			{"star", s.Palette.Warning},
-			{"bell", s.Palette.Accent},
+			{"bell", theme.AccentInk},
 		} {
 			ui.Row().Key("glyph-direct:"+item.name).Style(s.Gap(theme.Space1), s.Align(s.Center)).Children(func() {
 				theme.Glyph(item.name, theme.IconXL, item.value)
@@ -573,9 +561,8 @@ func viewDuotoneIcons() {
 		"lock", "wifi-off", "circle-alert", "wrench",
 	}
 	for _, tone := range []themeToken[s.Color]{
-		{"EmptyAccent", theme.EmptyAccent},
-		{"EmptyNeutral", theme.EmptyNeutral},
-		{"EmptyAlert", theme.EmptyAlert},
+		{"Palette.TextMuted", s.Palette.TextMuted},
+		{"Palette.Danger", s.Palette.Danger},
 	} {
 		ui.Column().Key("duotone:"+tone.name).Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
 			tokenName(tone.name)

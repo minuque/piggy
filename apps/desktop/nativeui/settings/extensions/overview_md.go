@@ -273,7 +273,7 @@ func viewExtMarkdownWithDetails(extPath, md string, eui *ExtensionsUIState, opts
 					ui.Text(label).Style(
 						theme.Text(theme.TextSM),
 						s.FontWeight(theme.WeightMedium),
-						s.TextColor(theme.TextStrong),
+						s.TextColor(s.Palette.Text),
 						s.Grow(1),
 						s.MinWidth(0),
 					)

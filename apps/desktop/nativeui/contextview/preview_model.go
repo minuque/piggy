@@ -107,17 +107,17 @@ func previewKindLabel(kind string) string {
 func previewBucketColor(bucket string) s.Color {
 	switch bucket {
 	case "systemPrompt":
-		return theme.ContextPrompt
+		return theme.Series4
 	case "memory":
-		return theme.ContextMemory
+		return theme.Series6
 	case "skills":
-		return theme.ContextSkills
+		return theme.Series2
 	case "tools":
-		return theme.ContextTools
+		return theme.Series5
 	case "mcpTools":
-		return theme.ContextMcp
+		return theme.Series3
 	}
-	return theme.ContextMessages
+	return theme.Series1
 }
 
 func previewSourceChip(it gateway.ContextPreviewItem) (previewChip, bool) {
@@ -131,7 +131,7 @@ func previewSourceChip(it gateway.ContextPreviewItem) (previewChip, bool) {
 	case "builtin":
 		return previewChip{locales.ContextSourceBuiltin(), s.Palette.TextMuted, theme.HoverBg}, true
 	case "piggy":
-		return previewChip{locales.ContextSourcePiggy(), s.Palette.Accent, theme.SelectedBg}, true
+		return previewChip{locales.ContextSourcePiggy(), theme.AccentInk, theme.SelectedBg}, true
 	case "project":
 		return previewChip{locales.ContextSourceProject(), s.Palette.Warning, theme.WarningSubtle}, true
 	case "user":
@@ -139,7 +139,7 @@ func previewSourceChip(it gateway.ContextPreviewItem) (previewChip, bool) {
 	case "package":
 		return previewChip{locales.ContextSourcePackage(), s.Palette.TextMuted, theme.HoverBg}, true
 	case "extension":
-		return previewChip{locales.ContextSourceExtension(), s.Palette.Accent, theme.SelectedBg}, true
+		return previewChip{locales.ContextSourceExtension(), theme.AccentInk, theme.SelectedBg}, true
 	}
 	switch it.Bucket {
 	case "conversation", "toolResults", "summary":

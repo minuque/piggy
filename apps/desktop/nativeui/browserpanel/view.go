@@ -51,7 +51,7 @@ func viewTabBar(ts *theme.ThemeState, st *State, sessionID func() string) {
 		s.Padding(0, theme.Space2),
 		s.Gap(theme.Space1),
 		s.Align(s.Center),
-		s.Background(theme.StatusBarBg),
+		s.Background(theme.SubtleBg),
 		s.BorderColor(s.Palette.Border),
 		s.BorderWidth(0, 0, 1, 0),
 	).Children(func() {
@@ -79,7 +79,7 @@ func viewTabBar(ts *theme.ThemeState, st *State, sessionID func() string) {
 			}
 			human := tab.HumanControl
 			label := locales.BrowserTakeControl()
-			fg := s.Palette.Accent
+			fg := theme.AccentInk
 			bg := theme.SelectedBg
 			if human {
 				label = locales.BrowserReleaseControl()
@@ -129,7 +129,7 @@ func viewCloseConfirm(st *State) {
 
 func viewTabContent(ts *theme.ThemeState, tab *Tab, active bool) {
 	if tab.ByAgent {
-		col := s.Palette.Accent
+		col := theme.AccentInk
 		if tab.HumanControl {
 			col = s.Palette.Warning
 		}
@@ -191,7 +191,7 @@ func viewNavBar(ts *theme.ThemeState, st *State) {
 				s.Radius(theme.RadiusSM),
 				s.Font(ts.MonoFont),
 				theme.Text(theme.TextSM),
-				s.Background(theme.CodeSurfaceBg),
+				s.Background(theme.SubtleBg),
 				s.BorderWidth(1),
 				s.BorderColor(s.Palette.Border),
 			)
@@ -217,7 +217,7 @@ func viewNavBar(ts *theme.ThemeState, st *State) {
 			ui.Dynamic(func() {
 				col := s.Palette.TextMuted
 				if st.Picking.Get() {
-					col = s.Palette.Accent
+					col = theme.AccentInk
 				}
 				theme.StaticIcon("crosshair", theme.IconMD, col)
 			})

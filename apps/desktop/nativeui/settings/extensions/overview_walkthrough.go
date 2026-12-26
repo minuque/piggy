@@ -87,7 +87,7 @@ func viewOverviewSandbox(ov *extOverviewState, extPath string, sb *gateway.Exten
 					ui.Text(header).Style(
 						theme.Text(theme.TextSM),
 						s.FontWeight(theme.WeightSemibold),
-						s.TextColor(theme.TextStrong),
+						s.TextColor(s.Palette.Text),
 						s.Grow(1),
 						s.MinWidth(0),
 					)
@@ -107,7 +107,7 @@ func viewOverviewSandbox(ov *extOverviewState, extPath string, sb *gateway.Exten
 				viewSandboxFeedback(activeOpt.ResultTitle, activeOpt.ResultText, activeOpt.ResultTone)
 			case step != nil && (strings.TrimSpace(step.Title) != "" || strings.TrimSpace(step.Description) != ""):
 				ui.Column().Style(s.Gap(theme.SpaceHalf)).Children(func() {
-					ui.Text(step.Title).Style(theme.Text(theme.TextSM), s.FontWeight(theme.WeightMedium), s.TextColor(theme.TextStrong))
+					ui.Text(step.Title).Style(theme.Text(theme.TextSM), s.FontWeight(theme.WeightMedium), s.TextColor(s.Palette.Text))
 					ui.Text(step.Description).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted))
 				})
 			}
@@ -135,7 +135,7 @@ func viewOverviewSandbox(ov *extOverviewState, extPath string, sb *gateway.Exten
 				ui.Text(title).Style(
 					theme.Text(theme.TextMD),
 					s.FontWeight(theme.WeightSemibold),
-					s.TextColor(theme.TextStrong),
+					s.TextColor(s.Palette.Text),
 					s.Grow(1),
 					s.MinWidth(0),
 				)
@@ -168,7 +168,7 @@ func viewSandboxChoices(ov *extOverviewState, extPath string, sb *gateway.Extens
 				}),
 				s.BorderColor(func() s.Color {
 					if isSel {
-						return s.Palette.Accent.Alpha(0.6)
+						return theme.Line(theme.AccentInk)
 					}
 					return s.Palette.Border
 				}),
@@ -203,7 +203,7 @@ func viewSandboxChoices(ov *extOverviewState, extPath string, sb *gateway.Extens
 						ui.Animate(kit.FadeTx),
 					)
 					ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf)).Children(func() {
-						ui.Text(o.Label).Style(theme.Text(theme.TextSM), s.FontWeight(theme.WeightMedium), s.TextColor(theme.TextStrong))
+						ui.Text(o.Label).Style(theme.Text(theme.TextSM), s.FontWeight(theme.WeightMedium), s.TextColor(s.Palette.Text))
 						if strings.TrimSpace(o.Description) != "" {
 							ui.Text(o.Description).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted))
 						}
@@ -292,7 +292,7 @@ func viewSandboxActions(ov *extOverviewState, extPath string, sb *gateway.Extens
 						return s.Palette.TextMuted
 					}())
 					ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf)).Children(func() {
-						ui.Text(o.Label).Style(theme.Text(theme.TextSM), s.FontWeight(theme.WeightMedium), s.TextColor(theme.TextStrong))
+						ui.Text(o.Label).Style(theme.Text(theme.TextSM), s.FontWeight(theme.WeightMedium), s.TextColor(s.Palette.Text))
 						if strings.TrimSpace(o.Description) != "" {
 							ui.Text(o.Description).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted))
 						}
@@ -333,7 +333,7 @@ func viewOverviewStepPreview(step *gateway.ExtensionOverviewStep) {
 					ui.Text(pr.Header).Style(
 						theme.Text(theme.TextSM),
 						s.FontWeight(theme.WeightSemibold),
-						s.TextColor(theme.TextStrong),
+						s.TextColor(s.Palette.Text),
 						s.Grow(1),
 						s.MinWidth(0),
 					)
@@ -351,7 +351,7 @@ func viewOverviewStepPreview(step *gateway.ExtensionOverviewStep) {
 		if strings.TrimSpace(step.Title) != "" || strings.TrimSpace(step.Description) != "" {
 			ui.Divider()
 			ui.Column().Style(s.Gap(theme.SpaceHalf)).Children(func() {
-				ui.Text(step.Title).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightSemibold), s.TextColor(theme.TextStrong))
+				ui.Text(step.Title).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightSemibold), s.TextColor(s.Palette.Text))
 				ui.Text(step.Description).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
 			})
 		}
@@ -370,7 +370,7 @@ func viewPreviewLines(lines []gateway.ExtensionOverviewPreviewLine) {
 			textColor := s.Palette.Text
 			if ln.Selected {
 				rowBg = theme.SelectedBg
-				rowBorder = s.Palette.Accent.Alpha(0.45)
+				rowBorder = theme.Line(theme.AccentInk)
 			} else if strings.TrimSpace(ln.Tone) != "" {
 				rowBg = bg
 				rowBorder = border

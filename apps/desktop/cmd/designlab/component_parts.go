@@ -456,7 +456,7 @@ func dropParts() []labPart {
 				label   string
 				color   s.Color
 				stacked bool
-			}{{"松开以添加文件", s.Palette.Accent, false}, {"松开以添加文件", s.Palette.Accent, true}, {"不支持这种文件", s.Palette.Danger, false}} {
+			}{{"松开以添加文件", theme.AccentInk, false}, {"松开以添加文件", theme.AccentInk, true}, {"不支持这种文件", s.Palette.Danger, false}} {
 				ui.ZStack().Style(s.Width(260), s.Height(112), s.Radius(theme.RadiusLG), s.Background(theme.SurfaceCard)).Children(func() {
 					veil := ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill))
 					color := func() s.Color { return it.color }

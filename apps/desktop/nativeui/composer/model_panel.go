@@ -517,7 +517,7 @@ func viewModelRow(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerSpec, r 
 			theme.Glyph("check", theme.IconMD, s.Palette.Text).Style(theme.TextIcon(theme.TextMD))
 		}
 
-		favCol := s.Palette.TextMuted.Alpha(0.55)
+		favCol := theme.TextDim
 		favLabel := locales.ModelFavorite()
 		if fav {
 			favCol = s.Palette.Warning

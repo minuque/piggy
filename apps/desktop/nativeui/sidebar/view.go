@@ -350,7 +350,7 @@ func viewScopeMenu(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 					theme.StaticIcon("folder", theme.InlineIconSize(dirSz), style.Palette.TextMuted)
 					ui.Text(locales.SidebarAllProjects()).Style(style.FontSize(dirSz), style.MaxLines(1), style.Grow(1))
 					ui.Show(allActive, func() {
-						theme.StaticIcon("check", theme.InlineIconSize(dirSz), style.Palette.Accent)
+						theme.StaticIcon("check", theme.InlineIconSize(dirSz), theme.AccentInk)
 					})
 				})
 			}
@@ -398,7 +398,7 @@ func viewScopeMenu(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 						ui.Text(p.Name).Style(style.FontSize(dirSz), style.MaxLines(1), style.Grow(1), style.MinWidth(0))
 					})
 					ui.Show(isChecked, func() {
-						theme.StaticIcon("check", theme.InlineIconSize(dirSz), style.Palette.Accent)
+						theme.StaticIcon("check", theme.InlineIconSize(dirSz), theme.AccentInk)
 					})
 					if act.OpenProjectSettings != nil {
 						ui.Show(func() bool { return hovered.Get() || isChecked() }, func() {
@@ -419,7 +419,7 @@ func viewScopeMenu(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 							pinCol := style.Palette.TextMuted
 							if isPinned {
 								pinLbl = locales.SidebarUnpinProject(p.Name)
-								pinCol = style.Palette.Accent
+								pinCol = theme.AccentInk
 							}
 							pinHovered := ui.NewSignal(false)
 							pinBtn := kit.SquareButton(pinLbl, theme.ControlSM).Key("proj-pin:" + p.Cwd).Style(style.Hover(style.Background(style.Palette.Border))).OnHover(pinHovered.Set).OnClick(func() {

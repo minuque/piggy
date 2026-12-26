@@ -61,7 +61,7 @@ func viewMermaidErrorBlock(b *markdown.CodeBlockView, err error) {
 	badge, detail := kit.FormatMermaidError(err)
 	ui.Column().Style(
 		style.Width(style.Fill),
-		style.Background(theme.CodeSurfaceBg),
+		style.Background(theme.SubtleBg),
 		style.BorderWidth(1),
 		style.BorderColor(theme.BorderSubtle),
 		style.Radius(theme.RadiusMD),
@@ -170,7 +170,7 @@ func (s *State) viewMermaidCard(b *markdown.CodeBlockView, svgDoc *ui.SVG, showS
 		ui.Show(showSource, func() {
 			ui.Box().Style(
 				style.Width(style.Fill),
-				style.Background(theme.CodeSurfaceBg),
+				style.Background(theme.SubtleBg),
 				style.BorderWidth(1),
 				style.BorderColor(theme.BorderSubtle),
 				style.Radius(theme.RadiusMD),

@@ -31,7 +31,7 @@ func viewGitLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub, index fu
 	rail := ui.Column().Style(
 		style.Width(style.Fill),
 		style.Height(style.Fill),
-		style.Background(theme.SidebarBg),
+		style.Background(style.Palette.Background),
 	)
 	railSize := rail.Size()
 	railH := func() float32 { return railSize.Get().Height }
@@ -110,7 +110,7 @@ func viewCommitsDrawer(ts *theme.ThemeState, st *State, hub *session.Hub, railH 
 			style.Padding(0, theme.Space3),
 			style.Gap(theme.Space2),
 			style.Align(style.Center),
-			style.Background(theme.StatusBarBg),
+			style.Background(theme.SubtleBg),
 			style.Cursor(style.CursorPointer),
 		).OnClick(func() {
 			st.CommitsOpen.Set(!st.CommitsOpen.Peek())

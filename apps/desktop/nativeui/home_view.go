@@ -189,7 +189,7 @@ func (w *Workbench) viewHomeProjectTrigger(name, activeCwd string) {
 		ui.Box().Style(
 			style.Padding(0, 0, theme.SpaceHalf, 0),
 			style.BorderWidth(0, 0, 1, 0),
-			style.BorderColor(style.Palette.TextMuted.Alpha(0.32)),
+			style.BorderColor(theme.TextFaint),
 		).Children(func() {
 			ui.Text(name).Style(
 				theme.Text(theme.TextDisplay),
@@ -248,7 +248,7 @@ func (w *Workbench) viewHomeProjectTrigger(name, activeCwd string) {
 							style.MinWidth(0),
 						))
 						if selected {
-							theme.StaticIcon("check", theme.IconMD, style.Palette.Accent).Style(theme.TextIcon(theme.TextMD))
+							theme.StaticIcon("check", theme.IconMD, theme.AccentInk).Style(theme.TextIcon(theme.TextMD))
 						}
 					})
 				}

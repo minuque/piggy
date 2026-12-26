@@ -18,10 +18,10 @@ func piVersionText(v string) string {
 }
 
 func piBadgeSpec(info PiUpdateInfo) (string, s.Color, s.Color) {
-	accentBg := s.Palette.Accent.Alpha(0.14)
+	accentBg := theme.AccentSubtle
 	switch info.Status {
 	case PiStatusAvailable:
-		return "arrow-up", accentBg, s.Palette.Accent
+		return "arrow-up", accentBg, theme.AccentInk
 	case PiStatusUpdating:
 		return "rotate-cw", theme.CyanSubtle, theme.Cyan
 	case PiStatusChecking:
@@ -42,7 +42,7 @@ func piBadgeSpec(info PiUpdateInfo) (string, s.Color, s.Color) {
 func PiNavDot(info PiUpdateInfo) (s.Color, bool) {
 	switch info.Status {
 	case PiStatusAvailable, PiStatusPendingRestart:
-		return s.Palette.Accent, true
+		return theme.AccentInk, true
 	case PiStatusUpdating, PiStatusChecking:
 		return theme.Cyan, true
 	case PiStatusError:
@@ -247,7 +247,7 @@ func viewPiUpdatePopover(ts *theme.ThemeState, st *State, act Actions, info PiUp
 			kit.CutTip(ui.Text(piStatusTitle(info)).Style(theme.Text(theme.TextXL), s.FontWeight(theme.WeightSemibold), s.Grow(1), s.MaxLines(1)))
 			capsuleBg, capsuleFg := s.Palette.Surface, s.Palette.TextMuted
 			if info.Status == PiStatusAvailable || info.Status == PiStatusUpdating {
-				capsuleBg, capsuleFg = s.Palette.Accent.Alpha(0.14), s.Palette.Text
+				capsuleBg, capsuleFg = theme.AccentSubtle, s.Palette.Text
 			}
 			if info.Status == PiStatusPendingRestart {
 				capsuleBg, capsuleFg = theme.WarningSubtle, s.Palette.Warning
@@ -279,7 +279,7 @@ func viewPiUpdatePopover(ts *theme.ThemeState, st *State, act Actions, info PiUp
 		cmd := info.ManualCommand()
 		ui.Row().Style(
 			s.Width(s.Fill), s.Padding(theme.Space2, theme.Space2, theme.Space2, theme.Space3), s.Gap(theme.Space2), s.Align(s.Center),
-			s.Radius(theme.RadiusMD), s.Background(theme.CodeSurfaceBg), s.BorderWidth(1), s.BorderColor(s.Palette.Border),
+			s.Radius(theme.RadiusMD), s.Background(theme.SubtleBg), s.BorderWidth(1), s.BorderColor(s.Palette.Border),
 		).Children(func() {
 			kit.CutTip(ui.Text(cmd).Style(s.Font(ts.MonoFont), theme.Text(theme.TextMD), s.TextColor(s.Palette.Text), s.MaxLines(1), s.MinWidth(0), s.Grow(1)))
 			theme.SmallCopyIconButton(func() {

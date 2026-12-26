@@ -138,7 +138,7 @@ func viewGeneratedImagesBox(ts *theme.ThemeState, st *State, slot *RowSlot) {
 								style.Padding(theme.Space2),
 								style.Radius(theme.RadiusSM),
 								style.BorderWidth(1),
-								style.BorderColor(style.Palette.Danger.Alpha(0.4)),
+								style.BorderColor(theme.Line(style.Palette.Danger)),
 								style.Align(style.Center),
 								style.Justify(style.Center),
 								style.Gap(theme.Space1),

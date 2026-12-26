@@ -115,7 +115,7 @@ func ProjectIcon(spec ProjectIconSpec, expanded bool, size float32) ui.Element {
 	switch spec.Kind {
 	case "glyph":
 		if svg := lookupProjectGlyph(spec.Glyph); svg != nil {
-			col := style.Palette.Accent
+			col := AccentInk
 			if len(spec.Color) == 7 && spec.Color[0] == '#' {
 				col = style.Hex(spec.Color)
 			}
@@ -149,7 +149,7 @@ func ProjectIcon(spec ProjectIconSpec, expanded bool, size float32) ui.Element {
 		}
 	}
 	if expanded {
-		return StaticIcon("folder-open", size, style.Palette.Accent)
+		return StaticIcon("folder-open", size, AccentInk)
 	}
 	return StaticIcon("folder", size, style.Palette.TextMuted)
 }

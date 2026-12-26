@@ -268,7 +268,7 @@ func viewFilterMenuRow(key, label, tip string, selected func() bool, icon func()
 			s.SingleLine(true),
 		)
 		ui.Show(selected, func() {
-			theme.StaticIcon("check", theme.IconMD, s.Palette.Accent).Style(theme.TextIcon(theme.TextMD))
+			theme.StaticIcon("check", theme.IconMD, theme.AccentInk).Style(theme.TextIcon(theme.TextMD))
 		})
 	})
 }

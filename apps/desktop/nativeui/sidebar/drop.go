@@ -9,7 +9,7 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-var dropSlotOverBg = style.Palette.Accent.Alpha(0.12)
+var dropSlotOverBg = theme.AccentSubtle
 
 func dropSlotMotion() style.Attr {
 	return style.Of(
@@ -42,7 +42,7 @@ func viewDropTarget(key, icon, label string, h float32, over *ui.Signal[bool]) u
 		TextSize: theme.TextSM,
 		Radius:   theme.RadiusMD,
 		Veil:     pick(dropSlotOverBg, style.Transparent),
-		IconCol:  pick(style.Palette.Accent, style.Palette.TextMuted),
+		IconCol:  pick(theme.AccentInk, style.Palette.TextMuted),
 		TextCol:  pick(style.Palette.Text, style.Palette.TextMuted),
 	})
 }
@@ -51,7 +51,7 @@ func viewPinSlot(st *State, hub *session.Hub, mode string) {
 	over := ui.NewSignal(false)
 	tint := func() style.Color {
 		if over.Get() {
-			return style.Palette.Accent
+			return theme.AccentInk
 		}
 		return style.Palette.TextMuted
 	}

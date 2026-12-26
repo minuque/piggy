@@ -28,14 +28,14 @@ type chartProps struct {
 }
 
 var chartColors = []style.Color{
-	theme.ContextMessages,
-	theme.ContextSkills,
-	theme.ContextMcp,
-	theme.ContextPrompt,
-	theme.ContextTools,
-	theme.ContextMemory,
+	theme.Series1,
+	theme.Series2,
+	theme.Series3,
+	theme.Series4,
+	theme.Series5,
+	theme.Series6,
 	theme.Cyan,
-	theme.ContextReserved,
+	theme.Marker,
 }
 
 func chartColor(i int) style.Color { return chartColors[i%len(chartColors)] }

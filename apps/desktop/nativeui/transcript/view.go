@@ -229,7 +229,7 @@ func ScrollToEndButton(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	pill := []style.Attr{
 		style.Radius(theme.RadiusFull),
 		style.BorderWidth(1),
-		style.BorderColor(theme.TooltipBorder),
+		style.BorderColor(style.Palette.Border),
 		style.Background(theme.SurfaceCard),
 		style.Shadow(theme.ShadowTooltip),
 	}

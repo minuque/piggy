@@ -352,7 +352,7 @@ func viewPopoverRow(key, label string, detailFn func() string, checkedFn func() 
 		style.Hover(style.Background(theme.HoverBg)),
 	).OnClick(onClick).Children(func() {
 		ui.Show(checkedFn, func() {
-			theme.StaticIcon("check", theme.IconMD, style.Palette.Accent).Style(theme.TextIcon(theme.TextMD))
+			theme.StaticIcon("check", theme.IconMD, theme.AccentInk).Style(theme.TextIcon(theme.TextMD))
 		})
 		kit.CutTip(ui.Text(label).Style(
 			theme.Text(theme.TextMD),

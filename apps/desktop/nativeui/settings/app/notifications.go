@@ -79,7 +79,7 @@ func viewPositionPicker(
 			s.Width(116),
 			s.Height(62),
 			s.Radius(theme.RadiusMD),
-			s.Background(theme.CodeSurfaceBg),
+			s.Background(theme.SubtleBg),
 			s.BorderWidth(1),
 			s.BorderColor(s.Palette.Border),
 			s.Padding(theme.Space2),

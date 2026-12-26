@@ -163,7 +163,7 @@ func partLinkColor(dest string) (style.Color, bool) {
 		return theme.Cyan, true
 	}
 	if isWebLink(dest) {
-		return theme.Link, true
+		return theme.AccentInk, true
 	}
 	return style.Color{}, false
 }
@@ -198,7 +198,7 @@ func partLinkIcon(dest string, size float32) (markdown.InlineObject, bool) {
 	p, ok := parseUserPartDest(dest)
 	if !ok {
 		if isWebLink(dest) {
-			return linkInlineIcon(theme.GlyphSVG("globe"), theme.Link, size), true
+			return linkInlineIcon(theme.GlyphSVG("globe"), theme.AccentInk, size), true
 		}
 		return markdown.InlineObject{}, false
 	}

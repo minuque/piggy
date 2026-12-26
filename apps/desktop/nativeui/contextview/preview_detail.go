@@ -270,7 +270,7 @@ func viewSmallToggleIconButton(key string, iconFn, labelFn func() string, active
 		ui.Dynamic(func() {
 			fg := s.Palette.TextMuted
 			if activeFn != nil && activeFn() {
-				fg = s.Palette.Accent
+				fg = theme.AccentInk
 			}
 			theme.StillGlyphFor(btn, iconFn(), theme.IconMD, fg, s.Palette.Text)
 		})

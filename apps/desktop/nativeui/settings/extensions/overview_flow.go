@@ -206,7 +206,7 @@ func viewFlowNode(ov *extOverviewState, extPath string, n gateway.ExtensionOverv
 				ui.Text(n.Title).Style(
 					theme.Text(theme.TextSM),
 					s.FontWeight(theme.WeightSemibold),
-					s.TextColor(theme.TextStrong),
+					s.TextColor(s.Palette.Text),
 					s.MaxLines(1),
 					s.Grow(1),
 					s.MinWidth(0),
@@ -393,7 +393,7 @@ func viewFlowDetailCard(ov *extOverviewState, nodes []gateway.ExtensionOverviewN
 			ui.Text(title).Style(
 				theme.Text(theme.TextMD),
 				s.FontWeight(theme.WeightSemibold),
-				s.TextColor(theme.TextStrong),
+				s.TextColor(s.Palette.Text),
 				s.Grow(1),
 				s.MinWidth(0),
 			)

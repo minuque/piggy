@@ -45,22 +45,22 @@ func contextGroups(u *gateway.ContextUsageEstimate) []contextGroup {
 		g = *u.Segments
 	}
 	return []contextGroup{
-		{"systemPrompt", locales.ContextSegSystemPrompt(), theme.ContextPrompt, []contextPart{
+		{"systemPrompt", locales.ContextSegSystemPrompt(), theme.Series4, []contextPart{
 			{"systemPrompt", locales.ContextSegSystemPrompt(), g.SystemPrompt},
 		}},
-		{"memory", locales.ContextSegMemory(), theme.ContextMemory, []contextPart{
+		{"memory", locales.ContextSegMemory(), theme.Series6, []contextPart{
 			{"memory", locales.ContextSegMemory(), g.Memory},
 		}},
-		{"skills", locales.ContextSegSkills(), theme.ContextSkills, []contextPart{
+		{"skills", locales.ContextSegSkills(), theme.Series2, []contextPart{
 			{"skills", locales.ContextSegSkills(), g.Skills},
 		}},
-		{"tools", locales.ContextSegTools(), theme.ContextTools, []contextPart{
+		{"tools", locales.ContextSegTools(), theme.Series5, []contextPart{
 			{"tools", locales.ContextSegTools(), g.Tools},
 		}},
-		{"mcp", locales.ContextGroupMcp(), theme.ContextMcp, []contextPart{
+		{"mcp", locales.ContextGroupMcp(), theme.Series3, []contextPart{
 			{"mcpTools", locales.ContextSegMcpTools(), g.McpTools},
 		}},
-		{"messages", locales.ContextGroupMessages(), theme.ContextMessages, []contextPart{
+		{"messages", locales.ContextGroupMessages(), theme.Series1, []contextPart{
 			{"conversation", locales.ContextSegConversation(), g.Conversation},
 			{"toolResults", locales.ContextSegToolResults(), g.ToolResults},
 			{"summary", locales.ContextSegSummary(), g.Summary},
@@ -245,7 +245,7 @@ func contextLevelColor(u *gateway.ContextUsageEstimate) s.Color {
 	case u.AutoCompact && used >= line*ctxWarnAt, !u.AutoCompact && used >= float64(u.Window)*0.9:
 		return s.Palette.Warning
 	}
-	return theme.ContextMessages
+	return theme.Series1
 }
 
 func formatTokens(n int) string {
@@ -305,8 +305,8 @@ func contextBarPieces(u *gateway.ContextUsageEstimate) []barPiece {
 	for _, g := range contextGroups(u) {
 		add(g.key, g.color, g.tokens())
 	}
-	add("", theme.ContextFree, contextFree(u))
-	add("", theme.ContextReserved, contextReserved(u))
+	add("", s.Palette.Border, contextFree(u))
+	add("", theme.Marker, contextReserved(u))
 	return out
 }
 
@@ -385,7 +385,7 @@ func drawContextRing(p *ui.Painter, r ui.Rect, u *gateway.ContextUsageEstimate) 
 	const width = float32(2.4)
 	cx, cy := r.X+r.W/2, r.Y+r.H/2
 	rad := min(r.W, r.H)/2 - width/2
-	p.StrokePath(ringPath(cx, cy, rad), width, theme.ContextFree)
+	p.StrokePath(ringPath(cx, cy, rad), width, s.Palette.Border)
 	if frac := min(float32(1), float32(u.Used)/float32(u.Window)); frac > 0 {
 		p.StrokePath(ringPath(cx, cy, rad).Trim(0, frac), width, contextLevelColor(u))
 	}

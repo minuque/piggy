@@ -41,7 +41,7 @@ func (s *State) childRows(b folderBuilder, parentID string) []RowItem {
 }
 
 func drawTreeBranch(p *ui.Painter, r ui.Rect, leadSize float32, hasNext bool) {
-	col := style.Palette.TextMuted.Alpha(0.4)
+	col := theme.TextFaint
 	x := r.X + theme.Space2 + leadSize/2 - 0.5
 	top := r.Y - listRowGap
 	midY := r.Y + r.H/2

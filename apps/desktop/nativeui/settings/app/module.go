@@ -51,7 +51,7 @@ func GeneralModule(host *shared.Host, st *State) shared.TabModule {
 			if act.Update.Get().Latest == "" {
 				return s.Transparent, false
 			}
-			return s.Palette.Accent, true
+			return theme.AccentInk, true
 		},
 		Load: func(hub *session.Hub, scope string, quiet bool) {
 			loadPreferencesTab(host, hub, quiet)

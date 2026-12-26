@@ -87,8 +87,8 @@ func viewAppVersionRow(ts *theme.ThemeState, act Actions) {
 		badgeBg := s.Palette.SurfaceHover
 		if latest := versionLabel(up.Latest); latest != "" {
 			displayBadge = badge + " → " + latest
-			badgeFg = s.Palette.Accent
-			badgeBg = s.Palette.Accent.Alpha(0.14)
+			badgeFg = theme.AccentInk
+			badgeBg = theme.AccentSubtle
 		}
 		statusText := appUpdateStatusText(up)
 

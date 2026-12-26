@@ -45,7 +45,7 @@ func viewExtensionDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act 
 			}
 			viewExtDetailHeader(ts, item, loaded, errMsg, subtitle, act.OpenPath)
 			if errMsg != "" {
-				viewExtBanner("circle-alert", errMsg, s.Palette.Danger, theme.DangerSubtle, s.Palette.Danger.Alpha(0.35), true, ts)
+				viewExtBanner("circle-alert", errMsg, s.Palette.Danger, theme.DangerSubtle, theme.Line(s.Palette.Danger), true, ts)
 			}
 			if len(diags) > 0 {
 				ui.Text(locales.ExtDiagIgnored(extDiagSummary(diags))).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.Padding(0, theme.Space7, 0, 0))
@@ -153,7 +153,7 @@ func viewExtPathLink(ts *theme.ThemeState, extPath, subtitle string, openPath fu
 				s.SingleLine(true),
 				s.MinWidth(0),
 			))
-			theme.StaticIconFor(btn, "folder-open", theme.IconSM, s.Palette.TextMuted.Alpha(0.65), s.Palette.Text).
+			theme.StaticIconFor(btn, "folder-open", theme.IconSM, theme.TextDim, s.Palette.Text).
 				Style(theme.TextIcon(theme.TextSM), s.NoShrink(true))
 		})
 	})

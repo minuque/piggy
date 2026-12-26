@@ -102,7 +102,7 @@ func View(ts *theme.ThemeState, st *State, current func() string) {
 			s.MaxHeight(s.Percent(90)),
 			theme.DialogSurface(),
 			kit.DialogPanelMotion(),
-			s.Background(theme.SidebarBg),
+			s.Background(s.Palette.Background),
 		).Label(locales.AboutChangelog())
 
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {

@@ -187,7 +187,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 func crumbSlash(ts *theme.ThemeState) {
 	ui.Text("/").Style(
 		style.FontSize(ts.UISize),
-		style.TextColor(style.Palette.TextMuted.Alpha(0.65)),
+		style.TextColor(theme.TextDim),
 		style.NoShrink(true),
 	)
 }

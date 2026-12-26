@@ -67,7 +67,7 @@ func viewMcpConfigTab(ts *theme.ThemeState, st *State, hub *session.Hub, srv gat
 			s.Margin(theme.Space2, 0, 0, 0),
 			s.Radius(theme.RadiusLG),
 			s.BorderWidth(1),
-			s.BorderColor(s.Palette.Danger.Alpha(0.3)),
+			s.BorderColor(theme.Line(s.Palette.Danger)),
 			s.Overflow(s.Clip),
 		).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Padding(theme.Space3, theme.Space4, theme.Space1, theme.Space4), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
@@ -250,7 +250,7 @@ func viewMcpInvalid(ts *theme.ThemeState, st *State, act Actions, inv gateway.Mc
 		})
 		ui.Column().Style(
 			s.Width(s.Fill), s.Padding(theme.Space4), s.Gap(theme.Space2), s.Radius(theme.RadiusLG),
-			s.Background(theme.DangerSubtle), s.BorderWidth(1), s.BorderColor(s.Palette.Danger.Alpha(0.35)),
+			s.Background(theme.DangerSubtle), s.BorderWidth(1), s.BorderColor(theme.Line(s.Palette.Danger)),
 		).Children(func() {
 			ui.Text(inv.Message).Style(s.Font(ts.MonoFont), theme.Text(theme.TextMD), s.TextColor(s.Palette.Danger))
 			ui.Text(locales.McpInvalidHint()).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted))

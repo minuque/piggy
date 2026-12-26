@@ -245,7 +245,7 @@ func viewProviderModelRow(ts *theme.ThemeState, st *State, hub *session.Hub, pro
 							ui.Text(locales.ProviderDefault()).Style(
 								theme.Text(theme.TextXS),
 								s.FontWeight(theme.WeightSemibold),
-								s.TextColor(s.Palette.Accent),
+								s.TextColor(theme.AccentInk),
 								s.Background(theme.SelectedBg),
 								s.Padding(theme.SpaceHalf, theme.Space2),
 								s.Radius(theme.RadiusFull),
@@ -270,7 +270,7 @@ func viewProviderModelRow(ts *theme.ThemeState, st *State, hub *session.Hub, pro
 			if cost := formatModelCost(model.Cost); cost != "" {
 				ui.Text(cost).Style(s.Font(ts.MonoFont), theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.NoShrink(true), s.Padding(0, theme.Space1, 0, 0))
 			}
-			favCol := s.Palette.TextMuted.Alpha(0.55)
+			favCol := theme.TextDim
 			favLabel := locales.ModelFavorite()
 			if isFav {
 				favCol = s.Palette.Warning
@@ -339,7 +339,7 @@ func viewModelParamsForm(ts *theme.ThemeState, st *State, hub *session.Hub, prov
 				}
 				ui.Spacer()
 				ui.Text(locales.ProviderThinkingCurrent()).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
-				ui.Text(d.ThinkingLevel.Get).Style(s.Font(ts.MonoFont), theme.Text(theme.TextSM), s.TextColor(s.Palette.Accent))
+				ui.Text(d.ThinkingLevel.Get).Style(s.Font(ts.MonoFont), theme.Text(theme.TextSM), s.TextColor(theme.AccentInk))
 			})
 			initIdx := max(0, slices.Index(thinkingLevels, d.ThinkingLevel.Peek()))
 			selIdx := ui.NewSignal(initIdx)
@@ -372,7 +372,7 @@ func viewModelParamsForm(ts *theme.ThemeState, st *State, hub *session.Hub, prov
 							}
 							return 0
 						}),
-						s.BorderColor(s.Palette.Accent.Alpha(0.4)),
+						s.BorderColor(theme.Line(theme.AccentInk)),
 					)
 					item.Children(func() {
 						ui.Text(lv).Style(s.Font(ts.MonoFont), theme.Text(theme.TextSM), s.FontWeight(func() s.Weight {
@@ -382,7 +382,7 @@ func viewModelParamsForm(ts *theme.ThemeState, st *State, hub *session.Hub, prov
 							return theme.WeightRegular
 						}), s.TextColor(func() s.Color {
 							if isActive() {
-								return s.Palette.Accent
+								return theme.AccentInk
 							}
 							return s.Palette.TextMuted
 						}))
@@ -410,7 +410,7 @@ func viewModelParamsForm(ts *theme.ThemeState, st *State, hub *session.Hub, prov
 					n++
 				}
 				if n > 0 {
-					ui.Text(strconv.Itoa(n)).Style(theme.Text(theme.TextXS), s.FontWeight(theme.WeightMedium), s.TextColor(s.Palette.Accent), s.Background(theme.SelectedBg), s.Padding(0, theme.Space2), s.Radius(theme.RadiusFull))
+					ui.Text(strconv.Itoa(n)).Style(theme.Text(theme.TextXS), s.FontWeight(theme.WeightMedium), s.TextColor(theme.AccentInk), s.Background(theme.SelectedBg), s.Padding(0, theme.Space2), s.Radius(theme.RadiusFull))
 				}
 			})
 		})
@@ -442,7 +442,7 @@ func viewModelParamsForm(ts *theme.ThemeState, st *State, hub *session.Hub, prov
 						pui.bumpParams()
 					})
 					addBtn.Children(func() {
-						theme.StaticIcon("plus", theme.IconMD, s.Palette.Accent).Style(theme.TextIcon(theme.TextSM))
+						theme.StaticIcon("plus", theme.IconMD, theme.AccentInk).Style(theme.TextIcon(theme.TextSM))
 						ui.Text(locales.ProviderAddParam()).Style(theme.Text(theme.TextSM))
 					})
 				})

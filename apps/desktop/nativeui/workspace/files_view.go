@@ -44,7 +44,7 @@ func viewFilesLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	ui.Column().Style(
 		style.Width(style.Fill),
 		style.Height(style.Fill),
-		style.Background(theme.SidebarBg),
+		style.Background(style.Palette.Background),
 	).Children(func() {
 		viewRailHead(func() {
 			kit.SearchField(st.FileFilter, locales.WorkspaceFileFilterPlaceholder(), "ws-file-filter").
@@ -151,7 +151,7 @@ func viewTreeRow(ts *theme.ThemeState, p string, isDir, dim bool, r ui.TreeRow, 
 		indent, lead := theme.ScalePx(size, treeIndentPx), ts.FontPx(treeGapPx)+theme.InlineIconSize(theme.ScalePx(size, theme.TextMD))/2
 		for i := range r.Depth() {
 			x := rc.X + lead + float32(i)*indent
-			p.Line(x, rc.Y, x, rc.Y+rc.H+theme.SpaceHalf, 1, theme.TreeGuide)
+			p.Line(x, rc.Y, x, rc.Y+rc.H+theme.SpaceHalf, 1, style.Palette.Border)
 		}
 	}).OnClick(onClick).Children(func() {
 		ui.Row().Style(innerAttrs...).Children(func() {
@@ -305,7 +305,7 @@ func viewContentSearchResults(ts *theme.ThemeState, st *State, hub *session.Hub,
 						ui.Text("L"+strconv.Itoa(match.Line)).Style(
 							style.Font(ts.MonoFont),
 							theme.Text(theme.TextXS),
-							style.TextColor(style.Palette.Accent),
+							style.TextColor(theme.AccentInk),
 							style.NoShrink(true),
 						)
 					})

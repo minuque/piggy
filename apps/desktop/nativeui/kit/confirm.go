@@ -54,7 +54,7 @@ func confirmDialog[T ui.StringValue](open *ui.Signal[bool], icon string, iconCol
 			})
 			body()
 		})
-		ui.Row().Style(style.Gap(theme.Space2), style.Wrap(true), style.Justify(style.End), style.Width(style.Fill), style.Padding(theme.Space3, theme.Space4), style.Background(theme.StatusBarBg), style.BorderWidth(1, 0, 0, 0), style.BorderColor(style.Palette.Border)).Children(func() {
+		ui.Row().Style(style.Gap(theme.Space2), style.Wrap(true), style.Justify(style.End), style.Width(style.Fill), style.Padding(theme.Space3, theme.Space4), style.Background(theme.SubtleBg), style.BorderWidth(1, 0, 0, 0), style.BorderColor(style.Palette.Border)).Children(func() {
 			Button(ButtonSecondary, cancelLabel).AutoFocus().Style(style.MaxWidth(style.Fill)).OnClick(func() {
 				open.Set(false)
 				if onCancel != nil {

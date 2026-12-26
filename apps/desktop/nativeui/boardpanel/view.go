@@ -43,7 +43,7 @@ func viewToolbar(st *State) {
 		s.Padding(0, theme.Space2),
 		s.Gap(theme.Space1),
 		s.Align(s.Center),
-		s.Background(theme.StatusBarBg),
+		s.Background(theme.SubtleBg),
 		s.BorderColor(s.Palette.Border),
 		s.BorderWidth(0, 0, 1, 0),
 	).Children(func() {

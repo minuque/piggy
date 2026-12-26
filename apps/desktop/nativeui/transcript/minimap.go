@@ -212,7 +212,7 @@ func viewMinimap(st *State, p *SessionPane, size ui.Reader[ui.Size], bottomInset
 							case it.Row >= v[0] && it.Row < v[1]:
 								return style.Palette.TextMuted
 							}
-							return theme.MinimapMarker
+							return theme.Marker
 						}),
 						ui.Animate(minimapTx),
 					)

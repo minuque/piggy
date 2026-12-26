@@ -205,7 +205,7 @@ func viewMenuRow(ts *theme.ThemeState, st *State, hub *session.Hub, it MenuItem)
 				ui.Spacer()
 			}
 			if it.Active {
-				theme.StaticIcon("check", theme.IconMD, s.Palette.Accent).Style(theme.TextIcon(theme.TextMD))
+				theme.StaticIcon("check", theme.IconMD, theme.AccentInk).Style(theme.TextIcon(theme.TextMD))
 			}
 		case "effort-opt":
 			ui.Text(it.Name).Style(theme.Text(theme.TextMD), s.FontWeight(func() s.Weight {
@@ -216,7 +216,7 @@ func viewMenuRow(ts *theme.ThemeState, st *State, hub *session.Hub, it MenuItem)
 			}), s.TextColor(s.Palette.Text), s.SingleLine(true), s.NoShrink(true))
 			kit.CutTip(ui.Text(it.Detail).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Grow(1), s.MinWidth(0)))
 			if it.Active {
-				theme.StaticIcon("check", theme.IconMD, s.Palette.Accent).Style(theme.TextIcon(theme.TextMD))
+				theme.StaticIcon("check", theme.IconMD, theme.AccentInk).Style(theme.TextIcon(theme.TextMD))
 			}
 		case "setting":
 			highlightedName("/", it.Name, it.Query, theme.WeightMedium)

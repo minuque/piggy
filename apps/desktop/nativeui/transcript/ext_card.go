@@ -15,13 +15,13 @@ import (
 func cardToneColors(tone string) (fg, bg, border style.Color) {
 	switch tone {
 	case "info":
-		return theme.Cyan, theme.CyanSubtle, theme.Cyan.Alpha(0.32)
+		return theme.Cyan, theme.CyanSubtle, theme.Line(theme.Cyan)
 	case "success":
-		return style.Palette.Success, theme.SuccessSubtle, style.Palette.Success.Alpha(0.32)
+		return style.Palette.Success, theme.SuccessSubtle, theme.Line(style.Palette.Success)
 	case "warning":
-		return style.Palette.Warning, theme.WarningSubtle, style.Palette.Warning.Alpha(0.35)
+		return style.Palette.Warning, theme.WarningSubtle, theme.Line(style.Palette.Warning)
 	case "danger":
-		return style.Palette.Danger, theme.DangerSubtle, style.Palette.Danger.Alpha(0.35)
+		return style.Palette.Danger, theme.DangerSubtle, theme.Line(style.Palette.Danger)
 	default:
 		return style.Palette.Text, theme.SurfaceCard, theme.BorderSubtle
 	}

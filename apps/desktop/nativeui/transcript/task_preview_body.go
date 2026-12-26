@@ -55,7 +55,7 @@ func viewPreviewHeader(ts *theme.ThemeState, st *State, itemMemo *ui.Memo[sessio
 				kit.CutTip(ui.Text(item.Title).Style(
 					theme.Text(theme.TextLG),
 					style.FontWeight(theme.WeightSemibold),
-					style.TextColor(theme.TextStrong),
+					style.TextColor(style.Palette.Text),
 					style.SingleLine(true),
 					style.MinWidth(0),
 				))

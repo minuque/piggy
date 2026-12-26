@@ -17,7 +17,7 @@ func View(ts *theme.ThemeState, st *State, sessionID, cwd func() string) {
 		s.Width(s.Fill),
 		s.Grow(1),
 		s.MinHeight(0),
-		s.Background(theme.CodeSurfaceBg),
+		s.Background(theme.SubtleBg),
 		s.Overflow(s.Clip),
 	).Children(func() {
 		viewTabBar(ts, st, sessionID, cwd)
@@ -34,7 +34,7 @@ func viewTabBar(ts *theme.ThemeState, st *State, sessionID, cwd func() string) {
 		s.Padding(0, theme.Space2),
 		s.Gap(theme.Space1),
 		s.Align(s.Center),
-		s.Background(theme.StatusBarBg),
+		s.Background(theme.SubtleBg),
 		s.BorderColor(s.Palette.Border),
 		s.BorderWidth(0, 0, 1, 0),
 	).Children(func() {
@@ -141,7 +141,7 @@ func viewTabContent(ts *theme.ThemeState, pane *Pane, active bool) {
 	}
 	ui.Box().Style(s.Width(6), s.Height(6), s.Radius(theme.RadiusFull), s.Background(dotCol), s.NoShrink(true))
 	if pane.ByAgent {
-		theme.StaticIcon("sparkles", theme.IconMD, s.Palette.Accent).Style(theme.TextIcon(theme.TextSM))
+		theme.StaticIcon("sparkles", theme.IconMD, theme.AccentInk).Style(theme.TextIcon(theme.TextSM))
 	}
 	kit.PanelTabTitle(pane.Title, active, 150, s.Font(ts.MonoFont))
 }

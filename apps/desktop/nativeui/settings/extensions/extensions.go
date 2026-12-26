@@ -304,7 +304,7 @@ func viewExtListRow(ts *theme.ThemeState, st *State, hub *session.Hub, e gateway
 }
 
 func extCapabilityTrigger(st *State, hub *session.Hub, e gateway.ExtensionItem, kind, label string, expanded func() bool) {
-	dot := style.Palette.TextMuted.Alpha(0.6)
+	dot := theme.TextDim
 	if e.Enabled {
 		dot = style.Palette.Success
 	}

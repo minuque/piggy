@@ -60,7 +60,7 @@ func CommandPalette(s *PaletteState, opts PaletteOptions, items func() []Palette
 			style.Gap(0),
 			style.Radius(theme.Radius2XL),
 			style.Shadow(theme.ShadowDialog),
-			style.Background(theme.StatusBarBg),
+			style.Background(theme.SubtleBg),
 			style.BorderWidth(1),
 			style.BorderColor(style.Palette.Border),
 			style.Overflow(style.Clip),

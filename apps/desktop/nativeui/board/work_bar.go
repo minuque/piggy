@@ -75,7 +75,7 @@ func viewWaitingWorkRow(hub *session.Hub, it session.WorkItem) {
 			ui.Text(locales.TaskWaiting()).Style(
 				theme.Text(theme.TextMD),
 				styleStrongWeight(),
-				s.TextColor(theme.TextStrong),
+				s.TextColor(s.Palette.Text),
 				s.NoShrink(true),
 			)
 			kit.CutTip(ui.Text(it.Title).Style(

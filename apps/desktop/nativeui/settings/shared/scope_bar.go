@@ -52,7 +52,7 @@ func ProjectPinButton(key, name string, pinned bool, onClick func()) {
 	col := s.Palette.TextMuted
 	if pinned {
 		lbl = locales.SidebarUnpinProject(name)
-		col = s.Palette.Accent
+		col = theme.AccentInk
 	}
 	hovered := ui.NewSignal(false)
 	btn := kit.SquareButton(lbl, theme.ControlMD).Key(key).Style(s.Hover(s.Background(s.Palette.Border))).OnHover(hovered.Set).OnClick(onClick)
@@ -142,7 +142,7 @@ func ViewScopePicker(ts *theme.ThemeState, host *Host, hub *session.Hub, act Act
 					allOpt.Children(func() {
 						ui.Text(allLabel).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium), s.Grow(1))
 						if cur == "" {
-							theme.StaticIcon("check", theme.IconMD, s.Palette.Accent).Style(theme.TextIcon(theme.TextMD))
+							theme.StaticIcon("check", theme.IconMD, theme.AccentInk).Style(theme.TextIcon(theme.TextMD))
 						}
 					})
 				}
@@ -186,7 +186,7 @@ func ViewScopePicker(ts *theme.ThemeState, host *Host, hub *session.Hub, act Act
 							})
 						})
 						if selected {
-							theme.StaticIcon("check", theme.IconMD, s.Palette.Accent).Style(theme.TextIcon(theme.TextMD))
+							theme.StaticIcon("check", theme.IconMD, theme.AccentInk).Style(theme.TextIcon(theme.TextMD))
 						}
 						ui.Show(func() bool { return isPinned || hovered.Get() }, func() {
 							ProjectPinButton("scope-pin:"+p.Cwd, p.Name, isPinned, func() {

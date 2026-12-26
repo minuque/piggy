@@ -49,7 +49,7 @@ func SwitchButton(ts *theme.ThemeState, hub *session.Hub, sw Switch) {
 		ui.Box().Style(style.Width(16), style.Height(16), style.NoShrink(true)).Children(func() {
 			color := func() style.Color {
 				if sw.Active() {
-					return style.Palette.Accent
+					return theme.AccentInk
 				}
 				return style.Palette.TextMuted
 			}

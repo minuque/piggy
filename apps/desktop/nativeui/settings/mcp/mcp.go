@@ -27,7 +27,7 @@ func resolveMcpStatus(srv gateway.McpServerItem, probe gateway.McpProbeItem) mcp
 		return mcpStatusInfo{
 			Kind:    "disabled",
 			Label:   locales.McpStatusDisabled(),
-			DotCol:  s.Palette.TextMuted.Alpha(0.55),
+			DotCol:  theme.TextDim,
 			BadgeBg: s.Palette.SurfaceHover,
 			BadgeFg: s.Palette.TextMuted,
 		}
@@ -61,7 +61,7 @@ func resolveMcpStatus(srv gateway.McpServerItem, probe gateway.McpProbeItem) mcp
 		return mcpStatusInfo{
 			Kind:    "not-probed",
 			Label:   locales.McpStatusNotProbed(),
-			DotCol:  s.Palette.TextMuted.Alpha(0.55),
+			DotCol:  theme.TextDim,
 			BadgeBg: s.Palette.SurfaceHover,
 			BadgeFg: s.Palette.TextMuted,
 		}
@@ -141,7 +141,7 @@ func viewMcpRail(st *State, hub *session.Hub, act Actions) {
 			ui.Dynamic(func() {
 				st.DataRev.Get()
 				ui.Text(locales.McpGroupOwn()).Style(theme.Text(theme.TextSM), s.FontWeight(theme.WeightSemibold), s.TextColor(s.Palette.TextMuted))
-				ui.Text(fmt.Sprintf("%d", len(st.Scope.Servers))).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted.Alpha(0.7)))
+				ui.Text(fmt.Sprintf("%d", len(st.Scope.Servers))).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
 			})
 			ui.Spacer()
 			probeBtn := ui.ButtonBase().Key("mcp-probe-all").Label(locales.McpProbeAll()).Tooltip(locales.McpProbeAll()).Disabled(mui.Probing.Get).Style(
@@ -246,7 +246,7 @@ func viewMcpRail(st *State, hub *session.Hub, act Actions) {
 				mui.Creating.Set(true)
 			})
 			addBtn.Children(func() {
-				theme.StaticIcon("plus", theme.IconMD, s.Palette.Accent).Style(theme.TextIcon(theme.TextMD))
+				theme.StaticIcon("plus", theme.IconMD, theme.AccentInk).Style(theme.TextIcon(theme.TextMD))
 				ui.Text(locales.McpAdd()).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium), s.TextColor(s.Palette.Text))
 			})
 		})
@@ -267,7 +267,7 @@ func mcpNeedsProbe(st *State) bool {
 func mcpRailHeader(title string, count int) {
 	ui.Row().Style(s.Width(s.Fill), s.Padding(theme.Space2, theme.Space2, theme.Space1, theme.Space2), s.Gap(theme.Space1), s.Align(s.Center)).Children(func() {
 		ui.Text(title).Style(theme.Text(theme.TextSM), s.FontWeight(theme.WeightSemibold), s.TextColor(s.Palette.TextMuted))
-		ui.Text(fmt.Sprintf("%d", count)).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted.Alpha(0.7)))
+		ui.Text(fmt.Sprintf("%d", count)).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
 	})
 }
 
@@ -345,7 +345,7 @@ func viewMcpRailRow(st *State, hub *session.Hub, srv gateway.McpServerItem, kind
 				}),
 			))
 			if srv.Override {
-				kit.Tag(locales.McpOverrideBadge(), s.Palette.Accent, s.Palette.Accent.Alpha(0.12))
+				kit.Tag(locales.McpOverrideBadge(), theme.AccentInk, theme.AccentSubtle)
 			} else if srv.Transport != "" {
 				kit.Tag(srv.Transport, s.Palette.TextMuted, s.Palette.SurfaceHover)
 			}

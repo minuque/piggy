@@ -28,7 +28,7 @@ func EmptyWireframe(kind WireframeKind) ui.Element {
 		}
 		line := th.Resolve(style.Palette.Border)
 		muted := th.Resolve(style.Palette.TextMuted)
-		accent := th.Resolve(EmptyAccent)
+		accent := th.Resolve(style.Palette.TextMuted)
 
 		slotCol := surface.Mix(muted, 0.14)
 		barCol := surface.Mix(muted, 0.28)
@@ -112,7 +112,7 @@ func EmptyWireframe(kind WireframeKind) ui.Element {
 			p.Border(badge, line, 1, 14)
 			lockLayers := lookupDuotone("lock")
 			lockBox := ui.Rect{X: r.X + 52, Y: r.Y + 37, W: 16, H: 16}
-			lockMark := th.Resolve(EmptyNeutral)
+			lockMark := th.Resolve(style.Palette.TextMuted)
 			lockBody := surface.Mix(lockMark, 0.38)
 			for _, layer := range lockLayers {
 				if layer.body {

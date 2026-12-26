@@ -27,7 +27,7 @@ func ViewGenuiHint(st *State, reveal func(callID string)) {
 			s.Hover(s.Background(theme.HoverBg)),
 		).OnClick(func() { reveal(waiting.CallID) }).Children(func() {
 			theme.StaticIcon("message-circle-question", theme.IconMD, theme.Cyan).Style(theme.TextIcon(theme.TextMD))
-			ui.Text(locales.GenuiWaiting()).Style(theme.Text(theme.TextMD), styleStrongWeight(), s.TextColor(theme.TextStrong), s.NoShrink(true))
+			ui.Text(locales.GenuiWaiting()).Style(theme.Text(theme.TextMD), styleStrongWeight(), s.TextColor(s.Palette.Text), s.NoShrink(true))
 			kit.CutTip(ui.Text(question).Style(
 				theme.Text(theme.TextMD),
 				s.TextColor(s.Palette.TextMuted),

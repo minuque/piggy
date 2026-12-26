@@ -236,7 +236,7 @@ func viewTaskPreviewDialog(ts *theme.ThemeState, st *State, hub *session.Hub) {
 						style.Width(style.Fill),
 						style.Gap(theme.Space2),
 						style.Padding(theme.Space3, theme.Space5),
-						style.Background(theme.StatusBarBg),
+						style.Background(theme.SubtleBg),
 						style.BorderWidth(1, 0, 0, 0),
 						style.BorderColor(style.Palette.Border),
 						style.NoShrink(true),

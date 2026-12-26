@@ -281,7 +281,7 @@ func skillFileChip(ts *theme.ThemeState, st *State, hub *session.Hub, item gatew
 	border := s.Palette.Border
 	if selected {
 		bg = theme.SelectedBg
-		border = s.Palette.Accent.Alpha(0.55)
+		border = theme.Line(theme.AccentInk)
 	}
 	btn := ui.ButtonBase().Key("sk-file:"+item.FilePath+":"+file).Label(label).Style(
 		s.Padding(theme.Space1, theme.Space2),

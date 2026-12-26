@@ -32,7 +32,7 @@ func TestMarkdownAndUserThemes(t *testing.T) {
 	if mt.LinkUnderline {
 		t.Fatalf("expected LinkUnderline=false")
 	}
-	if mt.Link != Link || mt.Strong != TextStrong || mt.QuoteBarWidth != 2 || mt.TableBorder != BorderSubtle || mt.CodeBlockBorder != BorderSubtle || mt.CodeBlockRadius != RadiusMD {
+	if mt.Link != AccentInk || mt.Strong != style.Palette.Text || mt.QuoteBarWidth != 2 || mt.TableBorder != BorderSubtle || mt.CodeBlockBorder != BorderSubtle || mt.CodeBlockRadius != RadiusMD {
 		t.Fatalf("unexpected theme token binding: %+v", mt)
 	}
 	wantHeadings := [][3]float32{
@@ -48,8 +48,8 @@ func TestMarkdownAndUserThemes(t *testing.T) {
 		if h.Size*mt.FontSize != w[0] || h.Top*mt.FontSize != w[1] || h.Bottom*mt.FontSize != w[2] {
 			t.Errorf("H%d metrics = (%v, %v, %v), want (%v, %v, %v)", i+1, h.Size*mt.FontSize, h.Top*mt.FontSize, h.Bottom*mt.FontSize, w[0], w[1], w[2])
 		}
-		if h.Color != TextStrong || h.Rule || h.Weight != style.Semibold {
-			t.Errorf("H%d style = %+v, want TextStrong/Semibold/no-rule", i+1, h)
+		if h.Color != style.Palette.Text || h.Rule || h.Weight != style.Semibold {
+			t.Errorf("H%d style = %+v, want Text/Semibold/no-rule", i+1, h)
 		}
 	}
 	if mt.BlockSpacing*mt.FontSize != 12 || mt.ItemSpacing*mt.FontSize != 2 || mt.ListIndent*mt.FontSize != 24 {
@@ -79,11 +79,11 @@ func TestMermaidPaletteSeparatedFromBoardDiagram(t *testing.T) {
 	if MermaidDark.Line != TextMutedHex.Dark || MermaidLight.Line != TextMutedHex.Light {
 		t.Fatalf("mermaid line color should match TextMuted")
 	}
-	if MermaidDark.Border != MixHexSRGB(LinkHex.Dark, TextMutedHex.Dark, 0.5) {
-		t.Fatalf("mermaid dark border = %q, want mixed Link/TextMuted", MermaidDark.Border)
+	if MermaidDark.Border != MixHexSRGB(AccentInkHex.Dark, TextMutedHex.Dark, 0.5) {
+		t.Fatalf("mermaid dark border = %q, want mixed AccentInk/TextMuted", MermaidDark.Border)
 	}
-	if MermaidLight.Border != MixHexSRGB(LinkHex.Light, TextMutedHex.Light, 0.5) {
-		t.Fatalf("mermaid light border = %q, want mixed Link/TextMuted", MermaidLight.Border)
+	if MermaidLight.Border != MixHexSRGB(AccentInkHex.Light, TextMutedHex.Light, 0.5) {
+		t.Fatalf("mermaid light border = %q, want mixed AccentInk/TextMuted", MermaidLight.Border)
 	}
 	if DiagramDark.Bg == MermaidDark.Bg {
 		t.Fatalf("expected board DiagramDark.Bg and MermaidDark.Bg to remain distinct")

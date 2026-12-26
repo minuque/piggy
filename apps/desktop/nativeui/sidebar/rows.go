@@ -275,7 +275,7 @@ func viewFolderSessionRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 	if item.Indent > 0 || item.Draft || item.UnsentDraft {
 		row.Draw(func(p *ui.Painter, r ui.Rect) {
 			if item.Draft || item.UnsentDraft {
-				p.StrokeDashed(r, style.Palette.Warning.Alpha(0.42), 8, 1)
+				p.StrokeDashed(r, theme.Line(style.Palette.Warning), 8, 1)
 			}
 			if item.Indent > 0 {
 				drawTreeBranch(p, r, leadIconSize(ts), item.HasNextSibling)
@@ -412,7 +412,7 @@ func viewInboxSessionCard(ts *theme.ThemeState, st *State, hub *session.Hub, act
 	card := ui.Column().Style(attrs...).OnHover(hovered.Set)
 	if item.Draft || item.UnsentDraft {
 		card.Draw(func(p *ui.Painter, r ui.Rect) {
-			p.StrokeDashed(r, style.Palette.Warning.Alpha(0.42), 8, 1)
+			p.StrokeDashed(r, theme.Line(style.Palette.Warning), 8, 1)
 		})
 	}
 	attachSessionContextMenu(card, st, hub, act, item)

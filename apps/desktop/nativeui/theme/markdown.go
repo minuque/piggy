@@ -60,9 +60,9 @@ func (ts *ThemeState) MarkdownTheme(t *ui.Theme) *markdown.Theme {
 	mt.LineHeight = ts.MarkdownLineHeight.Get()
 	mt.CodeLineHeight = CodeLineHeight
 	mt.CodeFont = ts.BodyFont()
-	mt.Link = Link
+	mt.Link = AccentInk
 	mt.LinkUnderline = false
-	mt.Strong = TextStrong
+	mt.Strong = style.Palette.Text
 	mt.BlockSpacing = mdEm(12)
 	mt.ItemSpacing = mdEm(2)
 	mt.ListIndent = mdEm(24)
@@ -74,14 +74,14 @@ func (ts *ThemeState) MarkdownTheme(t *ui.Theme) *markdown.Theme {
 	mt.TableCellPadding = [2]float32{mdEm(12), mdEm(4)}
 	mt.CodeBlockBorder = BorderSubtle
 	mt.CodeBlockRadius = RadiusMD
-	mt.Mark = style.Palette.Accent.Alpha(0.18)
+	mt.Mark = AccentSubtle
 	mt.Headings = [6]markdown.HeadingStyle{
-		{Size: mdEm(18), Weight: WeightSemibold, Color: TextStrong, Top: mdEm(24), Bottom: mdEm(8)},
-		{Size: mdEm(16), Weight: WeightSemibold, Color: TextStrong, Top: mdEm(20), Bottom: mdEm(8)},
-		{Size: mdEm(14), Weight: WeightSemibold, Color: TextStrong, Top: mdEm(16), Bottom: mdEm(8)},
-		{Size: mdEm(14), Weight: WeightSemibold, Color: TextStrong, Top: mdEm(16), Bottom: mdEm(8)},
-		{Size: mdEm(13), Weight: WeightSemibold, Color: TextStrong, Top: mdEm(12), Bottom: mdEm(4)},
-		{Size: mdEm(12), Weight: WeightSemibold, Color: TextStrong, Top: mdEm(12), Bottom: mdEm(4)},
+		{Size: mdEm(18), Weight: WeightSemibold, Color: style.Palette.Text, Top: mdEm(24), Bottom: mdEm(8)},
+		{Size: mdEm(16), Weight: WeightSemibold, Color: style.Palette.Text, Top: mdEm(20), Bottom: mdEm(8)},
+		{Size: mdEm(14), Weight: WeightSemibold, Color: style.Palette.Text, Top: mdEm(16), Bottom: mdEm(8)},
+		{Size: mdEm(14), Weight: WeightSemibold, Color: style.Palette.Text, Top: mdEm(16), Bottom: mdEm(8)},
+		{Size: mdEm(13), Weight: WeightSemibold, Color: style.Palette.Text, Top: mdEm(12), Bottom: mdEm(4)},
+		{Size: mdEm(12), Weight: WeightSemibold, Color: style.Palette.Text, Top: mdEm(12), Bottom: mdEm(4)},
 	}
 	if mt.FontSize > 0 {
 		mt.CodeSize = ts.CodeSize.Get() / mt.FontSize

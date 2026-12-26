@@ -55,7 +55,7 @@ func runtimeStep(st *State, act Actions) {
 				s.Padding(theme.Space2, theme.Space3),
 				s.Gap(theme.Space2),
 				s.Radius(theme.RadiusMD),
-				s.Background(theme.CodeSurfaceBg),
+				s.Background(theme.SubtleBg),
 				s.BorderWidth(1),
 				s.BorderColor(theme.BorderSubtle),
 				s.Align(s.Center),

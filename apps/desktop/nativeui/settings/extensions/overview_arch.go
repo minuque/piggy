@@ -45,7 +45,7 @@ func viewExtOverviewArch(ts *theme.ThemeState, ov *extOverviewState, extPath str
 					ui.Text(arch.Title).Style(
 						theme.Text(theme.TextMD),
 						s.FontWeight(theme.WeightSemibold),
-						s.TextColor(theme.TextStrong),
+						s.TextColor(s.Palette.Text),
 					)
 				}
 				if strings.TrimSpace(arch.Caption) != "" {
@@ -113,7 +113,7 @@ func viewExtOverviewArch(ts *theme.ThemeState, ov *extOverviewState, extPath str
 func viewMermaidSourceBox(ts *theme.ThemeState, code, errBadge string) {
 	ui.Column().Style(
 		s.Width(s.Fill),
-		s.Background(theme.CodeSurfaceBg),
+		s.Background(theme.SubtleBg),
 		s.BorderWidth(1),
 		s.BorderColor(theme.BorderSubtle),
 		s.Radius(theme.RadiusMD),
@@ -183,7 +183,7 @@ func viewExtMermaidZoomDialog(open *ui.Signal[bool], svgDoc *ui.SVG, title strin
 				ui.Text(title).Style(
 					theme.Text(theme.TextLG),
 					s.FontWeight(theme.WeightSemibold),
-					s.TextColor(theme.TextStrong),
+					s.TextColor(s.Palette.Text),
 					s.Grow(1),
 					s.MinWidth(0),
 				)
@@ -260,7 +260,7 @@ func extMarkdownCodeBlock(eui *ExtensionsUIState, ts *theme.ThemeState) func(*ma
 				ui.Show(showSource, func() {
 					ui.Box().Style(
 						s.Width(s.Fill),
-						s.Background(theme.CodeSurfaceBg),
+						s.Background(theme.SubtleBg),
 						s.BorderWidth(1),
 						s.BorderColor(theme.BorderSubtle),
 						s.Radius(theme.RadiusMD),

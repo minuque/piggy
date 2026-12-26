@@ -53,7 +53,7 @@ var (
 		Fg:         TextHex.Light,
 		Muted:      TextMutedHex.Light,
 		Line:       TextMutedHex.Light,
-		Surface:    CodeSurfaceHex.Light,
+		Surface:    SubtleHex.Light,
 		SurfaceAlt: SurfaceHex.Light,
 		Border:     BorderHex.Light,
 		Accent:     AccentHex.Light,
@@ -77,8 +77,8 @@ var (
 		Line:       TextMutedHex.Light,
 		Surface:    BackgroundHex.Light,
 		SurfaceAlt: SurfaceHex.Light,
-		Border:     MixHexSRGB(LinkHex.Light, TextMutedHex.Light, 0.5),
-		Accent:     LinkHex.Light,
+		Border:     MixHexSRGB(AccentInkHex.Light, TextMutedHex.Light, 0.5),
+		Accent:     AccentInkHex.Light,
 		Critical:   DangerHex.Light,
 	}
 	MermaidDark = DiagramPalette{
@@ -88,8 +88,8 @@ var (
 		Line:       TextMutedHex.Dark,
 		Surface:    BackgroundHex.Dark,
 		SurfaceAlt: SurfaceHex.Dark,
-		Border:     MixHexSRGB(LinkHex.Dark, TextMutedHex.Dark, 0.5),
-		Accent:     LinkHex.Dark,
+		Border:     MixHexSRGB(AccentInkHex.Dark, TextMutedHex.Dark, 0.5),
+		Accent:     AccentInkHex.Dark,
 		Critical:   DangerHex.Dark,
 	}
 )

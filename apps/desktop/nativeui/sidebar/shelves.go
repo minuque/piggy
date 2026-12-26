@@ -328,14 +328,14 @@ func viewUpdateButton(act Actions) {
 		style.Align(style.Center),
 		style.Cursor(style.CursorPointer),
 		style.NoShrink(true),
-		style.Background(style.Palette.Accent.Alpha(0.12)),
+		style.Background(theme.AccentSubtle),
 		style.Hover(style.Background(style.Palette.Accent.Alpha(0.2))),
 		style.Pressed(style.Background(style.Palette.Accent.Alpha(0.28))),
 	).OnClick(act.ApplyUpdate).Children(func() {
 		ui.Text(func() string { return locales.SidebarUpdateTo(act.Update().Latest) }).Style(
 			theme.Text(theme.TextSM),
 			style.FontWeight(theme.WeightMedium),
-			style.TextColor(style.Palette.Accent),
+			style.TextColor(theme.AccentInk),
 			style.SingleLine(true),
 		)
 	})

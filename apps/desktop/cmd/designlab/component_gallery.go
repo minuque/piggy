@@ -127,7 +127,7 @@ func (st *componentGalleryState) partIconButtons() {
 			theme.SmallIconButton("search", "搜索")
 		})
 		labeledItem("IconButton(tint)", func() {
-			theme.IconButton("star", "强调", s.Palette.Accent)
+			theme.IconButton("star", "强调", theme.AccentInk)
 		})
 		labeledItem("CopyIconButton", func() {
 			theme.CopyIconButton(func() {})
@@ -147,7 +147,7 @@ func (st *componentGalleryState) partIconButtons() {
 func (st *componentGalleryState) partTags() {
 	ui.Row().Style(s.Gap(theme.Space3), s.Wrap(true), s.Align(s.Center)).Children(func() {
 		kit.Tag("中性", s.Palette.TextMuted, s.Palette.SurfaceHover)
-		kit.Tag("强调", s.Palette.Accent, theme.SelectedBg)
+		kit.Tag("强调", theme.AccentInk, theme.SelectedBg)
 		kit.Tag("青色", theme.Cyan, theme.CyanSubtle)
 		kit.Tag("成功", s.Palette.Success, theme.SuccessSubtle)
 		kit.Tag("警告", s.Palette.Warning, theme.WarningSubtle)

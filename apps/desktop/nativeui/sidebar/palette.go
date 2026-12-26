@@ -192,7 +192,7 @@ func projectPaletteItems(st *State, hub *session.Hub, act Actions, query string,
 					col := style.Palette.TextMuted
 					if pinned {
 						label = locales.SidebarUnpinProject(p.Name)
-						col = style.Palette.Accent
+						col = theme.AccentInk
 					}
 					btn := kit.SquareButton(label, theme.ControlMD).Key("palette-pin:" + p.Cwd).Style(style.Hover(style.Background(style.Palette.Border))).OnClick(func() {
 						act.TogglePinnedProject(p.Cwd)

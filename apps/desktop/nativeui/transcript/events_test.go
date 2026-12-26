@@ -251,7 +251,7 @@ func TestPartLinkColorsMatchSpec(t *testing.T) {
 	if c, ok := partLinkColor(userPartDest("session", "s1")); !ok || c != theme.Cyan {
 		t.Fatalf("session ref color = (%v, %v), want (%v, true)", c, ok, theme.Cyan)
 	}
-	if c, ok := partLinkColor("https://example.com"); !ok || c != theme.Link {
-		t.Fatalf("web link color = (%v, %v), want (%v, true)", c, ok, theme.Link)
+	if c, ok := partLinkColor("https://example.com"); !ok || c != theme.AccentInk {
+		t.Fatalf("web link color = (%v, %v), want (%v, true)", c, ok, theme.AccentInk)
 	}
 }

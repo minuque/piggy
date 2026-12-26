@@ -35,10 +35,10 @@ func buildTrendSeries(buckets []gateway.UsageBucket, metric int, currency string
 			cw[i] = float64(b.CacheWriteTokens)
 		}
 		return []trendSeries{
-			{label: locales.UsageSeriesInput(), color: theme.ContextMessages, values: in},
-			{label: locales.UsageSeriesOutput(), color: theme.ContextPrompt, values: out},
-			{label: locales.UsageSeriesCacheRead(), color: theme.ContextMcp, values: cr},
-			{label: locales.UsageSeriesCacheWrite(), color: theme.ContextSkills, values: cw},
+			{label: locales.UsageSeriesInput(), color: theme.Series1, values: in},
+			{label: locales.UsageSeriesOutput(), color: theme.Series4, values: out},
+			{label: locales.UsageSeriesCacheRead(), color: theme.Series3, values: cr},
+			{label: locales.UsageSeriesCacheWrite(), color: theme.Series2, values: cw},
 		}, func(v float64) string { return formatTokens(int64(v)) }
 	}
 	billed := make([]float64, len(buckets))
@@ -246,7 +246,7 @@ func viewTrendPlot(ts *theme.ThemeState, st *State, data *gateway.UsageSummaryRe
 			if sel < 0 || sel >= len(buckets) {
 				return
 			}
-			chart.RuleX(xs[sel], 1).Style(s.Background(s.Palette.TextMuted.Alpha(0.45))).PassThrough(true)
+			chart.RuleX(xs[sel], 1).Style(s.Background(theme.TextFaint)).PassThrough(true)
 			if kind == 0 {
 				for k, item := range series {
 					chart.Point(xs[sel], lineYs[k][sel], 8, 8).Style(
@@ -389,7 +389,7 @@ func viewOptions(selected *ui.Signal[int], key string, opts []segOption, height,
 				theme.RaisedLift(active),
 				s.Background(func() s.Color {
 					if active() {
-						return theme.SidebarBg
+						return s.Palette.Background
 					}
 					return s.Transparent
 				}),

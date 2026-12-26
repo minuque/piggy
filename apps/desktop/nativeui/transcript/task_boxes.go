@@ -227,7 +227,7 @@ func viewTaskBoxRowWithDialog(ts *theme.ThemeState, st *State, hub *session.Hub,
 					Label(locales.TerminalOpenPort(label)).
 					Style(
 						style.Cursor(style.CursorPointer),
-						style.TextColor(theme.Link),
+						style.TextColor(theme.AccentInk),
 						style.NoShrink(true),
 						style.Radius(theme.Radius2XS),
 					).

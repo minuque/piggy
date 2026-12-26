@@ -167,17 +167,17 @@ func KindColors(kind string) (style.Color, style.Color) {
 	var fg style.Color
 	switch kind {
 	case "user":
-		fg = theme.ContextMessages
+		fg = theme.Series1
 	case "assistant":
-		fg = theme.ContextPrompt
+		fg = theme.Series4
 	case "tool":
-		fg = theme.ContextTools
+		fg = theme.Series5
 	case "bash":
-		fg = theme.ContextMcp
+		fg = theme.Series3
 	case "compaction", "branch_summary":
-		fg = theme.ContextMemory
+		fg = theme.Series6
 	case "custom":
-		fg = theme.ContextSkills
+		fg = theme.Series2
 	default:
 		return style.Palette.TextMuted, theme.HoverBg
 	}

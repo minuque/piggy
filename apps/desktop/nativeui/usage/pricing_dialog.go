@@ -153,7 +153,7 @@ func viewPricingDialog(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			s.Gap(0),
 			theme.DialogSurface(),
 			kit.DialogPanelMotion(),
-			s.Background(theme.SidebarBg),
+			s.Background(s.Palette.Background),
 		).Label(locales.UsagePricingTitle())
 
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
@@ -164,7 +164,7 @@ func viewPricingDialog(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				s.Align(s.Center),
 				s.NoShrink(true),
 			).Children(func() {
-				theme.StaticIcon("scale", theme.IconMD, s.Palette.Accent).Style(theme.TextIcon(theme.TextXL))
+				theme.StaticIcon("scale", theme.IconMD, theme.AccentInk).Style(theme.TextIcon(theme.TextXL))
 				ui.Text(locales.UsagePricingTitle()).Style(theme.Text(theme.TextXL), s.FontWeight(theme.WeightSemibold), s.NoWrap(true))
 				ui.Dynamic(func() {
 					d := st.Data.Get()
@@ -247,7 +247,7 @@ func viewPricingDialog(ts *theme.ThemeState, st *State, hub *session.Hub) {
 									case item.isFree:
 										kit.Tag(locales.UsagePricingTagFree(), s.Palette.TextMuted, theme.RaisedTrack)
 									case item.hasCustom:
-										kit.Tag(locales.UsagePricingTagCustom(), s.Palette.Accent, s.Palette.Accent.Alpha(0.12))
+										kit.Tag(locales.UsagePricingTagCustom(), theme.AccentInk, theme.AccentSubtle)
 									case item.unpriced:
 										kit.Tag(locales.UsagePricingTagUnpriced(), s.Palette.Warning, theme.WarningSubtle)
 									}

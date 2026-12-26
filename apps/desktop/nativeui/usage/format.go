@@ -406,7 +406,7 @@ func sourceChip(source string) (label string, fg, bg s.Color, ok bool) {
 func heatLevelColor(level int) s.Color {
 	switch {
 	case level <= 0:
-		return theme.ContextFree
+		return s.Palette.Border
 	case level == 1:
 		return s.Palette.Accent.Alpha(0.28)
 	case level == 2:

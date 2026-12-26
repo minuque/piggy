@@ -229,7 +229,7 @@ func viewRowFlash(ts *theme.ThemeState, p *SessionPane, sl *RowSlot) {
 				style.Width(style.Fill),
 				style.Height(style.Fill),
 				style.Radius(theme.RadiusLG),
-				style.Background(theme.RowFlash),
+				style.Background(theme.AccentSubtle),
 				ui.LiveOpacity(p.flash),
 			)
 		})

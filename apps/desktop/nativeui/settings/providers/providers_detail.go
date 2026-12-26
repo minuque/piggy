@@ -63,7 +63,7 @@ func viewProviderHeader(ts *theme.ThemeState, st *State, prov gateway.ProviderIt
 					badgeText := locales.ProviderStatusDisconnected()
 					badgeBg := s.Palette.SurfaceHover
 					badgeFg := s.Palette.TextMuted
-					dot := s.Palette.TextMuted.Alpha(0.55)
+					dot := theme.TextDim
 					if authorizing {
 						badgeText, badgeBg, badgeFg, dot = locales.ProviderStatusAuthorizing(), theme.CyanSubtle, theme.Cyan, theme.Cyan
 					} else if prov.Status.Configured {
@@ -110,7 +110,7 @@ func viewProviderActions(st *State, hub *session.Hub, prov gateway.ProviderItem)
 				testProviderConnection(st, hub, prov.ID, "", "")
 			})
 			testBtn.Children(func() {
-				col := s.Palette.Accent
+				col := theme.AccentInk
 				if testing {
 					col = theme.Cyan
 				}

@@ -199,7 +199,7 @@ func ViewSubagents(ts *theme.ThemeState, bar *SubagentBar, hub *session.Hub) {
 							ui.Text(locales.WorkBarRunning(len(running))).Style(
 								theme.Text(theme.TextMD),
 								styleStrongWeight(),
-								s.TextColor(theme.TextStrong),
+								s.TextColor(s.Palette.Text),
 								s.NoShrink(true),
 							)
 							detail := latestWorkDetail(running)
@@ -224,7 +224,7 @@ func ViewSubagents(ts *theme.ThemeState, bar *SubagentBar, hub *session.Hub) {
 							ui.Text(subagentSummary(rows)).Style(
 								theme.Text(theme.TextMD),
 								styleStrongWeight(),
-								s.TextColor(theme.TextStrong),
+								s.TextColor(s.Palette.Text),
 								s.SingleLine(true),
 								s.Grow(1),
 								s.MinWidth(0),

@@ -200,7 +200,7 @@ func viewHeatmapCard(st *State, data *gateway.UsageSummaryResponse) {
 
 		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(theme.Space2)).Children(func() {
 			if data.Totals.StreakDays > 0 {
-				kit.Tag(locales.UsageHeatmapStreak(formatCount(data.Totals.StreakDays)), s.Palette.Accent, s.Palette.Accent.Alpha(0.12))
+				kit.Tag(locales.UsageHeatmapStreak(formatCount(data.Totals.StreakDays)), theme.AccentInk, theme.AccentSubtle)
 			}
 			ui.Spacer()
 			ui.Dynamic(func() {

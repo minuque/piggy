@@ -75,12 +75,12 @@ func IconButtonFunc(iconFn, labelFn func() string, accentFn func() bool) ui.Elem
 	return b.Children(func() {
 		GlyphDynamic(iconFn, IconXL, func() s.Color {
 			if accentFn() {
-				return s.Palette.Accent
+				return AccentInk
 			}
 			return s.Palette.TextMuted
 		}, func() s.Color {
 			if accentFn() {
-				return s.Palette.Accent
+				return AccentInk
 			}
 			return s.Palette.Text
 		}, &b)

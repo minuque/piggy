@@ -383,9 +383,9 @@ func viewContextStaticLine(ts *theme.ThemeState, usage func() *gateway.ContextUs
 		})
 	}
 	ui.Row().Style(s.Width(s.Fill), s.Padding(theme.Space1, theme.Space4, 0, theme.Space4), s.Align(s.Center)).Children(func() {
-		pair(theme.ContextFree, locales.ContextSegFree(), func() int { return contextFree(usage()) })
+		pair(s.Palette.Border, locales.ContextSegFree(), func() int { return contextFree(usage()) })
 		ui.Spacer()
-		pair(theme.ContextReserved, locales.ContextSegReserved(), func() int { return contextReserved(usage()) })
+		pair(theme.Marker, locales.ContextSegReserved(), func() int { return contextReserved(usage()) })
 	})
 }
 

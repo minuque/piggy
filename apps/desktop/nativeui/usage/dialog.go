@@ -47,7 +47,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, onSelectSession fun
 			s.Gap(0),
 			theme.DialogSurface(),
 			kit.DialogPanelMotion(),
-			s.Background(theme.SidebarBg),
+			s.Background(s.Palette.Background),
 		).Label(locales.UsageTitle())
 
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
@@ -140,7 +140,7 @@ func viewTopBar(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		s.NoShrink(true),
 	).Children(func() {
 		ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-			theme.StaticIcon("bar-chart-2", theme.IconMD, s.Palette.Accent).Style(theme.TextIcon(theme.TextXL))
+			theme.StaticIcon("bar-chart-2", theme.IconMD, theme.AccentInk).Style(theme.TextIcon(theme.TextXL))
 			ui.Text(locales.UsageTitle()).Style(theme.Text(theme.TextXL), s.FontWeight(theme.WeightSemibold), s.NoWrap(true))
 		})
 		rangeLabels := make([]string, len(rangeKeys))

@@ -97,9 +97,9 @@ func TextNow(size float32) s.Attr {
 func TooltipSurface() s.Attr {
 	return s.Of(
 		s.Radius(RadiusMD),
-		s.Background(TooltipBg),
+		s.Background(SurfaceCard),
 		s.BorderWidth(1),
-		s.BorderColor(TooltipBorder),
+		s.BorderColor(s.Palette.Border),
 		s.Shadow(ShadowTooltip),
 	)
 }

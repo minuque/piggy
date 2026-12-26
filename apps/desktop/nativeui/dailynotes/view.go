@@ -235,7 +235,7 @@ func viewEditor(ts *theme.ThemeState, s *State, n *note) {
 				},
 				SpansVersion: n.looks.Get,
 				Theme: &richtext.Theme{
-					Link:                theme.Link,
+					Link:                theme.AccentInk,
 					CodeFont:            look.mono,
 					CodeBackground:      theme.CodeSurfaceBg,
 					CodeBlockBackground: theme.CodeSurfaceBg,

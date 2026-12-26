@@ -179,7 +179,7 @@ func viewFileAttachment(st *State, hub *session.Hub, a session.StagedAttachment)
 	uploading := attachmentUploading(a)
 	border := theme.BorderSubtle
 	if failed {
-		border = s.Palette.Danger.Alpha(0.45)
+		border = theme.Line(s.Palette.Danger)
 	}
 	sub := ""
 	switch {
@@ -270,7 +270,7 @@ func viewImageAttachment(st *State, hub *session.Hub, act Actions, a session.Sta
 	label := locales.ImagePreviewTitle(a.Name)
 	if failed {
 		tip = locales.ComposerAttachmentFailedDetail(a.Error)
-		border = s.Palette.Danger.Alpha(0.45)
+		border = theme.Line(s.Palette.Danger)
 		hoverBorder = s.Palette.Danger
 		label = locales.ComposerRetryAttachment(a.Name)
 	}

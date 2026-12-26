@@ -94,7 +94,7 @@ func PreviewDialog(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			s.Gap(0),
 			theme.DialogSurface(),
 			kit.DialogPanelMotion(),
-			s.Background(theme.SidebarBg),
+			s.Background(s.Palette.Background),
 		).Label(locales.ContextWindowTitle())
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 			viewPreviewTopBar(ts, st, filter, order, func() { load(true) })
@@ -319,7 +319,7 @@ func viewPreviewNavBar(ts *theme.ThemeState, st *State, preview *ui.Signal[*gate
 							}),
 							s.Background(func() s.Color {
 								if active() {
-									return theme.SidebarBg
+									return s.Palette.Background
 								}
 								return s.Transparent
 							}),
@@ -383,7 +383,7 @@ func viewPreviewOrderSegmented(ts *theme.ThemeState, order *ui.Signal[int], hasC
 					theme.RaisedLift(active),
 					s.Background(func() s.Color {
 						if active() {
-							return theme.SidebarBg
+							return s.Palette.Background
 						}
 						return s.Transparent
 					}),
@@ -446,7 +446,7 @@ func viewPreviewList(ts *theme.ThemeState, st *State, rows func() []previewRow, 
 	})
 	ui.List(rows, func(r previewRow) int { return r.key }, func(r previewRow, lr ui.ListRow) {
 		if r.header {
-			lr.Element().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Background(theme.SidebarBg), s.Hover(s.Background(theme.SidebarBg)))
+			lr.Element().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Background(s.Palette.Background), s.Hover(s.Background(s.Palette.Background)))
 			ui.Text(previewKindLabel(r.item.Kind)+" · "+fmt.Sprint(r.count)).
 				Style(s.FontSize(size(theme.TextSM)), s.FontWeight(theme.WeightMedium), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.SingleLine(true))
 			ui.Text(formatTokens(r.total)).Style(s.FontSize(size(theme.TextSM)), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.NoShrink(true), s.SingleLine(true))
@@ -497,7 +497,7 @@ func viewPreviewList(ts *theme.ThemeState, st *State, rows func() []previewRow, 
 			}
 			if r.share > 0 {
 				ui.Box().Style(s.Width(s.Fill), s.Height(3), s.Radius(theme.Radius2XS), s.Background(theme.BorderSubtle)).Children(func() {
-					ui.Box().Style(s.Width(s.Percent(max(r.share*100, 4))), s.Height(s.Fill), s.Radius(theme.Radius2XS), s.Background(s.Palette.TextMuted.Alpha(0.65)))
+					ui.Box().Style(s.Width(s.Percent(max(r.share*100, 4))), s.Height(s.Fill), s.Radius(theme.Radius2XS), s.Background(theme.TextDim))
 				})
 			}
 		})
