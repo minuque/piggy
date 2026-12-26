@@ -93,6 +93,8 @@ type State struct {
 	DailySig          *ui.Signal[session.DailyBadge]
 	Rows              []RowItem
 	FirstID           string
+	listScroll        *ui.ScrollState
+	stuckHeader       *ui.Signal[string]
 
 	titleRev      *ui.Signal[uint64]
 	titleFlashRev *ui.Signal[uint64]
@@ -150,6 +152,8 @@ func NewState() *State {
 		ConnectingSig:     ui.NewSignal(false),
 		ConnErrorSig:      ui.NewSignal(""),
 		SessionsRev:       ui.NewSignal(uint64(0)),
+		listScroll:        ui.NewScrollState(),
+		stuckHeader:       ui.NewSignal(""),
 		titleRev:          ui.NewSignal(uint64(0)),
 		titleFlashRev:     ui.NewSignal(uint64(0)),
 		titleFlash:        make(map[string]bool),
@@ -562,11 +566,4 @@ func (s *State) syncClock(hub *session.Hub, needClock bool) {
 
 func (st *State) selectedBg() style.Color {
 	return theme.SidebarSelectedBg(st.glass())
-}
-
-func (st *State) headerBg() style.Color {
-	if st.showing() {
-		return style.Transparent
-	}
-	return theme.FrameBg
 }

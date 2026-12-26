@@ -54,169 +54,178 @@ func userBodyOf(row session.TimelineRow) userBody {
 }
 
 func viewUserRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlot) {
+	fly := slot.flying
+	slot.flying = false
+	ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
+		lane := ui.Column().Style(style.MaxWidth(ts.ChatWidthLength), style.Width(style.Fill))
+		if fly {
+			lane.Style(kit.SendLandMotion())
+		}
+		lane.Children(func() { viewUserContent(ts, st, hub, slot, fly) })
+	})
+}
+
+func viewUserContent(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlot, fly bool) {
 	c := ui.Current()
 	st.uiCtx = c
 	expandKey := "user:" + slot.ID
 	expanded := ui.NewSignal(isExpanded(hub, expandKey))
 
 	body := ui.NewMemoFunc(func() userBody { return userBodyOf(slot.Row.Get()) }, func(a, b userBody) bool { return reflect.DeepEqual(a, b) })
-	ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
-		ui.Column().Group().Style(
-			style.MaxWidth(ts.ChatWidthLength),
-			style.Width(style.Fill),
-			style.Align(style.End),
-			style.Gap(theme.Space2),
-		).Children(func() {
-			ui.Dynamic(func() {
-				b := body.Get()
-				if !b.bubble {
-					return
-				}
-				parts, extraFiles, copyText := b.parts, b.extraFiles, b.copyText
-				fly := slot.flying
-				slot.flying = false
-				overflows := ui.NewSignal(b.likelyOverflow)
-				bubble := ui.Column().Key("user-bubble:"+slot.ID).Style(
-					style.MaxWidth(style.Percent(85)),
-					style.Padding(theme.Space2, theme.Space4),
-					style.Gap(theme.Space2),
-					style.Radius(theme.RadiusXL),
-					style.Background(theme.UserBubbleBg),
-					style.BorderWidth(1),
-					style.BorderColor(theme.BorderSubtle),
+	content := ui.Column().Group().Style(
+		style.Width(style.Fill),
+		style.NoShrink(true),
+		style.Align(style.End),
+		style.Gap(theme.Space2),
+	)
+	if fly {
+		content.Style(ui.Animate(kit.RowFadeTx), style.Enter(style.Opacity(0)))
+	}
+	content.Children(func() {
+		ui.Dynamic(func() {
+			b := body.Get()
+			if !b.bubble {
+				return
+			}
+			parts, extraFiles, copyText := b.parts, b.extraFiles, b.copyText
+			overflows := ui.NewSignal(b.likelyOverflow)
+			bubble := ui.Column().Key("user-bubble:"+slot.ID).Style(
+				style.MaxWidth(style.Percent(85)),
+				style.Padding(theme.Space2, theme.Space4),
+				style.Gap(theme.Space2),
+				style.Radius(theme.RadiusXL),
+				style.Background(theme.UserBubbleBg),
+				style.BorderWidth(1),
+				style.BorderColor(theme.BorderSubtle),
+			)
+			if copyText != "" {
+				bubble.ContextMenu(func(m *ui.Menu) {
+					kit.StyleMenu(m)
+					kit.MenuItem(m, locales.CopyMessage(), "copy", func() {
+						mygo.Clipboard.WriteText(copyText)
+						c.AddToast(ui.Toast{Title: locales.Copied(), Type: "success"})
+					})
+				})
+			}
+			bubble.Children(func() {
+				viewport := ui.Box().Style(
+					style.MaxWidth(style.Fill),
+					style.MaxHeight(func() style.Length {
+						if expanded.Get() {
+							return style.Auto
+						}
+						return style.Px(userCollapsedMaxHeight(ts))
+					}),
+					style.Overflow(style.Clip),
+					ui.Animate(kit.HeightTx),
 				)
-				if fly {
-					bubble.Style(ui.Animate(kit.SendLandTx))
-				}
-				if copyText != "" {
-					bubble.ContextMenu(func(m *ui.Menu) {
-						kit.StyleMenu(m)
-						kit.MenuItem(m, locales.CopyMessage(), "copy", func() {
-							mygo.Clipboard.WriteText(copyText)
-							c.AddToast(ui.Toast{Title: locales.Copied(), Type: "success"})
-						})
-					})
-				}
-				bubble.Children(func() {
-					viewport := ui.Box().Style(
+				viewport.Children(func() {
+					bodyInner := ui.Column().Style(
 						style.MaxWidth(style.Fill),
-						style.MaxHeight(func() style.Length {
-							if expanded.Get() {
-								return style.Auto
-							}
-							return style.Px(userCollapsedMaxHeight(ts))
-						}),
-						style.Overflow(style.Clip),
-						ui.Animate(kit.HeightTx),
+						style.Gap(theme.Space2),
+						style.NoShrink(true),
 					)
-					viewport.Children(func() {
-						bodyInner := ui.Column().Style(
-							style.MaxWidth(style.Fill),
-							style.Gap(theme.Space2),
-							style.NoShrink(true),
-						)
-						bodyInner.Children(func() {
-							viewUserParts(ts, st, hub, slot.ID, parts)
-							if len(extraFiles) > 0 {
-								viewAttachmentLinks(st, slot.ID+":extra", extraFiles)
-							}
-						})
-						innerSize := bodyInner.Size()
-						ui.Watch(func() float32 { return innerSize.Get().Height }, func(h, _ float32) {
-							if h <= 0 {
-								return
-							}
-							overflows.Set(h > userCollapsedMaxHeight(ts)+2)
-						})
-
-						ui.Show(func() bool { return !expanded.Get() && overflows.Get() }, func() {
-							ui.Box().Style(
-								style.Position(style.Absolute),
-								style.Left(0),
-								style.Right(0),
-								style.Bottom(0),
-								style.Height(36),
-								ui.GradientFill(ui.LinearGradient{
-									Angle: 180,
-									From:  theme.UserBubbleBg.Alpha(0),
-									To:    theme.UserBubbleBg,
-								}),
-								ui.Animate(kit.FadeTx),
-								style.Enter(style.Opacity(0)),
-								style.Exit(style.Opacity(0)),
-							).PassThrough(true)
-						})
+					bodyInner.Children(func() {
+						viewUserParts(ts, st, hub, slot.ID, parts)
+						if len(extraFiles) > 0 {
+							viewAttachmentLinks(st, slot.ID+":extra", extraFiles)
+						}
+					})
+					innerSize := bodyInner.Size()
+					ui.Watch(func() float32 { return innerSize.Get().Height }, func(h, _ float32) {
+						if h <= 0 {
+							return
+						}
+						overflows.Set(h > userCollapsedMaxHeight(ts)+2)
 					})
 
-					ui.Show(func() bool { return overflows.Get() || expanded.Get() }, func() {
-						ui.Box().Style(style.AlignSelf(style.End)).Selectable().Children(func() {
-							ui.ButtonBase().
-								Key("user-toggle:"+slot.ID).
-								Label(func() string {
+					ui.Show(func() bool { return !expanded.Get() && overflows.Get() }, func() {
+						ui.Box().Style(
+							style.Position(style.Absolute),
+							style.Left(0),
+							style.Right(0),
+							style.Bottom(0),
+							style.Height(36),
+							ui.GradientFill(ui.LinearGradient{
+								Angle: 180,
+								From:  theme.UserBubbleBg.Alpha(0),
+								To:    theme.UserBubbleBg,
+							}),
+							ui.Animate(kit.FadeTx),
+							style.Enter(style.Opacity(0)),
+							style.Exit(style.Opacity(0)),
+						).PassThrough(true)
+					})
+				})
+
+				ui.Show(func() bool { return overflows.Get() || expanded.Get() }, func() {
+					ui.Box().Style(style.AlignSelf(style.End)).Selectable().Children(func() {
+						ui.ButtonBase().
+							Key("user-toggle:"+slot.ID).
+							Label(func() string {
+								if expanded.Get() {
+									return locales.UserMessageShowLess()
+								}
+								return locales.UserMessageShowMore()
+							}).
+							Style(
+								style.Padding(theme.SpaceHalf, theme.Space2),
+								style.Radius(theme.RadiusSM),
+								style.Cursor(style.CursorPointer),
+								style.TextColor(style.Palette.TextMuted),
+								style.Hover(style.Background(theme.HoverBg), style.TextColor(style.Palette.Text)),
+							).
+							OnClick(func() {
+								st.HoldPlace()
+								next := !expanded.Peek()
+								expanded.Set(next)
+								st.setExpanded(hub, expandKey, next)
+							}).
+							Children(func() {
+								ui.Text(func() string {
 									if expanded.Get() {
 										return locales.UserMessageShowLess()
 									}
 									return locales.UserMessageShowMore()
-								}).
-								Style(
-									style.Padding(theme.SpaceHalf, theme.Space2),
-									style.Radius(theme.RadiusSM),
-									style.Cursor(style.CursorPointer),
-									style.TextColor(style.Palette.TextMuted),
-									style.Hover(style.Background(theme.HoverBg), style.TextColor(style.Palette.Text)),
-								).
-								OnClick(func() {
-									st.HoldPlace()
-									next := !expanded.Peek()
-									expanded.Set(next)
-									st.setExpanded(hub, expandKey, next)
-								}).
-								Children(func() {
-									ui.Text(func() string {
-										if expanded.Get() {
-											return locales.UserMessageShowLess()
-										}
-										return locales.UserMessageShowMore()
-									}).Style(
-										theme.Text(theme.TextSM),
-										style.FontWeight(theme.WeightMedium),
-									)
-								})
-						})
+								}).Style(
+									theme.Text(theme.TextSM),
+									style.FontWeight(theme.WeightMedium),
+								)
+							})
 					})
 				})
 			})
-			ui.Dynamic(func() {
-				row, copyText := slot.Row.Get(), body.Get().copyText
-				relTime := session.FormatRelativeTime(row.Timestamp, time.Now())
-				if len(row.Images) > 0 {
-					viewImageThumbnails(st, row.ID+":img", row.Images, locales.ImageLabel(), 120, 90, ui.Cover, true)
-				}
+		})
+		ui.Dynamic(func() {
+			row, copyText := slot.Row.Get(), body.Get().copyText
+			relTime := session.FormatRelativeTime(row.Timestamp, time.Now())
+			if len(row.Images) > 0 {
+				viewImageThumbnails(st, row.ID+":img", row.Images, locales.ImageLabel(), 120, 90, ui.Cover, true)
+			}
 
-				entryID := forkableEntryID(hub, row)
-				if copyText != "" || relTime != "" || entryID != "" {
-					metaAttrs := []style.Attr{
-						style.Gap(theme.Space2),
-						style.Align(style.Center),
-						style.Padding(0, theme.SpaceHalf),
-						style.Opacity(0),
-						style.GroupHover(style.Opacity(1)),
-						style.FocusWithin(style.Opacity(1)),
-						ui.Animate(kit.FadeTx),
-					}
-					ui.Row().Style(metaAttrs...).Children(func() {
-						if copyText != "" {
-							theme.SmallCopyIconButton(func() {
-								mygo.Clipboard.WriteText(copyText)
-							}).Key("copy:" + slot.ID)
-						}
-						forkEntryButton(st, hub, slot.ID, entryID)
-						if relTime != "" {
-							ui.Text(relTime).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted))
-						}
-					})
+			entryID := forkableEntryID(hub, row)
+			if copyText != "" || relTime != "" || entryID != "" {
+				metaAttrs := []style.Attr{
+					style.Gap(theme.Space2),
+					style.Align(style.Center),
+					style.Padding(0, theme.SpaceHalf),
+					style.Opacity(0),
+					style.GroupHover(style.Opacity(1)),
+					style.FocusWithin(style.Opacity(1)),
+					ui.Animate(kit.FadeTx),
 				}
-			})
+				ui.Row().Style(metaAttrs...).Children(func() {
+					if copyText != "" {
+						theme.SmallCopyIconButton(func() {
+							mygo.Clipboard.WriteText(copyText)
+						}).Key("copy:" + slot.ID)
+					}
+					forkEntryButton(st, hub, slot.ID, entryID)
+					if relTime != "" {
+						ui.Text(relTime).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted))
+					}
+				})
+			}
 		})
 	})
 }

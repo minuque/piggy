@@ -35,10 +35,8 @@ func (w *Workbench) buildHubHooks(opts WorkbenchOptions) session.HubHooks {
 					w.transcript.ActivateSession(w.hub, id)
 				}
 			}
-			if cwd := w.hub.ActiveCwd(); cwd != "" && id != "" {
-				if w.sidebar.EnsureProjectExpanded(session.ProjectName(cwd)) {
-					w.sidebar.Rebuild(w.hub)
-				}
+			if w.sidebar.RevealSession(w.hub, id) {
+				w.sidebar.Rebuild(w.hub)
 			}
 			if id == "" || session.IsDraftSessionID(id) {
 				w.homeGreetingSeed.Update(func(v int) int { return v + 1 })

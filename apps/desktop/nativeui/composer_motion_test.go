@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -422,5 +423,138 @@ func TestWelcomeHomeProjectPopoverSwitch(t *testing.T) {
 	tt.Frame()
 	if got := wb.header.Cwd.Peek(); got != "other-repo" {
 		t.Fatalf("header project after switch = %q, want other-repo", got)
+	}
+}
+
+func newIdleWorkbench(t *testing.T, transcript []gateway.TranscriptItem) (*Workbench, *ui.Tester) {
+	t.Helper()
+	wb := NewWorkbench(WorkbenchOptions{})
+	wb.hub.Connected = true
+	wb.hub.ApplyServerSnapshot(gateway.ServerSnapshot{
+		ServerID:        "srv-1",
+		ProtocolVersion: gateway.ProtocolVersion,
+		Sessions:        []gateway.SessionMetadata{{ID: "s1", SessionName: "主会话", Cwd: `G:\AICode\piggy`, UpdatedAt: 200}},
+	})
+	wb.hub.ActiveSessionID = "s1"
+	wb.hub.ApplySessionSnapshot(gateway.SessionSnapshot{ID: "s1", Name: "主会话", Cwd: `G:\AICode\piggy`, Phase: "idle", Attached: true, Revision: 1, Transcript: transcript})
+	wb.hub.Client = &promptCaptureClient{}
+	tt := ui.NewTester(wb.View, 1100, 720)
+	t.Cleanup(tt.Close)
+	tt.Advance(time.Second)
+	tt.Frame()
+	return wb, tt
+}
+
+func TestEverySentMessageStartsAtTheComposer(t *testing.T) {
+	wb, tt := newIdleWorkbench(t, nil)
+	for i, text := range []string{"第一条消息", "第二条消息", "第三条消息"} {
+		wb.hub.ApplySessionSnapshot(gateway.SessionSnapshot{ID: "s1", Name: "主会话", Cwd: `G:\AICode\piggy`, Phase: "idle", Attached: true, Revision: 2 + i})
+		if err := tt.Focus("消息输入框"); err != nil {
+			t.Fatalf("focus composer: %v", err)
+		}
+		tt.Type(text)
+		tt.Advance(time.Second)
+		tt.Frame()
+		input, _ := tt.Find("消息输入框")
+		tt.Key(0, ui.KeyEnter)
+		tt.Frame()
+		start, ok := findInMainArea(tt, text)
+		if !ok || start.Y < input.Y-24 {
+			t.Fatalf("message %d must lift off from the composer (y≈%v), not from the bubble sent before it, got %v", i+1, input.Y, start)
+		}
+		tt.Advance(time.Second)
+		tt.Frame()
+		if end, _ := findInMainArea(tt, text); end.Y > start.Y-100 {
+			t.Fatalf("message %d never left the composer: %v after %v", i+1, end, start)
+		}
+	}
+}
+
+func TestSentBubbleKeepsItsLayoutWhileItFlies(t *testing.T) {
+	history := []gateway.TranscriptItem{
+		{ID: "u1", Role: "user", Content: []gateway.ContentPart{{Type: "text", Text: "你好"}}},
+		{ID: "a1", Role: "assistant", Status: "complete", Content: []gateway.ContentPart{{Type: "text", Text: strings.Repeat("前面的一段回复。", 400)}}},
+	}
+	for name, lines := range map[string][]string{
+		"plain":    {"长文开头" + strings.Repeat("这是一段会折行的很长的文字", 14)},
+		"markdown": {"# 长文开头", "- 列表甲", "- 列表乙", "**加粗**和`代码`"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, tt := newIdleWorkbench(t, history)
+			if err := tt.Focus("消息输入框"); err != nil {
+				t.Fatalf("focus composer: %v", err)
+			}
+			for i, line := range lines {
+				if i > 0 {
+					tt.Key(ui.Shift, ui.KeyEnter)
+				}
+				tt.Type(line)
+			}
+			tt.Advance(time.Second)
+			tt.Frame()
+			tt.Key(0, ui.KeyEnter)
+			bubble := func() ui.Rect {
+				t.Helper()
+				edge, _ := tt.Find(locales.SidebarResize())
+				var found ui.Rect
+				for _, info := range tt.AccessAll() {
+					if strings.Contains(info.Name, "长文开头") && info.Bounds.X >= edge.X {
+						found = info.Bounds
+					}
+				}
+				if found.W == 0 {
+					t.Fatal("sent bubble not drawn")
+				}
+				return found
+			}
+			tt.Frame()
+			first := bubble()
+			last := first
+			for range 40 {
+				tt.Advance(16 * time.Millisecond)
+				tt.Frame()
+				at := bubble()
+				if off := func(a, b float32) bool { return max(a-b, b-a) > 0.5 }; off(at.X, first.X) || off(at.W, first.W) || off(at.H, first.H) {
+					t.Fatalf("the bubble must only move up while it flies, laid out again from %v to %v", first, at)
+				}
+				if at.Y > last.Y+1 {
+					t.Fatalf("the bubble fell back while flying: %v after %v", at, last)
+				}
+				last = at
+			}
+			if last.Y > first.Y-10 {
+				t.Fatalf("the bubble never moved: %v to %v", first, last)
+			}
+		})
+	}
+}
+
+func TestComposerRisesToTheNewSessionPageInOneSweep(t *testing.T) {
+	wb, tt := newIdleWorkbench(t, []gateway.TranscriptItem{
+		{ID: "u1", Role: "user", Content: []gateway.ContentPart{{Type: "text", Text: "你好"}}},
+	})
+	wb.hub.Client = nil
+	wb.hub.OpenDraftSession(`G:\AICode\piggy`)
+	tt.Frame()
+	attach, _ := tt.Find(locales.ComposerAddAttachment())
+	start, last, step, slowing := attach.Y, attach.Y, float32(0), false
+	for range 45 {
+		tt.Advance(16 * time.Millisecond)
+		tt.Frame()
+		attach, _ = tt.Find(locales.ComposerAddAttachment())
+		next := last - attach.Y
+		if next < -1 {
+			t.Fatalf("composer dropped back while rising: %v after %v", attach.Y, last)
+		}
+		if next < step-2 {
+			slowing = true
+		}
+		if slowing && next > step+4 {
+			t.Fatalf("composer sped up again after slowing: step %v after %v, its growing height must not restart the rise", next, step)
+		}
+		last, step = attach.Y, next
+	}
+	if start-last < 100 {
+		t.Fatalf("composer did not rise to the welcome position: %v to %v", start, last)
 	}
 }

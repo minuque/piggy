@@ -390,9 +390,6 @@ func (w *Workbench) viewMain() {
 			})
 
 			homeRestOffset := func() float32 {
-				if !isHome.Get() {
-					return 0
-				}
 				ch := chatSize.Get().Height
 				dh := dockHeightSig.Get()
 				if ch <= 0 || dh <= 0 {
@@ -405,41 +402,13 @@ func (w *Workbench) viewMain() {
 				}
 				return max(float32(0), min(avail*0.46, avail-110))
 			}
-			type homeDockMetrics struct {
-				home bool
-				ch   float32
-				dh   float32
-			}
-			homeOffsetAnim := ui.NewAnimated(0, ui.Animation{NonMotion: true})
-			homeInitialized := false
-			prevHome := false
-			homeMotion := ui.Animation{Duration: theme.MotionSlow, Ease: kit.ChatEase}
-			ui.Watch(func() homeDockMetrics {
-				return homeDockMetrics{
-					home: isHome.Get(),
-					ch:   chatSize.Get().Height,
-					dh:   dockHeightSig.Get(),
+			homeProgress := ui.AnimateTo(func() float32 {
+				if isHome.Get() {
+					return 1
 				}
-			}, func(cur, _ homeDockMetrics) {
-				target := homeRestOffset()
-				if !homeInitialized {
-					homeOffsetAnim.Jump(target)
-					if cur.ch > 0 && cur.dh > 0 {
-						homeInitialized = true
-						prevHome = cur.home
-					}
-					return
-				}
-				if cur.home == prevHome && target == homeOffsetAnim.Target() {
-					return
-				}
-				if cur.home != prevHome || !homeOffsetAnim.Settled() {
-					prevHome = cur.home
-					homeOffsetAnim.Animate(target, homeMotion)
-					return
-				}
-				homeOffsetAnim.Jump(target)
-			})
+				return 0
+			}, ui.Animation{Duration: theme.MotionSlow, Ease: kit.ChatEase})
+			homeOffset := func() float32 { return homeProgress.Get() * homeRestOffset() }
 
 			var lastGreetingBottom float32
 			greetingBottom := func() float32 {
@@ -461,7 +430,7 @@ func (w *Workbench) viewMain() {
 				style.Position(style.Absolute),
 				style.Left(theme.ScrollTrack),
 				style.Right(theme.ScrollTrack),
-				style.Bottom(func() style.Length { return style.Px(homeOffsetAnim.Get()) }),
+				style.Bottom(func() style.Length { return style.Px(homeOffset()) }),
 			)
 			dock.Children(func() {
 				ui.Box().Style(

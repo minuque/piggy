@@ -62,7 +62,7 @@ func viewShelves(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions)
 					return
 				}
 				limit := min(len(settled), st.ArchivedLimit.Get())
-				ui.ScrollView().Style(style.MaxHeight(220), style.Width(style.Fill)).Children(func() {
+				ui.ScrollView().Style(style.MaxHeight(220), style.Padding(0, scrollGutter, 0, 0), style.Margin(0, -scrollGutter, 0, 0)).Children(func() {
 					ui.Column().Style(style.Width(style.Fill), style.Gap(theme.SpaceHalf)).Children(func() {
 						for _, s := range settled[:limit] {
 							viewArchivedShelfRow(ts, st, hub, act, s)

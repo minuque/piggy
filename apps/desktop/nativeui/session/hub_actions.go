@@ -54,12 +54,11 @@ func (h *Hub) SelectSession(sessionID string) {
 	}
 
 	h.ActiveSessionID = sessionID
-	h.emitActiveChanged()
-
 	b := h.Bucket(sessionID)
 	b.lastViewed = time.Now().UnixNano()
 	defer h.TrimBuckets()
 	h.SyncActiveFromBucket()
+	h.emitActiveChanged()
 	h.emitComposerReset()
 	h.restageRestoredAttachments(b)
 	if IsDraftSessionID(sessionID) {
@@ -237,8 +236,8 @@ func (h *Hub) startSession(open func(context.Context) (*gateway.SessionSnapshot,
 			if editorText != "" {
 				b.Draft = editorText
 			}
-			h.emitActiveChanged()
 			h.SyncActiveFromBucket()
+			h.emitActiveChanged()
 			h.emitComposerReset()
 			h.ApplySessionSnapshot(*snap)
 			h.RefreshWorkspaceCommands(snap.Cwd, snap.ID)

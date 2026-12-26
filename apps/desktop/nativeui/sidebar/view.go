@@ -102,7 +102,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	ui.Column().Style(
 		style.Width(style.Fill),
 		style.Height(style.Fill),
-		style.Overflow(style.Clip),
+		style.Padding(0, contentInset, 0, 0),
 	).Children(func() {
 		var filterBtn ui.Element
 		ui.Row().Style(
@@ -266,7 +266,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 						Select(st.SelectedKey).
 						SelectionColor(theme.SidebarRaisedBg(look.glass)).
 						SelectionTextColor(style.Palette.Text).
-						Style(style.Grow(1), style.Padding(0, 0, theme.Space1, 0), style.Gap(listRowGap))
+						Style(style.Grow(1), style.Padding(0, scrollGutter, theme.Space1, 0), style.Margin(0, -scrollGutter, 0, 0), style.Gap(listRowGap))
 					if mode == "inbox" {
 						list.RowHeight(54)
 					}
@@ -295,6 +295,13 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 								}
 							}
 						})
+					list.TrackScroll(st.listScroll)
+					syncStuck := func() {
+						first, _ := list.Visible()
+						st.syncStuckHeader(first)
+					}
+					ui.AfterFrame(syncStuck)
+					ui.Watch(func() bool { return st.listScroll.Y() > 0 }, func(_, _ bool) { syncStuck() })
 				})
 			})
 		})

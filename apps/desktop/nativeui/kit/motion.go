@@ -22,6 +22,7 @@ var (
 		Match:     sendFlight{},
 		Fly:       true,
 	}
+	SendLandedTx = &ui.Transition{Animation: SendFlightTx.Animation}
 
 	CollapseTx = &ui.Transition{
 		Animation: ui.Animation{Duration: theme.MotionBase, Ease: ChatEase},
@@ -94,6 +95,17 @@ func CollapseMotion() style.Attr {
 		style.Enter(style.Collapse(true), style.Opacity(0)),
 		style.Exit(style.Collapse(true), style.Opacity(0)),
 	)
+}
+
+func SendLandMotion() style.Attr {
+	landed := ui.NewSignal(false)
+	ui.AfterFrame(func() { landed.Set(true) })
+	return style.Dynamic(func() style.Attr {
+		if landed.Get() {
+			return ui.Animate(SendLandedTx)
+		}
+		return ui.Animate(SendLandTx)
+	})
 }
 
 func DockRevealMotion() style.Attr {

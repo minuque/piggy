@@ -353,3 +353,38 @@ func TestMenuItemIconMutedUntilHighlighted(t *testing.T) {
 		t.Fatalf("rename icon must lift to the highlight text color on highlight")
 	}
 }
+
+func TestSelectingASessionLeavesOtherFoldersCollapsed(t *testing.T) {
+	t.Setenv("PIGGY_HOME", t.TempDir())
+	wb := NewWorkbench(WorkbenchOptions{})
+	wb.hub.Connected = true
+	wb.hub.ApplyServerSnapshot(gateway.ServerSnapshot{
+		ServerID:        "srv-1",
+		ProtocolVersion: gateway.ProtocolVersion,
+		Sessions: []gateway.SessionMetadata{
+			{ID: "a", SessionName: "甲", Cwd: "/w/alpha", UpdatedAt: 300},
+			{ID: "b", SessionName: "乙", Cwd: "/w/beta", UpdatedAt: 200},
+			{ID: "p", SessionName: "丙", Cwd: "/w/gamma", UpdatedAt: 100},
+			{ID: "sub", ParentSessionID: "b", Subagent: true, Cwd: "/w/beta"},
+		},
+	})
+	wb.hub.SelectSession("a")
+	wb.hub.ApplySessionSnapshot(gateway.SessionSnapshot{ID: "a", Cwd: "/w/alpha", Phase: "idle", Attached: true, Revision: 1})
+	wb.sidebar.PinnedIDs = []string{"p"}
+	wb.sidebar.Collapsed = []string{"alpha", "gamma"}
+
+	for _, id := range []string{"b", "sub", "p"} {
+		wb.hub.SelectSession(id)
+		for _, folder := range []string{"alpha", "gamma"} {
+			if !wb.sidebar.IsCollapsed(folder) {
+				t.Fatalf("selecting %q expanded the folder %q it is not listed in", id, folder)
+			}
+		}
+	}
+
+	wb.sidebar.Collapsed = []string{"alpha", "beta"}
+	wb.hub.SelectSession("b")
+	if wb.sidebar.IsCollapsed("beta") || !wb.sidebar.IsCollapsed("alpha") {
+		t.Fatalf("selecting a session must reveal its own folder only, collapsed = %v", wb.sidebar.Collapsed)
+	}
+}
