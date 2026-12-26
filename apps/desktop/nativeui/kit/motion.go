@@ -6,23 +6,10 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-type sendFlight struct{}
-
 var (
 	ChatEase = ui.CubicBezier(0.1991947, 0.0106445, 0.2792094, 0.9102539)
 
 	SlotAnim = ui.Animation{Duration: theme.MotionBase, Ease: ChatEase}
-
-	SendFlightTx = &ui.Transition{
-		Animation: ui.Animation{Duration: theme.MotionSlow, Ease: ChatEase},
-		Match:     sendFlight{},
-	}
-	SendLandTx = &ui.Transition{
-		Animation: SendFlightTx.Animation,
-		Match:     sendFlight{},
-		Fly:       true,
-	}
-	SendLandedTx = &ui.Transition{Animation: SendFlightTx.Animation}
 
 	CollapseTx = &ui.Transition{
 		Animation: ui.Animation{Duration: theme.MotionBase, Ease: ChatEase},
@@ -95,17 +82,6 @@ func CollapseMotion() style.Attr {
 		style.Enter(style.Collapse(true), style.Opacity(0)),
 		style.Exit(style.Collapse(true), style.Opacity(0)),
 	)
-}
-
-func SendLandMotion() style.Attr {
-	landed := ui.NewSignal(false)
-	ui.AfterFrame(func() { landed.Set(true) })
-	return style.Dynamic(func() style.Attr {
-		if landed.Get() {
-			return ui.Animate(SendLandedTx)
-		}
-		return ui.Animate(SendLandTx)
-	})
 }
 
 func DockRevealMotion() style.Attr {

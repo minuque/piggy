@@ -36,7 +36,6 @@ type RowSlot struct {
 	ErrorMessage  *ui.Signal[string]
 	body          *markdown.ViewElement
 	live          bool
-	flying        bool
 	animateEnter  bool
 }
 
@@ -359,7 +358,6 @@ func (s *State) slotFor(p *SessionPane, r session.TimelineRow, animate bool) *Ro
 	}
 	slot := newRowSlot(r)
 	slot.animateEnter = animate
-	slot.flying = animate && r.Role == "user" && strings.HasPrefix(r.ID, "echo-") && time.Since(time.UnixMilli(r.Timestamp)) < time.Second
 	p.slotsByID[r.ID] = slot
 	return slot
 }

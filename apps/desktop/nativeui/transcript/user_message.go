@@ -54,34 +54,24 @@ func userBodyOf(row session.TimelineRow) userBody {
 }
 
 func viewUserRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlot) {
-	fly := slot.flying
-	slot.flying = false
 	ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
-		lane := ui.Column().Style(style.MaxWidth(ts.ChatWidthLength), style.Width(style.Fill))
-		if fly {
-			lane.Style(kit.SendLandMotion())
-		}
-		lane.Children(func() { viewUserContent(ts, st, hub, slot, fly) })
+		viewUserContent(ts, st, hub, slot)
 	})
 }
 
-func viewUserContent(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlot, fly bool) {
+func viewUserContent(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlot) {
 	c := ui.Current()
 	st.uiCtx = c
 	expandKey := "user:" + slot.ID
 	expanded := ui.NewSignal(isExpanded(hub, expandKey))
 
 	body := ui.NewMemoFunc(func() userBody { return userBodyOf(slot.Row.Get()) }, func(a, b userBody) bool { return reflect.DeepEqual(a, b) })
-	content := ui.Column().Group().Style(
+	ui.Column().Group().Style(
+		style.MaxWidth(ts.ChatWidthLength),
 		style.Width(style.Fill),
-		style.NoShrink(true),
 		style.Align(style.End),
 		style.Gap(theme.Space2),
-	)
-	if fly {
-		content.Style(ui.Animate(kit.RowFadeTx), style.Enter(style.Opacity(0)))
-	}
-	content.Children(func() {
+	).Children(func() {
 		ui.Dynamic(func() {
 			b := body.Get()
 			if !b.bubble {

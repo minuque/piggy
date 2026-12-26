@@ -176,7 +176,7 @@ func (p *SessionPane) listOverflows(rootSize ui.Reader[ui.Size], bottomInset fun
 
 func rowEnterAttr(p *SessionPane, sl *RowSlot, rootSize ui.Reader[ui.Size], bottomInset func() float32) style.Attr {
 	fade := style.Of(ui.Animate(kit.RowFadeTx), style.Enter(style.Opacity(0)))
-	if sl.flying || p.listOverflows(rootSize, bottomInset) {
+	if p.listOverflows(rootSize, bottomInset) {
 		return fade
 	}
 	if c := ui.Current(); c != nil && ui.Untrack(func() bool { return c.Preferences().ReduceMotion }) {

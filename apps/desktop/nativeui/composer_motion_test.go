@@ -16,50 +16,6 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/transcript"
 )
 
-func TestSentMessageFliesFromComposer(t *testing.T) {
-	wb := NewWorkbench(WorkbenchOptions{})
-	wb.hub.Connected = true
-	wb.hub.ApplyServerSnapshot(gateway.ServerSnapshot{
-		ServerID:        "srv-1",
-		ProtocolVersion: gateway.ProtocolVersion,
-		Sessions:        []gateway.SessionMetadata{{ID: "s1", SessionName: "主会话", Cwd: `G:\AICode\piggy-mygo`, UpdatedAt: 200}},
-	})
-	wb.hub.ActiveSessionID = "s1"
-	wb.hub.ApplySessionSnapshot(gateway.SessionSnapshot{ID: "s1", Name: "主会话", Cwd: `G:\AICode\piggy-mygo`, Phase: "idle", Attached: true, Revision: 1})
-	wb.hub.Client = &promptCaptureClient{}
-	tt := ui.NewTester(wb.View, 1100, 720)
-	if err := tt.Focus("消息输入框"); err != nil {
-		t.Fatalf("focus composer: %v", err)
-	}
-	tt.Type("并发出错")
-	tt.Advance(500 * time.Millisecond)
-	tt.Frame()
-	input, _ := tt.Find("消息输入框")
-
-	tt.Key(0, ui.KeyEnter)
-	tt.Frame()
-	start, ok := tt.Find("并发出错")
-	if !ok || start.Y < input.Y-20 {
-		t.Fatalf("the sent text must start at the composer (y≈%v), got %v", input.Y, start)
-	}
-	tt.Advance(600 * time.Millisecond)
-	tt.Frame()
-	end, _ := tt.Find("并发出错")
-	if end.Y > 200 {
-		t.Fatalf("the sent text must land in its bubble at the top, got %v", end)
-	}
-
-	tt.Advance(time.Second)
-	tt.Frame()
-	wb.transcript.ResetScroll()
-	wb.transcript.SyncRows(wb.hub)
-	tt.Frame()
-	again, _ := tt.Find("并发出错")
-	if again.Y > 200 {
-		t.Fatalf("a bubble shown again later must not fly from the composer, got %v", again)
-	}
-}
-
 func TestComposerLineTransitionSmoothAndPinned(t *testing.T) {
 	wb := NewWorkbench(WorkbenchOptions{})
 	wb.hub.Connected = true
@@ -202,20 +158,16 @@ func TestSentMessageKeepsOneBubbleWhenTheReplyCarriesIt(t *testing.T) {
 		}
 		return found
 	}
-	moving := 0
-	for last := float32(0); moving < 60; moving++ {
+	first := bubbles()
+	for range 40 {
 		at := bubbles()
 		if len(at) != 1 {
-			t.Fatalf("want one bubble while it flies, got %v", at)
+			t.Fatalf("want one bubble while it settles, got %v", at)
 		}
-		if moving > 0 && at[0].Y > last-0.5 {
-			break
+		if off := at[0].Y - first[0].Y; off > sentRise || off < -sentRise {
+			t.Fatalf("the bubble must not jump when the reply takes it over: %v after %v", at[0], first[0])
 		}
-		last = at[0].Y
 		tt.Advance(16 * time.Millisecond)
-	}
-	if moving < 4 {
-		t.Fatalf("the bubble must keep flying after the reply carries it, moved in %d frames", moving)
 	}
 }
 
@@ -355,8 +307,8 @@ func TestWelcomeHomeSplitAndSettle(t *testing.T) {
 	tt.Key(0, ui.KeyEnter)
 	tt.Frame()
 	startBubble, ok := findInMainArea(tt, "首页直接开打")
-	if !ok || startBubble.Y < homeInput.Y-24 {
-		t.Fatalf("expected first bubble to launch from centered composer (y≈%v), got ok=%v rect=%v", homeInput.Y, ok, startBubble)
+	if !ok || startBubble.Y > 200 {
+		t.Fatalf("the first bubble must appear in its place near the top, not travel from the composer, got ok=%v rect=%v", ok, startBubble)
 	}
 	last, moving := homeInput.Y, 0
 	for range 40 {
@@ -445,7 +397,9 @@ func newIdleWorkbench(t *testing.T, transcript []gateway.TranscriptItem) (*Workb
 	return wb, tt
 }
 
-func TestEverySentMessageStartsAtTheComposer(t *testing.T) {
+const sentRise = 10
+
+func TestSentMessageSettlesInPlace(t *testing.T) {
 	wb, tt := newIdleWorkbench(t, nil)
 	for i, text := range []string{"第一条消息", "第二条消息", "第三条消息"} {
 		wb.hub.ApplySessionSnapshot(gateway.SessionSnapshot{ID: "s1", Name: "主会话", Cwd: `G:\AICode\piggy`, Phase: "idle", Attached: true, Revision: 2 + i})
@@ -455,22 +409,22 @@ func TestEverySentMessageStartsAtTheComposer(t *testing.T) {
 		tt.Type(text)
 		tt.Advance(time.Second)
 		tt.Frame()
-		input, _ := tt.Find("消息输入框")
 		tt.Key(0, ui.KeyEnter)
 		tt.Frame()
 		start, ok := findInMainArea(tt, text)
-		if !ok || start.Y < input.Y-24 {
-			t.Fatalf("message %d must lift off from the composer (y≈%v), not from the bubble sent before it, got %v", i+1, input.Y, start)
+		if !ok {
+			t.Fatalf("message %d not drawn", i+1)
 		}
-		tt.Advance(time.Second)
+		tt.Advance(250 * time.Millisecond)
 		tt.Frame()
-		if end, _ := findInMainArea(tt, text); end.Y > start.Y-100 {
-			t.Fatalf("message %d never left the composer: %v after %v", i+1, end, start)
+		end, _ := findInMainArea(tt, text)
+		if rise := start.Y - end.Y; rise < 0 || rise > sentRise || start.X != end.X {
+			t.Fatalf("message %d must only rise a few pixels into place, went from %v to %v", i+1, start, end)
 		}
 	}
 }
 
-func TestSentBubbleKeepsItsLayoutWhileItFlies(t *testing.T) {
+func TestSentBubbleKeepsItsLayoutWhileItSettles(t *testing.T) {
 	history := []gateway.TranscriptItem{
 		{ID: "u1", Role: "user", Content: []gateway.ContentPart{{Type: "text", Text: "你好"}}},
 		{ID: "a1", Role: "assistant", Status: "complete", Content: []gateway.ContentPart{{Type: "text", Text: strings.Repeat("前面的一段回复。", 400)}}},
@@ -515,15 +469,12 @@ func TestSentBubbleKeepsItsLayoutWhileItFlies(t *testing.T) {
 				tt.Frame()
 				at := bubble()
 				if off := func(a, b float32) bool { return max(a-b, b-a) > 0.5 }; off(at.X, first.X) || off(at.W, first.W) || off(at.H, first.H) {
-					t.Fatalf("the bubble must only move up while it flies, laid out again from %v to %v", first, at)
+					t.Fatalf("the bubble must only move up while it settles, laid out again from %v to %v", first, at)
 				}
 				if at.Y > last.Y+1 {
-					t.Fatalf("the bubble fell back while flying: %v after %v", at, last)
+					t.Fatalf("the bubble fell back while settling: %v after %v", at, last)
 				}
 				last = at
-			}
-			if last.Y > first.Y-10 {
-				t.Fatalf("the bubble never moved: %v to %v", first, last)
 			}
 		})
 	}
