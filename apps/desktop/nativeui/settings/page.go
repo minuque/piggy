@@ -38,7 +38,7 @@ const (
 func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	st.Host.ToastFn = act.Toast
 	modules := st.modules
-	ui.DialogBase(st.Open, func(backdrop, panel ui.Element) {
+	kit.DialogBase(st.Open, func(backdrop, panel ui.Element) {
 		backdrop.Style(s.Background(theme.Scrim), kit.DialogBackdropMotion())
 		panel.Style(
 			s.Width(1200),

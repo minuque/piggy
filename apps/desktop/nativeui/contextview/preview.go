@@ -20,7 +20,7 @@ const (
 )
 
 func PreviewDialog(ts *theme.ThemeState, st *State, hub *session.Hub) {
-	ui.DialogFor(st.Preview, func(initialKey string, panel ui.Element) {
+	kit.DialogFor(st.Preview, func(initialKey string, panel ui.Element) {
 		initTab := initialKey
 		if _, ok := contextGroupByKey(nil, initTab); !ok {
 			initTab = previewTabAll

@@ -40,19 +40,27 @@ func TestToastViewportTopCenter(t *testing.T) {
 		c := ui.Current()
 		ctx = c
 		ui.Effect(func() { ts.Apply(c) })
-		ToastViewport(ts, nil, nil)
+		ToastViewport(ts, nil, nil, nil)
 		ui.Button("UnderBtn").Style(s.Position(s.Absolute), s.Left(10), s.Top(60), s.Width(120), s.Height(30)).OnClick(func() { under++ })
 	}, 1100, 720)
 
 	centered := func(title string) ui.Rect {
-		r, ok := tt.Find(title)
+		row, ok := tt.Find(title)
 		if !ok {
 			t.Fatalf("toast %q not showing", title)
 		}
-		if math.Abs(float64(r.X+r.W/2)-550) > 1 {
-			t.Fatalf("toast %q center x = %v, want window center 550 (rect %v)", title, r.X+r.W/2, r)
+		for _, n := range tt.AccessAll() {
+			if n.Name != title || n.Role == ui.RoleStatus {
+				continue
+			}
+			center := n.Bounds.X + n.Bounds.W/2 - (theme.IconMD+theme.Space2)/2
+			if math.Abs(float64(center)-550) > 1 {
+				t.Fatalf("toast %q center x = %v, want window center 550 (rect %v)", title, center, n.Bounds)
+			}
+			return row
 		}
-		return r
+		t.Fatalf("toast %q shows no title", title)
+		return row
 	}
 
 	wide := strings.Repeat("WideToast ", 6)
@@ -115,7 +123,7 @@ func TestNoticeStackTopRight(t *testing.T) {
 	tt := ui.NewTester(func() {
 		c := ui.Current()
 		ui.Effect(func() { ts.Apply(c) })
-		NoticeStack(ts, items, nil, nil, func() string { return "Close" }, func(id string) {
+		NoticeStack(ts, items, nil, nil, nil, func() string { return "Close" }, func(id string) {
 			closed = id
 			items.Update(func(list []ui.Toast) []ui.Toast {
 				next := make([]ui.Toast, 0, len(list))
@@ -172,7 +180,7 @@ func TestErrorToastCopy(t *testing.T) {
 		c := ui.Current()
 		ctx = c
 		ui.Effect(func() { ts.Apply(c) })
-		ToastViewport(ts, nil, nil)
+		ToastViewport(ts, nil, nil, nil)
 	}, 1100, 720)
 
 	ctx.AddToast(ui.Toast{ID: "err", Type: "error", Title: "BoomToast", Description: "detail line", Timeout: -1})
@@ -194,7 +202,7 @@ func TestNoticeStackCloseDismisses(t *testing.T) {
 		c := ui.Current()
 		ui.Effect(func() { ts.Apply(c) })
 		ui.ButtonBase().Label("Under").OnClick(func() { closed = "under" }).Style(s.Position(s.Absolute), s.Top(0), s.Left(0), s.Right(0), s.Bottom(0))
-		NoticeStack(ts, items, nil, nil, func() string { return "CloseNotice" }, func(id string) { closed = id })
+		NoticeStack(ts, items, nil, nil, nil, func() string { return "CloseNotice" }, func(id string) { closed = id })
 	}, 1100, 720)
 
 	items.Set([]ui.Toast{{ID: "sess:a:complete", Type: "success", Title: "Done", Timeout: -1}})
@@ -217,7 +225,7 @@ func TestNoticeStackPositions(t *testing.T) {
 	tt := ui.NewTester(func() {
 		c := ui.Current()
 		ui.Effect(func() { ts.Apply(c) })
-		NoticeStack(ts, items, pos, nil, func() string { return "Close" }, nil)
+		NoticeStack(ts, items, pos, nil, nil, func() string { return "Close" }, nil)
 	}, 1100, 720)
 
 	items.Set([]ui.Toast{{ID: "sess:pos", Type: "success", Title: "PosCard", Timeout: -1}})
@@ -263,7 +271,7 @@ func TestNoticeStackCollapsesAndExpandsOnHover(t *testing.T) {
 			tt := ui.NewTester(func() {
 				c := ui.Current()
 				ui.Effect(func() { ts.Apply(c) })
-				NoticeStack(ts, items, pos, nil, func() string { return "Close" }, func(id string) {
+				NoticeStack(ts, items, pos, nil, nil, func() string { return "Close" }, func(id string) {
 					items.Update(func(list []ui.Toast) []ui.Toast {
 						return slices.DeleteFunc(slices.Clone(list), func(it ui.Toast) bool { return it.ID == id })
 					})

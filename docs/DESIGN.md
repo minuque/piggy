@@ -7,7 +7,7 @@
 - **间距** 以 4px 为基础单位，2px 半档只给紧凑的列表与徽标。
 - **图标尺寸** 默认小图标用 `theme.IconSM`（10px），默认图标用 `theme.IconMD`（14px），更大用 `IconLG`、`IconXL`、`Icon2XL`。与文字同行的图标跟随文字：`theme.TextIcon` 配 `theme.Text`，自定字号用 `theme.InlineIcon`，尺寸由 `theme.InlineIconSize` 落到 12/14/16/18/24；纯图标按钮与固定框内的图标保持固定。
 - **弹层** 用 `PopoverSurface`、`DialogSurface`、`TooltipSurface`，不另写阴影与边框。
-- **弹层动画** 入场出场只用 kit 现成的：对话框面板 `kit.DialogPanelMotion`、遮罩 `kit.DialogBackdropMotion`、弹层 `kit.PopoverMotion`，不另写也不省略，漏接时 `nativeui/arch_test.go` 会报错。
+- **弹层动画** 对话框用 `kit.Dialog`、`kit.DialogBase`、`kit.DialogFor` 打开，入场出场只用 kit 现成的：对话框面板 `kit.DialogPanelMotion`、遮罩 `kit.DialogBackdropMotion`、弹层 `kit.PopoverMotion`，不另写也不省略，漏接时 `nativeui/arch_test.go` 会报错。
 - **列表弹层** 用 `kit.PopoverSearch`、`kit.PopoverList`、`kit.PopoverRow` 组合，行圆角由弹层圆角减 `theme.PopoverInset` 得出；其他嵌套容器也按「内圆角 = 外圆角 − 内边距」取值。
 - **小组件** 徽标一律用小号的 `kit.Tag`，定宽图标按钮用 `kit.SquareButton`；键帽用 `kit.KeyCap`，强调色底上用 `kit.AccentKeyCap`；搜索框用 `kit.SearchField`、`kit.SmallSearchField`，弹层顶部用 `kit.PopoverSearch`；文本框、多行框、下拉框用 `kit.TextInput`、`kit.TextArea`、`kit.Select`，与次要按钮共用 `theme.Field*` 的白底细边框；设置页边距用 `shared.PanePadding`、`shared.ScrollPane`，上下等距。
 

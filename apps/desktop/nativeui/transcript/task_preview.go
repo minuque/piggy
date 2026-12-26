@@ -186,7 +186,7 @@ func workDurationText(item session.WorkItem, nowMs int64) string {
 func viewTaskPreviewDialog(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	c := ui.Current()
 	size := c.Size()
-	ui.DialogBase(st.taskPreview.open, func(backdrop, panel ui.Element) {
+	kit.DialogBase(st.taskPreview.open, func(backdrop, panel ui.Element) {
 		backdrop.Style(
 			style.Background(theme.Scrim),
 			kit.DialogBackdropMotion(),

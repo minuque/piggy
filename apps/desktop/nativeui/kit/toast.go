@@ -48,7 +48,9 @@ var toastTx = &ui.Transition{
 	ExitEase:     ui.EaseIn,
 }
 
-func toastCardStyle(root ui.Element, fromBottom bool) {
+var toastCardTx = &ui.Transition{Animation: toastTx.Animation, Pose: true}
+
+func toastRowStyle(root ui.Element, fromBottom bool) {
 	enterY := float32(-10)
 	exitY := float32(-6)
 	if fromBottom {
@@ -56,12 +58,20 @@ func toastCardStyle(root ui.Element, fromBottom bool) {
 		exitY = 6
 	}
 	root.Style(
+		s.Width(s.Fill),
+		ui.Animate(toastTx),
+		s.Enter(s.Opacity(0), s.Y(enterY)),
+		s.Exit(s.Opacity(0), s.Y(exitY)),
+	)
+}
+
+func toastCardStyle() s.Attr {
+	return s.Of(
 		s.MaxWidth(520),
 		s.Padding(theme.Space2, theme.Space3),
 		theme.PopoverSurface(),
-		ui.Animate(toastTx),
-		s.Enter(s.Opacity(0), s.Y(enterY), s.Scale(0.96)),
-		s.Exit(s.Opacity(0), s.Y(exitY)),
+		ui.Animate(toastCardTx),
+		s.Enter(s.Scale(0.96)),
 	)
 }
 
@@ -157,6 +167,35 @@ func noticeAlign(p string) s.Alignment {
 	}
 }
 
+func noticeIsCenter(p string) bool { return noticeAlign(p) == s.Center }
+
+func centerLead(pos *ui.Signal[string], fallback string, lead func() float32, inWindow bool) func() float32 {
+	return func() float32 {
+		if inWindow || lead == nil || !noticeIsCenter(noticePosValue(pos, fallback)) {
+			return 0
+		}
+		return lead()
+	}
+}
+
+type toastOrigins struct {
+	live map[string]int
+}
+
+func (o *toastOrigins) inWindow(id string) bool {
+	if !modalOpen() && o.live[id] == 0 {
+		return false
+	}
+	o.live[id]++
+	ui.OnCleanup(func() {
+		o.live[id]--
+		if o.live[id] == 0 {
+			delete(o.live, id)
+		}
+	})
+	return true
+}
+
 func noticeAnchorStyles(pos *ui.Signal[string], fallback string, topInset func() float32) []s.Attr {
 	return []s.Attr{
 		s.Position(s.Absolute),
@@ -184,14 +223,19 @@ func noticeAnchorStyles(pos *ui.Signal[string], fallback string, topInset func()
 	}
 }
 
-func ToastViewport(ts *theme.ThemeState, pos *ui.Signal[string], topInset func() float32) {
+func ToastViewport(ts *theme.ThemeState, pos *ui.Signal[string], topInset, lead func() float32) {
+	origins := toastOrigins{live: map[string]int{}}
 	ui.ToastViewportBase(func(v ui.Element) {
 		v.PassThrough(true).Style(noticeAnchorStyles(pos, "top-center", topInset)...)
 	}, func(t ui.ToastParts) {
-		toastCardStyle(t.Root, noticeIsBottom(noticePosPeek(pos, "top-center")))
+		toastRowStyle(t.Root, noticeIsBottom(noticePosPeek(pos, "top-center")))
+		inset := centerLead(pos, "top-center", lead, origins.inWindow(t.ID))
+		t.Root.PassThrough(true).Style(
+			s.PaddingLeft(inset),
+			s.Align(func() s.Alignment { return noticeAlign(noticePosValue(pos, "top-center")) }),
+		)
 
-		root := t.Root
-		root.Children(func() {
+		ui.Column().Style(toastCardStyle()).Children(func() {
 			var actionButton func() ui.Element
 			if t.Action != "" {
 				actionButton = func() ui.Element {
@@ -249,9 +293,12 @@ func placeNotices(items []ui.Toast, heights map[string]float32, expanded bool) (
 	return places, y - theme.Space2
 }
 
-func NoticeStack(ts *theme.ThemeState, items *ui.Signal[[]ui.Toast], pos *ui.Signal[string], topInset func() float32, closeLabel func() string, dismiss func(string)) {
+func NoticeStack(ts *theme.ThemeState, items *ui.Signal[[]ui.Toast], pos *ui.Signal[string], topInset, lead func() float32, closeLabel func() string, dismiss func(string)) {
 	ui.Show(func() bool { return len(items.Get()) > 0 }, func() {
-		ui.Column().Key("notice-stack").Style(noticeAnchorStyles(pos, "top-right", topInset)...).PassThrough(true).Children(func() {
+		inset := centerLead(pos, "top-right", lead, false)
+		ui.Column().Key("notice-stack").Style(noticeAnchorStyles(pos, "top-right", topInset)...).Style(
+			s.PaddingLeft(inset),
+		).PassThrough(true).Children(func() {
 			hovered := ui.NewSignal(false)
 			heights := ui.NewSignalFunc[map[string]float32](nil, nil)
 			stack := ui.Box().OnHover(hovered.Set)

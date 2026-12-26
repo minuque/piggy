@@ -167,7 +167,7 @@ func viewExtMermaidSurface(svgDoc *ui.SVG, onZoom func()) {
 
 func viewExtMermaidZoomDialog(open *ui.Signal[bool], svgDoc *ui.SVG, title string) {
 	w, h := svgDoc.Size()
-	ui.DialogBase(open, func(backdrop, panel ui.Element) {
+	kit.DialogBase(open, func(backdrop, panel ui.Element) {
 		backdrop.Style(s.Background(theme.Scrim), kit.DialogBackdropMotion())
 		panel.Style(
 			theme.DialogSurface(),

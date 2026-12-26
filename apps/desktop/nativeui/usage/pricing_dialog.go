@@ -142,7 +142,7 @@ func viewPricingDialog(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		}
 	})
 
-	ui.DialogBase(st.PricingOpen, func(backdrop, panel ui.Element) {
+	kit.DialogBase(st.PricingOpen, func(backdrop, panel ui.Element) {
 		backdrop.Style(s.Background(theme.Scrim), kit.DialogBackdropMotion())
 		panel.Key("usage-pricing-dialog").Style(
 			s.Width(760),

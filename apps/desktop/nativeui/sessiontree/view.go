@@ -19,7 +19,7 @@ const (
 )
 
 func View(ts *theme.ThemeState, st *State, hub *session.Hub) {
-	ui.DialogBase(st.Open, func(backdrop, panel ui.Element) {
+	kit.DialogBase(st.Open, func(backdrop, panel ui.Element) {
 		backdrop.Style(style.Background(theme.Scrim), kit.DialogBackdropMotion())
 		panel.Style(
 			style.Width(1200),

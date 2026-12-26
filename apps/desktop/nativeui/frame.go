@@ -34,7 +34,19 @@ func (w *Workbench) View() {
 	ui.Effect(func() {
 		w.themeState.Apply(c)
 	})
-	kit.ToastViewport(w.themeState, w.notices.ToastPosition(), w.toastInset)
+	slotAnim := ui.AnimateTo(func() float32 {
+		if w.sidebar.Open.Get() {
+			return w.sidebar.Width.Get() + framePad
+		}
+		return 0
+	}, ui.Animation{Duration: theme.MotionBase, Ease: ui.EaseOut})
+	mainLead := func() float32 {
+		if w.onboarding.Active.Get() {
+			return 0
+		}
+		return slotAnim.Get()
+	}
+	kit.ToastViewport(w.themeState, w.notices.ToastPosition(), w.toastInset, mainLead)
 	w.syncInitialUpdateToasts()
 	telemetry.Start(c, w.showMetrics, w.metricsText, w.processUsage)
 
@@ -43,7 +55,7 @@ func (w *Workbench) View() {
 	}, func() {
 		ui.Current().SetMenuPresentation(ui.PopoverMenus)
 		w.handleGlobalShortcuts()
-		w.viewFrame()
+		w.viewFrame(slotAnim)
 		sidebar.ViewCommandPalette(w.themeState, w.sidebar, w.hub, w.sidebarActions())
 		settings.View(w.themeState, w.settings, w.hub, w.settingsActions())
 		usage.View(w.themeState, w.usage, w.hub, func(id string) {
@@ -53,14 +65,14 @@ func (w *Workbench) View() {
 		sessiontree.View(w.themeState, w.sessionTree, w.hub)
 		changelog.View(w.themeState, w.changelog, func() string { return w.updateInfo.Peek().Version })
 	})
-	w.notices.View(w.themeState, w.toastInset)
+	w.notices.View(w.themeState, w.toastInset, mainLead)
 
 	splash.View(w.splash, w.hub, *w.window, w.runUI)
 	w.viewGatewayOutdated()
 	w.viewCloseConfirm()
 }
 
-func (w *Workbench) viewFrame() {
+func (w *Workbench) viewFrame(slotAnim *ui.Animated) {
 	c := ui.Current()
 	sb := w.sidebar
 	bar := c.TitleBar()
@@ -115,13 +127,6 @@ func (w *Workbench) viewFrame() {
 			w.daily.Close()
 		}
 	})
-
-	slotAnim := ui.AnimateTo(func() float32 {
-		if sb.Open.Get() {
-			return sb.Width.Get() + framePad
-		}
-		return 0
-	}, ui.Animation{Duration: theme.MotionBase, Ease: ui.EaseOut})
 
 	slotW := slotAnim.Get
 

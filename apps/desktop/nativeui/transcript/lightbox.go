@@ -108,7 +108,7 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 			st.LightboxIndex.Set(0)
 		}
 	})
-	ui.DialogBase(st.LightboxOpen, func(backdrop, panel ui.Element) {
+	kit.DialogBase(st.LightboxOpen, func(backdrop, panel ui.Element) {
 		c := ui.Current()
 		bar := c.TitleBar()
 		zoomSig := ui.NewSignal(float32(1))

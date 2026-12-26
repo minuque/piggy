@@ -51,7 +51,7 @@ func CommandPalette(s *PaletteState, opts PaletteOptions, items func() []Palette
 			s.Query.Set("")
 		}
 	})
-	ui.Dialog(s.Open, func(panel ui.Element) {
+	Dialog(s.Open, func(panel ui.Element) {
 		panel.Key("command-palette").Label(opts.Label).Style(
 			DialogPanelMotion(),
 			style.Width(paletteWidth),

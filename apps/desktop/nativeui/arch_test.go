@@ -232,10 +232,11 @@ func TestOverlaysUseKitMotion(t *testing.T) {
 		opens, motion *regexp.Regexp
 		want          string
 	}{
-		{regexp.MustCompile(`\bui\.Dialog(?:Base|For)?\(`), regexp.MustCompile(`\b(?:kit\.)?DialogPanelMotion\(\)`), "kit.DialogPanelMotion()，自绘遮罩再加 kit.DialogBackdropMotion()"},
-		{regexp.MustCompile(`\bui\.DialogBase\(`), regexp.MustCompile(`\bkit\.DialogBackdropMotion\(\)`), "kit.DialogBackdropMotion()"},
+		{regexp.MustCompile(`\bkit\.Dialog(?:Base|For)?\(`), regexp.MustCompile(`\b(?:kit\.)?DialogPanelMotion\(\)`), "kit.DialogPanelMotion()，自绘遮罩再加 kit.DialogBackdropMotion()"},
+		{regexp.MustCompile(`\bkit\.DialogBase\(`), regexp.MustCompile(`\bkit\.DialogBackdropMotion\(\)`), "kit.DialogBackdropMotion()"},
 		{regexp.MustCompile(`\bui\.Popover(?:Base)?\(`), regexp.MustCompile(`\b(?:kit\.)?PopoverMotion\(`), "kit.PopoverMotion(side)"},
 	}
+	rawDialog := regexp.MustCompile(`\bui\.Dialog(?:Base|For)?\(`)
 	err := filepath.WalkDir(".", func(path string, d os.DirEntry, walkErr error) error {
 		if walkErr != nil || d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
 			return walkErr
@@ -243,6 +244,9 @@ func TestOverlaysUseKitMotion(t *testing.T) {
 		src, err := os.ReadFile(path)
 		if err != nil {
 			return err
+		}
+		if filepath.ToSlash(path) != "kit/dialog.go" && rawDialog.Match(src) {
+			t.Errorf("%s: 弹窗统一用 kit.Dialog、kit.DialogBase、kit.DialogFor 打开，否则弹窗里发出的通知不会按窗口居中", path)
 		}
 		for _, rule := range rules {
 			if opens, moves := len(rule.opens.FindAll(src, -1)), len(rule.motion.FindAll(src, -1)); moves < opens {
