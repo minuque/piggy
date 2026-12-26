@@ -415,7 +415,7 @@ export function createDriver(call, windowId) {
   }
 }
 
-export async function createSandbox(prefix, { onboarded = true } = {}) {
+export async function createSandbox(prefix, { onboarded = true, suggestion = false } = {}) {
   const dir = await mkdtemp(join(tmpdir(), `piggy-e2e-${prefix}-`))
   const sessionDir = join(dir, "sessions")
   const piggyHome = join(dir, "home")
@@ -427,6 +427,15 @@ export async function createSandbox(prefix, { onboarded = true } = {}) {
   await mkdir(cwd, { recursive: true })
   if (onboarded) {
     await writeFile(join(piggyHome, "preferences.json"), `${JSON.stringify({ onboarded: true })}\n`)
+  }
+  if (!suggestion) {
+    await writeFile(
+      join(piggyHome, "extensions.json"),
+      JSON.stringify({
+        enabled: [],
+        disabled: [join(root, "packages/extensions/dist/prompt-suggestion/index.js")],
+      }),
+    )
   }
   return {
     dir,

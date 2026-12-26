@@ -19,6 +19,7 @@ import {
 import { WebSocket } from "ws"
 
 import type { PiHostService } from "../src/app/service.js"
+import { OPTIONAL_BUILTIN_EXTENSIONS } from "../src/domains/extensions/index.js"
 import Gateway from "../src/index.js"
 
 type Response = Extract<ServerMessage, { type: "response" }>
@@ -58,6 +59,11 @@ export function gate() {
   return { open, running, reply }
 }
 
+export async function disableSuggestion(service: PiHostService) {
+  const path = OPTIONAL_BUILTIN_EXTENSIONS.find((item) => item.includes("prompt-suggestion"))!
+  await service.extensionAllowlist.set(path, false, true)
+}
+
 export async function startFauxGateway(name: string, reopen?: string) {
   const root = reopen ?? (await realpath(await mkdtemp(join(tmpdir(), `piggy-${name}-`))))
   const workspace = join(root, "workspace")
@@ -81,6 +87,7 @@ export async function startFauxGateway(name: string, reopen?: string) {
     createRuntime: async () => runtime,
   })
   const service = (gateway as unknown as { hostService: PiHostService }).hostService
+  await disableSuggestion(service)
   const port = await gateway.start()
   const socket = new WebSocket(`ws://127.0.0.1:${port}/api/v1/pi`, {
     headers: { authorization: gateway.authorizationHeader() },

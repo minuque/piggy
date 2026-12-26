@@ -23,6 +23,7 @@ import { WebSocket } from "ws"
 
 import type { PiHostService } from "../src/app/service.js"
 import Gateway from "../src/index.js"
+import { disableSuggestion } from "./faux-gateway.js"
 
 type Response = Extract<ServerMessage, { type: "response" }>
 
@@ -114,6 +115,7 @@ beforeAll(async () => {
     createRuntime: async () => runtime,
   })
   service = (gateway as unknown as { hostService: PiHostService }).hostService
+  await disableSuggestion(service)
   const port = await gateway.start()
 
   socket = new WebSocket(`ws://127.0.0.1:${port}/api/v1/pi`, {

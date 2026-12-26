@@ -1,12 +1,9 @@
 import assert from "node:assert/strict"
-import { writeFile } from "node:fs/promises"
-import { join } from "node:path"
 
 import {
   createSandbox,
   fauxAssistantMessage,
   launchNativeWindow,
-  root,
   startFauxGateway,
 } from "./harness.mjs"
 import { assistantMsg, seedSession } from "./seed.mjs"
@@ -14,14 +11,7 @@ import { assistantMsg, seedSession } from "./seed.mjs"
 const SUGGESTION = "跑一遍测试再提交"
 
 export async function runSuggestionScenario(binPath) {
-  const sandbox = await createSandbox("suggestion")
-  await writeFile(
-    join(sandbox.piggyHome, "extensions.json"),
-    JSON.stringify({
-      enabled: [join(root, "packages/extensions/dist/prompt-suggestion/index.js")],
-      disabled: [],
-    }),
-  )
+  const sandbox = await createSandbox("suggestion", { suggestion: true })
   await seedSession(sandbox.sessionDir, sandbox.cwd, {
     name: "下一句建议验证",
     build(mgr) {
