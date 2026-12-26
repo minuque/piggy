@@ -282,3 +282,26 @@ func TestAccentTextAndIconsUseAccentInk(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+var themeTokenSlots = regexp.MustCompile(`\bPalette\.Inverse(?:Text)?\b`)
+
+func TestInversePaletteSlotsBelongToTheme(t *testing.T) {
+	err := filepath.WalkDir(".", func(path string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") || strings.HasPrefix(filepath.ToSlash(path), "theme/") {
+			return err
+		}
+		src, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		for i, line := range strings.Split(string(src), "\n") {
+			if themeTokenSlots.MatchString(line) {
+				t.Errorf("%s:%d: Palette.Inverse and InverseText carry theme.AccentInk and theme.SurfaceCard, use those: %s", path, i+1, strings.TrimSpace(line))
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}

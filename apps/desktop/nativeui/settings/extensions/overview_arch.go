@@ -37,77 +37,79 @@ func viewExtOverviewArch(ts *theme.ThemeState, ov *extOverviewState, extPath str
 	if arch == nil || strings.TrimSpace(arch.Mermaid) == "" {
 		return
 	}
-	svgDoc, err := ov.MermaidCache.Render("mermaid", arch.Mermaid, ts.BodyFont(), 0)
-	ui.Column().Key("ext-arch:"+extPath).Style(s.Width(s.Fill), s.Gap(theme.Space3)).Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center), s.Wrap(true)).Children(func() {
-			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf)).Children(func() {
-				if strings.TrimSpace(arch.Title) != "" {
-					ui.Text(arch.Title).Style(
-						theme.Text(theme.TextMD),
-						s.FontWeight(theme.WeightSemibold),
-						s.TextColor(s.Palette.Text),
-					)
-				}
-				if strings.TrimSpace(arch.Caption) != "" {
-					ui.Text(arch.Caption).Style(
-						theme.Text(theme.TextSM),
-						s.TextColor(s.Palette.TextMuted),
-					)
-				}
-			})
-			ui.Row().Style(s.Gap(theme.Space1), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-				toggleLabel := func() string {
-					if ov.ArchShowSource.Get() {
-						return locales.ExtOverviewDiagram()
+	ui.Dynamic(func() {
+		svgDoc, err := ov.MermaidCache.Render("mermaid", arch.Mermaid, ts.BodyFont(), 0)
+		ui.Column().Key("ext-arch:"+extPath).Style(s.Width(s.Fill), s.Gap(theme.Space3)).Children(func() {
+			ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center), s.Wrap(true)).Children(func() {
+				ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf)).Children(func() {
+					if strings.TrimSpace(arch.Title) != "" {
+						ui.Text(arch.Title).Style(
+							theme.Text(theme.TextMD),
+							s.FontWeight(theme.WeightSemibold),
+							s.TextColor(s.Palette.Text),
+						)
 					}
-					return locales.ExtOverviewSource()
-				}
-				kit.SmallGhostButton("").Key("ext-arch-toggle:"+extPath).Label(toggleLabel).OnClick(func() {
-					ov.ArchShowSource.Update(func(v bool) bool { return !v })
-				}).Children(func() {
-					ui.Text(toggleLabel).Style(theme.Text(theme.TextSM))
+					if strings.TrimSpace(arch.Caption) != "" {
+						ui.Text(arch.Caption).Style(
+							theme.Text(theme.TextSM),
+							s.TextColor(s.Palette.TextMuted),
+						)
+					}
 				})
-				theme.SmallCopyIconButton(func() {
-					mygo.Clipboard.WriteText(arch.Mermaid)
-				}).Key("ext-arch-copy:" + extPath)
-				if err == nil && svgDoc != nil {
-					extZoomIconButton("ext-arch-zoom:"+extPath, locales.ExtOverviewZoom(), func() {
-						ov.ArchZoomOpen.Set(true)
+				ui.Row().Style(s.Gap(theme.Space1), s.Align(s.Center), s.NoShrink(true)).Children(func() {
+					toggleLabel := func() string {
+						if ov.ArchShowSource.Get() {
+							return locales.ExtOverviewDiagram()
+						}
+						return locales.ExtOverviewSource()
+					}
+					kit.SmallGhostButton("").Key("ext-arch-toggle:" + extPath).Label(toggleLabel).OnClick(func() {
+						ov.ArchShowSource.Update(func(v bool) bool { return !v })
+					}).Children(func() {
+						ui.Text(toggleLabel).Style(theme.Text(theme.TextSM))
 					})
-				}
+					theme.SmallCopyIconButton(func() {
+						mygo.Clipboard.WriteText(arch.Mermaid)
+					}).Key("ext-arch-copy:" + extPath)
+					if err == nil && svgDoc != nil {
+						extZoomIconButton("ext-arch-zoom:"+extPath, locales.ExtOverviewZoom(), func() {
+							ov.ArchZoomOpen.Set(true)
+						})
+					}
+				})
+			})
+
+			ui.Show(ov.ArchShowSource, func() {
+				ui.Box().Key("ext-arch-src:"+extPath).Style(s.Width(s.Fill), kit.ViewSwitchMotion()).Children(func() {
+					viewMermaidSourceBox(ts, arch.Mermaid, "")
+				})
+			}, func() {
+				ui.Box().Key("ext-arch-svg:"+extPath).Style(s.Width(s.Fill), kit.ViewSwitchMotion()).Children(func() {
+					if err != nil || svgDoc == nil {
+						badge := locales.MermaidRenderFailed()
+						detail := ""
+						if err != nil {
+							badge, detail = kit.FormatMermaidError(err)
+						}
+						viewMermaidSourceBox(ts, arch.Mermaid, badge)
+						if detail != "" {
+							ui.Text(detail).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.Danger))
+						}
+						return
+					}
+					viewExtMermaidSurface(svgDoc, func() { ov.ArchZoomOpen.Set(true) })
+				})
 			})
 		})
 
-		ui.Show(ov.ArchShowSource, func() {
-			ui.Box().Key("ext-arch-src:"+extPath).Style(s.Width(s.Fill), kit.ViewSwitchMotion()).Children(func() {
-				viewMermaidSourceBox(ts, arch.Mermaid, "")
-			})
-		}, func() {
-			ui.Box().Key("ext-arch-svg:"+extPath).Style(s.Width(s.Fill), kit.ViewSwitchMotion()).Children(func() {
-				if err != nil || svgDoc == nil {
-					badge := locales.MermaidRenderFailed()
-					detail := ""
-					if err != nil {
-						badge, detail = kit.FormatMermaidError(err)
-					}
-					viewMermaidSourceBox(ts, arch.Mermaid, badge)
-					if detail != "" {
-						ui.Text(detail).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.Danger))
-					}
-					return
-				}
-				viewExtMermaidSurface(svgDoc, func() { ov.ArchZoomOpen.Set(true) })
-			})
-		})
-	})
-
-	if err == nil && svgDoc != nil {
-		title := arch.Title
-		if strings.TrimSpace(title) == "" {
-			title = locales.MermaidDiagram()
+		if err == nil && svgDoc != nil {
+			title := arch.Title
+			if strings.TrimSpace(title) == "" {
+				title = locales.MermaidDiagram()
+			}
+			viewExtMermaidZoomDialog(ov.ArchZoomOpen, svgDoc, title)
 		}
-		viewExtMermaidZoomDialog(ov.ArchZoomOpen, svgDoc, title)
-	}
+	})
 }
 
 func viewMermaidSourceBox(ts *theme.ThemeState, code, errBadge string) {

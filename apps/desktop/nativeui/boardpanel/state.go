@@ -48,16 +48,17 @@ type State struct {
 	createMu sync.Mutex
 	loadMu   sync.Mutex
 
-	mu        sync.Mutex
-	win       *mygo.Window
-	newPage   func() (*page, error)
-	page      *page
-	users     int
-	open      bool
-	dark      bool
-	session   string
-	loaded    string
-	selection selection
+	mu             sync.Mutex
+	win            *mygo.Window
+	newPage        func() (*page, error)
+	page           *page
+	users          int
+	open           bool
+	dark           bool
+	pageBackground string
+	session        string
+	loaded         string
+	selection      selection
 }
 
 type selection struct {
@@ -194,13 +195,20 @@ func (s *State) OnBoard(summary gateway.BoardSummary) {
 	}
 }
 
-func (s *State) SetDark(dark bool) {
+func (s *State) SetAppearance(dark bool, background string) {
 	s.mu.Lock()
-	changed := s.dark != dark
-	s.dark = dark
+	switched := s.dark != dark
+	repainted := s.pageBackground != background
+	s.dark, s.pageBackground = dark, background
 	p, awake := s.page, s.users > 0
 	s.mu.Unlock()
-	if changed && awake && p != nil {
+	if p == nil {
+		return
+	}
+	if repainted && p.paint != nil {
+		p.paint(background)
+	}
+	if switched && awake {
 		go func() {
 			_ = s.background(func(ctx context.Context) error { return p.call(ctx, nil, "setTheme", s.theme()) })
 		}()

@@ -21,7 +21,16 @@ const root = resolve(import.meta.dirname, "../..")
 const desktopDir = join(root, "apps/desktop")
 const outDir = join(root, ".tmp/verify-ui")
 const exe = process.platform === "win32" ? ".exe" : ""
-const FEATURES = ["width", "height", "scale", "freeze-time", "no-state", "headless"]
+const SCHEME_FLAGS = { "light-theme": "lightTheme", "dark-theme": "darkTheme" }
+const FEATURES = [
+  "width",
+  "height",
+  "scale",
+  "freeze-time",
+  "no-state",
+  "headless",
+  ...Object.keys(SCHEME_FLAGS),
+]
 const THEME_CONCURRENCY = 2
 const STEPS = ["press", "click-text", "wait-text"]
 const HELP = `用法: pnpm verify:ui [选项]
@@ -29,6 +38,8 @@ const HELP = `用法: pnpm verify:ui [选项]
   --scenario <key>      场景，逗号分隔或重复传入，默认 full
   --session <id>        工作台打开的会话
   --themes <list>       默认 light,dark
+  --light-theme <id>    浅色主题，默认 piggy-light
+  --dark-theme <id>     深色主题，默认 piggy-dark
   --size <WxH>          逗号分隔或重复传入，默认 1440x900
   --scale <n>           截图像素倍率 1 到 4，默认 2；真实窗口按屏幕缩放，不受影响
   --update <state>      none、available、installed
@@ -74,6 +85,8 @@ export function parseOptions(argv) {
       session: text,
       themes: { type: "string", default: "light,dark" },
       size: many,
+      "light-theme": text,
+      "dark-theme": text,
       scale: { type: "string", default: "2" },
       update: text,
       press: many,
@@ -109,6 +122,8 @@ export function parseOptions(argv) {
     sizes,
     ...sizes[0],
     scale,
+    lightTheme: values["light-theme"],
+    darkTheme: values["dark-theme"],
     update: values.update,
     steps: tokens
       .filter((token) => token.kind === "option" && STEPS.includes(token.name))
@@ -127,8 +142,13 @@ export function supportedFeatures(mainSource) {
   return FEATURES.filter((name) => mainSource.includes(`"${name}"`))
 }
 
-export function wantedFeatures({ visible, keepOpen }) {
-  return FEATURES.filter((name) => !["headless", "scale"].includes(name) || !(visible || keepOpen))
+export function wantedFeatures(options) {
+  const { visible, keepOpen } = options
+  return FEATURES.filter(
+    (name) =>
+      (!["headless", "scale"].includes(name) || !(visible || keepOpen)) &&
+      (!(name in SCHEME_FLAGS) || options[SCHEME_FLAGS[name]]),
+  )
 }
 
 export function expandTargets(options) {
@@ -147,6 +167,9 @@ export function appArgs(options, scenario, theme, features) {
   const args = ["-scenario", scenario, "-theme", theme]
   if (options.session) args.push("-session", options.session)
   if (options.update) args.push("-update", options.update)
+  for (const [name, key] of Object.entries(SCHEME_FLAGS)) {
+    if (features.includes(name) && options[key]) args.push(`-${name}`, options[key])
+  }
   if (features.includes("width")) args.push("-width", String(options.width))
   if (features.includes("height")) args.push("-height", String(options.height))
   if (features.includes("scale")) args.push("-scale", String(options.scale))
@@ -170,6 +193,7 @@ export function captureKey(options, scenario, features, platform = process.platf
         update ?? "none",
         steps.map(({ action, value }) => [action, value]),
         [...features].sort(),
+        ...Object.values(SCHEME_FLAGS).map((key) => options[key] ?? null),
       ]),
     )
     .digest("hex")

@@ -146,7 +146,7 @@ func host(st *State, call gateway.HostCall) gateway.HostResponse {
 func TestNoPageUntilTheBoardIsNeeded(t *testing.T) {
 	st, _, _, created := newBoard(t)
 	st.SyncSession("s1")
-	st.SetDark(true)
+	st.SetAppearance(true, "#000000")
 	st.OnBoard(gateway.BoardSummary{SessionID: "s1", Rev: "r9", ElementCount: 4})
 	eventually(t, "count", func() bool { return st.Count.Peek() > 0 })
 	res := host(st, gateway.HostCall{Op: "board.selection", SessionID: "s1"})
@@ -221,7 +221,7 @@ func TestAgentChangesReachTheOpenBoardOnly(t *testing.T) {
 	if st.Count.Peek() != 3 || slices.Contains(eng.lines(), `refresh("other")`) {
 		t.Fatalf("count = %d, log = %v", st.Count.Peek(), eng.lines())
 	}
-	st.SetDark(true)
+	st.SetAppearance(true, "#000000")
 	eventually(t, "theme", func() bool { return slices.Contains(eng.lines(), `setTheme("dark")`) })
 }
 

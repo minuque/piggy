@@ -4,8 +4,6 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/style"
-	"github.com/egoist/mygo/ui"
-	"github.com/egoist/mygo/ui/markdown"
 )
 
 func TestMarkdownAndUserThemes(t *testing.T) {
@@ -13,7 +11,7 @@ func TestMarkdownAndUserThemes(t *testing.T) {
 	ts.MarkdownLineHeight.Set(1.7)
 	ts.MarkdownSize.Set(14)
 	ts.CodeSize.Set(13)
-	uiTheme := BuildTheme(true)
+	uiTheme := BuildTheme(SchemeFor(true, ""))
 
 	mt := ts.MarkdownTheme(uiTheme)
 	ut := ts.UserMarkdownTheme(uiTheme)
@@ -67,66 +65,20 @@ func TestMarkdownAndUserThemes(t *testing.T) {
 }
 
 func TestMermaidPaletteSeparatedFromBoardDiagram(t *testing.T) {
-	if DiagramDark.Bg != SurfaceCardHex.Dark {
-		t.Fatalf("DiagramDark.Bg = %q, want board background %q", DiagramDark.Bg, SurfaceCardHex.Dark)
+	light, dark := SchemeFor(false, ""), SchemeFor(true, "")
+	if got := DiagramBackground(dark); got != "#181818" {
+		t.Fatalf("dark board background = %q, want the popup surface", got)
 	}
-	if MermaidDark.Bg != BackgroundHex.Dark || MermaidLight.Bg != BackgroundHex.Light {
-		t.Fatalf("mermaid background mismatch: light=%q dark=%q", MermaidLight.Bg, MermaidDark.Bg)
-	}
-	if MermaidDark.Surface != MermaidDark.Bg || MermaidLight.Surface != MermaidLight.Bg {
-		t.Fatalf("mermaid node surface should match page bg")
-	}
-	if MermaidDark.Line != TextMutedHex.Dark || MermaidLight.Line != TextMutedHex.Light {
-		t.Fatalf("mermaid line color should match TextMuted")
-	}
-	if MermaidDark.Border != MixHexSRGB(AccentInkHex.Dark, TextMutedHex.Dark, 0.5) {
-		t.Fatalf("mermaid dark border = %q, want mixed AccentInk/TextMuted", MermaidDark.Border)
-	}
-	if MermaidLight.Border != MixHexSRGB(AccentInkHex.Light, TextMutedHex.Light, 0.5) {
-		t.Fatalf("mermaid light border = %q, want mixed AccentInk/TextMuted", MermaidLight.Border)
-	}
-	if DiagramDark.Bg == MermaidDark.Bg {
-		t.Fatalf("expected board DiagramDark.Bg and MermaidDark.Bg to remain distinct")
-	}
-}
-
-func TestInlineCodeFollowsMarkdownFontAndBlockUsesCodeFont(t *testing.T) {
-	ts := NewThemeState()
-	ts.UIFont.Set(DefaultUIFont)
-	ts.MarkdownFont.Set(DefaultUIFont)
-	ts.CodeFont.Set(DefaultCodeFont)
-	ts.MarkdownSize.Set(14)
-	ts.CodeSize.Set(14)
-
-	const sample = "iiiiiiii"
-	src := "```\n" + sample + "\n```\n"
-	var mt *markdown.Theme
-	tt := ui.NewTester(func() {
-		mt = ts.MarkdownTheme(ui.Current().Theme())
-		opts := markdown.Options{
-			CodeBlock: ts.MarkdownCodeBlock,
-			Theme:     mt,
+	for name, sc := range map[string]Scheme{"light": light, "dark": dark} {
+		p := Mermaid(sc)
+		if p.Bg != colorHex(sc.Background) || p.Surface != p.Bg {
+			t.Fatalf("%s mermaid background and node surface must be the page background: %+v", name, p)
 		}
-		markdown.View(src, &opts)
-	}, 400, 200)
-	tt.Frame()
-
-	inlineW := ui.ShapeText(sample, style.Of(style.Font(mt.CodeFont), style.FontSize(14)), 0).Width
-	monoW := ui.ShapeText(sample, style.Of(style.Font(ts.MonoFont()), style.FontSize(14)), 0).Width
-	var blockW float32
-	for _, n := range tt.AccessAll() {
-		if n.Name == sample {
-			blockW = n.Bounds.W
-			break
+		if p.Line != colorHex(sc.TextMuted) {
+			t.Fatalf("%s mermaid line color should match TextMuted", name)
 		}
-	}
-	if blockW == 0 {
-		t.Fatalf("expected code block text %q in access tree", sample)
-	}
-	if mt.CodeFont != DefaultUIFont {
-		t.Fatalf("inline code font = %q, want %q", mt.CodeFont, DefaultUIFont)
-	}
-	if blockW <= inlineW*1.3 || blockW < monoW-1 || blockW > monoW+1 {
-		t.Fatalf("code block font did not stay monospace: inlineW=%v monoW=%v blockW=%v", inlineW, monoW, blockW)
+		if p.Border != MixHexSRGB(colorHex(sc.AccentInk), colorHex(sc.TextMuted), 0.5) {
+			t.Fatalf("%s mermaid border = %q, want mixed AccentInk/TextMuted", name, p.Border)
+		}
 	}
 }

@@ -5,6 +5,8 @@ import (
 	"math"
 	"strconv"
 	"strings"
+
+	s "github.com/egoist/mygo/style"
 )
 
 type DiagramPalette struct {
@@ -47,49 +49,32 @@ func parseHexRGB(hex string) (uint8, uint8, uint8) {
 	return uint8(v >> 16), uint8((v >> 8) & 0xff), uint8(v & 0xff)
 }
 
-var (
-	DiagramLight = DiagramPalette{
-		Bg:         BackgroundHex.Light,
-		Fg:         TextHex.Light,
-		Muted:      TextMutedHex.Light,
-		Line:       TextMutedHex.Light,
-		Surface:    SubtleHex.Light,
-		SurfaceAlt: SurfaceHex.Light,
-		Border:     BorderHex.Light,
-		Accent:     AccentHex.Light,
-		Critical:   DangerHex.Light,
+func colorHex(c s.Color) string {
+	return fmt.Sprintf("#%02X%02X%02X", c.R, c.G, c.B)
+}
+
+func DiagramBackground(sc Scheme) string {
+	if sc.Dark {
+		return colorHex(sc.Popup)
 	}
-	DiagramDark = DiagramPalette{
-		Bg:         SurfaceCardHex.Dark,
-		Fg:         TextHex.Dark,
-		Muted:      TextMutedHex.Dark,
-		Line:       TextMutedHex.Dark,
-		Surface:    SurfaceHoverHex.Dark,
-		SurfaceAlt: SurfacePressedHex.Dark,
-		Border:     "#373B49",
-		Accent:     AccentHex.Dark,
-		Critical:   DangerHex.Dark,
+	return colorHex(sc.Background)
+}
+
+func Mermaid(sc Scheme) DiagramPalette {
+	return DiagramPalette{
+		Bg:         colorHex(sc.Background),
+		Fg:         colorHex(sc.Text),
+		Muted:      colorHex(sc.TextMuted),
+		Line:       colorHex(sc.TextMuted),
+		Surface:    colorHex(sc.Background),
+		SurfaceAlt: colorHex(sc.Surface),
+		Border:     MixHexSRGB(colorHex(sc.AccentInk), colorHex(sc.TextMuted), 0.5),
+		Accent:     colorHex(sc.AccentInk),
+		Critical:   colorHex(sc.Danger),
 	}
-	MermaidLight = DiagramPalette{
-		Bg:         BackgroundHex.Light,
-		Fg:         TextHex.Light,
-		Muted:      TextMutedHex.Light,
-		Line:       TextMutedHex.Light,
-		Surface:    BackgroundHex.Light,
-		SurfaceAlt: SurfaceHex.Light,
-		Border:     MixHexSRGB(AccentInkHex.Light, TextMutedHex.Light, 0.5),
-		Accent:     AccentInkHex.Light,
-		Critical:   DangerHex.Light,
-	}
-	MermaidDark = DiagramPalette{
-		Bg:         BackgroundHex.Dark,
-		Fg:         TextHex.Dark,
-		Muted:      TextMutedHex.Dark,
-		Line:       TextMutedHex.Dark,
-		Surface:    BackgroundHex.Dark,
-		SurfaceAlt: SurfaceHex.Dark,
-		Border:     MixHexSRGB(AccentInkHex.Dark, TextMutedHex.Dark, 0.5),
-		Accent:     AccentInkHex.Dark,
-		Critical:   DangerHex.Dark,
-	}
-)
+}
+
+func SchemeKey() string {
+	ids := activeSchemes.Get()
+	return ids.Light + "/" + ids.Dark
+}

@@ -17,7 +17,7 @@ func View(ts *theme.ThemeState, st *State, sessionID, cwd func() string) {
 		s.Width(s.Fill),
 		s.Grow(1),
 		s.MinHeight(0),
-		s.Background(theme.SubtleBg),
+		s.Background(theme.TerminalBg),
 		s.Overflow(s.Clip),
 	).Children(func() {
 		viewTabBar(ts, st, sessionID, cwd)
@@ -34,7 +34,7 @@ func viewTabBar(ts *theme.ThemeState, st *State, sessionID, cwd func() string) {
 		s.Padding(0, theme.Space2),
 		s.Gap(theme.Space1),
 		s.Align(s.Center),
-		s.Background(theme.SubtleBg),
+		s.Background(theme.TerminalBg),
 		s.BorderColor(s.Palette.Border),
 		s.BorderWidth(0, 0, 1, 0),
 	).Children(func() {

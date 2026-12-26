@@ -84,6 +84,8 @@ type State struct {
 	retained    retainedStore
 	defaultCwd  string
 	runID       string
+	light       *terminal.Theme
+	dark        *terminal.Theme
 	seq         atomic.Int64
 }
 
@@ -187,7 +189,7 @@ func (s *State) OpenTab(sessionID, cwd, title, command string, byAgent, reveal b
 	if strings.TrimSpace(title) == "" {
 		title = defaultTabTitle(command, idNum)
 	}
-	light, dark := buildThemes()
+	light, dark := s.themes()
 	pane := &Pane{
 		ID:        id,
 		SessionID: sessionID,

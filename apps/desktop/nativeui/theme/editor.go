@@ -6,10 +6,12 @@ import (
 )
 
 func CodeEditorTheme(t *ui.Theme) *editor.Theme {
-	ct := editor.DefaultTheme(t)
+	fixed := BuildTheme(SchemeFor(t.Dark, ""))
+	fixed.Font, fixed.FontSize = t.Font, t.FontSize
+	ct := editor.DefaultTheme(fixed)
 	ct.Background = t.Resolve(CodeSurfaceBg)
-	ct.Added, ct.Deleted = t.Success, t.Danger
-	ct.Tokens[editor.TokenInserted].Color = t.Success
-	ct.Tokens[editor.TokenDeleted].Color = t.Danger
+	ct.Added, ct.Deleted = fixed.Success, fixed.Danger
+	ct.Tokens[editor.TokenInserted].Color = fixed.Success
+	ct.Tokens[editor.TokenDeleted].Color = fixed.Danger
 	return ct
 }

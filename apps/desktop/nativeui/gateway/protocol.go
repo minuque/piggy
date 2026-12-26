@@ -385,6 +385,8 @@ type ProjectIcon struct {
 
 type UserPreferences struct {
 	Theme                 string                 `json:"theme"`
+	LightTheme            string                 `json:"lightTheme,omitempty"`
+	DarkTheme             string                 `json:"darkTheme,omitempty"`
 	Palette               string                 `json:"palette,omitempty"`
 	CodeTheme             string                 `json:"codeTheme,omitempty"`
 	UIFont                string                 `json:"uiFont,omitempty"`

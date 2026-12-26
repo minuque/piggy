@@ -1,0 +1,12 @@
+winc
+Copyright 2026 Chenyme and DEEIX AI
+
+This product is licensed under the Apache License, Version 2.0.
+See the LICENSE file for the full license text.
+
+Website: https://winc.si
+Source: https://github.com/DEEIX-AI/Winc
+
+palettes.json holds color values extracted from crates/winc-app/src/theme
+at the last revision published under the Apache License, Version 2.0
+(the parent of commit be2eb96). Only the values were taken and converted to JSON.

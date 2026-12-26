@@ -119,7 +119,16 @@ func (w *Workbench) viewFrame(slotAnim *ui.Animated) {
 			w.closeTerminalPanel()
 		}
 	})
-	ui.Effect(func() { w.boardPanel.SetDark(c.Theme().Dark) })
+	ui.Effect(func() {
+		theme.SchemeKey()
+		if w.terminal != nil {
+			w.terminal.SyncTheme()
+		}
+	})
+	ui.Effect(func() {
+		dark := c.Theme().Dark
+		w.boardPanel.SetAppearance(dark, theme.DiagramBackground(theme.ActiveScheme(dark)))
+	})
 	ui.Watch(func() bool {
 		return w.workspace.Open.Get() || w.terminalOpen() || w.browser != nil && w.browser.Open.Get()
 	}, func(open, _ bool) {

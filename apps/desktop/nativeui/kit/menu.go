@@ -82,9 +82,9 @@ func menuItem(m *ui.Menu, label, icon string, danger bool, onClick func()) *ui.M
 		row := ui.Row().Style(style.Dynamic(func() style.Attr {
 			bg := style.Transparent
 			if x.Highlighted.Get() && !x.Disabled {
-				bg = theme.SelectedBg
+				bg = theme.MenuSelectedBg()
 				if danger {
-					bg = theme.SurfaceCard.Mix(theme.DangerSolid, 0.14)
+					bg = theme.MenuDangerBg()
 				}
 			}
 			return style.Of(

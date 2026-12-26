@@ -10066,6 +10066,258 @@ func (msgs Messages) AppearanceModeDesc() string {
 	return Catalog.Format(msgs.locale, "appearanceModeDesc", nil)
 }
 
+// AppearanceLightTheme says "Light theme"
+// in the language the app shows.
+func AppearanceLightTheme() string {
+	return Catalog.Say("appearanceLightTheme", nil)
+}
+
+// AppearanceLightTheme says "Light theme"
+// in the language of msgs.
+func (msgs Messages) AppearanceLightTheme() string {
+	return Catalog.Format(msgs.locale, "appearanceLightTheme", nil)
+}
+
+// AppearanceDarkTheme says "Dark theme"
+// in the language the app shows.
+func AppearanceDarkTheme() string {
+	return Catalog.Say("appearanceDarkTheme", nil)
+}
+
+// AppearanceDarkTheme says "Dark theme"
+// in the language of msgs.
+func (msgs Messages) AppearanceDarkTheme() string {
+	return Catalog.Format(msgs.locale, "appearanceDarkTheme", nil)
+}
+
+// AppearanceLightThemeSystem says "Used when the system is light"
+// in the language the app shows.
+func AppearanceLightThemeSystem() string {
+	return Catalog.Say("appearanceLightThemeSystem", nil)
+}
+
+// AppearanceLightThemeSystem says "Used when the system is light"
+// in the language of msgs.
+func (msgs Messages) AppearanceLightThemeSystem() string {
+	return Catalog.Format(msgs.locale, "appearanceLightThemeSystem", nil)
+}
+
+// AppearanceDarkThemeSystem says "Used when the system is dark"
+// in the language the app shows.
+func AppearanceDarkThemeSystem() string {
+	return Catalog.Say("appearanceDarkThemeSystem", nil)
+}
+
+// AppearanceDarkThemeSystem says "Used when the system is dark"
+// in the language of msgs.
+func (msgs Messages) AppearanceDarkThemeSystem() string {
+	return Catalog.Format(msgs.locale, "appearanceDarkThemeSystem", nil)
+}
+
+// ThemeSchemePiggy says "Piggy"
+// in the language the app shows.
+func ThemeSchemePiggy() string {
+	return Catalog.Say("themeSchemePiggy", nil)
+}
+
+// ThemeSchemePiggy says "Piggy"
+// in the language of msgs.
+func (msgs Messages) ThemeSchemePiggy() string {
+	return Catalog.Format(msgs.locale, "themeSchemePiggy", nil)
+}
+
+// ThemeSchemeWincDay says "Winc Daylight"
+// in the language the app shows.
+func ThemeSchemeWincDay() string {
+	return Catalog.Say("themeSchemeWincDay", nil)
+}
+
+// ThemeSchemeWincDay says "Winc Daylight"
+// in the language of msgs.
+func (msgs Messages) ThemeSchemeWincDay() string {
+	return Catalog.Format(msgs.locale, "themeSchemeWincDay", nil)
+}
+
+// ThemeSchemeWincPaper says "Winc Rice Paper"
+// in the language the app shows.
+func ThemeSchemeWincPaper() string {
+	return Catalog.Say("themeSchemeWincPaper", nil)
+}
+
+// ThemeSchemeWincPaper says "Winc Rice Paper"
+// in the language of msgs.
+func (msgs Messages) ThemeSchemeWincPaper() string {
+	return Catalog.Format(msgs.locale, "themeSchemeWincPaper", nil)
+}
+
+// ThemeSchemeSky says "Clear Sky"
+// in the language the app shows.
+func ThemeSchemeSky() string {
+	return Catalog.Say("themeSchemeSky", nil)
+}
+
+// ThemeSchemeSky says "Clear Sky"
+// in the language of msgs.
+func (msgs Messages) ThemeSchemeSky() string {
+	return Catalog.Format(msgs.locale, "themeSchemeSky", nil)
+}
+
+// ThemeSchemePaper says "Plain Paper"
+// in the language the app shows.
+func ThemeSchemePaper() string {
+	return Catalog.Say("themeSchemePaper", nil)
+}
+
+// ThemeSchemePaper says "Plain Paper"
+// in the language of msgs.
+func (msgs Messages) ThemeSchemePaper() string {
+	return Catalog.Format(msgs.locale, "themeSchemePaper", nil)
+}
+
+// ThemeSchemeVermilion says "Vermilion"
+// in the language the app shows.
+func ThemeSchemeVermilion() string {
+	return Catalog.Say("themeSchemeVermilion", nil)
+}
+
+// ThemeSchemeVermilion says "Vermilion"
+// in the language of msgs.
+func (msgs Messages) ThemeSchemeVermilion() string {
+	return Catalog.Format(msgs.locale, "themeSchemeVermilion", nil)
+}
+
+// ThemeSchemeMist says "Morning Mist"
+// in the language the app shows.
+func ThemeSchemeMist() string {
+	return Catalog.Say("themeSchemeMist", nil)
+}
+
+// ThemeSchemeMist says "Morning Mist"
+// in the language of msgs.
+func (msgs Messages) ThemeSchemeMist() string {
+	return Catalog.Format(msgs.locale, "themeSchemeMist", nil)
+}
+
+// ThemeSchemeVeilSnow says "Snow Veil"
+// in the language the app shows.
+func ThemeSchemeVeilSnow() string {
+	return Catalog.Say("themeSchemeVeilSnow", nil)
+}
+
+// ThemeSchemeVeilSnow says "Snow Veil"
+// in the language of msgs.
+func (msgs Messages) ThemeSchemeVeilSnow() string {
+	return Catalog.Format(msgs.locale, "themeSchemeVeilSnow", nil)
+}
+
+// ThemeSchemeVeilLinen says "Linen Veil"
+// in the language the app shows.
+func ThemeSchemeVeilLinen() string {
+	return Catalog.Say("themeSchemeVeilLinen", nil)
+}
+
+// ThemeSchemeVeilLinen says "Linen Veil"
+// in the language of msgs.
+func (msgs Messages) ThemeSchemeVeilLinen() string {
+	return Catalog.Format(msgs.locale, "themeSchemeVeilLinen", nil)
+}
+
+// ThemeSchemeWincNight says "Winc Night Flight"
+// in the language the app shows.
+func ThemeSchemeWincNight() string {
+	return Catalog.Say("themeSchemeWincNight", nil)
+}
+
+// ThemeSchemeWincNight says "Winc Night Flight"
+// in the language of msgs.
+func (msgs Messages) ThemeSchemeWincNight() string {
+	return Catalog.Format(msgs.locale, "themeSchemeWincNight", nil)
+}
+
+// ThemeSchemeWincSlate says "Winc Distant Hills"
+// in the language the app shows.
+func ThemeSchemeWincSlate() string {
+	return Catalog.Say("themeSchemeWincSlate", nil)
+}
+
+// ThemeSchemeWincSlate says "Winc Distant Hills"
+// in the language of msgs.
+func (msgs Messages) ThemeSchemeWincSlate() string {
+	return Catalog.Format(msgs.locale, "themeSchemeWincSlate", nil)
+}
+
+// ThemeSchemeInk says "Ink Blue"
+// in the language the app shows.
+func ThemeSchemeInk() string {
+	return Catalog.Say("themeSchemeInk", nil)
+}
+
+// ThemeSchemeInk says "Ink Blue"
+// in the language of msgs.
+func (msgs Messages) ThemeSchemeInk() string {
+	return Catalog.Format(msgs.locale, "themeSchemeInk", nil)
+}
+
+// ThemeSchemeEmber says "Ember"
+// in the language the app shows.
+func ThemeSchemeEmber() string {
+	return Catalog.Say("themeSchemeEmber", nil)
+}
+
+// ThemeSchemeEmber says "Ember"
+// in the language of msgs.
+func (msgs Messages) ThemeSchemeEmber() string {
+	return Catalog.Format(msgs.locale, "themeSchemeEmber", nil)
+}
+
+// ThemeSchemeMidnight says "Midnight"
+// in the language the app shows.
+func ThemeSchemeMidnight() string {
+	return Catalog.Say("themeSchemeMidnight", nil)
+}
+
+// ThemeSchemeMidnight says "Midnight"
+// in the language of msgs.
+func (msgs Messages) ThemeSchemeMidnight() string {
+	return Catalog.Format(msgs.locale, "themeSchemeMidnight", nil)
+}
+
+// ThemeSchemeDusk says "Dusk"
+// in the language the app shows.
+func ThemeSchemeDusk() string {
+	return Catalog.Say("themeSchemeDusk", nil)
+}
+
+// ThemeSchemeDusk says "Dusk"
+// in the language of msgs.
+func (msgs Messages) ThemeSchemeDusk() string {
+	return Catalog.Format(msgs.locale, "themeSchemeDusk", nil)
+}
+
+// ThemeSchemeVeilNight says "Night Veil"
+// in the language the app shows.
+func ThemeSchemeVeilNight() string {
+	return Catalog.Say("themeSchemeVeilNight", nil)
+}
+
+// ThemeSchemeVeilNight says "Night Veil"
+// in the language of msgs.
+func (msgs Messages) ThemeSchemeVeilNight() string {
+	return Catalog.Format(msgs.locale, "themeSchemeVeilNight", nil)
+}
+
+// ThemeSchemeVeilUmber says "Umber Veil"
+// in the language the app shows.
+func ThemeSchemeVeilUmber() string {
+	return Catalog.Say("themeSchemeVeilUmber", nil)
+}
+
+// ThemeSchemeVeilUmber says "Umber Veil"
+// in the language of msgs.
+func (msgs Messages) ThemeSchemeVeilUmber() string {
+	return Catalog.Format(msgs.locale, "themeSchemeVeilUmber", nil)
+}
+
 // AppearanceChatWidth says "Content width"
 // in the language the app shows.
 func AppearanceChatWidth() string {

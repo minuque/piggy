@@ -3,9 +3,9 @@ package theme
 import s "github.com/egoist/mygo/style"
 
 var (
-	FieldBg     = s.LightDark(White, White.Alpha(0.05))
-	FieldBorder = s.LightDark(s.Hex(BorderHex.Light), White.Alpha(0.14))
-	FieldHover  = s.LightDark(s.Hex("#D4D4D4"), White.Alpha(0.22))
+	FieldBg     = s.LightDark(SurfaceCard, White.Alpha(0.05))
+	FieldBorder = s.LightDark(s.Palette.Border, White.Alpha(0.14))
+	FieldHover  = s.LightDark(s.Palette.Text.Alpha(0.175), White.Alpha(0.22))
 )
 
 func Field() s.Attr {

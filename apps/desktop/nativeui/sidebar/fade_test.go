@@ -7,8 +7,8 @@ import (
 )
 
 func TestSidebarSelectedBg(t *testing.T) {
-	if got := theme.SidebarSelectedBg(false); got != theme.SelectedBg {
-		t.Fatalf("solid selected = %v, want SelectedBg", got)
+	if got := theme.SidebarSelectedBg(false); got != theme.SidebarSolidSelectedBg {
+		t.Fatalf("solid selected = %v, want SidebarSolidSelectedBg", got)
 	}
 	if got := theme.SidebarSelectedBg(true); got != theme.GlassSelectedBg {
 		t.Fatalf("glass selected = %v, want GlassSelectedBg", got)

@@ -2,24 +2,50 @@ package terminalpanel
 
 import (
 	"github.com/egoist/mygo/plugins/terminal"
-	s "github.com/egoist/mygo/style"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
 func buildThemes() (light, dark *terminal.Theme) {
-	l := terminal.LightTheme()
-	l.Background = s.Hex(theme.SubtleHex.Light)
-	l.Foreground = s.Hex(theme.TextHex.Light)
-	l.Cursor = s.Hex(theme.AccentHex.Light)
-	l.Selection = s.Hex(theme.AccentHex.Light).Alpha(0.22)
+	return terminalTheme(terminal.LightTheme(), theme.ActiveScheme(false), 0.22),
+		terminalTheme(terminal.DarkTheme(), theme.ActiveScheme(true), 0.30)
+}
 
-	d := terminal.DarkTheme()
-	d.Background = s.Hex(theme.SubtleHex.Dark)
-	d.Foreground = s.Hex(theme.TextHex.Dark)
-	d.Cursor = s.Hex(theme.AccentHex.Dark)
-	d.Selection = s.Hex(theme.AccentHex.Dark).Alpha(0.30)
+func (s *State) SyncTheme() {
+	light, dark := buildThemes()
+	s.mu.Lock()
+	s.light, s.dark = light, dark
+	var open []*terminal.Terminal
+	for _, panes := range s.panes {
+		for _, pane := range panes {
+			if pane.Term != nil {
+				open = append(open, pane.Term)
+			}
+		}
+	}
+	s.mu.Unlock()
+	for _, term := range open {
+		term.SetTheme(light, dark)
+	}
+}
 
-	return l, d
+func (s *State) themes() (light, dark *terminal.Theme) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.light == nil {
+		s.light, s.dark = buildThemes()
+	}
+	return s.light, s.dark
+}
+
+func terminalTheme(base *terminal.Theme, sc theme.Scheme, selection float32) *terminal.Theme {
+	base.Background = sc.TerminalBg
+	base.Foreground = sc.Text
+	base.Cursor = sc.TerminalCursor
+	base.Selection = sc.TerminalCursor.Alpha(selection)
+	if sc.ANSI != nil {
+		base.Palette = *sc.ANSI
+	}
+	return base
 }
 
 func fontFor(ts *theme.ThemeState) terminal.Font {

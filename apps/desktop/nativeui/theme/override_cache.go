@@ -9,31 +9,32 @@ import (
 const overrideCacheFile = "native-theme.json"
 
 type overrideCache struct {
-	Override int `json:"override"`
+	Override int    `json:"override"`
+	Light    string `json:"lightTheme,omitempty"`
+	Dark     string `json:"darkTheme,omitempty"`
 }
 
-func loadOverride() int {
-	p := StateFilePath(overrideCacheFile)
-	if p == "" {
-		return 0
-	}
-	raw, err := os.ReadFile(p)
-	if err != nil {
-		return 0
-	}
+func loadOverride() overrideCache {
 	var c overrideCache
-	if json.Unmarshal(raw, &c) != nil || c.Override < 0 || c.Override > 2 {
-		return 0
+	if p := StateFilePath(overrideCacheFile); p != "" {
+		if raw, err := os.ReadFile(p); err == nil && json.Unmarshal(raw, &c) != nil {
+			c = overrideCache{}
+		}
 	}
-	return c.Override
+	if c.Override < 0 || c.Override > 2 {
+		c.Override = 0
+	}
+	c.Light = SchemeFor(false, c.Light).ID
+	c.Dark = SchemeFor(true, c.Dark).ID
+	return c
 }
 
-func saveOverride(override int) {
+func saveOverride(c overrideCache) {
 	p := StateFilePath(overrideCacheFile)
 	if p == "" {
 		return
 	}
-	raw, err := json.Marshal(overrideCache{Override: override})
+	raw, err := json.Marshal(c)
 	if err != nil {
 		return
 	}
@@ -41,8 +42,28 @@ func saveOverride(override int) {
 	_ = os.WriteFile(p, raw, 0o644)
 }
 
+func (ts *ThemeState) SchemeIDs() SchemeIDs {
+	return SchemeIDs{Light: ts.LightScheme.Get(), Dark: ts.DarkScheme.Get()}
+}
+
+func (ts *ThemeState) SetSchemes(ids SchemeIDs) {
+	ts.LightScheme.Set(SchemeFor(false, ids.Light).ID)
+	ts.DarkScheme.Set(SchemeFor(true, ids.Dark).ID)
+	ts.persist()
+}
+
+func (ts *ThemeState) persist() {
+	next := overrideCache{Override: ts.ThemeOverride.Peek(), Light: ts.LightScheme.Peek(), Dark: ts.DarkScheme.Peek()}
+	if next != ts.saved {
+		ts.saved = next
+		saveOverride(next)
+	}
+}
+
 func (ts *ThemeState) RestoreOverride() int {
-	ts.savedOverride = loadOverride()
-	ts.ThemeOverride.Set(ts.savedOverride)
-	return ts.savedOverride
+	ts.saved = loadOverride()
+	ts.ThemeOverride.Set(ts.saved.Override)
+	ts.LightScheme.Set(ts.saved.Light)
+	ts.DarkScheme.Set(ts.saved.Dark)
+	return ts.saved.Override
 }

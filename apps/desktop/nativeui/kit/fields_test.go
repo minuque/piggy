@@ -13,7 +13,7 @@ func TestSelectHighlightsNeutralAndChoosesByKeyboard(t *testing.T) {
 	size := ui.NewSignal("14px")
 	changed := 0
 	tt := ui.NewTester(func() {
-		ui.Current().SetTheme(theme.BuildTheme(true))
+		ui.Current().SetTheme(theme.BuildTheme(theme.SchemeFor(true, "")))
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(20), s.Align(s.Start), s.Background(s.Palette.Background)).Children(func() {
 			Select(size, []string{"12px", "14px", "16px"}).Label("字号").Style(s.Width(220)).OnChange(func() { changed++ })
 		})
@@ -30,7 +30,8 @@ func TestSelectHighlightsNeutralAndChoosesByKeyboard(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	_, want, _ := theme.SelectedBg.Pair()
+	th := theme.BuildTheme(theme.SchemeFor(true, ""))
+	want := th.Resolve(theme.SelectedBg).Over(th.Resolve(theme.SurfaceCard))
 	got := tt.Image().RGBAAt(int(row.X+row.W-6), int(row.Y+row.H/2))
 	if fmt.Sprint(got.R, got.G, got.B) != fmt.Sprint(want.R, want.G, want.B) {
 		t.Fatalf("highlight = %v, want neutral %v like menus and lists", got, want)

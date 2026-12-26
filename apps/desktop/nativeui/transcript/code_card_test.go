@@ -423,16 +423,16 @@ func TestEventCompactionMarkdownAndIcons(t *testing.T) {
 }
 
 func TestCodeEditorThemeResolvesConcreteBackground(t *testing.T) {
-	light := theme.CodeEditorTheme(theme.BuildTheme(false))
+	light := theme.CodeEditorTheme(theme.BuildTheme(theme.SchemeFor(false, "")))
 	if light.Background != style.Hex("#FAFAFA") {
 		t.Fatalf("expected resolved light code background #FAFAFA, got %+v", light.Background)
 	}
-	dark := theme.CodeEditorTheme(theme.BuildTheme(true))
+	dark := theme.CodeEditorTheme(theme.BuildTheme(theme.SchemeFor(true, "")))
 	if dark.Background != style.Hex("#161616") {
 		t.Fatalf("expected resolved dark code background #161616, got %+v", dark.Background)
 	}
 	for _, night := range []bool{false, true} {
-		built := theme.BuildTheme(night)
+		built := theme.BuildTheme(theme.SchemeFor(night, ""))
 		if ct := theme.CodeEditorTheme(built); ct.Added != built.Success || ct.Deleted != built.Danger {
 			t.Fatalf("diff colors must follow the status palette, got added %+v deleted %+v", ct.Added, ct.Deleted)
 		}

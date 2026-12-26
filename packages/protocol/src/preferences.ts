@@ -1,6 +1,28 @@
 /** 跨设备通用的用户偏好：落在 gateway 的 preferences.json，localStorage 只是首屏镜像。 */
 export type UserThemeMode = "auto" | "light" | "dark"
 
+export type UserLightTheme =
+  | "piggy-light"
+  | "winc-day"
+  | "winc-paper"
+  | "sky"
+  | "paper"
+  | "vermilion"
+  | "mist"
+  | "veil-snow"
+  | "veil-linen"
+
+export type UserDarkTheme =
+  | "piggy-dark"
+  | "winc-night"
+  | "winc-slate"
+  | "ink"
+  | "ember"
+  | "midnight"
+  | "dusk"
+  | "veil-night"
+  | "veil-umber"
+
 export type UserPalette =
   | "piggy"
   | "catppuccin"
@@ -64,6 +86,8 @@ export type ProjectIcon =
 
 export interface UserPreferences {
   theme: UserThemeMode
+  lightTheme: UserLightTheme
+  darkTheme: UserDarkTheme
   palette: UserPalette
   codeTheme: UserCodeTheme
   uiFont: string

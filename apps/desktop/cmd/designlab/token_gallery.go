@@ -40,10 +40,12 @@ var colorTokens = []tokenGroup[s.Color]{
 		{"Black", theme.Black},
 	}},
 	{"容器与分隔", []themeToken[s.Color]{
-		{"FrameBg", theme.FrameBg},
+		{"FrameBg", theme.FrameBg()},
 		{"SurfaceCard", theme.SurfaceCard},
-		{"SubtleBg", theme.SubtleBg},
+		{"SubtleBg", theme.SubtleBg()},
 		{"CodeSurfaceBg", theme.CodeSurfaceBg},
+		{"CodeText", theme.CodeText},
+		{"DropFocusBorder", theme.DropFocusBorder},
 		{"BorderSubtle", theme.BorderSubtle},
 		{"Marker", theme.Marker},
 		{"Scrim", theme.Scrim},
@@ -53,6 +55,8 @@ var colorTokens = []tokenGroup[s.Color]{
 		{"SelectedBg", theme.SelectedBg},
 		{"RaisedBg", theme.RaisedBg},
 		{"RaisedTrack", theme.RaisedTrack},
+		{"SidebarSolidHoverBg", theme.SidebarSolidHoverBg},
+		{"SidebarSolidSelectedBg", theme.SidebarSolidSelectedBg},
 		{"GlassHoverBg", theme.GlassHoverBg},
 		{"GlassSelectedBg", theme.GlassSelectedBg},
 	}},
@@ -229,7 +233,7 @@ func colorValue(c s.Color) string {
 
 func colorParts() []labPart {
 	var parts []labPart
-	light, dark := theme.BuildTheme(false), theme.BuildTheme(true)
+	light, dark := theme.BuildTheme(theme.ActiveScheme(false)), theme.BuildTheme(theme.ActiveScheme(true))
 	for _, group := range colorTokens {
 		parts = append(parts, labPart{group.title, func() {
 			ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space4), s.Wrap(true)).Children(func() {
@@ -332,7 +336,7 @@ func shapeParts() []labPart {
 
 func viewRaisedTokens() {
 	selected := ui.NewSignal(1)
-	light, dark := theme.BuildTheme(false), theme.BuildTheme(true)
+	light, dark := theme.BuildTheme(theme.ActiveScheme(false)), theme.BuildTheme(theme.ActiveScheme(true))
 	track := func(label string, pick *ui.Signal[int], interactive bool) {
 		ui.Column().Key("raised:" + label).Style(s.Gap(theme.Space2)).Children(func() {
 			ui.Row().Style(

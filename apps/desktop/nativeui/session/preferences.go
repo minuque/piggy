@@ -13,18 +13,20 @@ import (
 
 func DefaultPreferences() gateway.UserPreferences {
 	return gateway.UserPreferences{
-		Theme:               "auto",
-		Palette:             "piggy",
-		CodeTheme:           "github",
-		UIFont:              theme.DefaultUIFont,
-		UISize:              14,
-		MarkdownFont:        theme.DefaultUIFont,
-		MarkdownSize:        14,
-		MarkdownLineHeight:  1.7,
-		CodeFont:            theme.DefaultCodeFont,
-		CodeSize:            13,
-		Locale:              "zh-CN",
-		ChatMaxWidth:        768,
+		Theme:                 "auto",
+		LightTheme:            theme.DefaultLightScheme,
+		DarkTheme:             theme.DefaultDarkScheme,
+		Palette:               "piggy",
+		CodeTheme:             "github",
+		UIFont:                theme.DefaultUIFont,
+		UISize:                14,
+		MarkdownFont:          theme.DefaultUIFont,
+		MarkdownSize:          14,
+		MarkdownLineHeight:    1.7,
+		CodeFont:              theme.DefaultCodeFont,
+		CodeSize:              13,
+		Locale:                "zh-CN",
+		ChatMaxWidth:          768,
 		Notify:                true,
 		NotifyComplete:        true,
 		NotifyInput:           true,
@@ -37,9 +39,9 @@ func DefaultPreferences() gateway.UserPreferences {
 		NotifySessionPosition: "top-right",
 		NotifyToastPosition:   "top-center",
 		ComposerRichText:      true,
-		Glass:               true,
-		SidebarMode:         "folders",
-		SidebarWorkingShelf: true,
+		Glass:                 true,
+		SidebarMode:           "folders",
+		SidebarWorkingShelf:   true,
 	}
 }
 
@@ -48,6 +50,8 @@ func NormalizePreferences(p gateway.UserPreferences) gateway.UserPreferences {
 	if p.Theme == "" {
 		p.Theme = "auto"
 	}
+	p.LightTheme = theme.SchemeFor(false, p.LightTheme).ID
+	p.DarkTheme = theme.SchemeFor(true, p.DarkTheme).ID
 	if p.UISize < 12 || p.UISize > 16 {
 		p.UISize = d.UISize
 	}

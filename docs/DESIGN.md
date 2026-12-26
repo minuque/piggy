@@ -4,6 +4,7 @@
 
 - **字号** 用 `theme.Text`，自动跟随「界面字号」；测量文字宽度时用 `theme.TextNow`。
 - **状态色** 文字、图标、圆点与边框用 `Palette.Success`、`Palette.Warning`、`Palette.Danger` 与 `theme.Cyan`；浅底用同色相派生的 `*Subtle`；`DangerSolid` 只做白字白图标的实心底。悬停与按下态从底色 `Mix` 派生，不单设 token。状态描边用 `theme.Line`。
+- **配色方案** 切换方案时不许新建 `s.LightDark`（全局只有 224 对）：跟随方案的颜色用 `Palette` 色或其半透明，`AccentInk`、`SurfaceCard` 借用 `Palette.Inverse*`。代码固定 GitHub 配色。
 - **间距** 以 4px 为基础单位，2px 半档只给紧凑的列表与徽标。
 - **图标尺寸** 默认小图标用 `theme.IconSM`（10px），默认图标用 `theme.IconMD`（14px），更大用 `IconLG`、`IconXL`、`Icon2XL`。与文字同行的图标跟随文字：`theme.TextIcon` 配 `theme.Text`，自定字号用 `theme.InlineIcon`，尺寸由 `theme.InlineIconSize` 落到 12/14/16/18/24；纯图标按钮与固定框内的图标保持固定。
 - **弹层** 用 `PopoverSurface`、`DialogSurface`、`TooltipSurface`，不另写阴影与边框。

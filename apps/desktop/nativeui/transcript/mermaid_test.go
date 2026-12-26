@@ -402,10 +402,10 @@ func TestAdaptMermaidSVGUsesMermaidPaletteAndRadius4(t *testing.T) {
 	if !strings.Contains(adapted, `rx="4"`) || !strings.Contains(adapted, `--pele-radius:4px;`) {
 		t.Fatalf("expected radius 4 in adapted mermaid svg, got %s", adapted)
 	}
-	if !strings.Contains(adapted, "--pele-bg:"+theme.MermaidLight.Bg) || !strings.Contains(adapted, "--pele-surface:"+theme.MermaidLight.Bg) {
+	if !strings.Contains(adapted, "--pele-bg:"+theme.Mermaid(theme.SchemeFor(false, "")).Bg) || !strings.Contains(adapted, "--pele-surface:"+theme.Mermaid(theme.SchemeFor(false, "")).Bg) {
 		t.Fatalf("expected light mermaid bg/surface, got %s", adapted)
 	}
-	if !strings.Contains(adapted, "--pele-bg:"+theme.MermaidDark.Bg) || !strings.Contains(adapted, "--pele-border:"+theme.MermaidDark.Border) {
+	if !strings.Contains(adapted, "--pele-bg:"+theme.Mermaid(theme.SchemeFor(true, "")).Bg) || !strings.Contains(adapted, "--pele-border:"+theme.Mermaid(theme.SchemeFor(true, "")).Border) {
 		t.Fatalf("expected dark mermaid bg/border, got %s", adapted)
 	}
 }

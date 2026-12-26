@@ -143,7 +143,7 @@ func (c *MermaidCache) Render(lang, code, font string, size float64) (*ui.SVG, e
 	if size <= 0 {
 		size = mermaidFontSize
 	}
-	key := normLang + "\x00" + trimmed + "\x00" + font + "\x00" + strconv.FormatFloat(size, 'f', -1, 64)
+	key := theme.SchemeKey() + "\x00" + normLang + "\x00" + trimmed + "\x00" + font + "\x00" + strconv.FormatFloat(size, 'f', -1, 64)
 	if c != nil {
 		if entry, found := c.entries[key]; found {
 			return entry.SVG, entry.Err
@@ -239,15 +239,16 @@ func AdaptMermaidSVG(raw string) string {
 	var lightMix strings.Builder
 	var darkMix strings.Builder
 	mixIndex := map[string]int{}
-	s := expandMermaidColorMix(raw, mixIndex, &lightMix, &darkMix)
+	light, dark := theme.Mermaid(theme.ActiveScheme(false)), theme.Mermaid(theme.ActiveScheme(true))
+	s := expandMermaidColorMix(raw, light, dark, mixIndex, &lightMix, &darkMix)
 	s = strings.ReplaceAll(s, ` style="rx:var(--_r)"`, ` rx="`+mermaidRadiusPx+`"`)
 	s = strings.ReplaceAll(s, ` style="rx:var(--_r);`, ` rx="`+mermaidRadiusPx+`" style="`)
 	openEnd := strings.IndexByte(s, '>')
 	if openEnd < 0 {
 		return s
 	}
-	css := `<style>:root{` + mermaidVarsCSS(theme.MermaidLight) + lightMix.String() + `}` +
-		`@media (prefers-color-scheme:dark){:root{` + mermaidVarsCSS(theme.MermaidDark) + darkMix.String() + `}}</style>`
+	css := `<style>:root{` + mermaidVarsCSS(light) + lightMix.String() + `}` +
+		`@media (prefers-color-scheme:dark){:root{` + mermaidVarsCSS(dark) + darkMix.String() + `}}</style>`
 	return s[:openEnd+1] + css + s[openEnd+1:]
 }
 
@@ -272,7 +273,7 @@ func mermaidVarsCSS(p theme.DiagramPalette) string {
 		"--pele-radius:" + mermaidRadiusPx + "px;"
 }
 
-func expandMermaidColorMix(s string, seen map[string]int, lightOut, darkOut *strings.Builder) string {
+func expandMermaidColorMix(s string, light, dark theme.DiagramPalette, seen map[string]int, lightOut, darkOut *strings.Builder) string {
 	if !strings.Contains(s, mermaidColorMixPrefix) {
 		return s
 	}
@@ -304,8 +305,8 @@ func expandMermaidColorMix(s string, seen map[string]int, lightOut, darkOut *str
 			idx = len(seen)
 			seen[pctText] = idx
 			ratio := math.Max(0, math.Min(1, pct/100))
-			lightHex := theme.MixHexSRGB(theme.MermaidLight.SurfaceAlt, theme.MermaidLight.Bg, ratio)
-			darkHex := theme.MixHexSRGB(theme.MermaidDark.SurfaceAlt, theme.MermaidDark.Bg, ratio)
+			lightHex := theme.MixHexSRGB(light.SurfaceAlt, light.Bg, ratio)
+			darkHex := theme.MixHexSRGB(dark.SurfaceAlt, dark.Bg, ratio)
 			fmt.Fprintf(lightOut, "--pele-mix-%d:%s;", idx, lightHex)
 			fmt.Fprintf(darkOut, "--pele-mix-%d:%s;", idx, darkHex)
 		}

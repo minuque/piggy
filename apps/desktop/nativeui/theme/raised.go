@@ -8,7 +8,7 @@ import (
 const dragStartDistance float32 = 6
 
 var (
-	RaisedBg          = Raised(SelectedBg)
+	RaisedBg          = Raised(tint(s.Palette.Text, 0.12, 0.12))
 	glassRaisedBg     = Raised(GlassSelectedBg)
 	raisedShadowColor = s.LightDark(Black.Alpha(0.12), s.Transparent)
 	raisedLift        = []s.BoxShadow{{Y: 1, Blur: 2, Color: raisedShadowColor}}

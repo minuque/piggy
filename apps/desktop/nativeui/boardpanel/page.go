@@ -34,6 +34,7 @@ type engine interface {
 type page struct {
 	engine
 	native  ui.NativeWebView
+	paint   func(string)
 	destroy func()
 	ready   chan struct{}
 	arrived sync.Once
@@ -71,7 +72,7 @@ func (p *page) call(ctx context.Context, out any, method string, args ...any) er
 
 func (s *State) newWebPage() (*page, error) {
 	s.mu.Lock()
-	win := s.win
+	win, background := s.win, s.pageBackground
 	s.mu.Unlock()
 	if win == nil {
 		return nil, errNoWindow
@@ -80,9 +81,8 @@ func (s *State) newWebPage() (*page, error) {
 	if strings.HasPrefix(i18n.Locale(), "zh") {
 		lang = "zh-CN"
 	}
-	background := theme.DiagramLight.Bg
-	if scheme == "dark" {
-		background = theme.DiagramDark.Bg
+	if background == "" {
+		background = theme.DiagramBackground(theme.SchemeFor(scheme == "dark", ""))
 	}
 	view, err := win.NewWebView(mygo.WebViewOptions{
 		URL:             origin + "/?" + url.Values{"lang": {lang}, "theme": {scheme}}.Encode(),
@@ -91,7 +91,7 @@ func (s *State) newWebPage() (*page, error) {
 	if err != nil {
 		return nil, err
 	}
-	p := &page{engine: view.Page(), native: view, destroy: view.Destroy, ready: make(chan struct{})}
+	p := &page{engine: view.Page(), native: view, destroy: view.Destroy, paint: func(color string) { _ = view.SetBackgroundColor(color) }, ready: make(chan struct{})}
 	view.Page().OnWillNavigate(func(e *mygo.NavigateEvent) { e.PreventDefault() })
 	view.Page().OnRenderProcessGone(func(string) { go s.recreate(p) })
 	return p, nil

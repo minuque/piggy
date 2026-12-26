@@ -15,6 +15,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/minuque/piggy/apps/desktop/nativeui"
+	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
 type variant struct {
@@ -52,8 +53,10 @@ var updateStates = []updateState{
 var updateIdx = ui.NewSignal(0)
 
 var (
-	labTheme     = "auto"
-	startSession = "s-rich"
+	labTheme      = "auto"
+	labLightTheme string
+	labDarkTheme  string
+	startSession  = "s-rich"
 )
 
 func startFull(wb *nativeui.Workbench) {
@@ -252,6 +255,8 @@ func main() {
 	flag.BoolVar(&labHeadless, "headless", false, "离屏渲染，不创建系统窗口；需要 -tags e2e")
 	flag.BoolVar(&labHidden, "hidden", false, "创建窗口但不显示")
 	flag.BoolVar(&labNoState, "no-state", false, "不读写窗口位置与尺寸记录")
+	flag.StringVar(&labLightTheme, "light-theme", theme.DefaultLightScheme, "浅色主题 id")
+	flag.StringVar(&labDarkTheme, "dark-theme", theme.DefaultDarkScheme, "深色主题 id")
 	freeze := flag.Bool("freeze-time", false, "假数据时间固定在 2026-06-15 14:30")
 	flag.Parse()
 	if labHeadless {

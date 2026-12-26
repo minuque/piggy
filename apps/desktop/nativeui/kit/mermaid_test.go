@@ -74,7 +74,7 @@ func TestFormatMermaidErrorAndAdaptSVG(t *testing.T) {
 	if strings.Contains(adapted, "color-mix(") {
 		t.Fatalf("expected color-mix expanded, got %s", adapted)
 	}
-	if !strings.Contains(adapted, "--pele-bg:"+theme.MermaidLight.Bg) || !strings.Contains(adapted, "--pele-bg:"+theme.MermaidDark.Bg) {
+	if !strings.Contains(adapted, "--pele-bg:"+theme.Mermaid(theme.SchemeFor(false, "")).Bg) || !strings.Contains(adapted, "--pele-bg:"+theme.Mermaid(theme.SchemeFor(true, "")).Bg) {
 		t.Fatalf("expected light and dark mermaid palettes, got %s", adapted)
 	}
 }

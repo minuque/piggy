@@ -18,51 +18,44 @@ func subtle(p HexPair) s.Color {
 	return s.LightDark(s.Hex(p.Light).Alpha(0.08), s.Hex(p.Dark).Alpha(0.16))
 }
 
-var (
-	AccentHex    = HexPair{"#3C53CD", "#4B66E2"}
-	AccentInkHex = HexPair{"#3C53CD", "#7A98FB"}
-)
-
 const lineAlpha = 0.4
 
 func Line(c s.Color) s.Color { return c.Alpha(lineAlpha) }
 
-var (
-	BackgroundHex     = HexPair{"#FFFFFF", "#0F0F0F"}
-	SurfaceHex        = HexPair{"#F5F5F5", "#1F1F1F"}
-	SurfaceHoverHex   = HexPair{"#EBEBEB", "#292929"}
-	SurfacePressedHex = HexPair{"#E5E5E5", "#333333"}
-	BorderHex         = HexPair{"#E5E5E5", "#2A2A2A"}
-	TextHex           = HexPair{"#0A0A0A", "#FAFAFA"}
-	TextMutedHex      = HexPair{"#666666", "#A1A1A1"}
-	SurfaceCardHex    = HexPair{"#FFFFFF", "#181818"}
-	CodeSurfaceHex    = HexPair{"#FAFAFA", "#161616"}
-	SubtleHex         = HexPair{"#FAFAFA", "#181818"}
-	CyanHex           = HexPair{"#0E7490", "#22D3EE"}
-	SuccessHex        = HexPair{"#007A55", "#00D492"}
-	WarningHex        = HexPair{"#BB4D00", "#FFB900"}
-	DangerHex         = HexPair{"#C10007", "#FF6467"}
+const (
+	piggyLightText = "#0A0A0A"
+	piggyDarkText  = "#FAFAFA"
 )
 
 var (
-	SurfaceCard   = SurfaceCardHex.Color()
-	SelectedBg    = s.LightDark(s.Hex("#F0F0F0"), s.Hex("#2A2A2A"))
-	HoverBg       = s.LightDark(s.Hex("#F5F5F5"), s.Hex("#222222"))
+	CodeSurfaceHex = HexPair{"#FAFAFA", "#161616"}
+	CyanHex        = HexPair{"#0E7490", "#22D3EE"}
+)
+
+func tint(c s.Color, light, dark float32) s.Color {
+	return s.LightDark(c.Alpha(light), c.Alpha(dark))
+}
+
+var (
+	SurfaceCard   = s.Palette.InverseText
+	AccentInk     = s.Palette.Inverse
+	SelectedBg    = tint(s.Palette.Text, 0.061, 0.08)
+	HoverBg       = tint(s.Palette.Text, 0.04, 0.055)
 	TextDim       = s.Palette.TextMuted.Alpha(0.6)
 	TextFaint     = s.Palette.TextMuted.Alpha(0.4)
-	AccentInk     = AccentInkHex.Color()
-	AccentSubtle  = subtle(AccentHex)
+	AccentSubtle  = tint(s.Palette.Accent, 0.08, 0.16)
 	Cyan          = CyanHex.Color()
 	CyanSubtle    = subtle(CyanHex)
-	SuccessSubtle = subtle(SuccessHex)
-	WarningSubtle = subtle(WarningHex)
-	DangerSubtle  = subtle(DangerHex)
+	SuccessSubtle = tint(s.Palette.Success, 0.08, 0.16)
+	WarningSubtle = tint(s.Palette.Warning, 0.08, 0.16)
+	DangerSubtle  = tint(s.Palette.Danger, 0.08, 0.16)
 	DangerSolid   = s.Hex("#FB2C36")
-	BorderSubtle  = s.LightDark(s.Hex("#EFEFEF"), s.Hex("#222222"))
+	BorderSubtle  = s.Palette.Text.Alpha(0.065)
 	CodeSurfaceBg = CodeSurfaceHex.Color()
-	SubtleBg      = SubtleHex.Color()
-	FrameBg       = s.LightDark(s.Hex("#F5F5F5"), s.Hex("#080808"))
-	Marker        = s.LightDark(s.Hex("#C4C4C4"), s.Hex("#4A4A4A"))
+	CodeText      = s.LightDark(s.Hex(piggyLightText), s.Hex(piggyDarkText))
+	Marker        = s.Palette.Text.Alpha(0.245)
+
+	DropFocusBorder = s.Palette.TextMuted.Alpha(0.24)
 
 	Series1 = s.LightDark(s.Hex("#2563EB"), s.Hex("#3B82F6"))
 	Series2 = s.LightDark(s.Hex("#EA580C"), s.Hex("#F97316"))
@@ -109,7 +102,9 @@ type FontPrefs struct {
 
 type ThemeState struct {
 	ThemeOverride      *ui.Signal[int]
-	savedOverride      int
+	LightScheme        *ui.Signal[string]
+	DarkScheme         *ui.Signal[string]
+	saved              overrideCache
 	UIFont             *ui.Signal[string]
 	UISize             *ui.Signal[float32]
 	MarkdownFont       *ui.Signal[string]
@@ -123,7 +118,10 @@ type ThemeState struct {
 
 func NewThemeState() *ThemeState {
 	return &ThemeState{
+		saved:              overrideCache{Light: DefaultLightScheme, Dark: DefaultDarkScheme},
 		ThemeOverride:      ui.NewSignal(0),
+		LightScheme:        ui.NewSignal(DefaultLightScheme),
+		DarkScheme:         ui.NewSignal(DefaultDarkScheme),
 		UIFont:             ui.NewSignal(""),
 		UISize:             ui.NewSignal(float32(14)),
 		MarkdownFont:       ui.NewSignal(""),
@@ -153,11 +151,8 @@ func (ts *ThemeState) Sync(override int, fp FontPrefs, chatMaxWidth float32) {
 	if codeSize < 10 || codeSize > 16 {
 		codeSize = 13
 	}
-	if override != ts.savedOverride {
-		ts.savedOverride = override
-		saveOverride(override)
-	}
 	ts.ThemeOverride.Set(override)
+	ts.persist()
 	ts.UIFont.Set(fp.UIFont)
 	ts.UISize.Set(uiSize)
 	ts.MarkdownFont.Set(fp.MarkdownFont)
@@ -212,8 +207,10 @@ func (ts *ThemeState) Apply(c *ui.Context) {
 		CodeFont: ts.CodeFont.Get(),
 		CodeSize: int(ts.CodeSize.Get()),
 	}
-	light := BuildTheme(false, fp)
-	dark := BuildTheme(true, fp)
+	ids := ts.SchemeIDs()
+	activeSchemes.Set(ids)
+	light := BuildTheme(SchemeFor(false, ids.Light), fp)
+	dark := BuildTheme(SchemeFor(true, ids.Dark), fp)
 	switch ov {
 	case 1:
 		c.SetTheme(light)
@@ -250,7 +247,7 @@ func scrollbars(t *ui.Theme) {
 
 const tooltipDelay = 400 * time.Millisecond
 
-func BuildTheme(dark bool, prefs ...FontPrefs) *ui.Theme {
+func BuildTheme(scheme Scheme, prefs ...FontPrefs) *ui.Theme {
 	var fp FontPrefs
 	if len(prefs) > 0 {
 		fp = prefs[0]
@@ -259,25 +256,28 @@ func BuildTheme(dark bool, prefs ...FontPrefs) *ui.Theme {
 	if uiSize < 12 || uiSize > 16 {
 		uiSize = 14
 	}
-	base, pick := ui.LightTheme(), func(p HexPair) s.Color { return s.Hex(p.Light) }
-	if dark {
-		base, pick = ui.DarkTheme(), func(p HexPair) s.Color { return s.Hex(p.Dark) }
+	base := ui.LightTheme()
+	if scheme.Dark {
+		base = ui.DarkTheme()
 	}
-	base = base.WithAccent(pick(AccentHex))
-	base.Background = pick(BackgroundHex)
-	base.Surface = pick(SurfaceHex)
-	base.SurfaceHover = pick(SurfaceHoverHex)
-	base.SurfacePressed = pick(SurfacePressedHex)
-	base.Border = pick(BorderHex)
-	base.Text = pick(TextHex)
-	base.TextMuted = pick(TextMutedHex)
-	base.Success = pick(SuccessHex)
-	base.Warning = pick(WarningHex)
-	base.Danger = pick(DangerHex)
-	base.Inverse = pick(TextHex)
-	base.InverseText = pick(BackgroundHex)
+	base = base.WithAccent(scheme.Accent)
+	base.Background = scheme.Background
+	base.Surface = scheme.Surface
+	base.SurfaceHover = scheme.SurfaceHover
+	base.SurfacePressed = scheme.SurfacePressed
+	base.Border = scheme.Border
+	base.Text = scheme.Text
+	base.TextMuted = scheme.TextMuted
+	base.Success = scheme.Success
+	base.Warning = scheme.Warning
+	base.Danger = scheme.Danger
+	base.Inverse = scheme.AccentInk
+	base.InverseText = scheme.Popup
+	if scheme.Selection.IsSet() {
+		base.Selection = scheme.Selection
+	}
 	base.Radius = RadiusMD
-	base.Focus = pick(AccentHex).Alpha(0.35)
+	base.Focus = scheme.Accent.Alpha(0.35)
 	base.FocusRingWidth = 3
 	base.FocusRingOffset = 0
 	base.Spacing = Space1

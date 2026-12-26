@@ -14,6 +14,8 @@ func resetAppearance(st *State, hub *session.Hub) {
 	d := session.DefaultPreferences()
 	st.PatchPreferences(hub, map[string]any{
 		"theme":               d.Theme,
+		"lightTheme":          d.LightTheme,
+		"darkTheme":           d.DarkTheme,
 		"glass":               d.Glass,
 		"sidebarMode":         d.SidebarMode,
 		"sidebarWorkingShelf": d.SidebarWorkingShelf,

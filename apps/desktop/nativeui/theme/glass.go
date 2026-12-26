@@ -11,6 +11,9 @@ var (
 	White = s.Hex("#FFFFFF")
 	Black = s.Hex("#000000")
 
+	SidebarSolidSelectedBg = tint(s.Palette.Text, 0.03, 0.14)
+	SidebarSolidHoverBg    = tint(s.Palette.Text, 0.015, 0.105)
+
 	GlassSelectedBg = s.LightDark(Black.Alpha(0.07), White.Alpha(0.12))
 	GlassHoverBg    = s.LightDark(White.Alpha(0.55), White.Alpha(0.07))
 	glassPaneEdge   = []s.BoxShadow{
@@ -48,9 +51,9 @@ func GlassShowing(ts *ThemeState) func() bool {
 func GroundColor(showing func() bool) func() s.Color {
 	return func() s.Color {
 		if showing() {
-			return FrameBg.Alpha(glassGroundAlpha)
+			return FrameBg().Alpha(glassGroundAlpha)
 		}
-		return FrameBg
+		return FrameBg()
 	}
 }
 
@@ -78,14 +81,14 @@ func SidebarSelectedBg(material bool) s.Color {
 	if material {
 		return GlassSelectedBg
 	}
-	return SelectedBg
+	return SidebarSolidSelectedBg
 }
 
 func SidebarHoverBg(material bool) s.Color {
 	if material {
 		return GlassHoverBg
 	}
-	return HoverBg
+	return SidebarSolidHoverBg
 }
 
 func SidebarHover(material func() bool) s.Attr {

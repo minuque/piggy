@@ -11,6 +11,28 @@ import { piggyHomeFile, writeJsonAtomic } from "../infra/piggy-file.js"
 import { FileWatcher } from "./file-watcher.js"
 
 const THEME_MODES = ["auto", "light", "dark"] as const
+const LIGHT_THEMES = [
+  "piggy-light",
+  "winc-day",
+  "winc-paper",
+  "sky",
+  "paper",
+  "vermilion",
+  "mist",
+  "veil-snow",
+  "veil-linen",
+] as const
+const DARK_THEMES = [
+  "piggy-dark",
+  "winc-night",
+  "winc-slate",
+  "ink",
+  "ember",
+  "midnight",
+  "dusk",
+  "veil-night",
+  "veil-umber",
+] as const
 const PALETTES = [
   "piggy",
   "catppuccin",
@@ -66,6 +88,8 @@ export const CONTRASTS = Array.from({ length: 31 }, (_, index) => 50 + index * 5
 export const RAIL_SECTIONS = ["environment", "git", "context", "tasks"] as const
 export const DEFAULT_PREFERENCES: UserPreferences = {
   theme: "auto",
+  lightTheme: "piggy-light",
+  darkTheme: "piggy-dark",
   palette: "piggy",
   codeTheme: "github",
   uiFont: "Geist",
@@ -320,6 +344,8 @@ function normalizePreferences(raw: Record<string, unknown>): UserPreferences {
   )
   return {
     theme: oneOf(raw.theme, THEME_MODES, DEFAULT_PREFERENCES.theme),
+    lightTheme: oneOf(raw.lightTheme, LIGHT_THEMES, DEFAULT_PREFERENCES.lightTheme),
+    darkTheme: oneOf(raw.darkTheme, DARK_THEMES, DEFAULT_PREFERENCES.darkTheme),
     palette: oneOf(raw.palette, PALETTES, DEFAULT_PREFERENCES.palette),
     codeTheme: oneOf(raw.codeTheme, CODE_THEMES, DEFAULT_PREFERENCES.codeTheme),
     uiFont: text(raw.uiFont, DEFAULT_PREFERENCES.uiFont),
@@ -385,6 +411,12 @@ function pickPatch(input: Record<string, unknown>): UserPreferencesPatch {
   if (unknown.length > 0) throw new PreferencesError(`未知偏好字段：${unknown.join(", ")}`)
 
   if (patchEntry(input, "theme")) patch.theme = requiredOneOf("theme", input.theme, THEME_MODES)
+
+  if (patchEntry(input, "lightTheme"))
+    patch.lightTheme = requiredOneOf("lightTheme", input.lightTheme, LIGHT_THEMES)
+
+  if (patchEntry(input, "darkTheme"))
+    patch.darkTheme = requiredOneOf("darkTheme", input.darkTheme, DARK_THEMES)
 
   if (patchEntry(input, "palette"))
     patch.palette = requiredOneOf("palette", input.palette, PALETTES)

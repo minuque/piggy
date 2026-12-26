@@ -34,6 +34,8 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 
 	def := session.DefaultPreferences()
 	modeIdx := ui.NewSignal(max(0, slices.Index(themeModeValues, st.Prefs.Theme)))
+	lightThemeSig := ui.NewSignal(theme.SchemeFor(false, st.Prefs.LightTheme).ID)
+	darkThemeSig := ui.NewSignal(theme.SchemeFor(true, st.Prefs.DarkTheme).ID)
 	chatWidthSig := ui.NewSignal(chatMaxWidthSlider(st.Prefs.ChatMaxWidth))
 	uiSizeSel := ui.NewSignal(fmt.Sprintf("%dpx", normalizeSize(st.Prefs.UISize, 12, 16, def.UISize)))
 	mdSizeSel := ui.NewSignal(fmt.Sprintf("%dpx", normalizeSize(st.Prefs.MarkdownSize, 12, 20, def.MarkdownSize)))
@@ -48,6 +50,8 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 		if idx := slices.Index(themeModeValues, p.Theme); idx >= 0 {
 			modeIdx.Set(idx)
 		}
+		lightThemeSig.Set(theme.SchemeFor(false, p.LightTheme).ID)
+		darkThemeSig.Set(theme.SchemeFor(true, p.DarkTheme).ID)
 		chatWidthSig.Set(chatMaxWidthSlider(p.ChatMaxWidth))
 		uiSizeSel.Set(fmt.Sprintf("%dpx", normalizeSize(p.UISize, 12, 16, def.UISize)))
 		mdSizeSel.Set(fmt.Sprintf("%dpx", normalizeSize(p.MarkdownSize, 12, 20, def.MarkdownSize)))
@@ -60,6 +64,19 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 		}
 		sidebarWorkingSig.Set(p.SidebarWorkingShelf)
 	})
+
+	followsSystem := func() bool { return modeIdx.Get() == 0 }
+	chooseScheme := func(field *string, key string) func(string) {
+		return func(id string) {
+			*field = id
+			st.PrefsSig.Set(st.Prefs)
+			hub.Prefs.LightTheme, hub.Prefs.DarkTheme = st.Prefs.LightTheme, st.Prefs.DarkTheme
+			if act.OnThemePref != nil {
+				act.OnThemePref()
+			}
+			st.PatchPreferences(hub, map[string]any{key: id})
+		}
+	}
 
 	shared.Group(locales.AppearanceThemeLayout(), nil, []func(){
 		func() {
@@ -78,6 +95,12 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 					}
 				})
 			})
+		},
+		func() {
+			viewSchemeRow("pref-light-theme", locales.AppearanceLightTheme(), locales.AppearanceLightThemeSystem(), false, followsSystem, lightThemeSig, chooseScheme(&st.Prefs.LightTheme, "lightTheme"))
+		},
+		func() {
+			viewSchemeRow("pref-dark-theme", locales.AppearanceDarkTheme(), locales.AppearanceDarkThemeSystem(), true, followsSystem, darkThemeSig, chooseScheme(&st.Prefs.DarkTheme, "darkTheme"))
 		},
 		func() {
 			shared.Row("row-glass", locales.AppearanceGlass(), locales.AppearanceGlassDesc(), func() {

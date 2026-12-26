@@ -258,6 +258,8 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 	w.bindHostRPC(opts.Client)
 	w.bindKeybindings()
 	w.hub.ThemeOverride = w.themeState.RestoreOverride()
+	ids := w.themeState.SchemeIDs()
+	w.hub.Prefs.LightTheme, w.hub.Prefs.DarkTheme = ids.Light, ids.Dark
 	w.syncThemePrefs()
 	return w
 }

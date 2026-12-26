@@ -21,6 +21,8 @@ const directoryPort: DirectoryPort = {
 }
 const DEFAULT_BODY = {
   theme: "auto",
+  lightTheme: "piggy-light",
+  darkTheme: "piggy-dark",
   palette: "piggy",
   codeTheme: "github",
   uiFont: "Geist",
@@ -263,6 +265,13 @@ describe("preferences 接口", () => {
 
     expect(
       (await request(base, "/api/v1/platform/preferences", "PATCH", { theme: "blue" })).status,
+    ).toBe(400)
+    expect(
+      (await request(base, "/api/v1/platform/preferences", "PATCH", { lightTheme: "ember" }))
+        .status,
+    ).toBe(400)
+    expect(
+      (await request(base, "/api/v1/platform/preferences", "PATCH", { darkTheme: "sky" })).status,
     ).toBe(400)
     expect(
       (await request(base, "/api/v1/platform/preferences", "PATCH", { uiSize: 17 })).status,

@@ -25,7 +25,7 @@ func TestFontPickerOpensAtCurrentFontAndMatchesFieldWidth(t *testing.T) {
 	st := &State{FontsRev: ui.NewSignal(uint64(0))}
 	input := ui.NewSignal(current)
 	tt := ui.NewTester(func() {
-		ui.Current().SetTheme(theme.BuildTheme(true))
+		ui.Current().SetTheme(theme.BuildTheme(theme.SchemeFor(true, "")))
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(20), s.Align(s.Start)).Children(func() {
 			viewFontCombobox(st, "font", "字体", "系统默认", input, func() string { return current }, func(string) {})
 		})

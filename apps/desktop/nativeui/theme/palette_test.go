@@ -111,7 +111,7 @@ func contrastRatio(a, b s.Color) float64 {
 func TestAccentColorsStayReadable(t *testing.T) {
 	const minimum = 4.5
 	for _, dark := range []bool{false, true} {
-		th := BuildTheme(dark)
+		th := BuildTheme(SchemeFor(dark, ""))
 		ink := th.Resolve(AccentInk)
 		for name, bg := range map[string]s.Color{
 			"Palette.Background": s.Palette.Background,
@@ -119,7 +119,7 @@ func TestAccentColorsStayReadable(t *testing.T) {
 			"HoverBg":            HoverBg,
 			"SelectedBg":         SelectedBg,
 		} {
-			if got := contrastRatio(ink, th.Resolve(bg)); got < minimum {
+			if got := contrastRatio(ink, th.Resolve(bg).Over(th.Background)); got < minimum {
 				t.Errorf("dark=%v: AccentInk on %s has contrast %.2f, text needs %.1f", dark, name, got, minimum)
 			}
 		}

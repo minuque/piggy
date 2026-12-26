@@ -604,6 +604,7 @@ func labPrefs() gateway.UserPreferences {
 	p := session.DefaultPreferences()
 	p.UserName = "Lab"
 	p.Theme = labTheme
+	p.LightTheme, p.DarkTheme = labLightTheme, labDarkTheme
 	p.Onboarded = true
 	if !labFrozenAt.IsZero() {
 		p.Notify = false

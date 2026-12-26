@@ -1,6 +1,8 @@
 package theme
 
 import (
+	"sync"
+
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
@@ -11,6 +13,12 @@ const (
 	UserMarkdownLineHeight float32 = 1.6
 	markdownBaseFontSize   float32 = 14
 )
+
+var codeColors = sync.OnceValue(func() *markdown.CodeColors {
+	cc := markdown.DefaultCodeColors()
+	cc.Text = CodeText
+	return cc
+})
 
 func mdEm(px float32) float32 {
 	return px / markdownBaseFontSize
@@ -31,7 +39,7 @@ func RenderMarkdownCodeBlock(b *markdown.CodeBlockView, codeFont func() string, 
 		label = "Code, " + b.Language
 	}
 	ui.Column().Style(
-		style.Background(style.Palette.Text.Alpha(0.04)),
+		style.Background(CodeSurfaceBg),
 		style.BorderWidth(1),
 		style.BorderColor(BorderSubtle),
 		style.Radius(RadiusMD),
@@ -43,6 +51,7 @@ func RenderMarkdownCodeBlock(b *markdown.CodeBlockView, codeFont func() string, 
 			b.CopyButton()
 		})
 		body := b.Body()
+		body.Style(style.TextColor(CodeText))
 		if codeFont != nil {
 			body.Style(style.Font(codeFont))
 		}
@@ -74,6 +83,8 @@ func (ts *ThemeState) MarkdownTheme(t *ui.Theme) *markdown.Theme {
 	mt.TableCellPadding = [2]float32{mdEm(12), mdEm(4)}
 	mt.CodeBlockBorder = BorderSubtle
 	mt.CodeBlockRadius = RadiusMD
+	mt.CodeBlockBackground = CodeSurfaceBg
+	mt.CodeColors = codeColors()
 	mt.Mark = AccentSubtle
 	mt.Headings = [6]markdown.HeadingStyle{
 		{Size: mdEm(18), Weight: WeightSemibold, Color: style.Palette.Text, Top: mdEm(24), Bottom: mdEm(8)},

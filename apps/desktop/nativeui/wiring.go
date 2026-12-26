@@ -131,6 +131,7 @@ func (w *Workbench) buildHubHooks(opts WorkbenchOptions) session.HubHooks {
 
 func (w *Workbench) syncThemePrefs() {
 	p := w.hub.Prefs
+	w.themeState.SetSchemes(theme.SchemeIDs{Light: p.LightTheme, Dark: p.DarkTheme})
 	w.themeState.Sync(w.hub.ThemeOverride, theme.FontPrefs{
 		UIFont:             p.UIFont,
 		UISize:             p.UISize,
