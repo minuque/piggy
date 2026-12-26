@@ -193,27 +193,6 @@ const (
 	motionDot       = 24
 )
 
-var tokenTabs = []string{"颜色", "字体", "圆角与阴影", "间距与尺寸", "动效", "图标与图示"}
-
-func openTokenGallery() { openGallery("tokens", "设计 Token", tokenTabs, viewTokens) }
-
-func viewTokens(tab int) {
-	switch tab {
-	case 0:
-		viewColorTokens()
-	case 1:
-		viewTextTokens()
-	case 2:
-		viewShapeTokens()
-	case 3:
-		viewSizeTokens()
-	case 4:
-		viewMotionTokens()
-	default:
-		viewIconTokens()
-	}
-}
-
 func px(v float32) string { return strconv.FormatFloat(float64(v), 'f', -1, 32) + "px" }
 
 func tokenName(name string) ui.Element {
@@ -222,13 +201,6 @@ func tokenName(name string) ui.Element {
 
 func tokenValue(value string) ui.Element {
 	return ui.Text(value).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.Font("monospace"), s.SingleLine(true))
-}
-
-func tokenSection(title string, body func()) {
-	ui.Column().Key("tokens:"+title).Style(s.Width(s.Fill), s.Gap(theme.Space3)).Children(func() {
-		ui.Text(title).Style(theme.Text(theme.TextLG), s.FontWeight(theme.WeightSemibold))
-		body()
-	})
 }
 
 func tokenRow(name, value string, sample func()) {
@@ -265,10 +237,11 @@ func colorValue(c s.Color) string {
 	return fmt.Sprintf("%s %d%%", hex, (int(c.A)*100+127)/255)
 }
 
-func viewColorTokens() {
+func colorParts() []labPart {
+	var parts []labPart
 	light, dark := theme.BuildTheme(false), theme.BuildTheme(true)
 	for _, group := range colorTokens {
-		tokenSection(group.title, func() {
+		parts = append(parts, labPart{group.title, func() {
 			ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space4), s.Wrap(true)).Children(func() {
 				for _, tk := range group.tokens {
 					ui.Row().Key(tk.name).Style(s.Width(colorCellWidth), s.Gap(theme.Space3), s.Align(s.Center)).Children(func() {
@@ -290,35 +263,38 @@ func viewColorTokens() {
 					})
 				}
 			})
-		})
+		}})
+	}
+	return parts
+}
+
+func textParts() []labPart {
+	return []labPart{
+		{"字号", func() {
+			for _, tk := range textTokens {
+				tokenRow(tk.name, px(tk.value), func() {
+					ui.Text("侧栏与对话 Session 0123").Style(theme.Text(tk.value))
+				})
+			}
+		}},
+		{"字重", func() {
+			for _, tk := range weightTokens {
+				tokenRow(tk.name, strconv.Itoa(int(tk.value)), func() {
+					ui.Text("侧栏与对话 Session 0123").Style(theme.Text(theme.TextXL), s.FontWeight(tk.value))
+				})
+			}
+		}},
+		{"字体", func() {
+			for _, font := range []themeToken[string]{{"界面", ""}, {"代码", "monospace"}} {
+				tokenRow(font.name, "", func() {
+					ui.Text("侧栏与对话 Session 0123 => {}").Style(theme.Text(theme.TextXL), s.Font(font.value))
+				})
+			}
+		}},
 	}
 }
 
-func viewTextTokens() {
-	tokenSection("字号", func() {
-		for _, tk := range textTokens {
-			tokenRow(tk.name, px(tk.value), func() {
-				ui.Text("侧栏与对话 Session 0123").Style(theme.Text(tk.value))
-			})
-		}
-	})
-	tokenSection("字重", func() {
-		for _, tk := range weightTokens {
-			tokenRow(tk.name, strconv.Itoa(int(tk.value)), func() {
-				ui.Text("侧栏与对话 Session 0123").Style(theme.Text(theme.TextXL), s.FontWeight(tk.value))
-			})
-		}
-	})
-	tokenSection("字体", func() {
-		for _, font := range []themeToken[string]{{"界面", ""}, {"代码", "monospace"}} {
-			tokenRow(font.name, "", func() {
-				ui.Text("侧栏与对话 Session 0123 => {}").Style(theme.Text(theme.TextXL), s.Font(font.value))
-			})
-		}
-	})
-}
-
-func viewShapeTokens() {
+func shapeParts() []labPart {
 	tile := func(name, value string, attrs ...s.Attr) {
 		ui.Column().Key(name).Style(s.Gap(theme.Space2), s.Width(tokenNameWidth)).Children(func() {
 			ui.Box().Style(append([]s.Attr{
@@ -337,36 +313,38 @@ func viewShapeTokens() {
 	tiles := func(body func()) {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space6), s.Wrap(true)).Children(body)
 	}
-	tokenSection("圆角", func() {
-		tiles(func() {
-			for _, tk := range radiusTokens {
-				tile(tk.name, px(tk.value), s.Radius(tk.value))
-			}
-		})
-	})
-	tokenSection("阴影", func() {
-		tiles(func() {
-			for _, tk := range shadowTokens {
-				tile(tk.name, fmt.Sprintf("Y %s / %s", px(tk.value[0].Y), px(tk.value[0].Blur)), s.Radius(theme.RadiusXL), s.Shadow(tk.value))
-			}
-		})
-	})
-	tokenSection("弹层外观", func() {
-		tiles(func() {
-			tile("TooltipSurface", "", theme.TooltipSurface())
-			tile("PopoverSurface", "", theme.PopoverSurface())
-			tile("DialogSurface", "", theme.DialogSurface())
-		})
-	})
-	viewRaisedTokens()
-	viewMaterialEdgeTokens()
+	return []labPart{
+		{"圆角", func() {
+			tiles(func() {
+				for _, tk := range radiusTokens {
+					tile(tk.name, px(tk.value), s.Radius(tk.value))
+				}
+			})
+		}},
+		{"阴影", func() {
+			tiles(func() {
+				for _, tk := range shadowTokens {
+					tile(tk.name, fmt.Sprintf("Y %s / %s", px(tk.value[0].Y), px(tk.value[0].Blur)), s.Radius(theme.RadiusXL), s.Shadow(tk.value))
+				}
+			})
+		}},
+		{"弹层外观", func() {
+			tiles(func() {
+				tile("TooltipSurface", "", theme.TooltipSurface())
+				tile("PopoverSurface", "", theme.PopoverSurface())
+				tile("DialogSurface", "", theme.DialogSurface())
+			})
+		}},
+		{"凸起与凹槽（Raised）", viewRaisedTokens},
+		{"按钮阴影与主区玻璃边缘", viewMaterialEdgeTokens},
+	}
 }
 
 func viewRaisedTokens() {
 	selected := ui.NewSignal(1)
 	light, dark := theme.BuildTheme(false), theme.BuildTheme(true)
 	track := func(label string, pick *ui.Signal[int], interactive bool) {
-		ui.Column().Key("raised:"+label).Style(s.Gap(theme.Space2)).Children(func() {
+		ui.Column().Key("raised:" + label).Style(s.Gap(theme.Space2)).Children(func() {
 			ui.Row().Style(
 				s.Padding(theme.SpaceHalf),
 				s.Gap(theme.SpaceHalf),
@@ -411,268 +389,266 @@ func viewRaisedTokens() {
 			tokenValue(label)
 		})
 	}
-	tokenSection("凸起与凹槽（Raised）", func() {
-		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space6), s.Wrap(true), s.Align(s.Start)).Children(func() {
-			track("当前主题（点击切换）", selected, true)
-			for _, side := range []struct {
-				label string
-				t     *ui.Theme
-			}{
-				{"浅色 RaisedBg + RaisedLift", light},
-				{"深色 RaisedBg（无投影）", dark},
-			} {
-				ui.Themed(side.t).Style(
-					s.Padding(theme.Space3),
-					s.Radius(theme.RadiusLG),
-					s.Background(s.Palette.Background),
-					s.BorderWidth(1),
-					s.BorderColor(s.Palette.Border),
-				).Children(func() {
-					track(side.label, selected, true)
-				})
-			}
-		})
+	ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space6), s.Wrap(true), s.Align(s.Start)).Children(func() {
+		track("当前主题（点击切换）", selected, true)
+		for _, side := range []struct {
+			label string
+			t     *ui.Theme
+		}{
+			{"浅色 RaisedBg + RaisedLift", light},
+			{"深色 RaisedBg（无投影）", dark},
+		} {
+			ui.Themed(side.t).Style(
+				s.Padding(theme.Space3),
+				s.Radius(theme.RadiusLG),
+				s.Background(s.Palette.Background),
+				s.BorderWidth(1),
+				s.BorderColor(s.Palette.Border),
+			).Children(func() {
+				track(side.label, selected, true)
+			})
+		}
 	})
 }
 
 func viewMaterialEdgeTokens() {
 	light, dark := theme.BuildTheme(false), theme.BuildTheme(true)
-	tokenSection("按钮阴影与主区玻璃边缘", func() {
-		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space6), s.Wrap(true), s.Align(s.Start)).Children(func() {
-			for _, side := range []struct {
-				name  string
-				value string
-				t     *ui.Theme
-				night bool
-			}{
-				{"ButtonShadow（浅色）", "Y 0.5 / 1.5", light, false},
-				{"ButtonShadow（深色）", "3 层阴影", dark, true},
-			} {
-				ui.Column().Key(side.name).Style(s.Gap(theme.Space2), s.Width(tokenNameWidth)).Children(func() {
-					ui.Themed(side.t).Style(
-						s.Width(s.Fill),
-						s.Height(96),
-						s.Radius(theme.RadiusLG),
-						s.Background(s.Palette.Background),
-						s.BorderWidth(1),
-						s.BorderColor(s.Palette.Border),
+	ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space6), s.Wrap(true), s.Align(s.Start)).Children(func() {
+		for _, side := range []struct {
+			name  string
+			value string
+			t     *ui.Theme
+			night bool
+		}{
+			{"ButtonShadow（浅色）", "Y 0.5 / 1.5", light, false},
+			{"ButtonShadow（深色）", "3 层阴影", dark, true},
+		} {
+			ui.Column().Key(side.name).Style(s.Gap(theme.Space2), s.Width(tokenNameWidth)).Children(func() {
+				ui.Themed(side.t).Style(
+					s.Width(s.Fill),
+					s.Height(96),
+					s.Radius(theme.RadiusLG),
+					s.Background(s.Palette.Background),
+					s.BorderWidth(1),
+					s.BorderColor(s.Palette.Border),
+					s.Align(s.Center),
+					s.Justify(s.Center),
+				).Children(func() {
+					ui.Box().Style(
+						s.Width(108),
+						s.Height(theme.ControlLG),
+						s.Radius(theme.RadiusMD),
+						s.Background(theme.BtnControl),
+						s.Shadow(theme.ButtonShadow(1, side.night)),
 						s.Align(s.Center),
 						s.Justify(s.Center),
 					).Children(func() {
-						ui.Box().Style(
-							s.Width(108),
-							s.Height(theme.ControlLG),
-							s.Radius(theme.RadiusMD),
-							s.Background(theme.BtnControl),
-							s.Shadow(theme.ButtonShadow(1, side.night)),
-							s.Align(s.Center),
-							s.Justify(s.Center),
-						).Children(func() {
-							ui.Text("按钮").Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium), s.TextColor(s.Palette.Text))
-						})
+						ui.Text("按钮").Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium), s.TextColor(s.Palette.Text))
 					})
-					tokenName(side.name)
-					tokenValue(side.value)
 				})
-			}
-			for _, pane := range []struct {
-				name     string
-				value    string
-				material bool
-			}{
-				{"GlassPane（实底）", "material = false", false},
-				{"GlassPane（玻璃）", "material = true", true},
-			} {
-				mat := pane.material
-				ui.Column().Key(pane.name).Style(s.Gap(theme.Space2), s.Width(tokenNameWidth)).Children(func() {
+				tokenName(side.name)
+				tokenValue(side.value)
+			})
+		}
+		for _, pane := range []struct {
+			name     string
+			value    string
+			material bool
+		}{
+			{"GlassPane（实底）", "material = false", false},
+			{"GlassPane（玻璃）", "material = true", true},
+		} {
+			mat := pane.material
+			ui.Column().Key(pane.name).Style(s.Gap(theme.Space2), s.Width(tokenNameWidth)).Children(func() {
+				ui.Box().Style(
+					s.Width(s.Fill),
+					s.Height(96),
+					s.Padding(theme.Space3),
+					s.Radius(theme.RadiusLG),
+					s.Background(s.Palette.SurfaceHover),
+				).Children(func() {
 					ui.Box().Style(
 						s.Width(s.Fill),
-						s.Height(96),
-						s.Padding(theme.Space3),
-						s.Radius(theme.RadiusLG),
-						s.Background(s.Palette.SurfaceHover),
+						s.Height(s.Fill),
+						s.Radius(theme.RadiusXL),
+						s.Background(theme.SurfaceCard),
+						theme.GlassPane(func() bool { return mat }),
+						s.Align(s.Center),
+						s.Justify(s.Center),
 					).Children(func() {
-						ui.Box().Style(
-							s.Width(s.Fill),
-							s.Height(s.Fill),
-							s.Radius(theme.RadiusXL),
-							s.Background(theme.SurfaceCard),
-							theme.GlassPane(func() bool { return mat }),
-							s.Align(s.Center),
-							s.Justify(s.Center),
-						).Children(func() {
-							ui.Text("主区").Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
-						})
+						ui.Text("主区").Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
 					})
-					tokenName(pane.name)
-					tokenValue(pane.value)
+				})
+				tokenName(pane.name)
+				tokenValue(pane.value)
+			})
+		}
+	})
+}
+
+func sizeParts() []labPart {
+	return []labPart{
+		{"间距", func() {
+			for _, tk := range spaceTokens {
+				tokenRow(tk.name, px(tk.value), func() {
+					ui.Box().Style(s.Width(tk.value), s.Height(theme.Space4), s.Radius(theme.Radius2XS), s.Background(s.Palette.TextMuted))
 				})
 			}
-		})
-	})
+		}},
+		{"尺寸", func() {
+			for _, tk := range controlTokens {
+				tokenRow(tk.name, px(tk.value), func() {
+					ui.Box().Style(s.Width(tokenNameWidth), s.Height(tk.value), s.Radius(theme.RadiusSM), s.Background(s.Palette.SurfaceHover))
+				})
+			}
+		}},
+		{"图标尺寸", func() {
+			for _, tk := range iconTokens {
+				tokenRow(tk.name, px(tk.value), func() {
+					theme.StaticIcon("check", tk.value, s.Palette.Text)
+				})
+			}
+		}},
+	}
 }
 
-func viewSizeTokens() {
-	tokenSection("间距", func() {
-		for _, tk := range spaceTokens {
-			tokenRow(tk.name, px(tk.value), func() {
-				ui.Box().Style(s.Width(tk.value), s.Height(theme.Space4), s.Radius(theme.Radius2XS), s.Background(s.Palette.TextMuted))
-			})
-		}
-	})
-	tokenSection("尺寸", func() {
-		for _, tk := range controlTokens {
-			tokenRow(tk.name, px(tk.value), func() {
-				ui.Box().Style(s.Width(tokenNameWidth), s.Height(tk.value), s.Radius(theme.RadiusSM), s.Background(s.Palette.SurfaceHover))
-			})
-		}
-	})
-	tokenSection("图标尺寸", func() {
-		for _, tk := range iconTokens {
-			tokenRow(tk.name, px(tk.value), func() {
-				theme.StaticIcon("check", tk.value, s.Palette.Text)
-			})
-		}
-	})
-}
-
-func viewMotionTokens() {
+func motionParts() []labPart {
 	end := ui.NewSignal(false)
-	tokenSection("时长", func() {
-		for _, tk := range motionTokens {
-			tokenRow(tk.name, fmt.Sprintf("%dms", tk.value.Milliseconds()), func() {
-				ui.Box().Style(s.Width(motionTrack), s.Height(motionDot), s.Radius(theme.RadiusFull), s.Background(s.Palette.SurfaceHover)).Children(func() {
-					ui.Box().Style(
-						s.Width(motionDot),
-						s.Height(motionDot),
-						s.Radius(theme.RadiusFull),
-						s.Background(s.Palette.TextMuted),
-						s.X(func() float32 {
-							if end.Get() {
-								return motionTrack - motionDot
-							}
-							return 0
-						}),
-						ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: tk.value, Ease: ui.EaseOut}}),
-					)
+	return []labPart{
+		{"时长", func() {
+			for _, tk := range motionTokens {
+				tokenRow(tk.name, fmt.Sprintf("%dms", tk.value.Milliseconds()), func() {
+					ui.Box().Style(s.Width(motionTrack), s.Height(motionDot), s.Radius(theme.RadiusFull), s.Background(s.Palette.SurfaceHover)).Children(func() {
+						ui.Box().Style(
+							s.Width(motionDot),
+							s.Height(motionDot),
+							s.Radius(theme.RadiusFull),
+							s.Background(s.Palette.TextMuted),
+							s.X(func() float32 {
+								if end.Get() {
+									return motionTrack - motionDot
+								}
+								return 0
+							}),
+							ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: tk.value, Ease: ui.EaseOut}}),
+						)
+					})
 				})
+			}
+			ui.Row().Children(func() {
+				kit.SecondaryButton("播放").OnClick(func() { end.Set(!end.Peek()) })
 			})
-		}
-		ui.Row().Children(func() {
-			kit.SecondaryButton("播放").OnClick(func() { end.Set(!end.Peek()) })
-		})
-	})
+		}},
+	}
 }
 
-func viewIconTokens() {
-	tokenSection("同行图标跟随字号（theme.TextIcon）", func() {
-		for _, tk := range []themeToken[float32]{
-			{"TextXS", theme.TextXS},
-			{"TextSM", theme.TextSM},
-			{"TextMD", theme.TextMD},
-			{"TextLG", theme.TextLG},
-			{"TextXL", theme.TextXL},
-		} {
-			tokenRow(tk.name, fmt.Sprintf("%s → %s", px(tk.value), px(theme.InlineIconSize(tk.value))), func() {
-				ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-					theme.StaticIcon("info", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(tk.value))
-					ui.Text("同行图标对齐示例 Alignment 0123").Style(theme.Text(tk.value))
-				})
+func viewInlineIcons() {
+	for _, tk := range []themeToken[float32]{
+		{"TextXS", theme.TextXS},
+		{"TextSM", theme.TextSM},
+		{"TextMD", theme.TextMD},
+		{"TextLG", theme.TextLG},
+		{"TextXL", theme.TextXL},
+	} {
+		tokenRow(tk.name, fmt.Sprintf("%s → %s", px(tk.value), px(theme.InlineIconSize(tk.value))), func() {
+			ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
+				theme.StaticIcon("info", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(tk.value))
+				ui.Text("同行图标对齐示例 Alignment 0123").Style(theme.Text(tk.value))
 			})
-		}
-	})
+		})
+	}
+}
 
+func viewMotionIcons() {
 	kubaiNames := []string{
 		"check", "copy", "search", "settings",
 		"plus", "trash", "rotate-cw", "send",
 		"download", "bell", "star", "pin",
 		"filter", "archive", "folder-open", "terminal",
 	}
-	tokenSection("Kubai 动效图标（悬停触发动画 · MutedGlyphFor）", func() {
-		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space3), s.Wrap(true)).Children(func() {
-			for _, name := range kubaiNames {
-				cell := ui.Row().Key("kubai:"+name).Style(
-					s.Width(136),
-					s.Padding(theme.Space2, theme.Space3),
-					s.Gap(theme.Space2),
-					s.Align(s.Center),
-					s.Radius(theme.RadiusLG),
-					s.Background(theme.SurfaceCard),
-					s.BorderWidth(1),
-					s.BorderColor(theme.BorderSubtle),
-					s.Hover(s.Background(theme.HoverBg)),
-				)
-				cell.Children(func() {
-					theme.MutedGlyphFor(cell, name, theme.IconXL)
-					tokenValue(name)
-				})
-			}
-		})
-		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space4), s.Wrap(true), s.Align(s.Center)).Children(func() {
-			tokenValue("Glyph 直连（悬停图标）：")
-			for _, item := range []themeToken[s.Color]{
-				{"check", s.Palette.Success},
-				{"rotate-cw", theme.Cyan},
-				{"star", s.Palette.Warning},
-				{"bell", s.Palette.Accent},
-			} {
-				ui.Row().Key("glyph-direct:"+item.name).Style(s.Gap(theme.Space1), s.Align(s.Center)).Children(func() {
-					theme.Glyph(item.name, theme.IconXL, item.value)
-					tokenValue(item.name)
-				})
-			}
-		})
+	ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space3), s.Wrap(true)).Children(func() {
+		for _, name := range kubaiNames {
+			cell := ui.Row().Key("kubai:"+name).Style(
+				s.Width(136),
+				s.Padding(theme.Space2, theme.Space3),
+				s.Gap(theme.Space2),
+				s.Align(s.Center),
+				s.Radius(theme.RadiusLG),
+				s.Background(theme.SurfaceCard),
+				s.BorderWidth(1),
+				s.BorderColor(theme.BorderSubtle),
+				s.Hover(s.Background(theme.HoverBg)),
+			)
+			cell.Children(func() {
+				theme.MutedGlyphFor(cell, name, theme.IconXL)
+				tokenValue(name)
+			})
+		}
 	})
+	ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space4), s.Wrap(true), s.Align(s.Center)).Children(func() {
+		tokenValue("Glyph 直连（悬停图标）：")
+		for _, item := range []themeToken[s.Color]{
+			{"check", s.Palette.Success},
+			{"rotate-cw", theme.Cyan},
+			{"star", s.Palette.Warning},
+			{"bell", s.Palette.Accent},
+		} {
+			ui.Row().Key("glyph-direct:"+item.name).Style(s.Gap(theme.Space1), s.Align(s.Center)).Children(func() {
+				theme.Glyph(item.name, theme.IconXL, item.value)
+				tokenValue(item.name)
+			})
+		}
+	})
+}
 
+func viewDuotoneIcons() {
 	duotoneNames := []string{
 		"message-square", "terminal", "folder-open", "globe",
 		"plug", "filter", "archive", "git-compare",
 		"lock", "wifi-off", "circle-alert", "wrench",
 	}
-	tokenSection("双色图标（theme.DuotoneIconTile）", func() {
-		for _, tone := range []themeToken[s.Color]{
-			{"EmptyAccent", theme.EmptyAccent},
-			{"EmptyNeutral", theme.EmptyNeutral},
-			{"EmptyAlert", theme.EmptyAlert},
+	for _, tone := range []themeToken[s.Color]{
+		{"EmptyAccent", theme.EmptyAccent},
+		{"EmptyNeutral", theme.EmptyNeutral},
+		{"EmptyAlert", theme.EmptyAlert},
+	} {
+		ui.Column().Key("duotone:"+tone.name).Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
+			tokenName(tone.name)
+			ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space3), s.Wrap(true)).Children(func() {
+				for _, name := range duotoneNames {
+					ui.Column().Key(tone.name+":"+name).Style(s.Gap(theme.Space1), s.Align(s.Center)).Children(func() {
+						theme.DuotoneIconTile(name, tone.value)
+						tokenValue(name)
+					})
+				}
+			})
+		})
+	}
+}
+
+func viewWireframes() {
+	ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space4), s.Wrap(true)).Children(func() {
+		for _, wf := range []struct {
+			name string
+			kind theme.WireframeKind
+		}{
+			{"WireframeChat", theme.WireframeChat},
+			{"WireframeFiles", theme.WireframeFiles},
+			{"WireframeBrowser", theme.WireframeBrowser},
+			{"WireframeLocked", theme.WireframeLocked},
 		} {
-			ui.Column().Key("duotone:"+tone.name).Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
-				tokenName(tone.name)
-				ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space3), s.Wrap(true)).Children(func() {
-					for _, name := range duotoneNames {
-						ui.Column().Key(tone.name+":"+name).Style(s.Gap(theme.Space1), s.Align(s.Center)).Children(func() {
-							theme.DuotoneIconTile(name, tone.value)
-							tokenValue(name)
-						})
-					}
-				})
+			ui.Column().Key(wf.name).Style(
+				s.Padding(theme.Space4),
+				s.Gap(theme.Space2),
+				s.Align(s.Center),
+				s.Radius(theme.RadiusXL),
+				s.Background(s.Palette.Background),
+				s.BorderWidth(1),
+				s.BorderColor(s.Palette.Border),
+			).Children(func() {
+				theme.EmptyWireframe(wf.kind)
+				tokenName(wf.name)
 			})
 		}
-	})
-
-	tokenSection("线框图（theme.EmptyWireframe）", func() {
-		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space4), s.Wrap(true)).Children(func() {
-			for _, wf := range []struct {
-				name string
-				kind theme.WireframeKind
-			}{
-				{"WireframeChat", theme.WireframeChat},
-				{"WireframeFiles", theme.WireframeFiles},
-				{"WireframeBrowser", theme.WireframeBrowser},
-				{"WireframeLocked", theme.WireframeLocked},
-			} {
-				ui.Column().Key(wf.name).Style(
-					s.Padding(theme.Space4),
-					s.Gap(theme.Space2),
-					s.Align(s.Center),
-					s.Radius(theme.RadiusXL),
-					s.Background(s.Palette.Background),
-					s.BorderWidth(1),
-					s.BorderColor(s.Palette.Border),
-				).Children(func() {
-					theme.EmptyWireframe(wf.kind)
-					tokenName(wf.name)
-				})
-			}
-		})
 	})
 }

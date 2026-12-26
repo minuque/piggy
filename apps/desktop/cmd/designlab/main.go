@@ -12,12 +12,9 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
-	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/minuque/piggy/apps/desktop/nativeui"
-	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
-	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
 type variant struct {
@@ -31,15 +28,13 @@ type variant struct {
 
 type scenario struct {
 	key      string
-	group    string
 	title    string
-	desc     string
 	splash   bool
 	setup    func(opts *nativeui.WorkbenchOptions)
 	start    func(wb *nativeui.Workbench)
 	variants []variant
 	pick     *ui.Signal[int]
-	open     func()
+	page     string
 }
 
 type updateState struct {
@@ -79,7 +74,6 @@ func setupFullWorld(opts *nativeui.WorkbenchOptions) {
 var scenarios = []scenario{
 	{
 		key:   "workbench",
-		group: "工作台",
 		title: "工作台",
 		pick:  ui.NewSignal(0),
 		variants: []variant{
@@ -132,7 +126,6 @@ var scenarios = []scenario{
 	},
 	{
 		key:   "onboarding",
-		group: "启动与引导",
 		title: "启动与引导",
 		pick:  ui.NewSignal(0),
 		variants: []variant{
@@ -198,24 +191,18 @@ var scenarios = []scenario{
 	},
 	{
 		key:   "tokens",
-		group: "设计规范",
 		title: "设计 Token",
-		desc:  "颜色、字体、圆角与阴影、间距与尺寸、动效，直接读 nativeui/theme。",
-		open:  openTokenGallery,
+		page:  "token-color",
 	},
 	{
 		key:   "empty-states",
-		group: "设计规范",
 		title: "空状态",
-		desc:  "首次使用、无结果、全部完成、失败与离线、无权限五类。",
-		open:  openEmptyStatesGallery,
+		page:  "empty-first",
 	},
 	{
 		key:   "components",
-		group: "设计规范",
 		title: "基础组件",
-		desc:  "按钮、徽标、状态图标、数字滚动、浮板通知、列表弹层与确认弹框。",
-		open:  openComponentsGallery,
+		page:  "buttons",
 	},
 }
 
@@ -224,7 +211,7 @@ func (sc scenario) current() scenario {
 		return sc
 	}
 	v := sc.variants[sc.pick.Peek()]
-	return scenario{key: v.key, title: sc.title + " · " + v.label, desc: v.desc, splash: v.splash, setup: v.setup, start: v.start}
+	return scenario{key: v.key, title: sc.title + " · " + v.label, splash: v.splash, setup: v.setup, start: v.start}
 }
 
 func findScenario(key string) (scenario, bool) {
@@ -255,7 +242,7 @@ func withRuntime(base nativeui.RuntimeStatus) func(*nativeui.WorkbenchOptions) {
 }
 
 func main() {
-	only := flag.String("scenario", "", "直接打开的场景")
+	only := flag.String("scenario", "", "直接打开的场景或页面")
 	update := flag.String("update", "none", "完整工作台的更新状态：none、available、installed")
 	flag.StringVar(&labTheme, "theme", labTheme, "界面主题：auto、light、dark")
 	flag.StringVar(&startSession, "session", startSession, "完整工作台打开的会话 id")
@@ -284,6 +271,9 @@ func main() {
 	mygo.App.WhenReady(func() {
 		if *only != "" {
 			sc, ok := findScenario(*only)
+			if !ok && openPage(*only) {
+				return
+			}
 			if !ok {
 				log.Printf("未知场景 %q", *only)
 				mygo.App.Quit()
@@ -292,59 +282,12 @@ func main() {
 			openScenario(sc)
 			return
 		}
-		opts := labWindow("launcher", 560, 720, 0, 0)
-		opts.Title = "Piggy Design Lab"
-		opts.Content = ui.View(launcherView)
-		mygo.NewWindow(opts)
+		openPage("scene-workbench")
 	})
 	if err := mygo.App.Run(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
-}
-
-func launcherView() {
-	ui.ScrollView().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
-		ui.Column().Style(s.Padding(theme.Space6), s.Gap(theme.Space5), s.Width(s.Fill)).Children(func() {
-			ui.Text("Piggy Design Lab").Style(theme.Text(theme.TextDisplay), s.FontWeight(theme.WeightSemibold))
-			for i, sc := range scenarios {
-				if i == 0 || scenarios[i-1].group != sc.group {
-					ui.Text(sc.group).Key("group-"+sc.group).Style(s.Opacity(0.5), theme.Text(theme.TextSM), s.FontWeight(theme.WeightSemibold))
-				}
-				ui.Column().Key(sc.key).Style(s.Gap(theme.Space2), s.Width(s.Fill)).Children(func() {
-					ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-						kit.PrimaryButton(sc.title).OnClick(func() { openScenario(sc.current()) })
-						if len(sc.variants) > 0 {
-							labels := make([]string, len(sc.variants))
-							for j, v := range sc.variants {
-								labels[j] = v.label
-							}
-							ui.Segmented(sc.pick, labels...).Key(sc.key + "-variant")
-						}
-					})
-					if sc.key == "workbench" {
-						ui.Show(func() bool { return sc.pick.Get() == 0 }, func() {
-							ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-								ui.Text("更新状态").Style(s.Opacity(0.6), theme.Text(theme.TextSM))
-								ui.Segmented(updateIdx, updateLabels()...).Key("update-state")
-							})
-						})
-					}
-					ui.Dynamic(func() {
-						desc, key := sc.desc, sc.key
-						if len(sc.variants) > 0 {
-							v := sc.variants[sc.pick.Get()]
-							desc, key = v.desc, v.key
-						}
-						ui.Row().Style(s.Gap(theme.Space2)).Children(func() {
-							ui.Text(desc).Style(s.Opacity(0.7), theme.Text(theme.TextMD))
-							ui.Text(key).Style(s.Opacity(0.4), theme.Text(theme.TextSM))
-						})
-					})
-				})
-			}
-		})
-	})
 }
 
 func updateLabels() []string {
@@ -356,8 +299,8 @@ func updateLabels() []string {
 }
 
 func openScenario(sc scenario) {
-	if sc.open != nil {
-		sc.open()
+	if sc.page != "" {
+		openPage(sc.page)
 		return
 	}
 	opts := nativeui.WorkbenchOptions{
