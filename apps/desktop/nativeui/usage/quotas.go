@@ -315,12 +315,12 @@ func viewQuotaWindowRow(st *State, w gateway.UsageQuotaWindow, tickNow *ui.Signa
 	display := strings.TrimSpace(w.Display)
 	displayOnly := w.UsedPercent == 0 && w.RemainingPercent == 0 && display != ""
 	used, rem := quotaPercents(w)
-	barCol := s.Palette.Accent
+	barCol, textCol := s.Palette.Accent, theme.AccentInk
 	switch {
 	case used >= 95:
-		barCol = s.Palette.Danger
+		barCol, textCol = s.Palette.Danger, s.Palette.Danger
 	case used >= 85:
-		barCol = s.Palette.Warning
+		barCol, textCol = s.Palette.Warning, s.Palette.Warning
 	}
 	label := strings.TrimSpace(w.Label)
 	if label == "" {
@@ -347,7 +347,7 @@ func viewQuotaWindowRow(st *State, w gateway.UsageQuotaWindow, tickNow *ui.Signa
 					return locales.UsageQuotaLeftPct(fmt.Sprintf("%.0f%%", rem))
 				}
 				return locales.UsageQuotaUsedPct(fmt.Sprintf("%.0f%%", used))
-			}).Style(theme.Text(theme.TextXS), s.FontWeight(theme.WeightMedium), s.TextColor(barCol), s.FontFeatures("tnum"), s.NoWrap(true))
+			}).Style(theme.Text(theme.TextXS), s.FontWeight(theme.WeightMedium), s.TextColor(textCol), s.FontFeatures("tnum"), s.NoWrap(true))
 		})
 
 		if displayOnly {
