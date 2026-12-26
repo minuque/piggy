@@ -63,7 +63,7 @@ func viewFooter(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, 
 			viewFooterProject(st, act, narrow)
 		})
 		ui.Show(func() bool { return inSession() && st.ActiveCwdSig.Get() != "" && st.HasWorkspaceGitSig.Get() }, func() {
-			viewFooterBranch(ts, st, hub, act, narrow, cardAnchor)
+			viewFooterBranch(ts, st, hub, act, narrow)
 		})
 		ui.Spacer()
 		ui.Show(st.ShellMode, func() {
@@ -113,8 +113,7 @@ func viewFooterProject(st *State, act Actions, narrow func() bool) {
 	})
 }
 
-func viewFooterBranch(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, narrow func() bool, cardAnchor ui.Element) {
-	cardSize := cardAnchor.Size()
+func viewFooterBranch(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, narrow func() bool) {
 	showDiff := func(on bool) {
 		st.GitDiffOpen.Set(on)
 		if on {
@@ -185,7 +184,7 @@ func viewFooterBranch(ts *theme.ThemeState, st *State, hub *session.Hub, act Act
 	})
 
 	ui.Show(func() bool { return st.GitDiffOpen.Get() && st.GitDiffSig.Get() != nil }, func() {
-		ui.AttachTo(btn, ui.Placement{Side: ui.SideTop, Align: s.Start, Offset: cardSize.Peek().Height + theme.Space2 + theme.Space1}, func(panel ui.Element) {
+		ui.AttachTo(btn, ui.Placement{Side: ui.SideTop, Align: s.Start, Offset: theme.Space2}, func(panel ui.Element) {
 			panel.Key("composer-git-diff-popover").IgnoreInput(true).Style(
 				s.Direction(s.Horizontal),
 				s.Height(theme.ControlLG),
