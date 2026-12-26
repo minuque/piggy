@@ -126,7 +126,7 @@ func shortcutParts(ts *theme.ThemeState) []labPart {
 	return []labPart{
 		{"键帽（kit.KeyCap）", func() {
 			row(func() {
-				for _, k := range []string{"Esc", "Tab", "Enter", kit.KeybindingText("ctrl+k"), kit.KeybindingText("ctrl+shift+p")} {
+				for _, k := range []string{"Esc", "Tab", "Enter", "↑", "↓", "!", kit.KeybindingText("ctrl+k"), kit.KeybindingText("ctrl+shift+p")} {
 					kit.KeyCap(k)
 				}
 			})
@@ -159,10 +159,10 @@ func inputParts() []labPart {
 				}
 			})
 		}},
-		{"搜索框（shared.RailSearchField）", func() {
+		{"搜索框（kit.SearchField）", func() {
 			row(func() {
-				field("设置页侧栏", func() { shared.RailSearchField(search, "搜索", "lab-rail-search") })
-				field("MyGo 默认", func() { ui.SearchField(search).Placeholder("搜索").Label("默认搜索").Style(s.Width(s.Fill)) })
+				field("常规", func() { kit.SearchField(search, "搜索", "lab-field-search").Style(s.Width(s.Fill)) })
+				field("小号", func() { kit.SmallSearchField(search, "搜索", "lab-field-search-small").Style(s.Width(s.Fill)) })
 			})
 		}},
 		{"多行输入（ui.TextArea）", func() {

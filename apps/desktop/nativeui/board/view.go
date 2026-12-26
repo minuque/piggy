@@ -44,26 +44,16 @@ func replyKeysReady(st *State) func() bool {
 }
 
 func boardKeyCap(label string, onAccent bool, ready func() bool) {
-	bg := s.Palette.SurfaceHover
-	fg := s.Palette.TextMuted
+	key := kit.KeyCap
 	if onAccent {
-		bg = s.Palette.AccentText.Alpha(0.18)
-		fg = s.Palette.AccentText
+		key = kit.AccentKeyCap
 	}
-	ui.Box().Style(
-		s.Padding(0, theme.Space1),
-		s.Radius(theme.RadiusXS),
-		s.Background(bg),
-		s.NoShrink(true),
-		s.Opacity(func() float32 {
-			if ready() {
-				return 1
-			}
-			return 0.4
-		}),
-	).Children(func() {
-		ui.Text(label).Style(theme.Text(theme.TextXS), s.TextColor(fg), s.SingleLine(true))
-	})
+	key(label).Style(s.Opacity(func() float32 {
+		if ready() {
+			return 1
+		}
+		return 0.4
+	}))
 }
 
 func viewConfirmRow(q session.BoardQuestion, ready func() bool, onDeny, onAllow func()) {

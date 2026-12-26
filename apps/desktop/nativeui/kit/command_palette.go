@@ -240,17 +240,7 @@ func viewPalette(s *PaletteState, opts PaletteOptions, items func() []PaletteIte
 func paletteHint(label string, keys ...string) {
 	ui.Row().Style(style.Gap(theme.Space1), style.Align(style.Center)).Children(func() {
 		for _, k := range keys {
-			ui.Box().Style(
-				style.MinWidth(18),
-				style.Height(18),
-				style.Padding(0, theme.Space1),
-				style.Radius(theme.RadiusXS),
-				style.Align(style.Center),
-				style.Justify(style.Center),
-				style.Background(style.Palette.Border),
-			).Children(func() {
-				ui.Text(k).Style(theme.Text(theme.TextSM), style.FontWeight(theme.WeightMedium))
-			})
+			KeyCap(k)
 		}
 		ui.Text(label).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted))
 	})

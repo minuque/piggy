@@ -136,7 +136,7 @@ func viewMcp(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 func viewMcpRail(st *State, hub *session.Hub, act Actions) {
 	mui := st.UI
 	shared.RailColumn("mcp-rail", locales.McpServers()).Children(func() {
-		shared.RailSearchField(mui.Search, locales.McpSearch(), "mcp-search")
+		kit.SearchField(mui.Search, locales.McpSearch(), "mcp-search").Style(s.Width(s.Fill))
 		ui.Row().Style(s.Width(s.Fill), s.Padding(theme.Space1, 0, 0, theme.Space2), s.Gap(theme.Space1), s.Align(s.Center)).Children(func() {
 			ui.Dynamic(func() {
 				st.DataRev.Get()

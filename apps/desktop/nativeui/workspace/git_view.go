@@ -37,15 +37,9 @@ func viewGitLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub, index fu
 	railH := func() float32 { return railSize.Get().Height }
 	rail.Children(func() {
 		viewRailHead(func() {
-			ui.SearchField(st.GitSearchQuery).
-				Placeholder(locales.WorkspaceDiffSearchPlaceholder()).
+			kit.SearchField(st.GitSearchQuery, locales.WorkspaceDiffSearchPlaceholder(), "ws-git-search").
 				Label(locales.WorkspaceSearch()).
-				Key("ws-git-search").
-				Style(
-					style.Grow(1),
-					style.MinWidth(0),
-					theme.Text(theme.TextMD),
-				)
+				Style(style.Grow(1), style.MinWidth(0))
 		})
 		ui.Box().Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0)).Children(func() {
 			ui.DynamicOn(func() shownTree {

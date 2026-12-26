@@ -47,15 +47,9 @@ func viewFilesLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		style.Background(theme.SidebarBg),
 	).Children(func() {
 		viewRailHead(func() {
-			ui.SearchField(st.FileFilter).
-				Placeholder(locales.WorkspaceFileFilterPlaceholder()).
+			kit.SearchField(st.FileFilter, locales.WorkspaceFileFilterPlaceholder(), "ws-file-filter").
 				Label(locales.WorkspaceSearch()).
-				Key("ws-file-filter").
-				Style(
-					style.Grow(1),
-					style.MinWidth(0),
-					theme.Text(theme.TextMD),
-				)
+				Style(style.Grow(1), style.MinWidth(0))
 		})
 
 		ui.Box().Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0)).Children(func() {

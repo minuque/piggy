@@ -149,18 +149,7 @@ func viewKeybindings(st *State, hub *session.Hub, act Actions) {
 		}},
 	)
 	shared.PaneSearch(func() {
-		ui.SearchField(query).
-			Placeholder(locales.KeybindingSearchPlaceholder()).
-			Key("keybinding-search").
-			Label(locales.KeybindingSearchPlaceholder()).
-			Style(
-				s.Width(s.Fill),
-				s.MinHeight(theme.ControlLG),
-				s.Padding(theme.Space2, theme.Space7, theme.Space2, theme.Space8),
-				s.Radius(theme.RadiusMD),
-				s.Background(theme.SurfaceCard),
-				theme.Text(theme.TextMD),
-			)
+		kit.SearchField(query, locales.KeybindingSearchPlaceholder(), "keybinding-search").Style(s.Width(s.Fill))
 	})
 	noMatch := func() bool {
 		act.Keybindings.Get()

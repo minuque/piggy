@@ -168,3 +168,32 @@ func TestDesignTokensComeFromTheme(t *testing.T) {
 		t.Fatalf("walk nativeui: %v", err)
 	}
 }
+
+func TestSearchFieldsComeFromKit(t *testing.T) {
+	raw := regexp.MustCompile(`\bui\.SearchField\(`)
+	err := filepath.WalkDir(".", func(path string, d os.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		if d.IsDir() {
+			if path == "kit" {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+			return nil
+		}
+		src, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		if raw.Match(src) {
+			t.Errorf("%s: 搜索框外观只在 kit 维护，改用 kit.SearchField、kit.SmallSearchField 或 kit.PopoverSearch", path)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("walk nativeui: %v", err)
+	}
+}

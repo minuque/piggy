@@ -70,7 +70,7 @@ func viewNav(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, mod
 	material := theme.GlassMaterial(ts)
 	ui.Column().Style(s.Width(232), s.Height(s.Fill), s.Padding(theme.Space4, theme.Space3, theme.Space3, theme.Space3), s.Gap(theme.Space1)).Children(func() {
 		ui.Box().Style(s.Width(s.Fill), s.Padding(0, 0, theme.Space2, 0)).Children(func() {
-			shared.RailSearchField(st.NavQuery, locales.CommonSearch(), "settings-search")
+			kit.SearchField(st.NavQuery, locales.CommonSearch(), "settings-search").Style(s.Width(s.Fill))
 		})
 		for idx := range modules {
 			i := idx

@@ -141,7 +141,7 @@ func viewDefaultModelPicker(st *State, hub *session.Hub, act Actions) {
 func viewProviderRail(st *State, hub *session.Hub) {
 	pui := st.UI
 	shared.RailColumn("provider-rail", locales.SettingsTabModels()).Children(func() {
-		shared.RailSearchField(pui.Search, locales.ProviderSearch(), "provider-search")
+		kit.SearchField(pui.Search, locales.ProviderSearch(), "provider-search").Style(s.Width(s.Fill))
 		ui.Show(func() bool {
 			st.DataRev.Get()
 			return len(st.Providers) > 0 && len(groupProviders(st.Providers, pui.Search.Get())) == 0

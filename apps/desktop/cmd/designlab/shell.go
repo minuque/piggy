@@ -300,8 +300,8 @@ func (sh *labShell) topBar() {
 	).Children(func() {
 		ui.Text("Design Lab").Style(theme.Text(theme.TextLG), s.FontWeight(theme.WeightSemibold))
 		ui.Spacer()
-		field := ui.SearchField(sh.query)
-		field.Placeholder("搜索组件或 Token").Label("搜索").Key("lab-search").Style(s.Width(labSearchWidth))
+		field := kit.SearchField(sh.query, "搜索组件或 Token", "lab-search")
+		field.Label("搜索").Style(s.Width(labSearchWidth))
 		field.OnTextKey(sh.searchKey)
 		ui.Shortcut(ui.Cmd, ui.KeyK, func() { field.Focus() })
 		ui.Segmented(sh.mode, "跟随系统", "浅色", "深色").Key("gallery-theme")

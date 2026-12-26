@@ -42,18 +42,7 @@ func viewProviderModelsSection(ts *theme.ThemeState, st *State, hub *session.Hub
 			}
 			ui.Spacer()
 			if len(prov.Models) > modelSearchThreshold {
-				ui.SearchField(pui.ModelSearch).
-					Placeholder(locales.ProviderSearchModels()).
-					Key("pmodel-search:"+prov.ID).
-					Label(locales.ProviderSearchModels()).
-					Style(
-						s.Width(180),
-						s.MinHeight(theme.ControlMD),
-						s.Padding(theme.Space1, theme.Space6, theme.Space1, theme.Space7),
-						s.Radius(theme.RadiusSM),
-						s.Background(theme.SurfaceCard),
-						theme.Text(theme.TextSM),
-					)
+				kit.SmallSearchField(pui.ModelSearch, locales.ProviderSearchModels(), "pmodel-search:"+prov.ID).Style(s.Width(180))
 			}
 			theme.IconButton("rotate-cw", locales.ProviderRefreshModels()).
 				Key("prefresh:" + prov.ID).

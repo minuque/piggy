@@ -92,21 +92,6 @@ func RailColumn(key, label string) ui.Element {
 	)
 }
 
-func RailSearchField(sig *ui.Signal[string], placeholder, key string) {
-	ui.SearchField(sig).
-		Placeholder(placeholder).
-		Key(key).
-		Label(placeholder).
-		Style(
-			s.Width(s.Fill),
-			s.MinHeight(theme.ControlLG),
-			s.Padding(theme.Space1, theme.Space7, theme.Space1, theme.Space7),
-			s.Radius(theme.RadiusMD),
-			s.Background(theme.SurfaceCard),
-			theme.Text(theme.TextMD),
-		)
-}
-
 func RailFooter(children func()) {
 	ui.Row().Style(
 		s.Width(s.Fill),

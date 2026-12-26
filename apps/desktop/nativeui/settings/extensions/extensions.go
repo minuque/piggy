@@ -75,7 +75,7 @@ func viewExtensionsTopActions(st *State, hub *session.Hub, act Actions) {
 func viewExtensionsList(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	eui := st.ExtensionsUI
 	shared.PaneSearch(func() {
-		shared.RailSearchField(eui.Query, locales.ExtSearch(), "ext-search")
+		kit.SearchField(eui.Query, locales.ExtSearch(), "ext-search").Style(style.Width(style.Fill))
 	})
 	noMatch := func() bool {
 		q := strings.ToLower(strings.TrimSpace(eui.Query.Get()))

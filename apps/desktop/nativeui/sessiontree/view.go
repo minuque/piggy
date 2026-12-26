@@ -71,12 +71,8 @@ func viewBody(st *State, hub *session.Hub) {
 			style.BorderWidth(0, 0, 1, 0),
 			style.BorderColor(style.Palette.Border),
 		).Children(func() {
-			field := ui.SearchField(st.Query).
-				Placeholder(locales.TreeSearch()).
-				OnSubmit(st.AskNavigate).
-				Label(locales.TreeSearch()).
-				Key("session-tree-search").
-				Style(style.Grow(1), style.MinWidth(120))
+			field := kit.SearchField(st.Query, locales.TreeSearch(), "session-tree-search").OnSubmit(st.AskNavigate)
+			field.Style(style.Grow(1), style.MinWidth(120))
 			field.Focus()
 			field.OnKey(func(k ui.KeyEvent) bool {
 				if k.Mods != 0 {

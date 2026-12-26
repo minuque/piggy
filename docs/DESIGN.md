@@ -8,7 +8,7 @@
 - **图标尺寸** 默认小图标用 `theme.IconSM`（10px），默认图标用 `theme.IconMD`（14px），更大用 `IconLG`、`IconXL`、`Icon2XL`。与文字同行的图标跟随文字：`theme.TextIcon` 配 `theme.Text`，自定字号用 `theme.InlineIcon`，尺寸由 `theme.InlineIconSize` 落到 12/14/16/18/24；纯图标按钮与固定框内的图标保持固定。
 - **弹层** 用 `PopoverSurface`、`DialogSurface`、`TooltipSurface`，不另写阴影与边框。
 - **列表弹层** 用 `kit.PopoverSearch`、`kit.PopoverList`、`kit.PopoverRow` 组合，行圆角由弹层圆角减 `theme.PopoverInset` 得出；其他嵌套容器也按「内圆角 = 外圆角 − 内边距」取值。
-- **小组件** 徽标一律用小号的 `kit.Tag`，定宽图标按钮用 `kit.SquareButton`；设置页边距用 `shared.PanePadding`、`shared.ScrollPane`，上下等距。
+- **小组件** 徽标一律用小号的 `kit.Tag`，定宽图标按钮用 `kit.SquareButton`；键帽用 `kit.KeyCap`，强调色底上用 `kit.AccentKeyCap`；搜索框用 `kit.SearchField`、`kit.SmallSearchField`，底色与普通输入框一致，弹层顶部用 `kit.PopoverSearch`；设置页边距用 `shared.PanePadding`、`shared.ScrollPane`，上下等距。
 
 看各状态的实际效果跑 `pnpm designlab`：左侧按场景、组件、空状态与设计 Token 分页，场景点「打开」会开一个真实 `Workbench` 窗口，数据来自 [`apps/desktop/cmd/designlab`](../apps/desktop/cmd/designlab) 的内存假网关。新增会话状态或界面变体时，在 `fixtures.go` 补一个对应会话，它会自动出现在「会话状态」页；新增通用组件时在 `component_parts.go` 补一节。在 `theme` 新增 token 后要登记到 `token_gallery.go`，漏登记测试会失败。
 

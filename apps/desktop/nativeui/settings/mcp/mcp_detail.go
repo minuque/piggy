@@ -244,11 +244,7 @@ func viewMcpToolsTab(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 			}
 			ui.Spacer()
 			if len(probe.Tools) > 0 {
-				ui.SearchField(mui.ToolSearch).
-					Placeholder(locales.McpToolsSearch()).
-					Key("mcp-tools-search:"+srv.Name).
-					Label(locales.McpToolsSearch()).
-					Style(s.Width(200), s.MinHeight(theme.ControlMD), s.Padding(theme.Space1, theme.Space6, theme.Space1, theme.Space7), s.Radius(theme.RadiusSM), s.Background(theme.SurfaceCard), theme.Text(theme.TextSM))
+				kit.SmallSearchField(mui.ToolSearch, locales.McpToolsSearch(), "mcp-tools-search:"+srv.Name).Style(s.Width(200))
 			}
 		})
 

@@ -42,20 +42,7 @@ func viewBreakdownSection(st *State, hub *session.Hub, data *gateway.UsageSummar
 				locales.UsageTabSessions(),
 			}, theme.ControlLG, theme.TextMD)
 			ui.Spacer()
-			ui.SearchField(st.TableQuery).
-				Key("usage-table-search").
-				Placeholder(locales.UsageTableSearch()).
-				Label(locales.UsageTableSearch()).
-				Style(
-					s.Width(224),
-					s.Height(theme.ControlLG),
-					s.Padding(0, theme.Space7, 0, theme.Space8),
-					s.Radius(theme.RadiusMD),
-					s.Background(theme.SidebarBg),
-					s.BorderWidth(1),
-					s.BorderColor(s.Palette.Border),
-					theme.Text(theme.TextSM),
-				)
+			kit.SearchField(st.TableQuery, locales.UsageTableSearch(), "usage-table-search").Style(s.Width(224))
 		})
 		ui.Divider()
 		ui.DynamicOn(st.BreakdownTab.Get, func(tab int) {

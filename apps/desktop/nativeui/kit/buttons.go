@@ -95,27 +95,46 @@ func raisedEdge(w float32, dark bool) s.Attr {
 	)
 }
 
-func KeyCap(label string) {
+func KeyCap(label string) ui.Element {
 	th := ui.Current().Theme()
-	ui.Box().Style(
-		s.Padding(0, theme.Space1),
-		s.Radius(theme.RadiusXS),
+	return keyCap(label, s.Palette.TextMuted).Style(
 		s.Background(theme.BtnControl),
 		raisedEdge(theme.ScalePx(th.FontSize, 1), th.Dark),
+	)
+}
+
+func AccentKeyCap(label string) ui.Element {
+	return keyCap(label, s.Palette.AccentText).Style(s.Background(s.Palette.AccentText.Alpha(0.18)))
+}
+
+func keyCap(label string, color s.Color) ui.Element {
+	return ui.Box().Style(
+		s.MinWidth(theme.Space4),
+		s.Padding(0, theme.Space1),
+		s.Radius(theme.RadiusXS),
+		s.Align(s.Center),
 		s.NoShrink(true),
 	).Children(func() {
-		ui.Text(label).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+		ui.Text(label).Style(theme.Text(theme.TextXS), s.TextColor(color), s.SingleLine(true))
 	})
+}
+
+func labelButton(label string) ui.Element {
+	button := ui.Button("").Label(label)
+	if label == "" {
+		return button
+	}
+	return CutTip(button).Children(func() { ui.Text(label).Style(s.SingleLine(true)) })
 }
 
 func Button(variant ButtonVariant, label string) ui.Element {
 	c := ui.Current()
-	return ui.Button(label).Style(buttonMaterial(c, variant, ButtonMedium)...)
+	return labelButton(label).Style(buttonMaterial(c, variant, ButtonMedium)...)
 }
 
 func SmallButton(variant ButtonVariant, label string) ui.Element {
 	c := ui.Current()
-	return ui.Button(label).Style(buttonMaterial(c, variant, ButtonSmall)...)
+	return labelButton(label).Style(buttonMaterial(c, variant, ButtonSmall)...)
 }
 
 func PrimaryButton(label string) ui.Element   { return Button(ButtonPrimary, label) }
@@ -148,11 +167,11 @@ func ghostMaterial(c *ui.Context, size ButtonSize) []s.Attr {
 }
 
 func GhostButton(label string) ui.Element {
-	return ui.Button(label).Style(ghostMaterial(ui.Current(), ButtonMedium)...)
+	return labelButton(label).Style(ghostMaterial(ui.Current(), ButtonMedium)...)
 }
 
 func SmallGhostButton(label string) ui.Element {
-	return ui.Button(label).Style(ghostMaterial(ui.Current(), ButtonSmall)...)
+	return labelButton(label).Style(ghostMaterial(ui.Current(), ButtonSmall)...)
 }
 
 func spinningReloadGlyph(size float32, col s.Color, busy func() bool) ui.Element {
@@ -185,7 +204,7 @@ func RetryButton(label string, busy func() bool, onClick func()) ui.Element {
 	}).Style(append(buttonMaterial(c, ButtonSecondary, ButtonMedium), s.Align(s.Center))...).OnClick(onClick)
 	return btn.Children(func() {
 		spinningReloadGlyph(theme.IconMD, s.Palette.Text, busy).Style(theme.TextIcon(theme.TextMD))
-		ui.Text(label).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium), s.TextColor(s.Palette.Text))
+		ui.Text(label).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium), s.TextColor(s.Palette.Text), s.SingleLine(true))
 	})
 }
 
@@ -195,6 +214,6 @@ func GhostRetryButton(label string, busy func() bool, onClick func()) ui.Element
 	}).Style(append(ghostMaterial(ui.Current(), ButtonSmall), s.Align(s.Center))...).OnClick(onClick)
 	return btn.Children(func() {
 		spinningReloadGlyph(theme.IconMD, s.Palette.TextMuted, busy).Style(theme.TextIcon(theme.TextSM))
-		ui.Text(label)
+		ui.Text(label).Style(s.SingleLine(true))
 	})
 }
