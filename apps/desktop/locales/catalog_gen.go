@@ -10114,13 +10114,13 @@ func (msgs Messages) AppearanceDarkThemeSystem() string {
 	return Catalog.Format(msgs.locale, "appearanceDarkThemeSystem", nil)
 }
 
-// ThemeSchemePiggy says "Piggy"
+// ThemeSchemePiggy says "Default"
 // in the language the app shows.
 func ThemeSchemePiggy() string {
 	return Catalog.Say("themeSchemePiggy", nil)
 }
 
-// ThemeSchemePiggy says "Piggy"
+// ThemeSchemePiggy says "Default"
 // in the language of msgs.
 func (msgs Messages) ThemeSchemePiggy() string {
 	return Catalog.Format(msgs.locale, "themeSchemePiggy", nil)
