@@ -122,9 +122,9 @@ func viewEmptyPage(c *ui.Context, spec EmptyStateSpec) {
 			if spec.Wireframe != nil {
 				theme.EmptyWireframe(*spec.Wireframe)
 			} else if spec.Glyph != "" {
-				theme.Glyph(spec.Glyph, 48, emptyToneColor(spec.Kind))
+				theme.Glyph(spec.Glyph, theme.Icon3XL, emptyToneColor(spec.Kind))
 			} else if spec.Icon != "" {
-				theme.DuotoneIcon(spec.Icon, 48, emptyToneColor(spec.Kind))
+				theme.DuotoneIcon(spec.Icon, theme.Icon3XL, emptyToneColor(spec.Kind))
 			}
 
 			if strings.TrimSpace(spec.Title) != "" {

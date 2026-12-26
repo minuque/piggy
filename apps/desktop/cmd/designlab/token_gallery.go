@@ -171,6 +171,7 @@ var iconTokens = []themeToken[float32]{
 	{"IconLG", theme.IconLG},
 	{"IconXL", theme.IconXL},
 	{"Icon2XL", theme.Icon2XL},
+	{"Icon3XL", theme.Icon3XL},
 }
 
 var motionTokens = []themeToken[time.Duration]{

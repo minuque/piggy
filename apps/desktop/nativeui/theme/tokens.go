@@ -69,6 +69,7 @@ const (
 	IconLG  = 16
 	IconXL  = 18
 	Icon2XL = 24
+	Icon3XL = 48
 )
 
 const (
