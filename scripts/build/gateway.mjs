@@ -3,11 +3,11 @@ import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join, relative, resolve } from "node:path"
 
-import { run } from "./run.mjs"
+import { run } from "../run.mjs"
 
-const root = resolve(import.meta.dirname, "..")
+const root = resolve(import.meta.dirname, "../..")
 const gateway = join(root, "packages/gateway")
-const temp = await mkdtemp(join(tmpdir(), "nono-package-"))
+const temp = await mkdtemp(join(tmpdir(), "piggy-gateway-build-"))
 
 async function contentHash() {
   const hash = createHash("sha256")

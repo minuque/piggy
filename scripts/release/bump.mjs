@@ -2,14 +2,14 @@ import { readFile, writeFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
 import { pathToFileURL } from "node:url"
 
-import { run } from "./run.mjs"
+import { run } from "../run.mjs"
 
 const KINDS = ["patch", "minor", "major"]
 const FEATURE_TYPES = ["feat"]
 const IMPROVEMENT_TYPES = ["fix", "perf", "refactor", "style"]
 const CONVENTIONAL = /^([a-z]+)(?:\(([^)]+)\))?(!)?: (.+)$/
 const VERSION_LINE = /("version":\s*")[^"]+(")/
-const root = resolve(import.meta.dirname, "..")
+const root = resolve(import.meta.dirname, "../..")
 const CHANGELOGS = ["apps/desktop/resources/CHANGELOG.md", "apps/desktop/resources/CHANGELOG.en.md"]
 const VERSION_FILES = ["package.json", "apps/desktop/package.json"]
 

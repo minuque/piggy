@@ -1,9 +1,22 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
-import { relative, resolve } from "node:path"
+import { join, relative, resolve } from "node:path"
 import { pathToFileURL } from "node:url"
 import ts from "typescript"
 
-import { lintIgnores } from "./lint-ignores.mjs"
+function toLintGlob(line) {
+  if (line.includes("*")) return [line]
+
+  if (line === "nul" || /\.[A-Za-z0-9]+$/.test(line.replace(/^\.+/, ""))) {
+    return line.includes("/") ? [line] : [line, `**/${line}`]
+  }
+
+  const dir = line.replace(/\/$/, "")
+  return [`${dir}/**`, `**/${dir}/**`]
+}
+
+const lintIgnores = JSON.parse(
+  readFileSync(join(import.meta.dirname, "../..", ".oxfmtrc.json"), "utf8"),
+).ignorePatterns.flatMap(toLintGlob)
 
 const ALLOWED = [
   /^\s*prettier-ignore\b/,

@@ -5,10 +5,10 @@ import { tmpdir } from "node:os"
 import { dirname, join, resolve } from "node:path"
 import { pathToFileURL } from "node:url"
 
-import { ensureGatewayDist } from "./ensure-gateway-dist.mjs"
-import { run } from "./run.mjs"
+import { ensureGatewayDist } from "../ensure-gateway-dist.mjs"
+import { run } from "../run.mjs"
 
-const root = resolve(import.meta.dirname, "..")
+const root = resolve(import.meta.dirname, "../..")
 const dist = join(root, "packages/gateway/dist")
 const PI_PACKAGES = ["gateway", "extensions", "environment"]
 const LINK_PROBE = `

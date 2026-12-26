@@ -2,9 +2,9 @@ import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 
-import { ensureGatewayDist } from "./ensure-gateway-dist.mjs"
+import { ensureGatewayDist } from "../ensure-gateway-dist.mjs"
 
-ensureGatewayDist(resolve(import.meta.dirname, ".."))
+ensureGatewayDist(resolve(import.meta.dirname, "../.."))
 
 const [
   { runOnboardingScenario },
@@ -29,27 +29,27 @@ const [
   { ensureArtifacts },
   { runLiveApiSmokeScenario },
 ] = await Promise.all([
-  import("./e2e-native/01-onboarding.mjs"),
-  import("./e2e-native/02-sidebar.mjs"),
-  import("./e2e-native/03-conversation.mjs"),
-  import("./e2e-native/04-settings.mjs"),
-  import("./e2e-native/05-workspace.mjs"),
-  import("./e2e-native/06-terminal.mjs"),
-  import("./e2e-native/07-browser.mjs"),
-  import("./e2e-native/08-typing-guard.mjs"),
-  import("./e2e-native/09-composer-focus.mjs"),
-  import("./e2e-native/10-drafts.mjs"),
-  import("./e2e-native/11-background.mjs"),
-  import("./e2e-native/12-external.mjs"),
-  import("./e2e-native/13-reply-notes.mjs"),
-  import("./e2e-native/14-dispatcher.mjs"),
-  import("./e2e-native/15-daily-notes.mjs"),
-  import("./e2e-native/16-board.mjs"),
-  import("./e2e-native/17-usage.mjs"),
-  import("./e2e-native/18-suggestion.mjs"),
-  import("./e2e-native/19-genui.mjs"),
-  import("./e2e-native/harness.mjs"),
-  import("./e2e-native/smoke-live-api.mjs"),
+  import("./01-onboarding.mjs"),
+  import("./02-sidebar.mjs"),
+  import("./03-conversation.mjs"),
+  import("./04-settings.mjs"),
+  import("./05-workspace.mjs"),
+  import("./06-terminal.mjs"),
+  import("./07-browser.mjs"),
+  import("./08-typing-guard.mjs"),
+  import("./09-composer-focus.mjs"),
+  import("./10-drafts.mjs"),
+  import("./11-background.mjs"),
+  import("./12-external.mjs"),
+  import("./13-reply-notes.mjs"),
+  import("./14-dispatcher.mjs"),
+  import("./15-daily-notes.mjs"),
+  import("./16-board.mjs"),
+  import("./17-usage.mjs"),
+  import("./18-suggestion.mjs"),
+  import("./19-genui.mjs"),
+  import("./harness.mjs"),
+  import("./smoke-live-api.mjs"),
 ])
 
 const filter = process.argv[2]?.trim()

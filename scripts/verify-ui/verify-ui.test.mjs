@@ -5,8 +5,8 @@ import { join } from "node:path"
 import { describe, it } from "node:test"
 import vm from "node:vm"
 
-import { changeLabel, diffPixels, renderReviewHtml } from "./ui-review-html.mjs"
-import { findByText } from "./verify-ui-app.mjs"
+import { findByText } from "./app.mjs"
+import { changeLabel, diffPixels, renderReviewHtml } from "./review-html.mjs"
 import {
   appArgs,
   baselineMatchesHead,

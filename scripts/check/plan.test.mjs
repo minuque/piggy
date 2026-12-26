@@ -98,7 +98,7 @@ describe("planSteps", () => {
   })
 
   it("扩展构建脚本变了，扩展和依赖它的网关重跑", () => {
-    const changed = { "scripts/build-extensions.mjs": "new" }
+    const changed = { "scripts/build/extensions.mjs": "new" }
 
     assert.deepEqual(rerun(changed), [
       "typecheck:@piggy/extensions",

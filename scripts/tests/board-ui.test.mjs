@@ -3,8 +3,8 @@ import { readdir, readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { describe, it } from "node:test"
 
-import { outDir, SOURCE_HASH_FILE, sourceHash } from "../apps/board-ui/build.mjs"
-import { mergeElements } from "../apps/board-ui/src/merge.ts"
+import { outDir, SOURCE_HASH_FILE, sourceHash } from "../../apps/board-ui/build.mjs"
+import { mergeElements } from "../../apps/board-ui/src/merge.ts"
 
 const item = (id, version = 1, versionNonce = version) => ({ id, version, versionNonce })
 const baseOf = (...items) => new Map(items.map((entry) => [entry.id, entry]))

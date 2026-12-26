@@ -7,7 +7,7 @@
   "description": "会话画板的离线 Excalidraw 页面，产物内嵌进桌面端",
   "scripts": {
     "build": "node build.mjs",
-    "test": "node --test ../../scripts/board-ui.test.mjs",
+    "test": "node --test ../../scripts/tests/board-ui.test.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

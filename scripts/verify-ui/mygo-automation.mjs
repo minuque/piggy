@@ -2,9 +2,9 @@ import { spawnSync } from "node:child_process"
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync } from "node:fs"
 import { join, resolve } from "node:path"
 
-import { run } from "./run.mjs"
+import { run } from "../run.mjs"
 
-const root = resolve(import.meta.dirname, "..")
+const root = resolve(import.meta.dirname, "../..")
 const desktopDir = join(root, "apps/desktop")
 const suffix = process.platform === "win32" ? ".exe" : ""
 const goMod = readFileSync(join(desktopDir, "go.mod"), "utf8")

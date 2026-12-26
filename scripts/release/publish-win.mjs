@@ -3,10 +3,10 @@ import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 
-import { run } from "./run.mjs"
+import { run } from "../run.mjs"
 import { syncReleaseToR2 } from "./sync-r2.mjs"
 
-const root = resolve(import.meta.dirname, "..")
+const root = resolve(import.meta.dirname, "../..")
 const { version } = JSON.parse(await readFile(join(root, "package.json"), "utf8"))
 const tag = `v${version}`
 const outputDir = join(root, "release")
@@ -113,9 +113,9 @@ const target = run("git", ["rev-parse", "HEAD"], { cwd: root, capture: true }).t
 
 singleRelease()
 
-run("pnpm", ["check"], { cwd: root })
+run("pnpm", ["check:touched"], { cwd: root })
 run("pnpm", ["test:e2e"], { cwd: root })
-run("node", [join(root, "scripts/release-win.mjs")], { cwd: root })
+run("node", [join(root, "scripts/release/win.mjs")], { cwd: root })
 
 const dir = await mkdtemp(join(tmpdir(), "piggy-release-"))
 const notesFile = join(dir, "notes.md")

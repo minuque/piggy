@@ -1,9 +1,9 @@
 import { copyFile, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises"
 import { extname, join, resolve } from "node:path"
 
-import { run } from "./run.mjs"
+import { run } from "../run.mjs"
 
-const root = resolve(import.meta.dirname, "..")
+const root = resolve(import.meta.dirname, "../..")
 const pkgDir = join(root, "packages/extensions")
 const srcDir = join(pkgDir, "src")
 const distDir = join(pkgDir, "dist")

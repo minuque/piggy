@@ -13,11 +13,11 @@ import { join, relative, resolve } from "node:path"
 import { pathToFileURL } from "node:url"
 import { parseArgs } from "node:util"
 
-import { run } from "./run.mjs"
-import { renderReviewHtml } from "./ui-review-html.mjs"
-import { killAllApps, openApp } from "./verify-ui-app.mjs"
+import { run } from "../run.mjs"
+import { killAllApps, openApp } from "./app.mjs"
+import { renderReviewHtml } from "./review-html.mjs"
 
-const root = resolve(import.meta.dirname, "..")
+const root = resolve(import.meta.dirname, "../..")
 const desktopDir = join(root, "apps/desktop")
 const outDir = join(root, ".tmp/verify-ui")
 const exe = process.platform === "win32" ? ".exe" : ""

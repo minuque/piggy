@@ -441,7 +441,7 @@ export async function syncReleaseToR2({
 }
 
 async function main() {
-  const root = resolve(import.meta.dirname, "..")
+  const root = resolve(import.meta.dirname, "../..")
   const { version } = JSON.parse(await readFile(join(root, "package.json"), "utf8"))
   const result = await syncReleaseToR2({ root, version, required: true })
   console.info(`已同步 v${version} 到 R2：${result.files.join("、")}`)

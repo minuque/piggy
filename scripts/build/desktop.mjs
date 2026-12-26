@@ -5,12 +5,14 @@ import { homedir, tmpdir } from "node:os"
 import { dirname, join, resolve } from "node:path"
 import { pathToFileURL } from "node:url"
 
-import { run } from "./run.mjs"
+import { ensureGatewayDist } from "../ensure-gateway-dist.mjs"
+import { run } from "../run.mjs"
 
-const root = resolve(import.meta.dirname, "..")
+const root = resolve(import.meta.dirname, "../..")
 const desktop = join(root, "apps/desktop")
 const args = process.argv.slice(2)
 const withInstaller = args.includes("--installer")
+const forceBuild = args.includes("--force")
 const outDir = resolve(args.find((arg) => !arg.startsWith("--")) ?? join(desktop, "build"))
 const runtimeDir = join(desktop, "runtime")
 const gatewayPkgDir = join(root, "packages/gateway")
@@ -69,7 +71,8 @@ function goTarget() {
   return `${goos}/${goarch}`
 }
 
-run("pnpm", ["--filter", "@piggy/gateway", "build"], { cwd: root })
+if (forceBuild) run("pnpm", ["--filter", "@piggy/gateway", "build"], { cwd: root })
+else ensureGatewayDist(root)
 
 const gatewayOut = join(runtimeDir, "gateway")
 const nodeModulesOut = join(gatewayOut, "node_modules")

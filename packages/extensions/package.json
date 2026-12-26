@@ -6,7 +6,7 @@
   "type": "module",
   "description": "piggy 内置的 pi 扩展，只由 piggy 网关加载；只用公开 Extension API",
   "scripts": {
-    "build": "node ../../scripts/build-extensions.mjs",
+    "build": "node ../../scripts/build/extensions.mjs",
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },

@@ -160,7 +160,7 @@ HUMAN.md
 ISSUES.md
 
 # Windows NSIS 产物
-release/
+/release/
 apps/desktop/build/
 apps/desktop/runtime/
 apps/desktop/piggy.exe

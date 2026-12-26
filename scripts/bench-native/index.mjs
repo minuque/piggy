@@ -5,9 +5,9 @@ import os from "node:os"
 import { join, resolve } from "node:path"
 import { parseArgs } from "node:util"
 
-import { ensureGatewayDist } from "./ensure-gateway-dist.mjs"
+import { ensureGatewayDist } from "../ensure-gateway-dist.mjs"
 
-const root = resolve(import.meta.dirname, "..")
+const root = resolve(import.meta.dirname, "../..")
 ensureGatewayDist(root)
 
 const [
@@ -17,11 +17,11 @@ const [
   { aggregate },
   { displayRefreshHz },
 ] = await Promise.all([
-  import("./e2e-native/harness.mjs"),
-  import("./bench-native/fixtures.mjs"),
-  import("./bench-native/scenarios.mjs"),
-  import("./bench-native/metrics.mjs"),
-  import("./bench-native/measure.mjs"),
+  import("../e2e-native/harness.mjs"),
+  import("./fixtures.mjs"),
+  import("./scenarios.mjs"),
+  import("./metrics.mjs"),
+  import("./measure.mjs"),
 ])
 
 const { values: args } = parseArgs({
@@ -114,7 +114,7 @@ const result = {
 
 await mkdir(outDir, { recursive: true })
 await writeFile(join(outDir, "result.json"), JSON.stringify(result, null, 2))
-const template = await readFile(join(import.meta.dirname, "bench-native/report.html"), "utf8")
+const template = await readFile(join(import.meta.dirname, "report.html"), "utf8")
 const data = JSON.stringify(result).replaceAll("</", "<\\/")
 await writeFile(
   join(outDir, "report.html"),

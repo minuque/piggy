@@ -28,7 +28,7 @@
 | 模型提供商、MCP、技能、提示词 | `provider`、`mcp`、`skills`、`prompts` | |
 | 偏好、快捷键 | `preferences`、`keybind`、`keymap` | `apps/desktop/nativeui/settings/app/` |
 | 前后端通信 | `websocket`、`client_`、`router` | |
-| 更新、发版、下载镜像 | `updat`、`release-`、`publish-`、`r2`、`dl-proxy` | |
+| 更新、发版、下载镜像 | `updat`、`release/`、`publish-`、`r2`、`dl-proxy` | |
 
 ## 容易认错
 

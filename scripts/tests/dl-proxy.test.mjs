@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 
-import { onRequest } from "../infra/dl-proxy/edge-functions/[[default]].js"
+import { onRequest } from "../../infra/dl-proxy/edge-functions/[[default]].js"
 
 test("dl-proxy rejects non-GET/HEAD methods and unsafe paths", async () => {
   const postRes = await onRequest({
