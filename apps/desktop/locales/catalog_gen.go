@@ -20254,30 +20254,6 @@ func (msgs Messages) TaskSectionResult() string {
 	return Catalog.Format(msgs.locale, "taskSectionResult", nil)
 }
 
-// TaskSectionError says "Error"
-// in the language the app shows.
-func TaskSectionError() string {
-	return Catalog.Say("taskSectionError", nil)
-}
-
-// TaskSectionError says "Error"
-// in the language of msgs.
-func (msgs Messages) TaskSectionError() string {
-	return Catalog.Format(msgs.locale, "taskSectionError", nil)
-}
-
-// TaskSectionWaiting says "Waiting for you"
-// in the language the app shows.
-func TaskSectionWaiting() string {
-	return Catalog.Say("taskSectionWaiting", nil)
-}
-
-// TaskSectionWaiting says "Waiting for you"
-// in the language of msgs.
-func (msgs Messages) TaskSectionWaiting() string {
-	return Catalog.Format(msgs.locale, "taskSectionWaiting", nil)
-}
-
 // TaskSectionActivity says "Activity"
 // in the language the app shows.
 func TaskSectionActivity() string {

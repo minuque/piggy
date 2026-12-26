@@ -500,3 +500,46 @@ func TestTerminalRowUsesMetaAndDialogReadsFullOutput(t *testing.T) {
 		t.Fatalf("expected dialog to read full output, got full=%d texts=%q", fullCalls, tt.Texts())
 	}
 }
+
+func TestProgressStepsReadAsDoneExceptTheRunningOne(t *testing.T) {
+	progress := &gateway.RunProgress{Steps: []gateway.RunProgressStep{{Tool: "read", Target: "view.go"}, {Tool: "grep", Target: "IME"}}}
+	running := session.ProgressSteps(progress, true)
+	if running[0] != locales.ToolRead()+" view.go" || running[1] != locales.ToolRunningNamed("grep")+" IME" {
+		t.Fatalf("only the last step of a running task is under way, got %q", running)
+	}
+	if ended := session.ProgressSteps(progress, false); ended[1] != "grep IME" {
+		t.Fatalf("a finished task has no step under way, got %q", ended)
+	}
+}
+
+func TestTaskPreviewDialogFadesInAndOut(t *testing.T) {
+	ts := theme.NewThemeState()
+	st := NewState(session.NewHub(nil, "", session.HubHooks{}), nil)
+	item := session.WorkItem{Kind: session.WorkSubagent, Key: "sub:s1", Title: "reviewer", Status: session.WorkDone, Prompt: "检查输入法"}
+	tt := ui.NewTester(func() {
+		ui.Box().Style(style.Width(style.Fill), style.Height(style.Fill))
+		viewTaskPreviewDialog(ts, st, st.hub)
+	}, 800, 600)
+	defer tt.Close()
+	tt.Frame()
+	corner := func() uint8 {
+		tt.Frame()
+		return tt.Image().RGBAAt(4, 4).R
+	}
+	rest := corner()
+	st.openTaskPreview(item, nil, ui.Element{})
+	first := corner()
+	tt.Advance(time.Second)
+	dimmed := corner()
+	if dimmed >= rest || first <= dimmed {
+		t.Fatalf("the scrim must fade in: rest=%d first=%d settled=%d", rest, first, dimmed)
+	}
+	st.taskPreview.open.Set(false)
+	if leaving := corner(); leaving >= rest {
+		t.Fatalf("the scrim must fade out instead of vanishing: %d back to %d", leaving, rest)
+	}
+	tt.Advance(time.Second)
+	if gone := corner(); gone != rest {
+		t.Fatalf("the scrim stayed after closing: %d, want %d", gone, rest)
+	}
+}

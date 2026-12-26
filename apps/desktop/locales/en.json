@@ -2204,8 +2204,6 @@
   "taskGoConfirm": "Review",
   "taskOpenSession": "Open session",
   "taskSectionResult": "Result",
-  "taskSectionError": "Error",
-  "taskSectionWaiting": "Waiting for you",
   "taskSectionActivity": "Activity",
   "taskSectionPrompt": "Task",
   "taskGenerating": "Generating",

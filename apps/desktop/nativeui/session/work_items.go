@@ -69,21 +69,24 @@ type WorkItem struct {
 	Closed        bool
 }
 
-func FormatProgressStep(step gateway.RunProgressStep) string {
+func FormatProgressStep(step gateway.RunProgressStep, live bool) string {
 	tool := strings.ToLower(strings.TrimSpace(step.Tool))
 	target := FirstLine(strings.TrimSpace(step.Target))
 	var verb string
 	switch tool {
 	case "read":
-		verb = locales.ToolReading()
+		verb = verbFor(live, locales.ToolReading, locales.ToolRead)
 	case "edit", "write":
-		verb = locales.ToolEditing()
+		verb = verbFor(live, locales.ToolEditing, locales.ToolEdited)
 	case "bash", "shell":
-		verb = locales.ToolRunning()
+		verb = verbFor(live, locales.ToolRunning, locales.ToolRan)
 	case "":
 		return target
 	default:
-		verb = locales.ToolRunningNamed(step.Tool)
+		verb = step.Tool
+		if live {
+			verb = locales.ToolRunningNamed(step.Tool)
+		}
 	}
 	if target == "" {
 		return verb
@@ -91,13 +94,20 @@ func FormatProgressStep(step gateway.RunProgressStep) string {
 	return verb + " " + target
 }
 
-func ProgressSteps(p *gateway.RunProgress) []string {
+func verbFor(live bool, doing, done func() string) string {
+	if live {
+		return doing()
+	}
+	return done()
+}
+
+func ProgressSteps(p *gateway.RunProgress, running bool) []string {
 	if p == nil || len(p.Steps) == 0 {
 		return nil
 	}
 	out := make([]string, 0, len(p.Steps))
-	for _, step := range p.Steps {
-		if line := FormatProgressStep(step); line != "" {
+	for i, step := range p.Steps {
+		if line := FormatProgressStep(step, running && i == len(p.Steps)-1); line != "" {
 			out = append(out, line)
 		}
 	}
@@ -109,7 +119,7 @@ func LatestProgressText(p *gateway.RunProgress) string {
 		return ""
 	}
 	for i := len(p.Steps) - 1; i >= 0; i-- {
-		if line := FormatProgressStep(p.Steps[i]); line != "" {
+		if line := FormatProgressStep(p.Steps[i], true); line != "" {
 			return line
 		}
 	}
@@ -212,7 +222,7 @@ func SubagentWorkItem(hub *Hub, subject SubagentSubject, fallbackTitle, fallback
 					item.Model = info.Model
 					item.ModelName = hub.modelName(info.Model)
 					item.ThinkingLevel = info.ThinkingLevel
-					item.Steps = ProgressSteps(info.Progress)
+					item.Steps = ProgressSteps(info.Progress, hub.IsSessionRunning(id))
 					if info.Error != "" {
 						item.Error = info.Error
 					}
@@ -303,7 +313,7 @@ func DispatchWorkItem(hub *Hub, subject DispatchSubject, fallbackTitle, fallback
 		item.ModelName = hub.modelName(rec.Model)
 		item.Prompt = cmp.Or(item.Prompt, rec.Prompt)
 		item.ThinkingLevel = rec.ThinkingLevel
-		item.Steps = ProgressSteps(rec.Progress)
+		item.Steps = ProgressSteps(rec.Progress, rec.Status == gateway.DispatchRunning)
 		item.Summary = rec.Summary
 		item.Error = rec.Error
 		item.UpdatedAt = cmp.Or(rec.UpdatedAt, fallbackAt)

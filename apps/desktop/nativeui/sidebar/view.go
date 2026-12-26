@@ -138,6 +138,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 				style.Width(280),
 				style.MaxHeight(400),
 				theme.PopoverSurface(),
+				kit.PopoverMotion(ui.SideBottom),
 				style.Overflow(style.Clip),
 			)
 			viewScopeMenu(ts, st, hub, act)

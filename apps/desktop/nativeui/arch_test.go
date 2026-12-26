@@ -226,3 +226,32 @@ func TestMenuItemIconsAreVendored(t *testing.T) {
 		t.Fatalf("walk nativeui: %v", err)
 	}
 }
+
+func TestOverlaysUseKitMotion(t *testing.T) {
+	rules := []struct {
+		opens, motion *regexp.Regexp
+		want          string
+	}{
+		{regexp.MustCompile(`\bui\.Dialog(?:Base|For)?\(`), regexp.MustCompile(`\b(?:kit\.)?DialogPanelMotion\(\)`), "kit.DialogPanelMotion()，自绘遮罩再加 kit.DialogBackdropMotion()"},
+		{regexp.MustCompile(`\bui\.DialogBase\(`), regexp.MustCompile(`\bkit\.DialogBackdropMotion\(\)`), "kit.DialogBackdropMotion()"},
+		{regexp.MustCompile(`\bui\.Popover(?:Base)?\(`), regexp.MustCompile(`\b(?:kit\.)?PopoverMotion\(`), "kit.PopoverMotion(side)"},
+	}
+	err := filepath.WalkDir(".", func(path string, d os.DirEntry, walkErr error) error {
+		if walkErr != nil || d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+			return walkErr
+		}
+		src, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		for _, rule := range rules {
+			if opens, moves := len(rule.opens.FindAll(src, -1)), len(rule.motion.FindAll(src, -1)); moves < opens {
+				t.Errorf("%s: %d 个弹窗或弹层只有 %d 个接了入场出场动画，统一用 %s", path, opens, moves, rule.want)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("walk nativeui: %v", err)
+	}
+}

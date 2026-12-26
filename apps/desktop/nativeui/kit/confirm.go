@@ -43,7 +43,7 @@ func confirmDialog[T ui.StringValue](open *ui.Signal[bool], icon string, iconCol
 	c := ui.Current()
 	size := c.Size()
 	ui.Dialog(open, func(panel ui.Element) {
-		panel.Role(ui.RoleAlertDialog).Label(title).Style(style.Dynamic(func() style.Attr {
+		panel.Role(ui.RoleAlertDialog).Label(title).Style(DialogPanelMotion(), style.Dynamic(func() style.Attr {
 			room := max(size.Get().Width-48, 0)
 			return style.Of(style.MinWidth(min(320, room)), style.MaxWidth(min(420, room)), style.Padding(0), style.Gap(0), theme.DialogSurface())
 		}))

@@ -250,7 +250,7 @@ func viewScopeButton(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		theme.StaticIcon("chevron-down", theme.IconMD, style.Palette.TextMuted).Style(theme.TextIcon(theme.TextSM))
 	})
 	ui.Popover(btn, st.ScopeMenuOpen, func(panel ui.Element) {
-		panel.Style(style.Radius(theme.RadiusXL), style.Padding(theme.Space1))
+		panel.Style(style.Radius(theme.RadiusXL), style.Padding(theme.Space1), kit.PopoverMotion(ui.SideBottom))
 		viewScopePopover(ts, st, hub)
 	})
 }

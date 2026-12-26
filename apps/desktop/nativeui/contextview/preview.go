@@ -93,6 +93,7 @@ func PreviewDialog(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			s.Padding(0),
 			s.Gap(0),
 			theme.DialogSurface(),
+			kit.DialogPanelMotion(),
 			s.Background(theme.SidebarBg),
 		).Label(locales.ContextWindowTitle())
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {

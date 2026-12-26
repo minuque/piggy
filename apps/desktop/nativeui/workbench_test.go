@@ -241,6 +241,8 @@ func TestDangerConfirmButtonRedAndCancelFocused(t *testing.T) {
 	if !tt.Focused("取消") {
 		t.Fatalf("cancel must hold focus when the confirmation opens")
 	}
+	tt.Advance(300 * time.Millisecond)
+	tt.Frame()
 	img0 := tt.Image()
 	tr, ok := tt.Find(locales.QuitTitle())
 	if !ok {
