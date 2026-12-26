@@ -19,8 +19,8 @@ func subtle(p HexPair) s.Color {
 }
 
 var (
-	AccentHex    = HexPair{"#4A61B8", "#566FC9"}
-	AccentInkHex = HexPair{"#3C52B6", "#87A0F0"}
+	AccentHex    = HexPair{"#3C53CD", "#4B66E2"}
+	AccentInkHex = HexPair{"#3C53CD", "#7A98FB"}
 )
 
 const lineAlpha = 0.4
