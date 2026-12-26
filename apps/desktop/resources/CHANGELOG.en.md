@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.6.1
+
+### Added
+
+- Pick light and dark themes separately, with 8 built-in palettes each, from thumbnails in Settings → Appearance; the terminal, Mermaid diagrams and board background follow the theme
+- Generative UI in the transcript: charts, tables and questions with their own interface, which you can fill in, skip or answer by typing
+- Next message suggestions: after a reply, the empty composer offers a suggestion you fill in with Tab. On by default with one extra model call per turn; turn it off in the extension settings
+- Drag to reorder queued messages; the edit, steer, interrupt-and-send and remove buttons are always visible
+- Built-in extensions have interactive overviews, with detailed docs collapsed by default
+
+### Improved
+
+- New brand blue with higher contrast for text and links; buttons, dropdowns, search fields and keycaps share one style
+- Reworked task and subagent preview dialogs, with consistent enter and exit motion across dialogs and popovers
+- Sent messages now fade in in place
+- Opening a session dismisses its notifications; session notifications stack and expand, and centered ones follow the main area
+- Branch and context cards no longer cover the composer, and hovering the branch button shows the changes card again
+- Fixed CPU and memory spikes caused by image caches evicting each other
+- Fixed the sidebar expanding folders by mistake, sticky folder headers showing through and scrollbars covering content
+- Fixed animation drift when first expanding extension commands and tools, and long button labels breaking the layout
+- Fixed usage stats occasionally reading stale data
+
 ## 0.6.0
 
 ### Added
