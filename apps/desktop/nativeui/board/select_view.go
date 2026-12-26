@@ -60,17 +60,7 @@ func viewOptionKey(idx int, picked func() bool) {
 	if idx >= 9 {
 		return
 	}
-	ui.Text(strconv.Itoa(idx+1)).Style(
-		theme.Text(theme.TextXS),
-		s.MinWidth(20),
-		s.TextAlign(s.Center),
-		s.Padding(theme.SpaceHalf, theme.Space1),
-		s.Radius(theme.RadiusXS),
-		s.NoShrink(true),
-		s.BorderWidth(0),
-		s.Background(s.Palette.SurfaceHover),
-		s.TextColor(s.Palette.TextMuted),
-	)
+	kit.KeyCap(strconv.Itoa(idx + 1))
 }
 
 func viewQuestionTitle(question string, multiple bool) {
