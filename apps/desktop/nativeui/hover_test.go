@@ -47,6 +47,11 @@ func TestHoveringTheBranchShowsItsChanges(t *testing.T) {
 		}
 		tt.Advance(20 * time.Millisecond)
 	}
+	shown, _ := tt.Find(card)
+	input, ok := tt.Find("消息输入框")
+	if !ok || shown.Y+shown.H > input.Y {
+		t.Fatalf("the card at %v covers the composer at %v", shown, input)
+	}
 	tt.MoveTo(ui.Point{X: 5, Y: 5})
 	tt.Advance(300 * time.Millisecond)
 	if tt.HasText(card) {

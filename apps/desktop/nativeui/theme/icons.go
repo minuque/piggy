@@ -48,6 +48,15 @@ func SmallIconButton(icon, label string, tint ...s.Color) ui.Element {
 	return iconButton(icon, label, IconMD, smallIconButtonPad, tint...)
 }
 
+func SmallToneButton(icon, label string, tone, fill s.Color) ui.Element {
+	b := ui.Button("").Label(label).Tooltip(label).Style(
+		ghostIconStyle(smallIconButtonPad),
+		s.Hover(s.Background(fill)),
+		s.Pressed(s.Background(fill)),
+	)
+	return b.Children(func() { ToneGlyphFor(b, icon, IconMD, tone) })
+}
+
 func AsCloseButton(b ui.Element, glyph float32) ui.Element {
 	b.Style(
 		s.Background(s.Transparent),
@@ -186,6 +195,18 @@ func shownSide(box ui.Element, initial float32) func() float32 {
 func TextIcon(size float32) s.Attr {
 	c := ui.Current()
 	return InlineIcon(func() float32 { return ScalePx(c.Theme().FontSize, size) })
+}
+
+const textMiddle = 0.36
+
+func OnTextLine(icon ui.Element, size float32) ui.Element {
+	c := ui.Current()
+	icon.Style(TextIcon(size))
+	ui.Effect(func() {
+		text := ScalePx(c.Theme().FontSize, size)
+		icon.Baseline(InlineIconSize(text)/2 + text*textMiddle)
+	})
+	return icon
 }
 
 func abs32(v float32) float32 {

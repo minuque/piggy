@@ -299,32 +299,21 @@ func viewQueuedTrayRow(ts *theme.ThemeState, st *State, hub *session.Hub, e queu
 		}
 
 		if e.steer {
-			theme.SmallIconButton("trash", locales.CommonRemove()).Key("qdel:" + id).KeepFocus().OnClick(func() {
+			theme.SmallToneButton("trash", locales.CommonRemove(), s.Palette.Danger, theme.DangerSubtle).Key("qdel:" + id).KeepFocus().OnClick(func() {
 				hub.RemoveQueued(id)
 			})
 			return
-		}
-
-		if e.msg.Held {
-			ui.Text(locales.QueueHeldLabel()).Style(
-				theme.Text(theme.TextXS),
-				s.TextColor(s.Palette.TextMuted),
-				s.Padding(0, theme.Space1),
-				s.Radius(theme.RadiusXS),
-				s.Background(s.Palette.SurfaceHover),
-				s.NoShrink(true),
-			)
 		}
 
 		ui.Toolbar(func() {
 			theme.SmallIconButton("pencil", locales.QueueEdit()).Key("qedit:" + id).KeepFocus().OnClick(func() {
 				hub.BeginQueueEdit(id)
 			})
-			theme.SmallIconButton("trash", locales.CommonRemove()).Key("qdel:" + id).KeepFocus().OnClick(func() {
+			theme.SmallToneButton("trash", locales.CommonRemove(), s.Palette.Danger, theme.DangerSubtle).Key("qdel:" + id).KeepFocus().OnClick(func() {
 				hub.RemoveQueued(id)
 			})
 			if strings.TrimSpace(e.msg.Text) != "" {
-				theme.SmallIconButton("zap", locales.QueueInterruptAndSend()).Key("qinterrupt:" + id).KeepFocus().OnClick(func() {
+				theme.SmallToneButton("zap", locales.QueueInterruptAndSend(), s.Palette.Warning, theme.WarningSubtle).Key("qinterrupt:" + id).KeepFocus().OnClick(func() {
 					hub.InterruptQueued(id)
 				})
 				btn := ui.ButtonBase().Key("qsteer:"+id).Label(locales.ComposerSteer()).KeepFocus().

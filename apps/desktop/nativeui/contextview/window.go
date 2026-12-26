@@ -47,7 +47,9 @@ func viewContextTip(ts *theme.ThemeState, st *State, tip ui.Element) {
 		return
 	}
 	muted := func(v string) { ui.Text(v).Style(s.FontSize(size), s.TextColor(s.Palette.TextMuted), s.MaxLines(1)) }
-	strong := func(v string, weight s.Weight) { ui.Text(v).Style(s.FontSize(size), s.FontWeight(weight), s.MaxLines(1)) }
+	strong := func(v string, weight s.Weight) {
+		ui.Text(v).Style(s.FontSize(size), s.FontWeight(weight), s.MaxLines(1))
+	}
 	dot := func() {
 		ui.Box().Style(s.Width(2), s.Height(2), s.Radius(theme.Radius2XS), s.Margin(0, theme.Space1), s.Background(s.Palette.TextMuted))
 	}
@@ -89,6 +91,8 @@ func viewContextTip(ts *theme.ThemeState, st *State, tip ui.Element) {
 	})
 }
 
+const ringSize = 18
+
 func Ring(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	ui.Show(func() bool {
 		u := st.UsageSig.Get()
@@ -102,8 +106,8 @@ func Ring(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				return ""
 			}).
 			Style(
-				s.Width(18),
-				s.Height(18),
+				s.Width(ringSize),
+				s.Height(ringSize),
 				s.Radius(theme.RadiusFull),
 				s.NoShrink(true),
 				s.Cursor(s.CursorPointer),
@@ -142,7 +146,7 @@ func Ring(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				s.Overflow(s.Clip),
 			).Label(locales.ContextWindowTitle())
 			viewContextPanel(ts, st, hub)
-		}, ui.Placement{Side: ui.SideTop, Align: s.End, Offset: 8})
+		}, ui.Placement{Side: ui.SideTop, Align: s.End, Offset: theme.Space2 + (theme.ControlSM-ringSize)/2})
 	})
 }
 

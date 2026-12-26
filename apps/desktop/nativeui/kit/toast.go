@@ -78,21 +78,23 @@ func toastCardStyle() s.Attr {
 func toastCardBody(ts *theme.ThemeState, id, kind, title, desc, action string, actionButton func() ui.Element, closeButton func() ui.Element) {
 	iconName, iconColor := toastIcon(kind)
 	ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-		theme.StaticIcon(iconName, theme.IconMD, iconColor).Style(theme.TextIcon(theme.TextMD))
-		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf)).Children(func() {
-			CutTip(ui.Text(title).Style(
-				theme.Text(theme.TextMD),
-				s.FontWeight(theme.WeightMedium),
-				s.TextColor(s.Palette.Text),
-				s.MaxLines(2),
-			))
-			if desc != "" {
-				CutTip(ui.Text(desc).Style(
+		ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space2), s.Align(s.Baseline)).Children(func() {
+			theme.OnTextLine(theme.StaticIcon(iconName, theme.IconMD, iconColor), theme.TextMD)
+			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf)).Children(func() {
+				CutTip(ui.Text(title).Style(
 					theme.Text(theme.TextMD),
-					s.TextColor(s.Palette.TextMuted),
-					s.MaxLines(3),
+					s.FontWeight(theme.WeightMedium),
+					s.TextColor(s.Palette.Text),
+					s.MaxLines(2),
 				))
-			}
+				if desc != "" {
+					CutTip(ui.Text(desc).Style(
+						theme.Text(theme.TextMD),
+						s.TextColor(s.Palette.TextMuted),
+						s.MaxLines(3),
+					))
+				}
+			})
 		})
 		if action != "" && actionButton != nil {
 			actionButton().Style(buttonMaterial(ui.Current(), ButtonPrimary, ButtonSmall)...).Style(s.NoShrink(true)).Children(func() {

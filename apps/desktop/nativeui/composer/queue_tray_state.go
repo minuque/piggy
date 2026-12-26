@@ -40,7 +40,7 @@ func sameQueue(a, b []gateway.QueuedMessage) bool {
 		return false
 	}
 	for i := range a {
-		if a[i].ID != b[i].ID || a[i].Kind != b[i].Kind || a[i].Text != b[i].Text || a[i].Held != b[i].Held {
+		if a[i].ID != b[i].ID || a[i].Kind != b[i].Kind || a[i].Text != b[i].Text {
 			return false
 		}
 		if !slices.Equal(a[i].Attachments, b[i].Attachments) {

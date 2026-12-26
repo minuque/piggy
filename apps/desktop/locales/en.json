@@ -58,7 +58,6 @@
   "commonSubmit": "Submit",
   "boardSubmitAnswers": "Submit answers",
   "composerSteer": "Steer",
-  "queueHeldLabel": "Waiting to send",
   "queueInterruptAndSend": "Interrupt & send",
   "queueMoreCount": "{count} more",
   "@queueMoreCount": {

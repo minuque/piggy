@@ -730,18 +730,6 @@ func (msgs Messages) ComposerSteer() string {
 	return Catalog.Format(msgs.locale, "composerSteer", nil)
 }
 
-// QueueHeldLabel says "Waiting to send"
-// in the language the app shows.
-func QueueHeldLabel() string {
-	return Catalog.Say("queueHeldLabel", nil)
-}
-
-// QueueHeldLabel says "Waiting to send"
-// in the language of msgs.
-func (msgs Messages) QueueHeldLabel() string {
-	return Catalog.Format(msgs.locale, "queueHeldLabel", nil)
-}
-
 // QueueInterruptAndSend says "Interrupt & send"
 // in the language the app shows.
 func QueueInterruptAndSend() string {

@@ -393,6 +393,10 @@ func MutedGlyphFor(trigger ui.Element, name string, size float32) ui.Element {
 	return glyph(name, size, style.Palette.TextMuted, style.Palette.Text, &trigger)
 }
 
+func ToneGlyphFor(trigger ui.Element, name string, size float32, tone style.Color) ui.Element {
+	return glyph(name, size, style.Palette.TextMuted, tone, &trigger)
+}
+
 func DangerGlyphFor(trigger ui.Element, name string, size float32) ui.Element {
 	return glyph(name, size, style.Palette.TextMuted, style.Palette.AccentText, &trigger)
 }
