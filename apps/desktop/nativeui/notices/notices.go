@@ -1,6 +1,7 @@
 package notices
 
 import (
+	"slices"
 	"strings"
 	"time"
 
@@ -100,6 +101,16 @@ func (st *State) close(id string) {
 	})
 }
 
+func (st *State) SessionOpened(sessionID string) {
+	for _, t := range st.list.Peek() {
+		for _, kind := range sessionEventKinds {
+			if t.ID == sessionNoticeID(sessionID, kind) {
+				st.close(t.ID)
+			}
+		}
+	}
+}
+
 func (st *State) View(ts *theme.ThemeState, topInset func() float32) {
 	kit.NoticeStack(ts, st.list, st.sessionPos, topInset, locales.CommonClose, st.close)
 }
@@ -167,10 +178,14 @@ func osNotifyEnabled(prefs gateway.UserPreferences, kind string) bool {
 	}
 }
 
+var sessionEventKinds = []string{"complete", "input", "error"}
+
+func sessionNoticeID(sessionID, kind string) string {
+	return "sess:" + sessionID + ":" + kind
+}
+
 func sessionEventNotice(kind, sessionID, title, body string) (ui.Toast, bool) {
-	switch kind {
-	case "complete", "input", "error":
-	default:
+	if !slices.Contains(sessionEventKinds, kind) {
 		return ui.Toast{}, false
 	}
 	toastType := "success"
@@ -184,7 +199,7 @@ func sessionEventNotice(kind, sessionID, title, body string) (ui.Toast, bool) {
 		action = locales.NotifyView()
 	}
 	return ui.Toast{
-		ID:          "sess:" + sessionID + ":" + kind,
+		ID:          sessionNoticeID(sessionID, kind),
 		Type:        toastType,
 		Title:       title,
 		Description: body,

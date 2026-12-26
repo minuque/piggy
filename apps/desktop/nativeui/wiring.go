@@ -25,6 +25,7 @@ func (w *Workbench) buildHubHooks(opts WorkbenchOptions) session.HubHooks {
 			}
 		},
 		OnActiveChange: func(id string, promoted bool) {
+			w.notices.SessionOpened(id)
 			if !promoted && w.daily != nil {
 				w.daily.Close()
 			}
