@@ -1,10 +1,14 @@
 package main
 
-import "github.com/egoist/mygo"
+import (
+	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/ui"
+)
 
 var (
 	labWidth    int
 	labHeight   int
+	labScale    = 1
 	labNoState  bool
 	labHeadless bool
 	labHidden   bool
@@ -18,16 +22,23 @@ func labWindow(key string, width, height, minWidth, minHeight int) mygo.WindowOp
 		height = labHeight
 	}
 	opts := mygo.WindowOptions{
-		Width:     width,
-		Height:    height,
-		MinWidth:  min(minWidth, width),
-		MinHeight: min(minHeight, height),
+		Width:     width * labScale,
+		Height:    height * labScale,
+		MinWidth:  min(minWidth, width) * labScale,
+		MinHeight: min(minHeight, height) * labScale,
 		Hidden:    labHidden,
 	}
 	if !labNoState {
 		opts.StateKey = "designlab-" + key
 	}
 	return opts
+}
+
+func labContent(view func()) *ui.Content {
+	return ui.View(func() {
+		ui.Current().SetZoom(float32(labScale))
+		view()
+	})
 }
 
 func labThemeMode() int {

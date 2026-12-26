@@ -443,7 +443,7 @@ function client(diffPixels, changeLabel) {
     $("subtitle").textContent = [
       item.id,
       item.subtitle,
-      `${after.naturalWidth}×${after.naturalHeight}`,
+      `${after.naturalWidth / (item.scale ?? 1)}×${after.naturalHeight / (item.scale ?? 1)}${item.scale > 1 ? ` @${item.scale}x` : ""}`,
     ]
       .filter(Boolean)
       .join(" · ")
@@ -634,6 +634,7 @@ export function renderReviewHtml(manifest, { baseDir = process.cwd() } = {}) {
       id: String(item.id),
       title: String(item.title ?? item.id),
       subtitle: item.subtitle,
+      scale: item.scale,
       before: embedShots(item.before, baseDir),
       after,
     }

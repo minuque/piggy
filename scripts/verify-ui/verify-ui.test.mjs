@@ -5,7 +5,7 @@ import { join } from "node:path"
 import { describe, it } from "node:test"
 import vm from "node:vm"
 
-import { findByText } from "./app.mjs"
+import { clickPoint, findByText } from "./app.mjs"
 import { changeLabel, diffPixels, renderReviewHtml } from "./review-html.mjs"
 import {
   appArgs,
@@ -22,7 +22,7 @@ const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
   "base64",
 )
-const ALL = ["width", "height", "freeze-time", "no-state", "headless"]
+const ALL = ["width", "height", "scale", "freeze-time", "no-state", "headless"]
 
 function reviewData(html) {
   return JSON.parse(html.match(/id="review-data">(.*?)<\/script>/s)[1])
@@ -33,7 +33,7 @@ describe("parseOptions", () => {
     const options = parseOptions([])
     assert.deepEqual(options.scenarios, ["full"])
     assert.deepEqual(options.themes, ["light", "dark"])
-    assert.deepEqual([options.width, options.height], [1200, 800])
+    assert.deepEqual([options.width, options.height, options.scale], [1440, 900, 2])
     assert.equal(options.review, false)
   })
 
@@ -76,10 +76,11 @@ describe("parseOptions", () => {
   it("--diff 一定生成 review", () => assert.equal(parseOptions(["--diff"]).review, true))
 
   it("拒绝无效取值和冲突的模式", () => {
-    assert.throws(() => parseOptions(["--size", "1200"]), /1200x800/)
-    assert.throws(() => parseOptions(["--size", "0x800"]), /1200x800/)
-    assert.throws(() => parseOptions(["--size", "1200x800,"]), /1200x800/)
+    assert.throws(() => parseOptions(["--size", "1200"]), /1440x900/)
+    assert.throws(() => parseOptions(["--size", "0x800"]), /1440x900/)
+    assert.throws(() => parseOptions(["--size", "1200x800,"]), /1440x900/)
     assert.throws(() => parseOptions(["--keep-open", "--size", "1200x800,800x560"]), /一个尺寸/)
+    assert.throws(() => parseOptions(["--scale", "5"]), /scale/)
     assert.throws(() => parseOptions(["--themes", "light,blue"]), /blue/)
     assert.throws(() => parseOptions(["--update", "later"]), /later/)
     assert.throws(() => parseOptions(["--scenario", ""]), /不能为空/)
@@ -103,6 +104,7 @@ describe("captureKey", () => {
     const keys = [
       key([]),
       key(["--size", "1000x800"]),
+      key(["--scale", "1"]),
       key(["--session", "s-rich"]),
       key(["--update", "available"]),
       key(["--press", "a"]),
@@ -153,6 +155,12 @@ describe("designlab 参数", () => {
     assert.equal(findByText(nodes, "设置").id, "3")
     assert.equal(findByText(nodes, "打开").id, "2")
     assert.equal(findByText(nodes, "没有"), undefined)
+  })
+
+  it("放大截图时点击坐标跟着换算，否则会点到别的元素", () => {
+    const bounds = { x: 100, y: 40, width: 20, height: 10 }
+    assert.deepEqual(clickPoint(bounds, 1), { x: 110, y: 45 })
+    assert.deepEqual(clickPoint(bounds, 2), { x: 220, y: 90 })
   })
 
   it("读出 PNG 尺寸", () => assert.deepEqual(pngSize(PNG), { width: 1, height: 1 }))

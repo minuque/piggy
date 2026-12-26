@@ -27,7 +27,7 @@ func TestFreezeLabClockFixesFixtureTimes(t *testing.T) {
 }
 
 func TestLabWindowOptions(t *testing.T) {
-	t.Cleanup(func() { labWidth, labHeight, labNoState, labHidden = 0, 0, false, false })
+	t.Cleanup(func() { labWidth, labHeight, labScale, labNoState, labHidden = 0, 0, 1, false, false })
 	base := labWindow("full", 1200, 800, 800, 560)
 	if base.Width != 1200 || base.Height != 800 || base.StateKey != "designlab-full" || base.Hidden {
 		t.Fatalf("default options changed: %+v", base)
@@ -36,5 +36,9 @@ func TestLabWindowOptions(t *testing.T) {
 	got := labWindow("full", 1200, 800, 800, 560)
 	if got.Width != 640 || got.Height != 900 || got.MinWidth != 640 || got.MinHeight != 560 || got.StateKey != "" || !got.Hidden {
 		t.Fatalf("overrides ignored: %+v", got)
+	}
+	labScale = 2
+	if got := labWindow("full", 1200, 800, 800, 560); got.Width != 1280 || got.Height != 1800 || got.MinWidth != 1280 || got.MinHeight != 1120 {
+		t.Fatalf("window must grow with the scale so the layout keeps its size: %+v", got)
 	}
 }

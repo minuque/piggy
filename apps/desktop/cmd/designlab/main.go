@@ -248,6 +248,7 @@ func main() {
 	flag.StringVar(&startSession, "session", startSession, "完整工作台打开的会话 id")
 	flag.IntVar(&labWidth, "width", 0, "窗口宽度，0 用场景默认值")
 	flag.IntVar(&labHeight, "height", 0, "窗口高度，0 用场景默认值")
+	flag.IntVar(&labScale, "scale", 1, "截图像素倍率，窗口按倍率放大、布局不变")
 	flag.BoolVar(&labHeadless, "headless", false, "离屏渲染，不创建系统窗口；需要 -tags e2e")
 	flag.BoolVar(&labHidden, "hidden", false, "创建窗口但不显示")
 	flag.BoolVar(&labNoState, "no-state", false, "不读写窗口位置与尺寸记录")
@@ -258,6 +259,10 @@ func main() {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
+	}
+	if labScale < 1 || labScale > 4 {
+		fmt.Fprintln(os.Stderr, "-scale 只支持 1 到 4")
+		os.Exit(1)
 	}
 	if *freeze {
 		freezeLabClock()
@@ -351,7 +356,7 @@ func openScenario(sc scenario) {
 	winOpts.Vibrancy = nativeui.WindowVibrancy
 	winOpts.HideWindowButtons = runtime.GOOS != "darwin"
 	winOpts.TrafficLightPosition = trafficLight
-	winOpts.Content = ui.View(wb.View)
+	winOpts.Content = labContent(wb.View)
 	win := mygo.NewWindow(winOpts)
 	wb.AttachWindow(win)
 	if fu, ok := opts.PiUpdater.(*labPiUpdater); ok {

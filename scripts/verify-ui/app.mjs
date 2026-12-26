@@ -135,7 +135,11 @@ async function settle(call, window, timeout = RENDER_IDLE_MS) {
   await sleep(SETTLE_MS)
 }
 
-async function runStep(call, window, { action, value }) {
+export function clickPoint({ x, y, width, height }, scale) {
+  return { x: (x + width / 2) * scale, y: (y + height / 2) * scale }
+}
+
+async function runStep(call, window, { action, value }, scale) {
   const nodes = async () => (await call("tree", { window })).nodes ?? []
 
   if (action === "press") {
@@ -150,17 +154,23 @@ async function runStep(call, window, { action, value }) {
       `界面上没有出现文字「${value}」`,
     )
     if (action === "click-text") {
-      const { x, y, width, height } = node.bounds
       await call("input", {
         window,
-        events: [{ type: "click", x: x + width / 2, y: y + height / 2, button: "left" }],
+        events: [{ type: "click", ...clickPoint(node.bounds, scale), button: "left" }],
       })
     }
   }
   await settle(call, window)
 }
 
-export async function openApp({ binPath, args, stateDir, steps = [], headless = false }) {
+export async function openApp({
+  binPath,
+  args,
+  stateDir,
+  steps = [],
+  headless = false,
+  scale = 1,
+}) {
   const port = await getFreePort()
   const address = `tcp:127.0.0.1:${port}`
   let stderr = ""
@@ -205,7 +215,7 @@ export async function openApp({ binPath, args, stateDir, steps = [], headless = 
       await call("input", { window: opened.id, events: [{ type: "pointerMove", x: 1, y: 1 }] })
       await settle(call, opened.id, POINTER_IDLE_MS)
     }
-    for (const step of steps) await runStep(call, opened.id, step)
+    for (const step of steps) await runStep(call, opened.id, step, scale)
     return {
       pid: child.pid,
       focused: (await call("windows")).windows?.[0]?.focused ?? false,

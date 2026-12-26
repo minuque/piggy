@@ -569,7 +569,7 @@ func openPage(key string) bool {
 	}
 	opts := labWindow("shell", 1160, 780, 820, 560)
 	opts.Title = "Piggy Design Lab"
-	opts.Content = ui.View(sh.view)
+	opts.Content = labContent(sh.view)
 	mygo.NewWindow(opts)
 	return true
 }

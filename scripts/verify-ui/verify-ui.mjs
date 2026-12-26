@@ -21,7 +21,7 @@ const root = resolve(import.meta.dirname, "../..")
 const desktopDir = join(root, "apps/desktop")
 const outDir = join(root, ".tmp/verify-ui")
 const exe = process.platform === "win32" ? ".exe" : ""
-const FEATURES = ["width", "height", "freeze-time", "no-state", "headless"]
+const FEATURES = ["width", "height", "scale", "freeze-time", "no-state", "headless"]
 const THEME_CONCURRENCY = 2
 const STEPS = ["press", "click-text", "wait-text"]
 const HELP = `用法: pnpm verify:ui [选项]
@@ -29,7 +29,8 @@ const HELP = `用法: pnpm verify:ui [选项]
   --scenario <key>      场景，逗号分隔或重复传入，默认 full
   --session <id>        工作台打开的会话
   --themes <list>       默认 light,dark
-  --size <WxH>          逗号分隔或重复传入，默认 1200x800
+  --size <WxH>          逗号分隔或重复传入，默认 1440x900
+  --scale <n>           截图像素倍率 1 到 4，默认 2；真实窗口按屏幕缩放，不受影响
   --update <state>      none、available、installed
   --press <key>         按下指定 key 的元素
   --click-text <text>   点击文字
@@ -54,7 +55,7 @@ function parseSizes(values) {
   const sizes = new Map()
   for (const value of values.flatMap((item) => item.split(","))) {
     const match = /^([1-9]\d*)x([1-9]\d*)$/i.exec(value.trim())
-    if (!match) throw new Error(`--size 要写成 1200x800，收到 ${value || "空值"}`)
+    if (!match) throw new Error(`--size 要写成 1440x900，收到 ${value || "空值"}`)
     const [width, height] = [Number(match[1]), Number(match[2])]
     sizes.set(`${width}x${height}`, { width, height })
   }
@@ -73,6 +74,7 @@ export function parseOptions(argv) {
       session: text,
       themes: { type: "string", default: "light,dark" },
       size: many,
+      scale: { type: "string", default: "2" },
       update: text,
       press: many,
       "click-text": many,
@@ -86,7 +88,8 @@ export function parseOptions(argv) {
       help: flag,
     },
   })
-  const sizes = parseSizes(values.size ?? ["1200x800"])
+  const sizes = parseSizes(values.size ?? ["1440x900"])
+  const scale = Number(choices(values.scale, ["1", "2", "3", "4"], "scale")[0])
   const scenarios = [
     ...new Set((values.scenario ?? ["full"]).flatMap((item) => item.split(",")).filter(Boolean)),
   ]
@@ -105,6 +108,7 @@ export function parseOptions(argv) {
     themes: choices(values.themes, ["light", "dark"], "themes"),
     sizes,
     ...sizes[0],
+    scale,
     update: values.update,
     steps: tokens
       .filter((token) => token.kind === "option" && STEPS.includes(token.name))
@@ -124,7 +128,7 @@ export function supportedFeatures(mainSource) {
 }
 
 export function wantedFeatures({ visible, keepOpen }) {
-  return FEATURES.filter((name) => name !== "headless" || !(visible || keepOpen))
+  return FEATURES.filter((name) => !["headless", "scale"].includes(name) || !(visible || keepOpen))
 }
 
 export function expandTargets(options) {
@@ -145,6 +149,7 @@ export function appArgs(options, scenario, theme, features) {
   if (options.update) args.push("-update", options.update)
   if (features.includes("width")) args.push("-width", String(options.width))
   if (features.includes("height")) args.push("-height", String(options.height))
+  if (features.includes("scale")) args.push("-scale", String(options.scale))
   if (features.includes("freeze-time")) args.push("-freeze-time")
   if (features.includes("no-state")) args.push("-no-state")
   if (features.includes("headless")) args.push("-headless")
@@ -152,7 +157,7 @@ export function appArgs(options, scenario, theme, features) {
 }
 
 export function captureKey(options, scenario, features, platform = process.platform) {
-  const { session, width, height, update, steps } = options
+  const { session, width, height, scale, update, steps } = options
   return createHash("sha256")
     .update(
       JSON.stringify([
@@ -161,6 +166,7 @@ export function captureKey(options, scenario, features, platform = process.platf
         session ?? null,
         width,
         height,
+        scale,
         update ?? "none",
         steps.map(({ action, value }) => [action, value]),
         [...features].sort(),
@@ -254,6 +260,7 @@ async function captureScenario({ binPath, options, scenario, features, workDir, 
       stateDir: mkdtempSync(join(workDir, "state-")),
       steps: options.steps,
       headless,
+      scale: features.includes("scale") ? options.scale : 1,
     })
     try {
       if (!app.focused) warnings.push(`${scenario} ${theme} 截图时窗口没有焦点，不会显示会话通知`)
@@ -385,7 +392,13 @@ async function verify(options, binPath, workDir) {
       dir: join(itemDir, "after"),
       warnings,
     })
-    const item = { id, title: `${title}${suffix}`, after: describeShots(shots) }
+    const scaled = (previous?.features ?? wanted).includes("scale")
+    const item = {
+      id,
+      title: `${title}${suffix}`,
+      scale: scaled ? options.scale : 1,
+      after: describeShots(shots),
+    }
 
     if (previous?.shots) {
       const copies = shotsIn(join(itemDir, "before"), options.themes)
@@ -431,6 +444,7 @@ async function verify(options, binPath, workDir) {
     items: items.map((item) => ({
       id: item.id,
       title: item.title,
+      scale: item.scale,
       subtitle: [options.session, item.beforeSource].filter(Boolean).join(" · ") || undefined,
       ...(item.before ? { before: local(item.before) } : {}),
       after: local(item.after),
