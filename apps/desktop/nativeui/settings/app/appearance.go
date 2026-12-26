@@ -341,6 +341,8 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 	viewAppearancePreview(ts, st)
 }
 
+const fontFieldWidth = 220
+
 func viewFontCombobox(
 	st *State,
 	key string,
@@ -365,8 +367,9 @@ func viewFontCombobox(
 			Key(key).
 			Label(placeholder).
 			Style(
-				style.Width(220),
-				style.Padding(theme.Space2, theme.Space3),
+				style.Width(fontFieldWidth),
+				style.MinHeight(theme.ControlLG),
+				style.Padding(theme.Space1, theme.Space3),
 				style.Radius(func() float32 { return c.Theme().Radius }),
 				style.BorderWidth(1),
 				theme.Field(),
@@ -375,12 +378,11 @@ func viewFontCombobox(
 
 		cb.Popup(func(panel ui.Element) {
 			panel.Style(
-				style.Width(240),
-				style.Padding(theme.PopoverInset),
-				theme.PopoverSurface(),
+				style.Width(fontFieldWidth),
+				kit.OptionPanel(),
 				style.Overflow(style.Clip),
 			)
-			ui.ScrollView().Style(style.MaxHeight(250), style.Width(style.Fill)).Children(func() {
+			ui.ScrollView().Style(style.MaxHeight(kit.OptionListHeight), style.Width(style.Fill)).Children(func() {
 				ui.Column().Style(style.Width(style.Fill), style.Gap(theme.SpaceHalf)).Children(func() {
 					ui.Dynamic(func() {
 						st.FontsRev.Get()
@@ -390,38 +392,21 @@ func viewFontCombobox(
 						matches := filterFonts(allFonts, query, filtering)
 						cur := currentFn()
 
+						option := func(value, label string, look style.Attr) {
+							chosen := value == cur
+							item := cb.Item(label).Style(kit.OptionRow(), style.Checked(style.Background(theme.SelectedBg))).OnClick(func() {
+								onCommit(value)
+							})
+							item.Children(func() { kit.OptionContent(label, func() bool { return chosen }, look) })
+							if chosen && !filtering {
+								item.ScrollIntoView(ui.ScrollIntoViewOptions{Align: style.Center, NearestContainer: true})
+							}
+						}
 						if !filtering {
-							def := cb.Item(defaultLabel).Style(
-								kit.PopoverRow(),
-								style.Padding(theme.Space2, theme.Space3),
-								style.Checked(style.Background(theme.SelectedBg)),
-								style.Hover(style.Background(theme.HoverBg)),
-							).OnClick(func() {
-								onCommit("")
-							})
-							def.Children(func() {
-								ui.Text(defaultLabel).Style(theme.Text(theme.TextMD), style.TextColor(style.Palette.TextMuted), style.Grow(1))
-								if cur == "" {
-									theme.Glyph("check", theme.IconMD, style.Palette.Accent).Style(theme.TextIcon(theme.TextMD))
-								}
-							})
+							option("", defaultLabel, style.TextColor(style.Palette.TextMuted))
 						}
 						for _, name := range matches {
-							n := name
-							item := cb.Item(n).Style(
-								kit.PopoverRow(),
-								style.Padding(theme.Space2, theme.Space3),
-								style.Checked(style.Background(theme.SelectedBg)),
-								style.Hover(style.Background(theme.HoverBg)),
-							).OnClick(func() {
-								onCommit(n)
-							})
-							item.Children(func() {
-								kit.CutTip(ui.Text(n).Style(style.Font(n), theme.Text(theme.TextMD), style.MaxLines(1), style.Grow(1)))
-								if n == cur {
-									theme.Glyph("check", theme.IconMD, style.Palette.Accent).Style(theme.TextIcon(theme.TextMD))
-								}
-							})
+							option(name, name, style.Font(name))
 						}
 						if len(matches) == 0 {
 							msg := locales.FontsLoading()

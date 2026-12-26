@@ -9,8 +9,18 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
+func menuSurface() style.Attr {
+	return style.Of(
+		style.Radius(theme.RadiusLG),
+		style.Background(theme.SurfaceCard),
+		style.BorderWidth(1),
+		style.BorderColor(style.Palette.Border),
+		style.Shadow(theme.ShadowPopover),
+	)
+}
+
 func StyleMenu(m *ui.Menu) {
-	m.Style(style.Radius(theme.RadiusLG), style.Background(theme.SurfaceCard), style.BorderColor(style.Palette.Border), style.Shadow(theme.ShadowPopover), style.MinWidth(180), style.Gap(theme.SpaceHalf)).ItemStyle(style.Radius(theme.RadiusMD))
+	m.Style(menuSurface(), style.MinWidth(180), style.Gap(theme.SpaceHalf)).ItemStyle(style.Radius(theme.RadiusMD))
 }
 
 var menuSpacerPNG = []byte{
