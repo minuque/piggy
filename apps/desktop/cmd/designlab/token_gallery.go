@@ -74,6 +74,7 @@ var colorTokens = []tokenGroup[s.Color]{
 	}},
 	{"按钮", []themeToken[s.Color]{
 		{"BtnControl", theme.BtnControl},
+		{"SearchBg", theme.SearchBg},
 	}},
 	{"上下文占用", []themeToken[s.Color]{
 		{"ContextPrompt", theme.ContextPrompt},

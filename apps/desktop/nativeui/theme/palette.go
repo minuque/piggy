@@ -75,6 +75,7 @@ var (
 	ContextReserved = s.LightDark(s.Hex("#BFC4CF"), s.Hex("#4A4C55"))
 
 	BtnControl = s.LightDark(s.Hex("#FFFFFF"), s.Hex("#404047"))
+	SearchBg   = s.LightDark(White, s.Palette.Surface)
 
 	BrandSkyTop    = s.LightDark(s.Hex("#5C74CB"), s.Hex("#35457F"))
 	BrandSkyBottom = s.LightDark(s.Hex("#4A61B8"), s.Hex("#273465"))

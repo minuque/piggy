@@ -126,7 +126,7 @@ func shortcutParts(ts *theme.ThemeState) []labPart {
 	return []labPart{
 		{"键帽（kit.KeyCap）", func() {
 			row(func() {
-				for _, k := range []string{"Esc", "Tab", "Enter", "↑", "↓", "!", kit.KeybindingText("ctrl+k"), kit.KeybindingText("ctrl+shift+p")} {
+				for _, k := range []string{"Esc", "Tab", "Enter", "↑↓", "!", kit.KeybindingText("ctrl+k"), kit.KeybindingText("ctrl+shift+p")} {
 					kit.KeyCap(k)
 				}
 			})

@@ -96,6 +96,8 @@ var staticIconBodies = map[string]string{
 	"square-terminal":         `<path d="m7 11 2-2-2-2"/><path d="M11 13h4"/><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/>`,
 	"grip-vertical":           `<circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/>`,
 	"chevrons-up-down":        `<path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/>`,
+	"arrow-up-down":           `<path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/>`,
+	"corner-down-left":        `<path d="M20 4v7a4 4 0 0 1-4 4H4"/><path d="m9 10-5 5 5 5"/>`,
 	"chevrons-down-up":        `<path d="m7 20 5-5 5 5"/><path d="m7 4 5 5 5-5"/>`,
 }
 

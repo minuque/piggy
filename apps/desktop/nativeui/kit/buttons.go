@@ -95,26 +95,31 @@ func raisedEdge(w float32, dark bool) s.Attr {
 	)
 }
 
+var keyIcons = map[string]string{"Enter": "corner-down-left", "↑↓": "arrow-up-down"}
+
 func KeyCap(label string) ui.Element {
-	th := ui.Current().Theme()
-	return keyCap(label, s.Palette.TextMuted).Style(
-		s.Background(theme.BtnControl),
-		raisedEdge(theme.ScalePx(th.FontSize, 1), th.Dark),
-	)
+	return keyCap(label, s.Palette.TextMuted).Style(s.Background(theme.SearchBg), s.BorderColor(s.Palette.Border))
 }
 
 func AccentKeyCap(label string) ui.Element {
-	return keyCap(label, s.Palette.AccentText).Style(s.Background(s.Palette.AccentText.Alpha(0.18)))
+	return keyCap(label, s.Palette.AccentText).Style(s.BorderColor(s.Palette.AccentText.Alpha(0.3)))
 }
 
 func keyCap(label string, color s.Color) ui.Element {
-	return ui.Box().Style(
-		s.MinWidth(theme.Space4),
+	return ui.Box().Label(label).Style(
+		s.MinWidth(theme.Space5),
+		s.MinHeight(theme.Space5),
 		s.Padding(0, theme.Space1),
 		s.Radius(theme.RadiusXS),
+		s.BorderWidth(1),
 		s.Align(s.Center),
+		s.Justify(s.Center),
 		s.NoShrink(true),
 	).Children(func() {
+		if icon, ok := keyIcons[label]; ok {
+			theme.StaticIcon(icon, theme.IconSM, color).Style(theme.TextIcon(theme.TextXS))
+			return
+		}
 		ui.Text(label).Style(theme.Text(theme.TextXS), s.TextColor(color), s.SingleLine(true))
 	})
 }

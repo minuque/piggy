@@ -16,6 +16,6 @@ func SmallSearchField(query *ui.Signal[string], placeholder, key string) *ui.Tex
 
 func searchField(query *ui.Signal[string], placeholder, key string, height, radius, text float32) *ui.TextInputElement {
 	field := ui.SearchField(query).Placeholder(placeholder)
-	field.Key(key).Label(placeholder).Style(s.MinHeight(height), s.Padding(theme.Space1, theme.Space7), s.Radius(radius), theme.Text(text))
+	field.Key(key).Label(placeholder).Style(s.MinHeight(height), s.Padding(theme.Space1, theme.Space7), s.Radius(radius), s.Background(theme.SearchBg), theme.Text(text))
 	return field
 }
