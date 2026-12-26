@@ -58,7 +58,6 @@
   "commonSubmit": "提交",
   "boardSubmitAnswers": "提交回答",
   "composerSteer": "引导",
-  "queueSteerWaiting": "等当前步骤完成",
   "queueHeldLabel": "等待发出",
   "queueInterruptAndSend": "中断并发送",
   "queueMoreCount": "另有 {count} 条",

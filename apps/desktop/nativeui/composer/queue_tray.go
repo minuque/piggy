@@ -299,16 +299,8 @@ func viewQueuedTrayRow(ts *theme.ThemeState, st *State, hub *session.Hub, e queu
 		}
 
 		if e.steer {
-			ui.Text(locales.QueueSteerWaiting()).Style(
-				theme.Text(theme.TextSM),
-				s.TextColor(s.Palette.TextMuted),
-				s.Padding(0, theme.Space1),
-				s.NoShrink(true),
-			)
-			viewQueuedActionSlot(st, false, func() {
-				theme.SmallIconButton("trash", locales.CommonRemove()).Key("qdel:" + id).KeepFocus().OnClick(func() {
-					hub.RemoveQueued(id)
-				})
+			theme.SmallIconButton("trash", locales.CommonRemove()).Key("qdel:" + id).KeepFocus().OnClick(func() {
+				hub.RemoveQueued(id)
 			})
 			return
 		}
@@ -325,46 +317,40 @@ func viewQueuedTrayRow(ts *theme.ThemeState, st *State, hub *session.Hub, e queu
 		}
 
 		ui.Toolbar(func() {
-			viewQueuedActionSlot(st, false, func() {
-				theme.SmallIconButton("pencil", locales.QueueEdit()).Key("qedit:" + id).KeepFocus().OnClick(func() {
-					hub.BeginQueueEdit(id)
-				})
-				theme.SmallIconButton("trash", locales.CommonRemove()).Key("qdel:" + id).KeepFocus().OnClick(func() {
-					hub.RemoveQueued(id)
-				})
-				if strings.TrimSpace(e.msg.Text) != "" {
-					theme.SmallIconButton("zap", locales.QueueInterruptAndSend()).Key("qinterrupt:" + id).KeepFocus().OnClick(func() {
-						hub.InterruptQueued(id)
-					})
-				}
+			theme.SmallIconButton("pencil", locales.QueueEdit()).Key("qedit:" + id).KeepFocus().OnClick(func() {
+				hub.BeginQueueEdit(id)
+			})
+			theme.SmallIconButton("trash", locales.CommonRemove()).Key("qdel:" + id).KeepFocus().OnClick(func() {
+				hub.RemoveQueued(id)
 			})
 			if strings.TrimSpace(e.msg.Text) != "" {
-				viewQueuedActionSlot(st, e.firstSteer, func() {
-					btn := ui.ButtonBase().Key("qsteer:"+id).Label(locales.ComposerSteer()).KeepFocus().
-						Style(
-							s.Height(theme.ControlSM),
-							s.Padding(0, theme.Space2),
-							s.Gap(theme.Space1),
-							s.Radius(theme.RadiusSM),
-							s.Align(s.Center),
-							s.Justify(s.Center),
-							s.NoShrink(true),
-							s.Cursor(s.CursorPointer),
-							s.TextColor(s.Palette.TextMuted),
-							s.Hover(s.Background(s.Palette.Text.Alpha(0.10)), s.TextColor(s.Palette.Text)),
-						).OnClick(func() {
-						hub.SteerQueued(id)
-					})
-					btn.Children(func() {
-						theme.StaticIconFor(btn, "corner-down-right", theme.IconMD, s.Palette.TextMuted, s.Palette.Text).Style(theme.TextIcon(theme.TextSM))
-						ui.Text(locales.ComposerSteer()).Style(theme.Text(theme.TextSM), s.SingleLine(true))
-					})
-					if e.firstSteer {
-						theme.ShortcutTooltip(ts, btn, locales.ComposerSteer, func() string {
-							return kit.KeybindingText("ctrl+enter")
-						})
-					}
+				theme.SmallIconButton("zap", locales.QueueInterruptAndSend()).Key("qinterrupt:" + id).KeepFocus().OnClick(func() {
+					hub.InterruptQueued(id)
 				})
+				btn := ui.ButtonBase().Key("qsteer:"+id).Label(locales.ComposerSteer()).KeepFocus().
+					Style(
+						s.Height(theme.ControlSM),
+						s.Padding(0, theme.Space2),
+						s.Gap(theme.Space1),
+						s.Radius(theme.RadiusSM),
+						s.Align(s.Center),
+						s.Justify(s.Center),
+						s.NoShrink(true),
+						s.Cursor(s.CursorPointer),
+						s.TextColor(s.Palette.TextMuted),
+						s.Hover(s.Background(s.Palette.Text.Alpha(0.10)), s.TextColor(s.Palette.Text)),
+					).OnClick(func() {
+					hub.SteerQueued(id)
+				})
+				btn.Children(func() {
+					theme.StaticIconFor(btn, "corner-down-right", theme.IconMD, s.Palette.TextMuted, s.Palette.Text).Style(theme.TextIcon(theme.TextSM))
+					ui.Text(locales.ComposerSteer()).Style(theme.Text(theme.TextSM), s.SingleLine(true))
+				})
+				if e.firstSteer {
+					theme.ShortcutTooltip(ts, btn, locales.ComposerSteer, func() string {
+						return kit.KeybindingText("ctrl+enter")
+					})
+				}
 			}
 		}).Label(locales.ComposerQueueActions()).Style(
 			s.Padding(0),
@@ -372,31 +358,4 @@ func viewQueuedTrayRow(ts *theme.ThemeState, st *State, hub *session.Hub, e queu
 			s.NoShrink(true),
 		)
 	})
-}
-
-func viewQueuedActionSlot(st *State, pinned bool, content func()) {
-	attrs := []s.Attr{
-		s.Gap(theme.SpaceHalf),
-		s.Align(s.Center),
-		s.NoShrink(true),
-	}
-	if pinned {
-		attrs = append(attrs, s.Opacity(func() float32 {
-			if st.Queue.Dragging.Get() {
-				return 0
-			}
-			return 1
-		}))
-	} else {
-		attrs = append(attrs,
-			s.Opacity(0),
-			s.Dynamic(func() s.Attr {
-				if st.Queue.Dragging.Get() {
-					return s.Attr{}
-				}
-				return s.Of(s.GroupHover(s.Opacity(1)), s.FocusWithin(s.Opacity(1)))
-			}),
-		)
-	}
-	ui.Row().Style(attrs...).Children(content)
 }

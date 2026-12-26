@@ -730,18 +730,6 @@ func (msgs Messages) ComposerSteer() string {
 	return Catalog.Format(msgs.locale, "composerSteer", nil)
 }
 
-// QueueSteerWaiting says "After current step"
-// in the language the app shows.
-func QueueSteerWaiting() string {
-	return Catalog.Say("queueSteerWaiting", nil)
-}
-
-// QueueSteerWaiting says "After current step"
-// in the language of msgs.
-func (msgs Messages) QueueSteerWaiting() string {
-	return Catalog.Format(msgs.locale, "queueSteerWaiting", nil)
-}
-
 // QueueHeldLabel says "Waiting to send"
 // in the language the app shows.
 func QueueHeldLabel() string {
