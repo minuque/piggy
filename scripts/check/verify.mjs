@@ -10,16 +10,22 @@ import {
   utimesSync,
   writeFileSync,
 } from "node:fs"
-import { homedir, tmpdir } from "node:os"
+import { constants, getPriority, homedir, setPriority, tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { setTimeout as sleep } from "node:timers/promises"
 
 import { run, runPnpm } from "../run.mjs"
 import { digest, planSteps } from "./plan.mjs"
-import { reportResults } from "./runner.mjs"
+import { reportResults, statusLine } from "./runner.mjs"
 
 const root = resolve(import.meta.dirname, "../..")
-const CONCURRENCY = 4
+const isCI = (env = process.env) => Boolean(env.CI) && !/^(?:0|false)$/i.test(env.CI.trim())
+const LOWERS_PRIORITY = process.platform === "win32" && !isCI()
+const STAGES = [
+  { stage: "static", limit: 3, background: true },
+  { stage: "typecheck", limit: 2, background: true },
+  { stage: "test", limit: 1 },
+]
 const KEEP_MS = 14 * 24 * 60 * 60 * 1000
 
 function git(args, { cwd = root, env } = {}) {
@@ -56,17 +62,19 @@ function readSnapshot(commit) {
         return [path, meta.split(" ")[2]]
       }),
   )
+  const manifestAt = (path) => JSON.parse(git(["cat-file", "blob", entries.get(path)]))
   const packages = [...entries.keys()]
     .filter((path) => /^(?:packages|apps)\/[^/]+\/package\.json$/.test(path))
     .sort()
     .map((path) => ({
-      ...JSON.parse(git(["cat-file", "blob", entries.get(path)])),
+      ...manifestAt(path),
       dir: path.slice(0, -"/package.json".length),
     }))
 
   return {
     tree: git(["rev-parse", `${commit}^{tree}`]),
     packages,
+    rootManifest: manifestAt("package.json"),
     oid: (path) => entries.get(path) ?? "",
   }
 }
@@ -144,47 +152,137 @@ function checkout(dir, commit) {
   git(["worktree", "add", "--quiet", "--detach", dir, commit])
 }
 
-function prepare(dir, { installKey, buildKey }) {
-  const once = (name, key, args) => {
-    const marker = join(dir, "node_modules", `.piggy-${name}`)
+function resetHome(home) {
+  rmSync(home, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 })
+  mkdirSync(home, { recursive: true })
+}
 
-    if (existsSync(marker) && readFileSync(marker, "utf8") === key) return
-    console.log(`verify: ${name}`)
-    rmSync(marker, { force: true })
-    run("pnpm", args, { cwd: dir })
-    writeFileSync(marker, key)
-  }
+function preparePhase(dir, name, key, args) {
+  const marker = join(dir, "node_modules", `.piggy-${name}`)
 
-  once("install", installKey, [
+  if (existsSync(marker) && readFileSync(marker, "utf8") === key) return []
+  rmSync(marker, { force: true })
+  return [
+    {
+      steps: [{ name, args }],
+      limit: 1,
+      required: true,
+      onPass: () => writeFileSync(marker, key),
+    },
+  ]
+}
+
+function installPhase(dir, { installKey }) {
+  return preparePhase(dir, "install", installKey, [
     "install",
     "--frozen-lockfile",
     "--ignore-scripts",
     "--prefer-offline",
+    "--config.confirmModulesPurge=false",
   ])
-  once("build", digest([installKey, buildKey]), ["--filter", "@piggy/extensions...", "build"])
 }
 
-export async function runPool(steps, cwd, { limit = CONCURRENCY, env, onPass } = {}) {
+function buildPhase(dir, { installKey, buildKey }) {
+  return preparePhase(dir, "build", digest([installKey, buildKey]), [
+    "--filter",
+    "@piggy/extensions...",
+    "build",
+  ])
+}
+
+/**
+ * @param {string[]} [argv]
+ * @param {NodeJS.ProcessEnv} [env]
+ */
+export function runMode(argv = process.argv.slice(2), env = process.env) {
+  const ci = isCI(env)
+
+  return { all: ci || argv.includes("--all"), verbose: ci || argv.includes("--verbose") }
+}
+
+export async function runPool(
+  steps,
+  cwd,
+  { limit = 1, env, failFast = true, onPass, onResult, exec = runPnpm } = {},
+) {
   const results = new Array(steps.length)
   let cursor = 0
+  let stopped = false
 
   async function worker() {
-    while (cursor < steps.length) {
+    while (!stopped && cursor < steps.length) {
       const index = cursor
       cursor += 1
       const step = steps[index]
-      const ran = await runPnpm(step.args, cwd, env)
+      const result = { name: step.name, ...(await exec(step.args, cwd, env)) }
 
-      if (ran.code === 0) onPass?.(step)
-      results[index] = { name: step.name, ...ran }
+      results[index] = result
+      if (result.code === 0) onPass?.(step)
+      else if (failFast) stopped = true
+      onResult?.(result)
     }
   }
 
   await Promise.all(Array.from({ length: Math.min(limit, steps.length) }, worker))
-  return results
+  return {
+    results: results.filter(Boolean),
+    skipped: steps.filter((_, index) => !results[index]).map((step) => step.name),
+  }
 }
 
-export async function verify(commit, label) {
+async function withLowPriority(action) {
+  if (!LOWERS_PRIORITY) return await action()
+  const original = getPriority()
+
+  setPriority(constants.priority.PRIORITY_BELOW_NORMAL)
+  try {
+    return await action()
+  } finally {
+    setPriority(original)
+  }
+}
+
+export function stagePhases(steps, { testEnv, ...options } = {}) {
+  return STAGES.map(({ stage, ...phase }) => ({
+    ...options,
+    ...phase,
+    steps: steps.filter((step) => step.stage === stage),
+    env: stage === "test" ? { ...options.env, ...testEnv } : options.env,
+  }))
+}
+
+export async function runPhases(phases, cwd, { failFast = true, onResult, exec } = {}) {
+  const results = []
+  const skipped = []
+  let blocked = false
+
+  for (const { steps, required = false, background = false, ...options } of phases) {
+    if (blocked) {
+      skipped.push(...steps.map((step) => step.name))
+      continue
+    }
+
+    const pool = () => runPool(steps, cwd, { ...options, failFast, onResult, exec })
+    const ran = await (background ? withLowPriority(pool) : pool())
+
+    results.push(...ran.results)
+    skipped.push(...ran.skipped)
+    blocked = (failFast || required) && ran.results.some((result) => result.code !== 0)
+  }
+
+  return { results, skipped }
+}
+
+export async function runAndReport(label, phases, cwd, { all, verbose, started }) {
+  const { results, skipped } = await runPhases(phases, cwd, {
+    failFast: !all,
+    onResult: (result) => console.log(statusLine(result)),
+  })
+
+  reportResults(label, results, { skipped, verbose, ms: Date.now() - started })
+}
+
+export async function verify(commit, label, { started = Date.now(), ...mode } = runMode()) {
   const common = commonDir()
   const ledger = createLedger(join(common, "piggy-verified"))
   const plan = planSteps(readSnapshot(commit))
@@ -196,34 +294,40 @@ export async function verify(commit, label) {
   }
 
   const dir = join(homedir(), ".cache", "piggy-verify", digest([common]).slice(0, 12))
+  const home = `${dir}.home`
 
   mkdirSync(resolve(dir, ".."), { recursive: true })
   await withLock(`${dir}.lock`, async () => {
     const pending = pendingSteps()
 
+    if (pending.length === 0) {
+      console.log(`${label}: 内容都已验证过，跳过 ${plan.steps.length} 步`)
+      return
+    }
+
     console.log(
       `${label}: 跳过已验证的 ${plan.steps.length - pending.length} 步，运行 ${pending.map((step) => step.name).join(", ")}`,
     )
+    resetHome(home)
     checkout(dir, commit)
-    prepare(dir, plan)
-    const options = {
+    const [checks, ...packagePhases] = stagePhases(pending, {
       env: { GOFLAGS: `${process.env.GOFLAGS ?? ""} -trimpath`.trim() },
+      testEnv: { PIGGY_HOME: home },
       onPass: (step) => ledger.add(step.key),
-    }
-    const light = await runPool(
-      pending.filter((step) => !step.heavy),
-      dir,
-      options,
-    )
-    const heavy = light.every((result) => result.code === 0)
-      ? await runPool(
-          pending.filter((step) => step.heavy),
-          dir,
-          { ...options, limit: 1 },
-        )
-      : []
+    })
+    const needsBuild = packagePhases.some((phase) => phase.steps.length > 0)
 
+    await runAndReport(
+      label,
+      [
+        ...installPhase(dir, plan),
+        checks,
+        ...(needsBuild ? buildPhase(dir, plan) : []),
+        ...packagePhases,
+      ],
+      dir,
+      { ...mode, started },
+    )
     ledger.prune()
-    reportResults(label, [...light, ...heavy])
   })
 }

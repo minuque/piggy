@@ -1,26 +1,30 @@
 import { spawnSync } from "node:child_process"
-import { resolve } from "node:path"
+import { existsSync, readdirSync, readFileSync } from "node:fs"
+import { join, resolve } from "node:path"
 
+import { listSteps } from "./plan.mjs"
 import { reportResults, splitCommandArgs } from "./runner.mjs"
-import { runPool, snapshotWorkingTree, verify } from "./verify.mjs"
+import {
+  runAndReport,
+  runMode,
+  runPool,
+  snapshotWorkingTree,
+  stagePhases,
+  verify,
+} from "./verify.mjs"
 
 const root = resolve(import.meta.dirname, "../..")
 const MAX_ARG_CHARS = process.platform === "win32" ? 6000 : 100_000
 const LINTABLE = /\.(?:[cm]?[jt]sx?)$/
 const FORMATTABLE = /\.(?:[cm]?[jt]sx?|jsonc?|css|html|md|ya?ml)$/
 
-const CHECK_STEPS = [
-  { name: "test", args: ["test"] },
-  {
-    name: "typecheck:packages",
-    args: ["-r", "--workspace-concurrency=3", "--if-present", "typecheck"],
-  },
-  { name: "format", args: ["exec", "oxfmt", "--check", "."] },
-  { name: "oxlint", args: ["exec", "oxlint", "."] },
-  { name: "no-comments", args: ["exec", "node", "scripts/check/no-comments.mjs"] },
-  { name: "repo-rules", args: ["exec", "node", "scripts/check/repo-rules.mjs"] },
-  { name: "arch-ts", args: ["exec", "node", "scripts/check/arch-ts.mjs"] },
-]
+function workspacePackages() {
+  return ["apps", "packages"]
+    .flatMap((group) => readdirSync(join(root, group)).map((name) => `${group}/${name}`))
+    .filter((dir) => existsSync(join(root, dir, "package.json")))
+    .sort()
+    .map((dir) => ({ ...JSON.parse(readFileSync(join(root, dir, "package.json"), "utf8")), dir }))
+}
 
 function changedFiles() {
   const list = (args) => {
@@ -38,7 +42,7 @@ function changedFiles() {
   ]
 }
 
-async function fixTouched() {
+async function fixTouched({ started, verbose }) {
   const files = changedFiles()
   const fileSteps = (name, prefix, pattern) =>
     splitCommandArgs(
@@ -50,14 +54,17 @@ async function fixTouched() {
     ...fileSteps("format", ["exec", "oxfmt", "--no-error-on-unmatched-pattern"], FORMATTABLE),
     ...fileSteps("oxlint", ["exec", "oxlint", "--fix"], LINTABLE),
   ]
-  const results = await runPool(steps, root, { limit: 1 })
+  const { results } = await runPool(steps, root, { failFast: false })
 
-  if (results.some((result) => result.code !== 0)) reportResults("check:touched 修复", results)
+  if (results.some((result) => result.code !== 0))
+    reportResults("check:touched 修复", results, { verbose, ms: Date.now() - started })
 }
 
+const mode = { ...runMode(), started: Date.now() }
+
 if (process.argv.includes("--touched")) {
-  await fixTouched()
-  if (!process.exitCode) await verify(snapshotWorkingTree(), "check:touched")
+  await fixTouched(mode)
+  if (!process.exitCode) await verify(snapshotWorkingTree(), "check:touched", mode)
 } else {
-  reportResults("check", await runPool(CHECK_STEPS, root))
+  await runAndReport("check", stagePhases(listSteps(workspacePackages())), root, mode)
 }
