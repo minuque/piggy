@@ -766,18 +766,6 @@ func (msgs Messages) QueueInterruptAndSend() string {
 	return Catalog.Format(msgs.locale, "queueInterruptAndSend", nil)
 }
 
-// QueueMoreActions says "More actions"
-// in the language the app shows.
-func QueueMoreActions() string {
-	return Catalog.Say("queueMoreActions", nil)
-}
-
-// QueueMoreActions says "More actions"
-// in the language of msgs.
-func (msgs Messages) QueueMoreActions() string {
-	return Catalog.Format(msgs.locale, "queueMoreActions", nil)
-}
-
 // QueueMoreCount says "{count} more"
 // in the language the app shows.
 func QueueMoreCount(count int) string {

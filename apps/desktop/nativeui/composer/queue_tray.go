@@ -332,13 +332,11 @@ func viewQueuedTrayRow(ts *theme.ThemeState, st *State, hub *session.Hub, e queu
 				theme.SmallIconButton("trash", locales.CommonRemove()).Key("qdel:" + id).KeepFocus().OnClick(func() {
 					hub.RemoveQueued(id)
 				})
-				more := kit.SquareButton(locales.QueueMoreActions(), theme.ControlSM).Key("qmore:" + id).KeepFocus()
-				more.Children(func() {
-					theme.StaticIconFor(more, "ellipsis", theme.IconMD, s.Palette.TextMuted, s.Palette.Text)
-				})
-				more.Menu(func(m *ui.Menu) {
-					fillQueuedMenu(m, st, hub, e)
-				})
+				if strings.TrimSpace(e.msg.Text) != "" {
+					theme.SmallIconButton("zap", locales.QueueInterruptAndSend()).Key("qinterrupt:" + id).KeepFocus().OnClick(func() {
+						hub.InterruptQueued(id)
+					})
+				}
 			})
 			if strings.TrimSpace(e.msg.Text) != "" {
 				viewQueuedActionSlot(st, e.firstSteer, func() {
@@ -346,6 +344,7 @@ func viewQueuedTrayRow(ts *theme.ThemeState, st *State, hub *session.Hub, e queu
 						Style(
 							s.Height(theme.ControlSM),
 							s.Padding(0, theme.Space2),
+							s.Gap(theme.Space1),
 							s.Radius(theme.RadiusSM),
 							s.Align(s.Center),
 							s.Justify(s.Center),
@@ -357,6 +356,7 @@ func viewQueuedTrayRow(ts *theme.ThemeState, st *State, hub *session.Hub, e queu
 						hub.SteerQueued(id)
 					})
 					btn.Children(func() {
+						theme.StaticIconFor(btn, "corner-down-right", theme.IconMD, s.Palette.TextMuted, s.Palette.Text).Style(theme.TextIcon(theme.TextSM))
 						ui.Text(locales.ComposerSteer()).Style(theme.Text(theme.TextSM), s.SingleLine(true))
 					})
 					if e.firstSteer {

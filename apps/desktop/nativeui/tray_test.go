@@ -455,3 +455,29 @@ func TestQueueDragDownLandsBeforeTheRowBelowTheLine(t *testing.T) {
 	}
 	t.Fatal("dragging down did not reorder")
 }
+
+func TestQueueRowInterruptsInOneClick(t *testing.T) {
+	_, tt, client := newTrayTestWorkbench(t, []gateway.QueuedMessage{{ID: "q1", Kind: "follow_up", Text: "马上发这条"}}, 1100, 720)
+	row, ok := tt.Find("马上发这条")
+	if !ok {
+		t.Fatal("queued row not found")
+	}
+	tt.MoveTo(rectCenter(row))
+	tt.Advance(300 * time.Millisecond)
+	tt.Frame()
+	if err := tt.Click(locales.QueueInterruptAndSend()); err != nil {
+		t.Fatalf("interrupt must be a button on the row itself: %v", err)
+	}
+	for deadline := time.Now().Add(time.Second); time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
+		client.mu.Lock()
+		got := append([]string(nil), client.interrupts...)
+		client.mu.Unlock()
+		if len(got) > 0 {
+			if got[0] != "q1" {
+				t.Fatalf("interrupted %v, want q1", got)
+			}
+			return
+		}
+	}
+	t.Fatal("clicking interrupt did nothing")
+}

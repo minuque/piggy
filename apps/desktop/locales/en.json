@@ -61,7 +61,6 @@
   "queueSteerWaiting": "After current step",
   "queueHeldLabel": "Waiting to send",
   "queueInterruptAndSend": "Interrupt & send",
-  "queueMoreActions": "More actions",
   "queueMoreCount": "{count} more",
   "@queueMoreCount": {
     "placeholders": {
