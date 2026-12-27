@@ -1278,6 +1278,7 @@
   "sidebarAddProject": "Add project",
   "sidebarAllProjects": "All projects",
   "sidebarNoMatchingProjects": "No matching projects",
+  "projectSettings": "Project settings",
   "sidebarProjectSettings": "Project settings for {name}",
   "sidebarPinProject": "Pin project {name}",
   "sidebarUnpinProject": "Unpin project {name}",

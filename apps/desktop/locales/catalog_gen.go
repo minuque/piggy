@@ -10798,6 +10798,18 @@ func (msgs Messages) SidebarNoMatchingProjects() string {
 	return Catalog.Format(msgs.locale, "sidebarNoMatchingProjects", nil)
 }
 
+// ProjectSettings says "Project settings"
+// in the language the app shows.
+func ProjectSettings() string {
+	return Catalog.Say("projectSettings", nil)
+}
+
+// ProjectSettings says "Project settings"
+// in the language of msgs.
+func (msgs Messages) ProjectSettings() string {
+	return Catalog.Format(msgs.locale, "projectSettings", nil)
+}
+
 // SidebarProjectSettings says "Project settings for {name}"
 // in the language the app shows.
 func SidebarProjectSettings(name string) string {

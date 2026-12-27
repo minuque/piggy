@@ -30,9 +30,7 @@ type RowItem struct {
 	ChildKind      string
 	ChildID        string
 	ParentID       string
-	TaskID         string
 	Indent         int
-	HasNextSibling bool
 	StartedAt      int64
 }
 
@@ -44,7 +42,7 @@ func (r RowItem) Key() string {
 		return "more:" + r.Cwd + ":" + r.Label
 	case "child":
 		if r.ChildKind == ChildSubagent {
-			return r.Session.ID
+			return r.ChildID
 		}
 		return r.ChildKind + ":" + r.ChildID
 	default:
@@ -120,6 +118,9 @@ func makeSessionRow(hub *session.Hub, sess gateway.SessionMetadata, isPinned boo
 	} else {
 		sess.SessionName = ""
 	}
+	if r.Running {
+		sess.UpdatedAt = 0
+	}
 	r.Session = sess
 	return r
 }
@@ -128,10 +129,11 @@ type folderBuilder struct {
 	hub        *session.Hub
 	subagents  map[string][]gateway.SessionMetadata
 	activePath []string
+	treeTails  map[string]bool
 }
 
 func newFolderBuilder(hub *session.Hub) folderBuilder {
-	b := folderBuilder{hub: hub, activePath: activePath(hub), subagents: make(map[string][]gateway.SessionMetadata)}
+	b := folderBuilder{hub: hub, activePath: activePath(hub), subagents: make(map[string][]gateway.SessionMetadata), treeTails: make(map[string]bool)}
 	for _, sub := range hub.Subagents {
 		b.subagents[sub.ParentSessionID] = append(b.subagents[sub.ParentSessionID], sub)
 	}
@@ -177,14 +179,18 @@ func (s *State) orderFolderWithForks(b folderBuilder, group []gateway.SessionMet
 		}
 		last := len(extra) + len(kids) - 1
 		for i, c := range extra {
-			c.HasNextSibling = i < last
+			if i == last {
+				b.treeTails[c.Key()] = true
+			}
 			out = append(out, c)
 		}
 		for i, ch := range kids {
 			r := makeSessionRow(b.hub, ch, false)
 			r.Indent = 1
 			r.IsFork = true
-			r.HasNextSibling = len(extra)+i < last
+			if len(extra)+i == last {
+				b.treeTails[r.Key()] = true
+			}
 			out = append(out, r)
 		}
 	}
@@ -376,6 +382,7 @@ func (s *State) buildFolderRows(hub *session.Hub, pinned, active []gateway.Sessi
 			})
 		}
 	}
+	s.treeTails.Set(builder.treeTails)
 	return nextRows
 }
 

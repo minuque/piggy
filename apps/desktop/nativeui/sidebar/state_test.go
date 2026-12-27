@@ -1,8 +1,10 @@
 package sidebar
 
 import (
+	"reflect"
 	"testing"
 
+	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 )
 
@@ -24,5 +26,41 @@ func TestSyncStatusExpandsWorkingShelfOnlyOnEnteringInbox(t *testing.T) {
 		if st.WorkingExpanded.Peek() {
 			t.Fatalf("shelf %v: syncing inside inbox re-expanded the shelf", shelf)
 		}
+	}
+}
+
+func TestSubagentRowsStayTheSameWhileRunning(t *testing.T) {
+	t.Setenv("PIGGY_HOME", t.TempDir())
+	hub := session.NewHub(nil, "", session.HubHooks{})
+	st := NewState()
+	sub := func(id string, step int64) gateway.SessionMetadata {
+		return gateway.SessionMetadata{
+			ID: id, ParentSessionID: "main", Subagent: true, SessionName: id, Cwd: "/w/alpha", UpdatedAt: step,
+			SubagentInfo: &gateway.SubagentInfo{Name: id, Progress: &gateway.RunProgress{Steps: []gateway.RunProgressStep{{Tool: "read", At: step}}}},
+		}
+	}
+	rebuild := func(step int64, running map[string]int64, subs ...string) []RowItem {
+		sessions := []gateway.SessionMetadata{{ID: "main", SessionName: "主会话", Cwd: "/w/alpha", UpdatedAt: step}}
+		for _, id := range subs {
+			sessions = append(sessions, sub(id, step))
+		}
+		hub.ApplyServerSnapshot(gateway.ServerSnapshot{Sessions: sessions, RunningSessions: running})
+		hub.ActiveSessionID = "main"
+		st.Rebuild(hub)
+		return st.Rows
+	}
+	before := rebuild(1, map[string]int64{"main": 1, "a": 1}, "a")
+	if !st.treeTails.Peek()["a"] {
+		t.Fatal("the only child must end the branch")
+	}
+	if got := rebuild(2, map[string]int64{"main": 1, "a": 1}, "a"); !reflect.DeepEqual(before, got) {
+		t.Fatalf("进度变化不能改动行数据，否则列表会重建整行并重放淡入，辅助线跟着闪：\n%+v\n%+v", before, got)
+	}
+	got := rebuild(3, map[string]int64{"main": 1, "b": 1}, "a", "b")
+	if !reflect.DeepEqual(before[len(before)-1], got[len(got)-2]) {
+		t.Fatal("运行结束或多出兄弟行时，原有子代理行不能重建")
+	}
+	if tails := st.treeTails.Peek(); tails["a"] || !tails["b"] {
+		t.Fatalf("branch must now end at b, got %v", tails)
 	}
 }

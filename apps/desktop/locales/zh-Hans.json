@@ -925,6 +925,7 @@
   "sidebarAddProject": "添加项目",
   "sidebarAllProjects": "所有项目",
   "sidebarNoMatchingProjects": "没有匹配的项目",
+  "projectSettings": "项目设置",
   "sidebarProjectSettings": "{name} 项目设置",
   "sidebarPinProject": "置顶项目 {name}",
   "sidebarUnpinProject": "取消置顶项目 {name}",

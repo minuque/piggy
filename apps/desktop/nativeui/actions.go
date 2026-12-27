@@ -1,6 +1,7 @@
 package nativeui
 
 import (
+	"cmp"
 	"context"
 	"net/http"
 	"strconv"
@@ -202,11 +203,12 @@ func (w *Workbench) deleteProject(cwd string) {
 }
 
 func (w *Workbench) deleteSession(id string) {
+	parent, _ := w.hub.ParentOf(id)
 	w.hub.DeleteSession(id, func(deletedID string) {
 		w.sidebar.RemovePinned(deletedID)
 		w.sidebar.Rebuild(w.hub)
-		if w.hub.ActiveSessionID == "" && w.sidebar.FirstID != "" {
-			w.hub.SelectSession(w.sidebar.FirstID)
+		if next := cmp.Or(parent.ID, w.sidebar.FirstID); w.hub.ActiveSessionID == "" && next != "" {
+			w.hub.SelectSession(next)
 		}
 	})
 }
