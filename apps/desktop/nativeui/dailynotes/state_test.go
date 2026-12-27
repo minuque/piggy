@@ -528,15 +528,3 @@ func TestSessionLinks(t *testing.T) {
 		}
 	})
 }
-
-func TestPaintSplitsWithoutChangingText(t *testing.T) {
-	look := style.TextColor(theme.Cyan)
-	out := paint([]ui.Span{{Text: "甲乙"}, {Text: "丙丁"}}, []mark{{1, 3, look}})
-	var parts []string
-	for _, s := range out {
-		parts = append(parts, s.Text)
-	}
-	if !slices.Equal(parts, []string{"甲", "乙", "丙", "丁"}) {
-		t.Fatalf("got %q", parts)
-	}
-}

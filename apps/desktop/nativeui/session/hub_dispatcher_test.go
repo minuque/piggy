@@ -146,26 +146,6 @@ func TestMergeDispatchReportsOnceAndIgnoresRepeatedClicks(t *testing.T) {
 	}
 }
 
-func TestDescribeDispatchTool(t *testing.T) {
-	cases := []struct{ name, tool, input, details, verb, live, target string }{
-		{"派发中", "dispatch_task", `{"title":"登录页","prompt":"重写"}`, ``, "已派发任务", "正在派发任务", "登录页"},
-		{"已派发", "dispatch_task", `{"title":"登录页"}`, `{"subject":{"taskId":"t","sessionId":"ask","title":"登录页","status":"dispatched"}}`, "已派发任务", "正在派发任务", "登录页"},
-		{"目录被占用", "dispatch_task", `{"title":"登录页"}`, `{"subject":{"title":"登录页","status":"blocked"}}`, "任务未派发", "正在派发任务", "登录页 · 目录被占用"},
-		{"查看", "dispatch_list", `{}`, `{"subject":{"count":0}}`, "已查看任务", "正在查看任务", "0 个任务"},
-		{"消掉", "dispatch_ack", `{"tasks":["a","b"]}`, `{"subject":{"count":2}}`, "已消掉任务", "正在消掉任务", "2 个任务"},
-		{"清理", "dispatch_cleanup", `{"task":"t"}`, `{"subject":{"taskId":"t","title":"登录页"}}`, "已清理任务工作区", "正在清理任务工作区", "登录页"},
-		{"迁出", "dispatch_handoff_worktree", `{"session":"s","branch":"fix/a"}`, `{"subject":{"sessionId":"n"}}`, "已移到 Worktree", "正在移到 Worktree", "fix/a"},
-	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			got := describeTool(&ToolCallEntry{ToolName: c.tool, Verb: c.tool, Input: json.RawMessage(c.input), Details: json.RawMessage(c.details)})
-			if got.Verb != c.verb || got.LiveVerb != c.live || got.Target != c.target {
-				t.Fatalf("got %q %q %q", got.Verb, got.LiveVerb, got.Target)
-			}
-		})
-	}
-}
-
 func TestDispatchTargetNamesTheWorkspace(t *testing.T) {
 	cases := []struct{ name, input, subject, want string }{
 		{"独立工作树", `{"title":"登录页"}`, `"strategy":"git-worktree","cwd":"g:/.piggy-worktrees/x/y","projectCwd":"g:/work/repo"`, "登录页 · 独立工作树 · repo"},

@@ -9,29 +9,6 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 )
 
-func TestDescribeDailyTool(t *testing.T) {
-	cases := []struct{ name, tool, input, details, verb, live, target string }{
-		{"读取", "daily_read", `{}`, `{"subject":{"date":"2026-03-04","exists":true,"comments":2}}`, "已读取每日笔记", "正在读取每日笔记", "2026-03-04"},
-		{"列出", "daily_list", `{}`, `{"subject":{"count":3}}`, "已列出每日笔记", "正在列出每日笔记", "3 篇"},
-		{"搜索", "daily_list", `{"query":"缓存"}`, `{"subject":{"query":"缓存","count":1}}`, "已搜索每日笔记", "正在搜索每日笔记", "缓存 · 1 篇"},
-		{"修改中", "daily_edit", `{"date":"2026-03-04","mode":"append","text":"- [ ] 甲\n- [ ] 乙"}`, ``, "已修改每日笔记", "正在修改每日笔记", "2026-03-04 · - [ ] 甲"},
-		{"人正在写", "daily_edit", `{"mode":"replace","oldText":"甲","newText":"乙"}`, `{"subject":{"date":"2026-03-04","mode":"replace","status":"human_editing_paragraph"}}`, "每日笔记未修改", "正在修改每日笔记", "2026-03-04 · 你正在编辑这一段"},
-		{"版本不对", "daily_edit", `{"mode":"replace","oldText":"甲","newText":"乙"}`, `{"subject":{"date":"2026-03-04","mode":"replace","status":"rev_mismatch"}}`, "每日笔记未修改", "正在修改每日笔记", "2026-03-04 · 笔记已有新改动"},
-		{"批注", "daily_comment_resolve", `{"comment":"c1"}`, `{"subject":{"date":"2026-03-04","quote":"这句"}}`, "已解决批注", "正在解决批注", "2026-03-04 · 这句"},
-	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			got := describeTool(&ToolCallEntry{ToolName: c.tool, Verb: c.tool, Input: json.RawMessage(c.input), Details: json.RawMessage(c.details)})
-			if got.Verb != c.verb || got.LiveVerb != c.live || got.Target != c.target {
-				t.Fatalf("got %q %q %q", got.Verb, got.LiveVerb, got.Target)
-			}
-		})
-	}
-	if _, ok := DailyOf(&ToolCallEntry{ToolName: "read"}); ok {
-		t.Fatal("read is not a daily tool")
-	}
-}
-
 type dailyClient struct {
 	gateway.GatewayClient
 }

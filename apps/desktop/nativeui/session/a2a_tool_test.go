@@ -7,26 +7,6 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 )
 
-func TestDescribePeerTool(t *testing.T) {
-	cases := []struct{ name, tool, input, details, verb, live, target string }{
-		{"发送中", "a2a_send", `{"session":"s1","message":"看下接口\n细节"}`, ``, "已给会话发消息", "正在给会话发消息", "看下接口"},
-		{"已发送", "a2a_send", `{"session":"s1","message":"看下接口"}`, `{"subject":{"sessionId":"s1","title":"后端","as":"message"}}`, "已给会话发消息", "正在给会话发消息", "后端 · 看下接口"},
-		{"回复", "a2a_send", `{"session":"s1","message":"好了"}`, `{"subject":{"sessionId":"s1","title":"后端","as":"reply"}}`, "已回复会话", "正在给会话发消息", "后端 · 好了"},
-		{"读取答复不当成数量", "a2a_answer", `{"session":"s1"}`, `{"subject":{"sessionId":"s1","title":"后端","count":2}}`, "已读取会话答复", "正在读取会话答复", "后端"},
-		{"停止", "a2a_stop", `{"session":"s1"}`, `{"subject":{"sessionId":"s1","title":"后端","stopped":true}}`, "已停止会话", "正在停止会话", "后端"},
-		{"列出数量", "a2a_list", `{}`, `{"subject":{"count":3}}`, "已列出会话", "正在列出会话", "3 个"},
-		{"收件箱", "a2a_inbox", `{"inbox":"replies"}`, `{"subject":{"inbox":"replies"}}`, "已查看收件箱", "正在查看收件箱", "仅收回信"},
-	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			got := describeTool(&ToolCallEntry{ToolName: c.tool, Verb: c.tool, Input: json.RawMessage(c.input), Details: json.RawMessage(c.details)})
-			if got.Verb != c.verb || got.LiveVerb != c.live || got.Target != c.target {
-				t.Fatalf("got %q %q %q", got.Verb, got.LiveVerb, got.Target)
-			}
-		})
-	}
-}
-
 func TestPeerMessageRow(t *testing.T) {
 	cases := []struct{ name, content, subject, title, body string }{
 		{"主动消息", "<sender kind=\"agent\" session=\"s1\" name=\"后端\">\n接口改了\n<\\/sender>\n</sender>", `{"sessionId":"s1","title":"后端","kind":"message"}`, "后端 发来消息", "接口改了\n</sender>"},

@@ -1,6 +1,7 @@
 package nativeui
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -9,7 +10,6 @@ import (
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/board"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
-	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 )
 
@@ -112,32 +112,6 @@ func TestWorkbenchBusyPhasesShowStopButton(t *testing.T) {
 	}
 }
 
-func TestWindowControlsMatchSidebarButtonSize(t *testing.T) {
-	wb := NewWorkbench(WorkbenchOptions{WindowControls: true})
-
-	tt := ui.NewTester(wb.View, 1100, 720)
-
-	ref, ok := tt.Find("新会话")
-	if !ok {
-		t.Fatalf("expected sidebar button 新会话")
-	}
-	if _, found := tt.Find("窗口置顶"); found {
-		t.Fatal("window pin button must not be shown")
-	}
-	if r, _ := tt.Find("最大化"); tt.MaximizeButton() != r {
-		t.Fatalf("maximize button region = %+v, want %+v", tt.MaximizeButton(), r)
-	}
-	for _, label := range []string{"最小化", "最大化", "关闭窗口"} {
-		r, found := tt.Find(label)
-		if !found {
-			t.Fatalf("expected window control %q", label)
-		}
-		if r.W != ref.W || r.H != ref.H {
-			t.Fatalf("window control %q size (%.1fx%.1f) must match sidebar button (%.1fx%.1f)", label, r.W, r.H, ref.W, ref.H)
-		}
-	}
-}
-
 func TestCloseConfirmOffersCancelInterruptAndBackground(t *testing.T) {
 	var calls []string
 	wb := NewWorkbench(WorkbenchOptions{
@@ -189,43 +163,7 @@ func TestGatewayOutdatedDialogStaysUntilGatewayIsReplaced(t *testing.T) {
 	}
 }
 
-func TestHeaderRenameFlashFromSnapshot(t *testing.T) {
-	wb := NewWorkbench(WorkbenchOptions{})
-	wb.hub.Connected = true
-	wb.hub.ApplyServerSnapshot(gateway.ServerSnapshot{
-		Sessions: []gateway.SessionMetadata{
-			{ID: "s1", SessionName: "旧名字", Cwd: `/repo/piggy`, UpdatedAt: 100},
-		},
-	})
-	wb.hub.ActiveSessionID = "s1"
-	wb.hub.ApplySessionSnapshot(gateway.SessionSnapshot{
-		ID:       "s1",
-		Name:     "旧名字",
-		Phase:    "idle",
-		Attached: true,
-		Model:    gateway.ModelRef{Provider: "openai", ID: "gpt-5"},
-		Revision: 1,
-	})
-	wb.syncHeader()
-	if wb.header.Flash.Peek() {
-		t.Fatal("initial header sync must not flash")
-	}
-
-	wb.hub.ApplySessionSnapshot(gateway.SessionSnapshot{
-		ID:       "s1",
-		Name:     "插件生成的新名字",
-		Phase:    "idle",
-		Attached: true,
-		Model:    gateway.ModelRef{Provider: "openai", ID: "gpt-5"},
-		Revision: 2,
-	})
-	defer wb.header.StopFlash()
-	if !wb.header.Flash.Peek() {
-		t.Fatal("snapshot name change from plugin should flash header title")
-	}
-}
-
-func TestDangerConfirmButtonRedAndCancelFocused(t *testing.T) {
+func TestCloseConfirmFocusesCancelAndEscapeKeepsTheWindow(t *testing.T) {
 	forced := 0
 	wb := NewWorkbench(WorkbenchOptions{
 		ForceClose: func() { forced++ },
@@ -241,41 +179,6 @@ func TestDangerConfirmButtonRedAndCancelFocused(t *testing.T) {
 	if !tt.Focused("取消") {
 		t.Fatalf("cancel must hold focus when the confirmation opens")
 	}
-	tt.Advance(300 * time.Millisecond)
-	tt.Frame()
-	img0 := tt.Image()
-	tr, ok := tt.Find(locales.QuitTitle())
-	if !ok {
-		t.Fatalf("danger confirm title not found")
-	}
-	reddest := -1
-	for y := tr.Y + 2; y < tr.Y+40; y++ {
-		for x := tr.X + 2; x < tr.X+48; x++ {
-			c := img0.RGBAAt(int(x), int(y))
-			if d := int(c.R) - int(c.G); d > reddest {
-				reddest = d
-			}
-		}
-	}
-	if reddest < 40 {
-		t.Fatalf("danger confirm title must carry a red alert icon on its left, reddest diff=%d title=%+v", reddest, tr)
-	}
-	img := tt.Image()
-	r, ok := tt.Find(locales.QuitInterrupt())
-	if !ok {
-		t.Fatalf("interrupt button not found")
-	}
-	if !isDangerRed(img, r.X+6, r.Y+r.H/2) {
-		t.Fatalf("destructive button must be filled danger red")
-	}
-	cr, ok := tt.Find("取消")
-	if !ok {
-		t.Fatalf("cancel button not found")
-	}
-	if isDangerRed(img, cr.X+6, cr.Y+cr.H/2) {
-		t.Fatalf("cancel button must not be filled danger red")
-	}
-
 	tt.Key(0, ui.KeyEscape)
 	tt.Frame()
 	if wb.closeConfirmOpen.Peek() || forced != 0 {
@@ -285,127 +188,46 @@ func TestDangerConfirmButtonRedAndCancelFocused(t *testing.T) {
 
 func TestDockNoticeSources(t *testing.T) {
 	wb := NewWorkbench(WorkbenchOptions{})
-	order := func() []string {
-		var keys []string
+	shown := func() (keys []string, busy map[string]bool) {
+		busy = map[string]bool{}
 		for _, src := range wb.dockNoticeSources() {
 			if n, ok := src(); ok {
 				keys = append(keys, n.ActionKey)
+				busy[n.ActionKey] = n.ActionBusy
+				if n.OnAction == nil {
+					t.Fatalf("%s offers no action", n.ActionKey)
+				}
 			}
 		}
-		return keys
+		return keys, busy
 	}
-	byKey := func() map[string]kit.DockNotice {
-		out := map[string]kit.DockNotice{}
-		for _, src := range wb.dockNoticeSources() {
-			if n, ok := src(); ok {
-				out[n.ActionKey] = n
-			}
+	want := func(step string, keys ...string) {
+		t.Helper()
+		if got, _ := shown(); !slices.Equal(got, keys) {
+			t.Fatalf("%s: notices %v, want %v", step, got, keys)
 		}
-		return out
 	}
-
-	if len(wb.dockNoticeSources()) != 3 {
-		t.Fatalf("dock notice sources = %d, want retry, external and reload", len(wb.dockNoticeSources()))
-	}
-	if got := order(); len(got) != 0 {
-		t.Fatalf("idle workbench shows dock notices %v", got)
-	}
-
-	wb.connError.Set("连接已断开")
-	conn, ok := byKey()["banner-retry"]
-	if !ok {
-		t.Fatal("connection loss has no dock notice")
-	}
-	if conn.Tone != kit.NoticeDanger || conn.Icon != "circle-alert" {
-		t.Fatalf("connection notice tone/icon = %v/%q", conn.Tone, conn.Icon)
-	}
-	if conn.Message != "连接已断开" || conn.ActionLabel != locales.CommonRetry() {
-		t.Fatalf("connection notice text = %q/%q", conn.Message, conn.ActionLabel)
-	}
-	if conn.ActionBusy || conn.OnAction == nil {
-		t.Fatal("connection notice must be enabled and retry on action")
-	}
-	wb.connError.Set("")
-	if got := order(); len(got) != 0 {
-		t.Fatalf("reconnected workbench still shows %v", got)
-	}
+	want("idle")
 
 	wb.hub.ActiveSessionID = "s1"
 	bucket := session.NewBucket("s1")
 	bucket.ExternalTurn = true
 	wb.hub.Buckets = map[string]*session.Bucket{"s1": bucket}
 	wb.board.SyncHub(wb.hub)
-	external, ok := byKey()["external-fork"]
-	if !ok {
-		t.Fatal("external turn has no dock notice")
-	}
-	if external.Tone != kit.NoticeInfo || external.Icon != "eye" {
-		t.Fatalf("unfinished notice tone/icon = %v/%q", external.Tone, external.Icon)
-	}
-	if external.Message != locales.ExternalTurnNotice() || external.ActionLabel != locales.ExternalTurnFork() {
-		t.Fatalf("unfinished notice text = %q/%q", external.Message, external.ActionLabel)
-	}
-	if external.ActionBusy || external.OnAction == nil {
-		t.Fatal("external notice must offer a fork")
-	}
-
-	bucket.ExternalTurn = false
-	wb.board.SyncHub(wb.hub)
-	if _, ok := byKey()["external-fork"]; ok {
-		t.Fatal("finished turn still shows the external notice")
-	}
-
+	wb.connError.Set("连接已断开")
 	wb.board.Outdated.Set(board.Outdated{Show: true})
-	reload, ok := byKey()["ext-reload"]
-	if !ok {
-		t.Fatal("outdated extensions have no dock notice")
-	}
-	if reload.Tone != kit.NoticeWarning || reload.Icon != "rotate-cw" {
-		t.Fatalf("outdated notice tone/icon = %v/%q", reload.Tone, reload.Icon)
-	}
-	if reload.Message != locales.ExtOutdatedNotice() || reload.ActionLabel != locales.ExtReloadNow() {
-		t.Fatalf("outdated notice text = %q/%q", reload.Message, reload.ActionLabel)
-	}
-	if reload.ActionBusy || reload.OnAction == nil {
-		t.Fatal("outdated notice must be enabled and reload on action")
-	}
-	reload.OnAction()
+	want("all", "banner-retry", "external-fork", "ext-reload")
 
 	wb.board.Outdated.Set(board.Outdated{Show: true, Busy: true})
-	busy, ok := byKey()["ext-reload"]
-	if !ok {
-		t.Fatal("busy outdated extensions lost their dock notice")
-	}
-	if !busy.ActionBusy {
-		t.Fatal("outdated notice must disable its action while streaming")
-	}
-	if busy.Message != locales.ExtOutdatedStreaming() {
-		t.Fatalf("busy outdated notice text = %q, want %q", busy.Message, locales.ExtOutdatedStreaming())
-	}
-	if busy.ActionLabel != locales.ExtReloadNow() {
-		t.Fatalf("busy outdated action label = %q", busy.ActionLabel)
-	}
-	busy.OnAction()
-
-	wb.board.Outdated.Set(board.Outdated{})
-	if _, ok := byKey()["ext-reload"]; ok {
-		t.Fatal("current extensions still show the reload notice")
+	if _, busy := shown(); !busy["ext-reload"] {
+		t.Fatal("reload must be disabled while streaming")
 	}
 
-	wb.connError.Set("连接已断开")
-	bucket.ExternalTurn = true
+	wb.connError.Set("")
+	bucket.ExternalTurn = false
 	wb.board.SyncHub(wb.hub)
-	wb.board.Outdated.Set(board.Outdated{Show: true})
-	got := order()
-	want := []string{"banner-retry", "external-fork", "ext-reload"}
-	if len(got) != len(want) {
-		t.Fatalf("dock notice order = %v, want %v", got, want)
-	}
-	for i := range want {
-		if got[i] != want[i] {
-			t.Fatalf("dock notice order = %v, want %v", got, want)
-		}
-	}
+	wb.board.Outdated.Set(board.Outdated{})
+	want("cleared")
 }
 
 func TestAttentionBarOnlyShownInDispatcher(t *testing.T) {

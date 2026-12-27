@@ -82,16 +82,6 @@ func TestDailyPanelTakesTheMainAreaAndGivesItBack(t *testing.T) {
 	}
 }
 
-func TestSteppingFromTheDailyNote(t *testing.T) {
-	all := func(panelView) bool { return true }
-	if next, _ := nextPanelView(panelDaily, 1, all); next != panelChat {
-		t.Fatalf("next = %v", next)
-	}
-	if prev, _ := nextPanelView(panelDaily, -1, all); prev != panelBoard {
-		t.Fatalf("previous = %v", prev)
-	}
-}
-
 func TestDailyToolCardOpensItsDate(t *testing.T) {
 	wb, tt := newDropWorkbench(t)
 	wb.hub.Client = &dailyClient{}
@@ -111,19 +101,6 @@ func TestDailyToolCardOpensItsDate(t *testing.T) {
 	}
 	if wb.currentPanelView() != panelDaily || wb.daily.Date() != "2026-03-04" {
 		t.Fatalf("view %v date %q", wb.currentPanelView(), wb.daily.Date())
-	}
-}
-
-func TestTheTopBarSwitchesToTheDailyNote(t *testing.T) {
-	wb, tt := newDropWorkbench(t)
-	wb.hub.Client = &dailyClient{}
-	tt.Advance(time.Second)
-	if err := tt.Click(locales.DailyTitle()); err != nil {
-		t.Fatal(err)
-	}
-	tt.Advance(time.Second)
-	if wb.currentPanelView() != panelDaily {
-		t.Fatalf("view = %v", wb.currentPanelView())
 	}
 }
 

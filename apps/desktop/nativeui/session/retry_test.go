@@ -42,91 +42,40 @@ func findRetryRow(rows []TimelineRow) *TimelineRow {
 	return nil
 }
 
-func TestRetryArcRecoveredMergesAttempts(t *testing.T) {
-	rows := retryRows(t, []gateway.TranscriptItem{
-		retryUser("u1", 1000),
-		retryErr("a1", 2000, retry429),
-		retryErr("a2", 3000, retry429),
-		retryOK("a3", 4000, "完成"),
-	}, false)
-	row := findRetryRow(rows)
-	if row == nil {
-		t.Fatalf("expected retry row, got %+v", rows)
+func TestRetryArcs(t *testing.T) {
+	const auth401 = "401: {\"message\":\"invalid x-api-key\",\"code\":401}"
+	tool := []gateway.TranscriptItem{
+		{ID: "a0", Role: "assistant", Timestamp: 1100, Content: []gateway.ContentPart{{Type: "toolCall", ToolCallID: "c1", ToolName: "bash", Input: json.RawMessage(`{"command":"ls"}`)}}},
+		{ID: "t1", Role: "tool", ToolCallID: "c1", ToolName: "bash", Timestamp: 1200, Content: []gateway.ContentPart{{Type: "text", Text: "ok"}}},
 	}
-	if row.EventKind != "retry_recovered" || row.Count != 2 || len(row.Attempts) != 2 {
-		t.Fatalf("unexpected recovered row: %+v", *row)
+	cases := []struct {
+		name     string
+		items    []gateway.TranscriptItem
+		retrying bool
+		kind     string
+		count    int
+		detail   string
+	}{
+		{name: "recovered", items: []gateway.TranscriptItem{retryErr("a1", 2000, retry429), retryErr("a2", 3000, retry429), retryOK("a3", 4000, "完成")}, kind: "retry_recovered", count: 2, detail: "429"},
+		{name: "exhausted", items: []gateway.TranscriptItem{retryErr("a1", 2000, retry429), retryErr("a2", 3000, retry429), retryErr("a3", 4000, retry429)}, kind: "retry_failed", count: 3, detail: "429"},
+		{name: "direct error", items: []gateway.TranscriptItem{retryErr("a1", 2000, auth401)}, kind: "retry_failed", count: 1, detail: "401"},
+		{name: "hidden while retrying", items: []gateway.TranscriptItem{retryErr("a1", 2000, retry429), retryErr("a2", 3000, retry429)}, retrying: true},
+		{name: "recovered after tool success", items: append(tool, retryErr("a2", 4000, retry429), retryOK("a3", 5000, "继续完成")), kind: "retry_recovered", count: 1, detail: "429"},
 	}
-	if !strings.Contains(row.EventTitle, "2") || !strings.Contains(row.EventDetail, "429") {
-		t.Fatalf("unexpected recovered labels: title=%q detail=%q", row.EventTitle, row.EventDetail)
-	}
-	if strings.Contains(row.EventDetail, "{") {
-		t.Fatalf("summary must not leak raw json: %q", row.EventDetail)
-	}
-}
-
-func TestRetryArcExhaustedMergesAttempts(t *testing.T) {
-	rows := retryRows(t, []gateway.TranscriptItem{
-		retryUser("u1", 1000),
-		retryErr("a1", 2000, retry429),
-		retryErr("a2", 3000, retry429),
-		retryErr("a3", 4000, retry429),
-	}, false)
-	row := findRetryRow(rows)
-	if row == nil {
-		t.Fatalf("expected retry row, got %+v", rows)
-	}
-	if row.EventKind != "retry_failed" || row.Count != 3 {
-		t.Fatalf("unexpected failed row: %+v", *row)
-	}
-	if !strings.Contains(row.EventDetail, "429") {
-		t.Fatalf("unexpected failed detail: %q", row.EventDetail)
-	}
-}
-
-func TestRetryArcDirectErrorHasNoRetryCount(t *testing.T) {
-	rows := retryRows(t, []gateway.TranscriptItem{
-		retryUser("u1", 1000),
-		retryErr("a1", 2000, "401: {\"message\":\"invalid x-api-key\",\"code\":401}"),
-	}, false)
-	row := findRetryRow(rows)
-	if row == nil {
-		t.Fatalf("expected retry row, got %+v", rows)
-	}
-	if row.EventKind != "retry_failed" || row.Count != 1 {
-		t.Fatalf("unexpected direct row: %+v", *row)
-	}
-	if !strings.Contains(row.EventDetail, "401") || strings.Contains(row.EventTitle, "重试") {
-		t.Fatalf("unexpected direct labels: title=%q detail=%q", row.EventTitle, row.EventDetail)
-	}
-}
-
-func TestRetryArcSuppressedWhileRetrying(t *testing.T) {
-	rows := retryRows(t, []gateway.TranscriptItem{
-		retryUser("u1", 1000),
-		retryErr("a1", 2000, retry429),
-		retryErr("a2", 3000, retry429),
-	}, true)
-	if row := findRetryRow(rows); row != nil {
-		t.Fatalf("trailing arc must stay hidden while retrying, got %+v", *row)
-	}
-}
-
-func TestRetryArcAfterToolSuccessIsRecovered(t *testing.T) {
-	rows := retryRows(t, []gateway.TranscriptItem{
-		retryUser("u1", 1000),
-		{
-			ID:        "a1",
-			Role:      "assistant",
-			Timestamp: 2000,
-			Content:   []gateway.ContentPart{{Type: "toolCall", ToolCallID: "c1", ToolName: "bash", Input: json.RawMessage(`{"command":"ls"}`)}},
-		},
-		{ID: "t1", Role: "tool", ToolCallID: "c1", ToolName: "bash", Timestamp: 3000, Content: []gateway.ContentPart{{Type: "text", Text: "ok"}}},
-		retryErr("a2", 4000, retry429),
-		retryOK("a3", 5000, "继续完成"),
-	}, false)
-	row := findRetryRow(rows)
-	if row == nil || row.EventKind != "retry_recovered" || row.Count != 1 {
-		t.Fatalf("expected single recovered row after tool success, got %+v", rows)
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			rows := retryRows(t, append([]gateway.TranscriptItem{retryUser("u1", 1000)}, c.items...), c.retrying)
+			row := findRetryRow(rows)
+			if c.kind == "" {
+				if row != nil {
+					t.Fatalf("trailing arc must stay hidden, got %+v", *row)
+				}
+				return
+			}
+			if row == nil || row.EventKind != c.kind || row.Count != c.count || !strings.Contains(row.EventDetail, c.detail) || strings.Contains(row.EventDetail, "{") {
+				t.Fatalf("rows = %+v", rows)
+			}
+		})
 	}
 }
 

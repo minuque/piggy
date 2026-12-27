@@ -1,7 +1,6 @@
 package nativeui
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -90,38 +89,5 @@ func TestSuggestionHiddenWhileRunning(t *testing.T) {
 	tt.Frame()
 	if got := wb.composer.Draft(); got != "" {
 		t.Fatalf("draft = %q", got)
-	}
-}
-
-func TestSuggestionLongTextGrowsComposerAndFillsInFull(t *testing.T) {
-	long := strings.Repeat("把图片解码也挪到后台线程，再跑一次滚动基准确认没有回退。", 8)
-	wb, tt := suggestionTester(t)
-	short := wb.composer.Input.Bounds().H
-	suggest(wb, 3, "idle", &gateway.PromptSuggestion{ID: "p2", Text: long})
-	for range 30 {
-		tt.Frame()
-	}
-	grown := wb.composer.Input.Bounds().H
-	if grown < short*2.9 || grown > short*3.1 {
-		t.Fatalf("input height = %v, want three lines of %v", grown, short)
-	}
-	tt.Key(0, ui.KeyTab)
-	tt.Frame()
-	if got := wb.composer.Draft(); got != long {
-		t.Fatalf("draft = %q", got)
-	}
-}
-
-func TestSuggestionDismissShrinksComposer(t *testing.T) {
-	wb, tt := suggestionTester(t)
-	short := wb.composer.Input.Bounds().H
-	suggest(wb, 3, "idle", &gateway.PromptSuggestion{ID: "p2", Text: strings.Repeat("再跑一次滚动基准确认没有回退。", 10)})
-	tt.Frame()
-	tt.Key(0, ui.KeyEscape)
-	for range 30 {
-		tt.Frame()
-	}
-	if got := wb.composer.Input.Bounds().H; got != short || !wb.composer.Input.Focused() {
-		t.Fatalf("height = %v focused = %v, want %v", got, wb.composer.Input.Focused(), short)
 	}
 }

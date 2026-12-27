@@ -1,8 +1,6 @@
 package nativeui
 
 import (
-	"image/png"
-	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -21,19 +19,6 @@ func settle(tt *ui.Tester) {
 	}
 }
 
-func noteShot(t *testing.T, tt *ui.Tester, name string) {
-	dir := os.Getenv("NOTE_SHOTS")
-	if dir == "" {
-		return
-	}
-	f, err := os.Create(dir + "/" + name + ".png")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer f.Close()
-	_ = png.Encode(f, tt.Image())
-}
-
 func annotateLine(t *testing.T, tt *ui.Tester, prefix string) {
 	t.Helper()
 	for _, text := range tt.Texts() {
@@ -43,7 +28,6 @@ func annotateLine(t *testing.T, tt *ui.Tester, prefix string) {
 		r, _ := tt.Find(text)
 		tt.Drag(ui.Point{X: r.X + 1, Y: r.Y + r.H/2}, ui.Point{X: r.X + r.W - 2, Y: r.Y + r.H/2})
 		settle(tt)
-		noteShot(t, tt, "bar")
 		if err := tt.Click("批注"); err != nil {
 			t.Fatal(err)
 		}
@@ -90,12 +74,10 @@ func TestNotesBecomeEditableChips(t *testing.T) {
 	tt.Compose("", 0)
 	tt.Type("为什么 *要* [先] `写")
 	settle(tt)
-	noteShot(t, tt, "editor")
 	tt.Key(0, ui.KeyEnter)
 	settle(tt)
 	tt.Type("接着写")
 	settle(tt)
-	noteShot(t, tt, "chip")
 	body, quotes := draftQuotes(wb)
 	if len(quotes) != 1 || quotes[0].EntryID != "a1" || quotes[0].SessionID != "s1" ||
 		quotes[0].Quote != "先写盘再广播，见 `src/store/session.ts:12`。" || quotes[0].Comment != "为什么 *要* [先] `写" {
@@ -127,7 +109,6 @@ func TestNotesBecomeEditableChips(t *testing.T) {
 	pencil := ui.Point{X: chip - 6, Y: input.Y + 11}
 	tt.ClickAt(pencil)
 	settle(tt)
-	noteShot(t, tt, "edit")
 	if !wb.composer.Input.Valid() || wb.composer.Draft() != draft {
 		t.Fatal("opening the note changed the draft")
 	}
@@ -138,26 +119,6 @@ func TestNotesBecomeEditableChips(t *testing.T) {
 		t.Fatalf("edited quotes = %+v", quotes)
 	}
 
-	tt.ClickAt(ui.Point{X: input.X + 30, Y: input.Y + 11})
-	for range 30 {
-		tt.Advance(16 * time.Millisecond)
-	}
-	noteShot(t, tt, "jump")
-
-	href := quotes[0]
-	wb.hub.ApplySessionSnapshot(gateway.SessionSnapshot{
-		ID: "s1", Name: "主会话", Cwd: `G:\AICode\piggy`, Phase: "idle", Attached: true,
-		Model: gateway.ModelRef{Provider: "faux", ID: "faux-1"}, Revision: 3,
-		Transcript: []gateway.TranscriptItem{
-			{ID: "u9", Role: "user", Content: []gateway.ContentPart{{Type: "text", Text: session.JoinDraftChips(
-				session.DraftChipMark+" "+session.DraftChipMark, []session.DraftChip{href, session.ReplyQuote{SessionID: "s1", EntryID: "a1", Quote: strings.Repeat("再广播一长段文字", 20), Comment: "第二条", Label: "x"}})}}},
-		},
-	})
-	settle(tt)
-	noteShot(t, tt, "card")
-	tt.SetDark(true)
-	settle(tt)
-	noteShot(t, tt, "card-dark")
 }
 
 func TestPastedChipCopiesEditSeparately(t *testing.T) {
@@ -219,7 +180,6 @@ func TestOpenQuoteScrollsInsideLongReply(t *testing.T) {
 	settle(tt)
 	wb.transcript.OpenQuote("s1", "a2", "要找的 **这句话**")
 	settle(tt)
-	noteShot(t, tt, "long")
 	r, ok := tt.Find("要找的 这句话 在这里。")
 	if !ok || r.Y < 40 || r.Y > 600 {
 		t.Fatalf("quoted text at %+v, found %v", r, ok)
@@ -269,7 +229,6 @@ func TestBoardReferencesAreChips(t *testing.T) {
 		},
 	})
 	settle(tt)
-	noteShot(t, tt, "board-chips")
 	shown := strings.Join(tt.Texts(), "\n")
 	if strings.Contains(shown, "piggy-part") || strings.Contains(shown, "piggy-context") || strings.Contains(shown, "](") {
 		t.Fatalf("raw links leaked: %q", shown)
