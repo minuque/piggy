@@ -72,9 +72,9 @@ const scenarios = [
   ["smoke-live-api", runLiveApiSmokeScenario],
 ]
 
-const EXCLUSIVE = ["08-typing-guard", "06-terminal", "16-board"]
+const EXCLUSIVE = ["08-typing-guard", "06-terminal", "11-background", "16-board"]
 const SCENARIO_TIMEOUT_MS = 300_000
-const concurrency = Math.max(1, Math.floor(Number(process.env.PIGGY_E2E_CONCURRENCY)) || 3)
+const concurrency = Math.max(1, Math.floor(Number(process.env.PIGGY_E2E_CONCURRENCY)) || 2)
 const failures = []
 const seconds = (since) => `${((performance.now() - since) / 1000).toFixed(1)}s`
 
