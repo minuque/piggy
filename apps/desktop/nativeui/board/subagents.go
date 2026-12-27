@@ -329,9 +329,7 @@ func viewWorkPanelInline(bar *SubagentBar, hub *session.Hub) {
 				items := subagentItems(bar.Rows.Get(), bar.ArchivedOpen.Get())
 				for _, it := range items {
 					if it.Header {
-						ui.Row().Style(s.Width(s.Fill), s.MinHeight(theme.ControlMD), s.Padding(0, theme.Space3, 0, theme.Space4), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-							viewSubagentGroup(bar, hub, it)
-						})
+						viewSubagentGroup(bar, hub, it)
 					} else {
 						ui.Row().Group().Style(s.Width(s.Fill), s.MinHeight(subagentRowHeight), s.Padding(0, theme.Space3, 0, theme.Space4), s.Gap(theme.Space2), s.Align(s.Center), s.Hover(s.Background(theme.HoverBg))).Children(func() {
 							viewSubagentRow(bar, hub, it.Row)
@@ -357,31 +355,31 @@ func subagentGroupText(it subagentItem) {
 }
 
 func viewSubagentGroup(bar *SubagentBar, hub *session.Hub, it subagentItem) {
+	look := s.Of(
+		s.Width(s.Fill),
+		s.MinHeight(theme.ControlMD),
+		s.Padding(0, theme.Space3, 0, theme.Space4),
+		s.Gap(theme.Space2),
+		s.Align(s.Center),
+	)
 	if it.Group == session.SubagentArchived {
-		tr := ui.ButtonBase().Key("subagents-archived").Label(subagentGroupLabel(it.Group)).Style(
-			s.Grow(1),
-			s.Height(theme.ControlMD),
-			s.Padding(0, theme.Space1),
-			s.Gap(theme.Space2),
-			s.Align(s.Center),
-			s.Justify(s.Start),
-			s.Radius(theme.RadiusSM),
-			s.Cursor(s.CursorPointer),
-			s.Hover(s.Background(theme.HoverBg)),
-		).OnClick(func() { bar.ArchivedOpen.Set(!bar.ArchivedOpen.Peek()) })
+		tr := ui.ButtonBase().Key("subagents-archived").Label(subagentGroupLabel(it.Group)).
+			Style(look, s.Justify(s.Start), s.Cursor(s.CursorPointer), s.Hover(s.Background(theme.HoverBg))).
+			OnClick(func() { bar.ArchivedOpen.Set(!bar.ArchivedOpen.Peek()) })
 		tr.Children(func() {
 			subagentGroupText(it)
 			kit.DisclosureChevron(tr, bar.ArchivedOpen.Get, theme.IconMD).Style(theme.TextIcon(theme.TextSM))
 		})
 		return
 	}
-	ui.Row().Style(s.Grow(1), s.Padding(0, theme.Space1), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
+	ui.Row().Style(look).Children(func() {
 		subagentGroupText(it)
+		if it.Group == session.SubagentDone {
+			ui.Spacer()
+			kit.SmallGhostButton(locales.SubagentArchiveAll()).Key("subagents-archive-all").
+				OnClick(func() { hub.ArchiveSubagents(it.IDs) })
+		}
 	})
-	if it.Group == session.SubagentDone {
-		kit.SmallGhostButton(locales.SubagentArchiveAll()).Key("subagents-archive-all").
-			OnClick(func() { hub.ArchiveSubagents(it.IDs) })
-	}
 }
 
 func viewSubagentRow(bar *SubagentBar, hub *session.Hub, row session.SubagentRow) {
