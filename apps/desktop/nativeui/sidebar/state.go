@@ -94,6 +94,7 @@ type State struct {
 	FirstID           string
 	listScroll        *ui.ScrollState
 	stuckHeader       *ui.Signal[string]
+	treeTails         *ui.Signal[map[string]bool]
 
 	titleRev      *ui.Signal[uint64]
 	titleFlashRev *ui.Signal[uint64]
@@ -152,6 +153,7 @@ func NewState() *State {
 		SessionsRev:       ui.NewSignal(uint64(0)),
 		listScroll:        ui.NewScrollState(),
 		stuckHeader:       ui.NewSignal(""),
+		treeTails:         ui.NewSignalFunc(map[string]bool(nil), maps.Equal),
 		titleRev:          ui.NewSignal(uint64(0)),
 		titleFlashRev:     ui.NewSignal(uint64(0)),
 		titleFlash:        make(map[string]bool),

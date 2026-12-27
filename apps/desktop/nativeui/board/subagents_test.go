@@ -7,7 +7,7 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 )
 
-func TestSubagentItemsFoldArchived(t *testing.T) {
+func TestSubagentItemsKeepArchivedApart(t *testing.T) {
 	rows := []session.SubagentRow{
 		{ID: "r", Group: session.SubagentRunning},
 		{ID: "d1", Group: session.SubagentDone},
@@ -21,14 +21,14 @@ func TestSubagentItemsFoldArchived(t *testing.T) {
 		}
 		return out
 	}
-	folded := subagentItems(rows, false)
-	if got := keys(folded); !slices.Equal(got, []string{"group:1", "r", "group:2", "d1", "d2", "group:3"}) {
-		t.Fatalf("folded = %v", got)
+	live := subagentItems(rows)
+	if got := keys(live); !slices.Equal(got, []string{"group:1", "r", "group:2", "d1", "d2"}) {
+		t.Fatalf("live = %v", got)
 	}
-	if got := folded[2].IDs; !slices.Equal(got, []string{"d1", "d2"}) {
+	if got := live[2].IDs; !slices.Equal(got, []string{"d1", "d2"}) {
 		t.Fatalf("archive all = %v", got)
 	}
-	if got := keys(subagentItems(rows, true)); got[len(got)-1] != "a" {
-		t.Fatalf("open = %v", got)
+	if got := rowsInGroup(rows, session.SubagentArchived); len(got) != 1 || got[0].ID != "a" {
+		t.Fatalf("archived = %v", got)
 	}
 }

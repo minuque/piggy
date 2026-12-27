@@ -260,6 +260,41 @@ func TestOverlaysUseKitMotion(t *testing.T) {
 	}
 }
 
+func TestMarkdownFollowsBodySettings(t *testing.T) {
+	ownTheme := regexp.MustCompile(`\bmarkdown\.(?:Theme\{|DefaultTheme\(|HeadingStyle\{|DefaultCodeBlock\()`)
+	options := regexp.MustCompile(`\bmarkdown\.Options\{`)
+	bodyTheme := regexp.MustCompile(`\.MarkdownTheme\(`)
+	building, themed := map[string]string{}, map[string]bool{}
+	err := filepath.WalkDir(".", func(path string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") || strings.HasPrefix(filepath.ToSlash(path), "theme/") {
+			return err
+		}
+		src, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		if ownTheme.Match(src) {
+			t.Errorf("%s: Markdown 排版只有正文设置一套，用 ts.MarkdownOptions 或 ts.MarkdownTheme，不另建主题", path)
+		}
+		dir := filepath.Dir(path)
+		if options.Match(src) {
+			building[dir] = path
+		}
+		if bodyTheme.Match(src) {
+			themed[dir] = true
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for dir, path := range building {
+		if !themed[dir] {
+			t.Errorf("%s: markdown.Options 没接 ts.MarkdownTheme，字体、字号和行高不会跟随正文设置；改用 ts.MarkdownOptions", path)
+		}
+	}
+}
+
 var accentFillAsInk = regexp.MustCompile(`(?:TextColor\(|(?:Icon|Glyph)\w*\([^)]*)(?:s|style)\.Palette\.Accent\b`)
 
 func TestAccentTextAndIconsUseAccentInk(t *testing.T) {

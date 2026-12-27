@@ -26,7 +26,6 @@ type SubagentBar struct {
 	Running      *ui.Signal[[]session.WorkItem]
 	Open         *ui.Signal[bool]
 	ArchivedOpen *ui.Signal[bool]
-	StopOpen     *ui.Signal[bool]
 	owner        string
 }
 
@@ -53,7 +52,6 @@ func newSubagentBar() *SubagentBar {
 		Running:      ui.NewSignalFunc([]session.WorkItem(nil), sameWorkItems),
 		Open:         ui.NewSignal(false),
 		ArchivedOpen: ui.NewSignal(false),
-		StopOpen:     ui.NewSignal(false),
 	}
 }
 
@@ -64,10 +62,6 @@ func (b *SubagentBar) Sync(hub *session.Hub) {
 		b.owner = hub.ActiveSessionID
 		b.Open.Set(false)
 		b.ArchivedOpen.Set(false)
-		b.StopOpen.Set(false)
-	}
-	if len(stoppableWork(running)) == 0 {
-		b.StopOpen.Set(false)
 	}
 	b.Rows.Set(rows)
 	b.Waiting.Set(waiting)
@@ -112,21 +106,26 @@ func subagentSummary(rows []session.SubagentRow) string {
 	return strings.Join(parts, " · ")
 }
 
-func subagentItems(rows []session.SubagentRow, archivedOpen bool) []subagentItem {
+func rowsInGroup(rows []session.SubagentRow, group session.SubagentGroup) []session.SubagentRow {
+	var out []session.SubagentRow
+	for _, row := range rows {
+		if row.Group == group {
+			out = append(out, row)
+		}
+	}
+	return out
+}
+
+func subagentItems(rows []session.SubagentRow) []subagentItem {
 	var items []subagentItem
-	for _, group := range []session.SubagentGroup{session.SubagentFailed, session.SubagentRunning, session.SubagentDone, session.SubagentArchived} {
+	for _, group := range []session.SubagentGroup{session.SubagentFailed, session.SubagentRunning, session.SubagentDone} {
 		ids := subagentIDs(rows, group)
 		if len(ids) == 0 {
 			continue
 		}
 		items = append(items, subagentItem{Header: true, Group: group, IDs: ids})
-		if group == session.SubagentArchived && !archivedOpen {
-			continue
-		}
-		for _, row := range rows {
-			if row.Group == group {
-				items = append(items, subagentItem{Group: group, Row: row})
-			}
+		for _, row := range rowsInGroup(rows, group) {
+			items = append(items, subagentItem{Group: group, Row: row})
 		}
 	}
 	return items
@@ -272,17 +271,10 @@ func ViewSubagents(ts *theme.ThemeState, bar *SubagentBar, hub *session.Hub) {
 								s.TextColor(s.Palette.TextMuted),
 								s.Cursor(s.CursorPointer),
 								s.NoShrink(true),
-								s.Hover(s.TextColor(s.Palette.Text)),
+								kit.StopHover(),
 							).
 							OnClick(func() {
-								items := stoppableWork(bar.Running.Peek())
-								if len(items) > 1 {
-									bar.StopOpen.Set(true)
-									return
-								}
-								for _, it := range items {
-									stopWork(hub, it)
-								}
+								hub.RequestStop(hub.ActiveSessionID, stoppableWork(bar.Running.Peek())...)
 							}).
 							Children(func() {
 								ui.Text(stopLabel).Style(theme.Text(theme.TextSM))
@@ -295,16 +287,6 @@ func ViewSubagents(ts *theme.ThemeState, bar *SubagentBar, hub *session.Hub) {
 				})
 			})
 		})
-		kit.DangerConfirm(bar.StopOpen,
-			func() string { return locales.WorkBarStopConfirm(len(stoppableWork(bar.Running.Get()))) },
-			locales.WorkBarStopConfirmHint(),
-			locales.CommonCancel(), nil,
-			locales.WorkBarStopAll(), func() {
-				for _, it := range stoppableWork(bar.Running.Peek()) {
-					stopWork(hub, it)
-				}
-			},
-		)
 	})
 }
 
@@ -313,78 +295,103 @@ func styleStrongWeight() s.Attr {
 }
 
 func viewWorkPanelInline(bar *SubagentBar, hub *session.Hub) {
-	ui.Box().Style(s.Width(s.Fill), s.Height(1), s.Background(theme.BorderSubtle))
-	ui.ScrollView().Key("subagents-panel").Style(
-		s.Width(s.Fill),
-		s.MaxHeight(subagentListMaxHeight),
-	).Children(func() {
-		ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space1, 0)).Children(func() {
-			ui.Dynamic(func() {
-				for _, it := range bar.Running.Get() {
-					if it.Kind == session.WorkSubagent {
-						continue
+	ui.Column().Style(s.Width(s.Fill), kit.CollapseMotion()).Children(func() {
+		ui.Box().Style(s.Width(s.Fill), s.Height(1), s.Background(theme.BorderSubtle))
+		ui.ScrollView().Key("subagents-panel").Style(
+			s.Width(s.Fill),
+			s.MaxHeight(subagentListMaxHeight),
+		).Children(func() {
+			ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space1, 0)).Children(func() {
+				ui.Dynamic(func() {
+					for _, it := range bar.Running.Get() {
+						if it.Kind != session.WorkSubagent {
+							viewNonSubagentWorkRow(hub, it)
+						}
 					}
-					viewNonSubagentWorkRow(hub, it)
-				}
-				items := subagentItems(bar.Rows.Get(), bar.ArchivedOpen.Get())
-				for _, it := range items {
-					if it.Header {
-						ui.Row().Style(s.Width(s.Fill), s.MinHeight(theme.ControlMD), s.Padding(0, theme.Space3, 0, theme.Space4), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-							viewSubagentGroup(bar, hub, it)
-						})
-					} else {
-						ui.Row().Group().Style(s.Width(s.Fill), s.MinHeight(subagentRowHeight), s.Padding(0, theme.Space3, 0, theme.Space4), s.Gap(theme.Space2), s.Align(s.Center), s.Hover(s.Background(theme.HoverBg))).Children(func() {
+					for _, it := range subagentItems(bar.Rows.Get()) {
+						if it.Header {
+							viewSubagentGroup(hub, it)
+						} else {
 							viewSubagentRow(bar, hub, it.Row)
-						})
+						}
 					}
-				}
+				})
+				viewArchivedSubagents(bar, hub)
 			})
 		})
 	})
 }
 
-func subagentGroupText(it subagentItem) {
-	ui.Text(subagentGroupLabel(it.Group)).Style(
+func viewArchivedSubagents(bar *SubagentBar, hub *session.Hub) {
+	rows := ui.NewMemoFunc(func() []session.SubagentRow {
+		return rowsInGroup(bar.Rows.Get(), session.SubagentArchived)
+	}, slices.Equal)
+	ui.Show(func() bool { return len(rows.Get()) > 0 }, func() {
+		tr := ui.ButtonBase().Key("subagents-archived").Label(subagentGroupLabel(session.SubagentArchived)).
+			Style(subagentGroupLook(), s.Justify(s.Start), s.Cursor(s.CursorPointer), s.Hover(s.Background(theme.HoverBg))).
+			OnClick(func() { bar.ArchivedOpen.Set(!bar.ArchivedOpen.Peek()) })
+		tr.Children(func() {
+			subagentGroupText(session.SubagentArchived, func() int { return len(rows.Get()) })
+			kit.DisclosureChevron(tr, bar.ArchivedOpen.Get, theme.IconMD).Style(theme.TextIcon(theme.TextSM))
+		})
+		ui.Show(bar.ArchivedOpen.Get, func() {
+			ui.Column().Style(s.Width(s.Fill), kit.CollapseMotion()).Children(func() {
+				ui.Dynamic(func() {
+					for _, row := range rows.Get() {
+						viewSubagentRow(bar, hub, row)
+					}
+				})
+			})
+		})
+	})
+}
+
+func subagentGroupLook() s.Attr {
+	return s.Of(
+		s.Width(s.Fill),
+		s.MinHeight(theme.ControlMD),
+		s.Padding(0, theme.Space3, 0, theme.Space4),
+		s.Gap(theme.Space2),
+		s.Align(s.Center),
+	)
+}
+
+func subagentGroupText(group session.SubagentGroup, count func() int) {
+	ui.Text(subagentGroupLabel(group)).Style(
 		theme.Text(theme.TextSM),
 		s.FontWeight(theme.WeightSemibold),
 		s.TextColor(s.Palette.TextMuted),
 	)
-	ui.Text(strconv.Itoa(len(it.IDs))).Style(
+	ui.Text(func() string { return strconv.Itoa(count()) }).Style(
 		theme.Text(theme.TextSM),
 		s.TextColor(s.Palette.TextMuted),
 		s.FontFeatures("tnum"),
 	)
 }
 
-func viewSubagentGroup(bar *SubagentBar, hub *session.Hub, it subagentItem) {
-	if it.Group == session.SubagentArchived {
-		tr := ui.ButtonBase().Key("subagents-archived").Label(subagentGroupLabel(it.Group)).Style(
-			s.Grow(1),
-			s.Height(theme.ControlMD),
-			s.Padding(0, theme.Space1),
-			s.Gap(theme.Space2),
-			s.Align(s.Center),
-			s.Justify(s.Start),
-			s.Radius(theme.RadiusSM),
-			s.Cursor(s.CursorPointer),
-			s.Hover(s.Background(theme.HoverBg)),
-		).OnClick(func() { bar.ArchivedOpen.Set(!bar.ArchivedOpen.Peek()) })
-		tr.Children(func() {
-			subagentGroupText(it)
-			kit.DisclosureChevron(tr, bar.ArchivedOpen.Get, theme.IconMD).Style(theme.TextIcon(theme.TextSM))
-		})
-		return
-	}
-	ui.Row().Style(s.Grow(1), s.Padding(0, theme.Space1), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-		subagentGroupText(it)
+func viewSubagentGroup(hub *session.Hub, it subagentItem) {
+	ui.Row().Style(subagentGroupLook()).Children(func() {
+		subagentGroupText(it.Group, func() int { return len(it.IDs) })
+		if it.Group == session.SubagentDone {
+			ui.Spacer()
+			kit.SmallGhostButton(locales.SubagentArchiveAll()).Key("subagents-archive-all").
+				OnClick(func() { hub.ArchiveSubagents(it.IDs) })
+		}
 	})
-	if it.Group == session.SubagentDone {
-		kit.SmallGhostButton(locales.SubagentArchiveAll()).Key("subagents-archive-all").
-			OnClick(func() { hub.ArchiveSubagents(it.IDs) })
-	}
 }
 
 func viewSubagentRow(bar *SubagentBar, hub *session.Hub, row session.SubagentRow) {
+	ui.Row().Group().Style(
+		s.Width(s.Fill),
+		s.MinHeight(subagentRowHeight),
+		s.Padding(0, theme.Space3, 0, theme.Space4),
+		s.Gap(theme.Space2),
+		s.Align(s.Center),
+		s.Hover(s.Background(theme.HoverBg)),
+	).Children(func() { viewSubagentRowContent(bar, hub, row) })
+}
+
+func viewSubagentRowContent(bar *SubagentBar, hub *session.Hub, row session.SubagentRow) {
 	var open ui.Element
 	open = ui.ButtonBase().Key("subagent-row:"+row.ID).Label(row.Name).Style(
 		s.Grow(1),
@@ -453,7 +460,9 @@ func viewSubagentRow(bar *SubagentBar, hub *session.Hub, row session.SubagentRow
 	case session.SubagentRunning:
 		kit.StatusAction(icon, color, "square", locales.ComposerStop(), s.Palette.Danger).
 			Key("subagent-stop:" + row.ID).
-			OnClick(func() { hub.StopBackgroundSession(row.ID) })
+			OnClick(func() {
+				hub.RequestStop(hub.ActiveSessionID, session.WorkItem{Kind: session.WorkSubagent, SessionID: row.ID, Title: row.Name})
+			})
 	case session.SubagentArchived:
 		kit.SmallGhostButton(locales.SubagentRestore()).Key("subagent-restore:" + row.ID).
 			OnClick(func() { hub.RestoreSubagents([]string{row.ID}) })

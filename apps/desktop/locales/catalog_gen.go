@@ -10798,6 +10798,18 @@ func (msgs Messages) SidebarNoMatchingProjects() string {
 	return Catalog.Format(msgs.locale, "sidebarNoMatchingProjects", nil)
 }
 
+// ProjectSettings says "Project settings"
+// in the language the app shows.
+func ProjectSettings() string {
+	return Catalog.Say("projectSettings", nil)
+}
+
+// ProjectSettings says "Project settings"
+// in the language of msgs.
+func (msgs Messages) ProjectSettings() string {
+	return Catalog.Format(msgs.locale, "projectSettings", nil)
+}
+
 // SidebarProjectSettings says "Project settings for {name}"
 // in the language the app shows.
 func SidebarProjectSettings(name string) string {
@@ -20446,18 +20458,6 @@ func (msgs Messages) TaskOpenSession() string {
 	return Catalog.Format(msgs.locale, "taskOpenSession", nil)
 }
 
-// TaskSectionResult says "Result"
-// in the language the app shows.
-func TaskSectionResult() string {
-	return Catalog.Say("taskSectionResult", nil)
-}
-
-// TaskSectionResult says "Result"
-// in the language of msgs.
-func (msgs Messages) TaskSectionResult() string {
-	return Catalog.Format(msgs.locale, "taskSectionResult", nil)
-}
-
 // TaskSectionActivity says "Activity"
 // in the language the app shows.
 func TaskSectionActivity() string {
@@ -20468,18 +20468,6 @@ func TaskSectionActivity() string {
 // in the language of msgs.
 func (msgs Messages) TaskSectionActivity() string {
 	return Catalog.Format(msgs.locale, "taskSectionActivity", nil)
-}
-
-// TaskSectionPrompt says "Task"
-// in the language the app shows.
-func TaskSectionPrompt() string {
-	return Catalog.Say("taskSectionPrompt", nil)
-}
-
-// TaskSectionPrompt says "Task"
-// in the language of msgs.
-func (msgs Messages) TaskSectionPrompt() string {
-	return Catalog.Format(msgs.locale, "taskSectionPrompt", nil)
 }
 
 // TaskGenerating says "Generating"
@@ -20552,6 +20540,42 @@ func WorkBarStopAll() string {
 // in the language of msgs.
 func (msgs Messages) WorkBarStopAll() string {
 	return Catalog.Format(msgs.locale, "workBarStopAll", nil)
+}
+
+// WorkStopConfirm says "Stop “{name}”?"
+// in the language the app shows.
+func WorkStopConfirm(name string) string {
+	return Catalog.Say("workStopConfirm", map[string]any{"name": name})
+}
+
+// WorkStopConfirm says "Stop “{name}”?"
+// in the language of msgs.
+func (msgs Messages) WorkStopConfirm(name string) string {
+	return Catalog.Format(msgs.locale, "workStopConfirm", map[string]any{"name": name})
+}
+
+// WorkStopHint says "Unfinished work stops where it is."
+// in the language the app shows.
+func WorkStopHint() string {
+	return Catalog.Say("workStopHint", nil)
+}
+
+// WorkStopHint says "Unfinished work stops where it is."
+// in the language of msgs.
+func (msgs Messages) WorkStopHint() string {
+	return Catalog.Format(msgs.locale, "workStopHint", nil)
+}
+
+// WorkStopTerminalHint says "The terminal closes and anything running in it ends."
+// in the language the app shows.
+func WorkStopTerminalHint() string {
+	return Catalog.Say("workStopTerminalHint", nil)
+}
+
+// WorkStopTerminalHint says "The terminal closes and anything running in it ends."
+// in the language of msgs.
+func (msgs Messages) WorkStopTerminalHint() string {
+	return Catalog.Format(msgs.locale, "workStopTerminalHint", nil)
 }
 
 // WorkBarStopConfirm says "Stop {count} background tasks?"

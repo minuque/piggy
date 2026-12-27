@@ -126,6 +126,12 @@ func PrimaryButton(label string) ui.Element   { return Button(ButtonPrimary, lab
 func SecondaryButton(label string) ui.Element { return Button(ButtonSecondary, label) }
 func DangerButton(label string) ui.Element    { return Button(ButtonDanger, label) }
 
+func StopHover() s.Attr { return s.Hover(s.TextColor(s.Palette.Danger)) }
+
+func StopButton(label string) ui.Element {
+	return Button(ButtonSecondary, label).Style(StopHover())
+}
+
 func ghostMaterial(c *ui.Context, size ButtonSize) []s.Attr {
 	w := theme.ScalePx(c.Theme().FontSize, 1)
 	m := size.metrics()

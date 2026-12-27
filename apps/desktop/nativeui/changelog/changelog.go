@@ -90,17 +90,10 @@ func View(ts *theme.ThemeState, st *State, current func() string) {
 			}
 			return release{}
 		}
-		opts := markdown.Options{
-			CodeBlock: theme.MarkdownCodeBlock,
-		}
 
 		backdrop.Style(s.Background(theme.Scrim), kit.DialogBackdropMotion())
 		panel.Style(
-			s.Width(1200),
-			s.Height(800),
-			s.MaxWidth(s.Percent(94)),
-			s.MaxHeight(s.Percent(90)),
-			theme.DialogSurface(),
+			theme.PageDialogSurface(),
 			kit.DialogPanelMotion(),
 			s.Background(s.Palette.Background),
 		).Label(locales.AboutChangelog())
@@ -164,8 +157,8 @@ func View(ts *theme.ThemeState, st *State, current func() string) {
 				})
 				ui.ScrollView().Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill)).Children(func() {
 					ui.Box().Style(s.Width(s.Fill), s.Padding(theme.Space2, theme.Space8, theme.Space8, theme.Space6)).Children(func() {
-						ui.DynamicOn(func() string { return selected().notes }, func(notes string) {
-							markdown.View(notes, &opts)
+						ui.Dynamic(func() {
+							markdown.View(selected().notes, ts.MarkdownOptions(ui.Current().Theme()))
 						})
 					})
 				})

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 	"time"
 
 	"github.com/minuque/piggy/apps/desktop/locales"
@@ -79,6 +80,7 @@ func (h *Hub) DeleteSession(id string, onDeleted func(id string)) {
 				}
 			}
 			h.Sessions = next
+			h.Subagents = slices.DeleteFunc(h.Subagents, func(s gateway.SessionMetadata) bool { return s.ID == id })
 			if h.ActiveSessionID == id {
 				h.ActiveSessionID = ""
 				h.SyncActiveFromBucket()

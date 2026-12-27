@@ -136,7 +136,7 @@ func viewGroupHeader(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 			hdr.ContextMenu(func(m *ui.Menu) {
 				kit.StyleMenu(m)
 				if row.Cwd != "" {
-					kit.MenuItem(m, locales.SidebarNewSessionIn(row.Label), "square-pen", func() {
+					kit.MenuItem(m, locales.CreateSession(), "square-pen", func() {
 						hub.OpenDraftSession(row.Cwd)
 					})
 					if act.TogglePinnedProject != nil {
@@ -149,7 +149,7 @@ func viewGroupHeader(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 						})
 					}
 					if act.OpenProjectSettings != nil {
-						kit.MenuItem(m, locales.SidebarProjectSettings(row.Label), "settings", func() {
+						kit.MenuItem(m, locales.ProjectSettings(), "settings", func() {
 							act.OpenProjectSettings(row.Cwd)
 						})
 					}
@@ -278,7 +278,7 @@ func viewFolderSessionRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 				p.StrokeDashed(r, theme.Line(style.Palette.Warning), 8, 1)
 			}
 			if item.Indent > 0 {
-				drawTreeBranch(p, r, leadIconSize(ts), item.HasNextSibling)
+				drawTreeBranch(p, r, leadIconSize(ts), !st.treeTails.Get()[item.Key()])
 			}
 		})
 	}

@@ -115,6 +115,16 @@ func PopoverSurface() s.Attr {
 	)
 }
 
+func PageDialogSurface() s.Attr {
+	return s.Of(
+		s.Width(1200),
+		s.Height(800),
+		s.MaxWidth(s.Percent(94)),
+		s.MaxHeight(s.Percent(90)),
+		DialogSurface(),
+	)
+}
+
 func DialogSurface() s.Attr {
 	return s.Of(
 		s.Radius(Radius2XL),

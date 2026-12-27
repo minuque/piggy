@@ -1278,6 +1278,7 @@
   "sidebarAddProject": "Add project",
   "sidebarAllProjects": "All projects",
   "sidebarNoMatchingProjects": "No matching projects",
+  "projectSettings": "Project settings",
   "sidebarProjectSettings": "Project settings for {name}",
   "sidebarPinProject": "Pin project {name}",
   "sidebarUnpinProject": "Unpin project {name}",
@@ -2220,9 +2221,7 @@
   "taskWaiting": "Needs attention",
   "taskGoConfirm": "Review",
   "taskOpenSession": "Open session",
-  "taskSectionResult": "Result",
   "taskSectionActivity": "Activity",
-  "taskSectionPrompt": "Task",
   "taskGenerating": "Generating",
   "workBarRunning": "{count} background tasks running",
   "@workBarRunning": {
@@ -2236,6 +2235,9 @@
   "workBarCollapse": "Collapse",
   "workBarStop": "Stop",
   "workBarStopAll": "Stop all",
+  "workStopConfirm": "Stop “{name}”?",
+  "workStopHint": "Unfinished work stops where it is.",
+  "workStopTerminalHint": "The terminal closes and anything running in it ends.",
   "workBarStopConfirm": "Stop {count} background tasks?",
   "@workBarStopConfirm": {
     "placeholders": {

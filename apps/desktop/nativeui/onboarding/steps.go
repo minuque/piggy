@@ -84,7 +84,7 @@ func runtimeStep(st *State, act Actions) {
 		}
 		switch {
 		case rt.Installing:
-			kit.SecondaryButton(locales.OnboardingCancelInstall()).Key("setup-cancel").OnClick(func() {
+			kit.StopButton(locales.OnboardingCancelInstall()).Key("setup-cancel").OnClick(func() {
 				if act.Port != nil {
 					act.Port.Cancel()
 				}

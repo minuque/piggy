@@ -125,6 +125,7 @@ func (w *Workbench) buildHubHooks(opts WorkbenchOptions) session.HubHooks {
 				w.terminal.CloseTab(sessionID, termID)
 			}
 		},
+		ConfirmStop: w.stopConfirm.ask,
 		PreviewWork: func(item session.WorkItem) { w.transcript.PreviewWork(w.hub, item) },
 	}
 }
@@ -198,6 +199,7 @@ func (w *Workbench) syncBoardAndComposer() {
 	if w.transcript != nil {
 		w.transcript.BumpTasks()
 	}
+	w.stopConfirm.sync(w.hub)
 }
 
 func (w *Workbench) now() time.Time {

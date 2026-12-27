@@ -35,7 +35,7 @@ func (s *State) childRows(b folderBuilder, parentID string) []RowItem {
 		if _, archived := hub.Archives[sub.ID]; archived && sub.ID != hub.ActiveSessionID {
 			continue
 		}
-		out = append(out, RowItem{Kind: "child", ChildKind: ChildSubagent, ChildID: sub.ID, ParentID: parentID, Session: sub, Title: hub.SessionTitle(sub), Indent: 1, Running: hub.IsSessionRunning(sub.ID), TaskID: hub.SubagentTask(parentID, sub.ID)})
+		out = append(out, RowItem{Kind: "child", ChildKind: ChildSubagent, ChildID: sub.ID, ParentID: parentID, Title: hub.SessionTitle(sub), Indent: 1})
 	}
 	return out
 }
@@ -94,8 +94,11 @@ func viewChildRow(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions
 		theme.RaisedLift(isActive),
 	).OnHover(hovered.Set)
 	row.Draw(func(p *ui.Painter, r ui.Rect) {
-		drawTreeBranch(p, r, leadIconSize(ts), item.HasNextSibling)
+		drawTreeBranch(p, r, leadIconSize(ts), !st.treeTails.Get()[item.Key()])
 	})
+	if item.ChildKind == ChildSubagent {
+		attachSubagentContextMenu(row, st, hub, act, item)
+	}
 	row.Children(func() {
 		theme.StaticIconFunc(childIcon(item.ChildKind), theme.IconMD, func() style.Color {
 			if isActive() || hovered.Get() {
@@ -114,22 +117,40 @@ func viewChildRow(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions
 			}),
 		)
 		trailing(func() {
-			viewChildTrailing(hub, act, item, hovered)
+			viewChildTrailing(ts, st, hub, act, item, hovered)
 		})
 	})
 }
 
-func viewChildTrailing(hub *session.Hub, act Actions, item RowItem, hovered *ui.Signal[bool]) {
+func subagentRunning(hub *session.Hub, item RowItem) bool {
+	return hub.IsSessionRunning(item.ChildID) || hub.SubagentTask(item.ParentID, item.ChildID) != ""
+}
+
+func stopSubagent(hub *session.Hub, item RowItem) {
+	work := session.WorkItem{Kind: session.WorkSubagent, SessionID: item.ChildID, Title: item.Title}
+	if task := hub.SubagentTask(item.ParentID, item.ChildID); task != "" {
+		work.Kind, work.TaskID = session.WorkBashTask, task
+	}
+	hub.RequestStop(item.ParentID, work)
+}
+
+func viewChildTrailing(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, item RowItem, hovered *ui.Signal[bool]) {
 	if item.ChildKind == ChildSubagent {
-		if item.TaskID == "" && !item.Running {
-			return
-		}
-		stopRowAction(locales.ComposerStop()).Key("stop-sub:" + item.ChildID).OnClick(func() {
-			if item.TaskID != "" {
-				hub.StopTask(item.ParentID, item.TaskID)
-				return
-			}
-			hub.StopBackgroundSession(item.ChildID)
+		ui.Show(func() bool {
+			st.SessionsRev.Get()
+			return subagentRunning(hub, item)
+		}, func() {
+			stopRowAction(locales.ComposerStop()).Key("stop-sub:" + item.ChildID).OnClick(func() { stopSubagent(hub, item) })
+		}, func() {
+			ui.Show(func() bool {
+				st.SessionsRev.Get()
+				_, archived := hub.Archives[item.ChildID]
+				return hovered.Get() && !archived
+			}, func() {
+				borderlessAction(ts, "check", locales.SidebarSettleShort(), "settle:"+item.ChildID, func() {
+					hub.ArchiveSubagents([]string{item.ChildID})
+				})
+			})
 		})
 		return
 	}

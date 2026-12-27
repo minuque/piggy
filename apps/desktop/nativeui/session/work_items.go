@@ -178,14 +178,7 @@ func SubagentReportBody(items []gateway.TranscriptItem, subject SubagentSubject)
 		if json.Unmarshal(it.Event.Subject, &evSub) != nil || evSub.Kind != "report" {
 			continue
 		}
-		match := false
-		switch {
-		case subject.SessionID != "" && evSub.SessionID != "":
-			match = subject.SessionID == evSub.SessionID
-		case subject.Name != "" && evSub.Name != "":
-			match = subject.Name == evSub.Name
-		}
-		if !match {
+		if !subject.sameAgent(evSub) {
 			continue
 		}
 		if evSub.State == "failed" || evSub.State == "stopped" {

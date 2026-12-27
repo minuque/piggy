@@ -54,18 +54,36 @@ func attachSessionContextMenu(el ui.Element, st *State, hub *session.Hub, act Ac
 				hub.DiscardDraft(s.ID)
 			})
 		}
-		if act.ExportSession != nil {
-			m.Separator()
-			kit.MenuItem(m, locales.SidebarExportHTML(), "download", func() {
-				act.ExportSession(s.ID, "html")
-			})
-			kit.MenuItem(m, locales.SidebarExportJSONL(), "download", func() {
-				act.ExportSession(s.ID, "jsonl")
-			})
-		}
-		m.Separator()
-		kit.DangerItem(m, locales.SidebarDeleteSession(), "trash", func() {
-			st.RequestDeleteSession(s.ID)
-		}).Disabled(sessionDeleteDisabled(hub, s.ID))
+		sessionFileItems(m, st, hub, act, s.ID)
 	})
+}
+
+func attachSubagentContextMenu(el ui.Element, st *State, hub *session.Hub, act Actions, item RowItem) {
+	id := item.ChildID
+	el.ContextMenu(func(m *ui.Menu) {
+		kit.StyleMenu(m)
+		running := subagentRunning(hub, item)
+		if running {
+			kit.MenuItem(m, locales.ComposerStop(), "square", func() { stopSubagent(hub, item) })
+		}
+		kit.MenuItem(m, locales.SidebarCopySessionID(), "copy", func() { copySessionID(hub, id) })
+		kit.MenuItem(m, locales.SidebarSessionTree(), "split", func() { hub.OpenTree(id) })
+		if _, archived := hub.Archives[id]; archived {
+			kit.MenuItem(m, locales.SidebarRestore(), "rotate-ccw", func() { hub.RestoreSubagents([]string{id}) })
+		} else {
+			kit.MenuItem(m, locales.SidebarSettle(), "archive", func() { hub.ArchiveSubagents([]string{id}) }).Disabled(running)
+		}
+		sessionFileItems(m, st, hub, act, id)
+	})
+}
+
+func sessionFileItems(m *ui.Menu, st *State, hub *session.Hub, act Actions, id string) {
+	if act.ExportSession != nil {
+		m.Separator()
+		kit.MenuItem(m, locales.SidebarExportHTML(), "download", func() { act.ExportSession(id, "html") })
+		kit.MenuItem(m, locales.SidebarExportJSONL(), "download", func() { act.ExportSession(id, "jsonl") })
+	}
+	m.Separator()
+	kit.DangerItem(m, locales.SidebarDeleteSession(), "trash", func() { st.RequestDeleteSession(id) }).
+		Disabled(sessionDeleteDisabled(hub, id))
 }

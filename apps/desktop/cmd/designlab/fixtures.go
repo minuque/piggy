@@ -528,6 +528,8 @@ func subagentHistory() []gateway.TranscriptItem {
 	spawnSendRes.Details = json.RawMessage(`{"subject":{"name":"reviewer","sessionId":"s-child","state":"working"}}`)
 	e2eCall, e2eRes := toolPair("tk-e2e", "subagent_spawn", ts(61), map[string]any{"name": "e2e", "task": "跑完整 e2e 并定位失败"}, "Started e2e on anthropic/claude-opus-5-5.", false)
 	e2eRes.Details = json.RawMessage(`{"subject":{"name":"e2e","sessionId":"s-sub-e2e","state":"failed"}}`)
+	searchCall, searchRes := toolPair("tk-search", "subagent_spawn", ts(61), map[string]any{"name": "searcher", "task": "找出 nativeui 里所有直接写颜色和字号的地方：列出文件、行号和应该换成的 token，说明哪些是有意为之、哪些需要改。不要修改任何文件，引用具体路径，把同一类问题归到一起；拿不准的单独列出来并写清疑点，最后给出处理顺序、预计影响的界面，以及改完后需要重新截图确认的场景。"}, "Started searcher on openai/gpt.", false)
+	searchRes.Details = json.RawMessage(`{"subject":{"name":"searcher","sessionId":"s-sub-search","state":"working"}}`)
 	sendCall, sendRes := toolPair("tk-send", "subagent_send", ts(61), map[string]any{"to": "searcher", "message": "再查一遍 theme 目录"}, "Sent to searcher.", false)
 	sendRes.Details = json.RawMessage(`{"subject":{"name":"searcher","sessionId":"s-sub-search","state":"working"}}`)
 	stopCall, stopRes := toolPair("tk-stop", "subagent_stop", ts(61), map[string]any{"name": "docs"}, "docs · stopped", false)
@@ -553,9 +555,9 @@ func subagentHistory() []gateway.TranscriptItem {
 		})
 	}
 	return []gateway.TranscriptItem{
-		assistantAt("tk-a2", ts(61), spawnCall, spawnSendCall, e2eCall, sendCall, stopCall, dispAskCall, dispRunCall, termCall, drawCall, drawFailCall, drawRunCall),
-		spawnRes, spawnSendRes, e2eRes, sendRes, stopRes, dispAskRes, dispRunRes, termRes, drawRes, drawFailRes,
-		report("tk-r1", "searcher", "s-sub-search", "idle", "没有发现硬编码颜色，`theme` 之外也没有字号字面量。"),
+		assistantAt("tk-a2", ts(61), spawnCall, spawnSendCall, e2eCall, searchCall, sendCall, stopCall, dispAskCall, dispRunCall, termCall, drawCall, drawFailCall, drawRunCall),
+		spawnRes, spawnSendRes, e2eRes, searchRes, sendRes, stopRes, dispAskRes, dispRunRes, termRes, drawRes, drawFailRes,
+		report("tk-r1", "searcher", "s-sub-search", "idle", "## 硬编码样式检查\n\n没有发现硬编码颜色，`theme` 之外也没有字号字面量。\n\n### 1. 检查范围\n\n- **颜色**：`style.Hex`、`style.RGBA` 与 `Palette.Accent` 当文字色的写法\n- **字号**：`style.FontSize` 后直接跟数字的写法\n- **间距**：`Padding`、`Gap` 与 `Margin` 里的字面量\n\n### 2. 结论\n\n规则由 `nativeui/arch_test.go` 守着，新增写死的数值会直接报错。\n\n```go\nstyle.Padding(theme.Space3, theme.Space4)\n```"),
 		systemAt("tk-p1", ts(62), gateway.SystemEvent{
 			Kind:       "extension_message",
 			CustomType: "piggy.a2a",

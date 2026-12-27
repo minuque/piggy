@@ -80,6 +80,7 @@ type Workbench struct {
 	hub         *session.Hub
 	sidebar     *sidebar.State
 	transcript  *transcript.State
+	stopConfirm stopConfirm
 	composer    *composer.State
 	contextView *contextview.State
 	chatArea    ui.Element
@@ -115,6 +116,7 @@ type Workbench struct {
 
 func NewWorkbench(opts WorkbenchOptions) *Workbench {
 	w := &Workbench{
+		stopConfirm:        newStopConfirm(),
 		pickDirectory:      opts.PickDirectory,
 		pickFiles:          opts.PickFiles,
 		pickImageFile:      opts.PickImageFile,
@@ -220,7 +222,6 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 			Status: rec.Status, ExitCode: rec.ExitCode, Ports: rec.Ports, Output: rec.Output, Closed: rec.Closed,
 		}, true
 	}
-	w.transcript.StopTerminal = func(id string) { w.terminal.CloseTab(w.activeSessionID.Peek(), id) }
 	w.transcript.OpenURL = func(raw string) {
 		if w.browser != nil {
 			w.browser.OpenURL(w.activeSessionID.Peek(), raw)

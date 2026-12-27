@@ -17,13 +17,10 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-const (
-	userCollapsedLines = 12
-	userBodyLineHeight = theme.UserMarkdownLineHeight
-)
+const userCollapsedLines = 12
 
 func userCollapsedMaxHeight(ts *theme.ThemeState) float32 {
-	return ts.UISize.Get() * userBodyLineHeight * userCollapsedLines
+	return ts.MarkdownSize.Get() * ts.MarkdownLineHeight.Get() * userCollapsedLines
 }
 
 type userBody struct {
@@ -150,38 +147,12 @@ func viewUserContent(ts *theme.ThemeState, st *State, hub *session.Hub, slot *Ro
 
 				ui.Show(func() bool { return overflows.Get() || expanded.Get() }, func() {
 					ui.Box().Style(style.AlignSelf(style.End)).Selectable().Children(func() {
-						ui.ButtonBase().
-							Key("user-toggle:"+slot.ID).
-							Label(func() string {
-								if expanded.Get() {
-									return locales.UserMessageShowLess()
-								}
-								return locales.UserMessageShowMore()
-							}).
-							Style(
-								style.Padding(theme.SpaceHalf, theme.Space2),
-								style.Radius(theme.RadiusSM),
-								style.Cursor(style.CursorPointer),
-								style.TextColor(style.Palette.TextMuted),
-								style.Hover(style.Background(theme.HoverBg), style.TextColor(style.Palette.Text)),
-							).
-							OnClick(func() {
-								st.HoldPlace()
-								next := !expanded.Peek()
-								expanded.Set(next)
-								st.setExpanded(hub, expandKey, next)
-							}).
-							Children(func() {
-								ui.Text(func() string {
-									if expanded.Get() {
-										return locales.UserMessageShowLess()
-									}
-									return locales.UserMessageShowMore()
-								}).Style(
-									theme.Text(theme.TextSM),
-									style.FontWeight(theme.WeightMedium),
-								)
-							})
+						viewShowMoreButton("user-toggle:"+slot.ID, expanded.Get, func() {
+							st.HoldPlace()
+							next := !expanded.Peek()
+							expanded.Set(next)
+							st.setExpanded(hub, expandKey, next)
+						})
 					})
 				})
 			})
@@ -217,6 +188,24 @@ func viewUserContent(ts *theme.ThemeState, st *State, hub *session.Hub, slot *Ro
 				})
 			}
 		})
+	})
+}
+
+func viewShowMoreButton(key string, expanded func() bool, toggle func()) {
+	label := func() string {
+		if expanded() {
+			return locales.UserMessageShowLess()
+		}
+		return locales.UserMessageShowMore()
+	}
+	ui.ButtonBase().Key(key).Label(label).Style(
+		style.Padding(theme.SpaceHalf, theme.Space2),
+		style.Radius(theme.RadiusSM),
+		style.Cursor(style.CursorPointer),
+		style.TextColor(style.Palette.TextMuted),
+		style.Hover(style.Background(theme.HoverBg), style.TextColor(style.Palette.Text)),
+	).OnClick(toggle).Children(func() {
+		ui.Text(label).Style(theme.Text(theme.TextSM), style.FontWeight(theme.WeightMedium))
 	})
 }
 
@@ -282,8 +271,9 @@ func viewUserReplyCard(ts *theme.ThemeState, st *State, key string, part session
 		})
 		if part.Comment != "" {
 			ui.Text(part.Comment).Selectable().Style(
-				style.FontSize(ts.UISize),
-				style.LineHeight(userBodyLineHeight),
+				style.Font(ts.BodyFont),
+				style.FontSize(ts.MarkdownSize),
+				style.LineHeight(ts.MarkdownLineHeight),
 				style.TextColor(style.Palette.Text),
 			)
 		}

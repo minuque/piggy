@@ -238,3 +238,43 @@ func TestSelectingASessionLeavesOtherFoldersCollapsed(t *testing.T) {
 		t.Fatalf("selecting a session must reveal its own folder only, collapsed = %v", wb.sidebar.Collapsed)
 	}
 }
+
+func TestSubagentRowOffersSessionActions(t *testing.T) {
+	t.Setenv("PIGGY_HOME", t.TempDir())
+	wb := NewWorkbench(WorkbenchOptions{})
+	wb.hub.Connected = true
+	wb.hub.ApplyServerSnapshot(gateway.ServerSnapshot{
+		Sessions: []gateway.SessionMetadata{
+			{ID: "main", SessionName: "主会话", Cwd: "/w/alpha", UpdatedAt: 9},
+			{ID: "idle", ParentSessionID: "main", Subagent: true, SessionName: "空闲代理", Cwd: "/w/alpha"},
+			{ID: "busy", ParentSessionID: "main", Subagent: true, SessionName: "忙碌代理", Cwd: "/w/alpha"},
+		},
+		RunningSessions: map[string]int64{"busy": 1},
+	})
+	wb.hub.SelectSession("main")
+	for _, tc := range []struct {
+		title   string
+		confirm bool
+	}{{"忙碌代理", false}, {"空闲代理", true}} {
+		tt := ui.NewTester(wb.View, 1100, 720)
+		tt.Frame()
+		if err := tt.RightClick(tc.title); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+		for _, label := range []string{locales.SidebarSettle(), locales.SidebarCopySessionID(), locales.SidebarSessionTree(), locales.SidebarExportHTML()} {
+			if _, ok := tt.Find(label); !ok {
+				t.Fatalf("%s: menu lacks %q", tc.title, label)
+			}
+		}
+		if _, ok := tt.Find(locales.SidebarDeleteSession()); !ok {
+			t.Fatalf("%s: menu lacks delete", tc.title)
+		}
+		_ = tt.Click(locales.SidebarDeleteSession())
+		tt.Frame()
+		if got := wb.sidebar.DeleteConfirmOpen.Peek(); got != tc.confirm {
+			t.Fatalf("%s: delete confirm = %v, want %v", tc.title, got, tc.confirm)
+		}
+		tt.Close()
+	}
+}
