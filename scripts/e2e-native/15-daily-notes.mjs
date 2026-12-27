@@ -66,7 +66,7 @@ export async function runDailyNotesScenario(binPath) {
       },
       async (app) => {
         await app.waitForKey("daily-entry", 20_000)
-        await sleep(500)
+        await app.idle().catch(() => {})
         await app.key("Ctrl+Shift+D")
         await app.waitForKey("daily-editor")
         await app.waitForText(today)

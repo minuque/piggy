@@ -110,8 +110,7 @@ setTimeout(() => say("done"), ${seconds * 1000})
     async closeWith(app, choice) {
       await app.pressKey("window-close")
       await app.waitForText(QUIT)
-      await app.pressText(choice)
-      await app.exited()
+      await app.quit(() => app.pressText(choice))
     },
     async cleanup() {
       await controlGateway(sandbox, "stop").catch(() => {})
@@ -141,8 +140,7 @@ async function runContinue(stage) {
     assert.equal((await stage.identify()).pid, first.pid, "重开后应接上同一个后台")
     await app.waitForText("alpha-done", 30_000)
     await until(stage.identify, (info) => info && !info.working, "任务结束")
-    await app.pressKey("window-close")
-    await app.exited()
+    await app.quit(() => app.pressKey("window-close"))
   })
   assert.equal((await stage.identify())?.working, false, "没有任务时直接关窗，后台稍后自己退出")
 }
@@ -190,8 +188,7 @@ async function runTurnover(stage) {
     const info = await stage.identify()
     assert.ok(info.buildId !== "previous" && info.pid !== old.pid, "任务结束后应换成新后台")
     await app.waitForText("delta-done")
-    await app.pressKey("window-close")
-    await app.exited()
+    await app.quit(() => app.pressKey("window-close"))
   })
 
   await leaveOldTask(60, "epsilon")

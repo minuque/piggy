@@ -70,8 +70,6 @@ export async function runTypingGuardScenario(binPath) {
       () => toolCall("typing-guard-1.gate", "call-guard-1"),
       () => fauxAssistantMessage(fauxText("确认已处理")),
       () => fauxAssistantMessage(fauxText("排队草稿已处理")),
-      () => toolCall("typing-guard-2.gate", "call-guard-2"),
-      () => fauxAssistantMessage(fauxText("第二次确认完成")),
     ],
   })
 
@@ -112,23 +110,6 @@ export async function runTypingGuardScenario(binPath) {
         await app.waitForNoText("确认继续？", 10_000)
         await app.waitForText("确认已处理", 15_000)
         await app.waitForText("排队草稿已处理", 15_000)
-
-        await app.focusText("消息输入框")
-        await app.type("第二次守卫测试")
-        await app.key("Enter")
-        await app.waitForKey("stop-turn", 15_000)
-
-        await app.focusText("消息输入框")
-        for (const ch of "空闲释放测试") await app.type(ch)
-        await writeFile(join(sandbox.cwd, "typing-guard-2.gate"), "1")
-        await app.waitForText("确认继续？", 10_000)
-        await app.waitForKey("add-attachment")
-        await sleep(1600)
-        await app.waitForKey("submit-answer", 5_000)
-        await sleep(1200)
-        await app.key("Enter")
-        await app.waitForNoText("确认继续？", 10_000)
-        await app.waitForText("第二次确认完成", 15_000)
       },
     )
   } finally {

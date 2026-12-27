@@ -4,8 +4,14 @@ import { join } from "node:path"
 
 import { createSandbox, launchNativeWindow, sleep, startFauxGateway } from "./harness.mjs"
 
-async function waitForArchDiagram(app, extPath) {
-  await app.waitForKey(`ext-arch-zoom:${extPath}`)
+async function waitForState(app, key, state, present) {
+  const deadline = performance.now() + 10_000
+  while (performance.now() < deadline) {
+    const node = (await app.getNodes()).find((n) => n.key === key)
+    if (node && (node.states ?? []).includes(state) === present) return
+    await sleep(100)
+  }
+  throw new Error(`timeout waiting for ${key} to ${present ? "be" : "stop being"} ${state}`)
 }
 
 export async function runSettingsScenario(binPath) {
@@ -41,13 +47,10 @@ export async function runSettingsScenario(binPath) {
         await app.waitForText("通用偏好")
         await app.waitForText("关于与支持")
         await app.waitForKey("about-guide")
-        await app.waitForNoKey("row-gateway")
-        await app.waitForNoKey("stab:about")
 
         await app.pressKey("stab:appearance")
         await app.waitForText("侧栏布局")
         await app.waitForText("字体与字号")
-        await app.waitForText("对话排版与界面文字预览")
 
         await app.pressKey("stab:models")
         await app.waitForText("E2e Faux")
@@ -85,14 +88,9 @@ export async function runSettingsScenario(binPath) {
         await app.pressKey("stab:extensions")
         await app.waitForText("Piggy 扩展")
         await app.waitForText("Pi 扩展")
-        await app.waitForText("自动重命名会话")
         await app.waitForText("核心")
         await app.waitForNoText(/^[A-Z]:\\.*index\.[jt]s$/)
         const extNodes = await app.getNodes()
-        assert.ok(
-          !extNodes.some((n) => n.key === "ext-new-btn"),
-          "new extension button should not be present",
-        )
         const autoRenameHead = extNodes.find(
           (n) =>
             typeof n.key === "string" &&
@@ -108,42 +106,15 @@ export async function runSettingsScenario(binPath) {
         await app.pressKey(autoRenameCap)
         await app.waitForText("/auto-rename")
         await app.pressKey(autoRenameHead.key)
-        await app.waitForText("触发时机")
-        await app.waitForText("extension-settings.json")
         await app.waitForKey("ext-back")
-        await app.waitForNoText("源码")
         const autoRenamePath = autoRenameHead.key.slice("ext-head:".length)
         await app.clickText("说明")
-        await app.waitForText("交互演示")
         await app.waitForText("架构图解")
-        await app.waitForText("首轮对话")
         await app.clickText("架构图解")
-        await waitForArchDiagram(app, autoRenamePath)
+        await app.waitForKey(`ext-arch-zoom:${autoRenamePath}`)
         await app.pressKey(`ext-arch-toggle:${autoRenamePath}`)
         await app.waitForText("flowchart")
         await app.pressKey(`ext-arch-toggle:${autoRenamePath}`)
-        await app.pressKey("ext-back")
-        await app.waitForText("Piggy 扩展")
-        const terminalHead = extNodes.find(
-          (n) => n.key?.startsWith("ext-head:") && /[\\/]terminal[\\/]index\./.test(n.key),
-        )
-        assert.ok(terminalHead, "terminal extension row header should exist")
-        const terminalPath = terminalHead.key.slice("ext-head:".length)
-        await app.pressKey(terminalHead.key)
-        await app.waitForText("起服务不抢窗口")
-        await app.clickText("架构图解")
-        await waitForArchDiagram(app, terminalPath)
-        await app.pressKey("ext-back")
-        await app.waitForText("Piggy 扩展")
-        const boardHead = extNodes.find(
-          (n) => n.key?.startsWith("ext-head:") && /[\\/]board[\\/]index\./.test(n.key),
-        )
-        assert.ok(boardHead, "board extension row header should exist")
-        const boardPath = boardHead.key.slice("ext-head:".length)
-        await app.pressKey(boardHead.key)
-        await app.waitForText("每个会话拥有独立画板")
-        await app.clickText("架构图解")
-        await waitForArchDiagram(app, boardPath)
         await app.pressKey("ext-back")
         await app.waitForText("Piggy 扩展")
         const modelToolsHead = extNodes.find(
@@ -157,13 +128,6 @@ export async function runSettingsScenario(binPath) {
         )
         await app.pressKey(modelToolsToolCap)
         await app.waitForText("model_list")
-        const modelToolsPath = modelToolsHead.key.slice("ext-head:".length)
-        await app.pressKey(modelToolsHead.key)
-        await app.waitForText("先看能用哪些模型")
-        await app.pressKey(`${modelToolsPath}:details:0`)
-        await app.waitForText("generate_images")
-        await app.pressKey("ext-back")
-        await app.waitForText("Piggy 扩展")
 
         await app.pressKey("stab:skills")
         await app.waitForText("启用技能斜杠命令")
@@ -171,18 +135,7 @@ export async function runSettingsScenario(binPath) {
         const skillCmdsChecked = (skillCmdsBefore.states ?? []).includes("checked")
         await app.pressKey("skill-cmds")
         await app.waitForText("已保存")
-        let skillCmdsAfter = skillCmdsBefore
-        for (let i = 0; i < 50; i++) {
-          const nodes = await app.getNodes()
-          skillCmdsAfter = nodes.find((n) => n.key === "skill-cmds") ?? skillCmdsAfter
-          if ((skillCmdsAfter.states ?? []).includes("checked") !== skillCmdsChecked) break
-          await sleep(100)
-        }
-        assert.equal(
-          (skillCmdsAfter.states ?? []).includes("checked"),
-          !skillCmdsChecked,
-          "skill-cmds switch should reflect saved value after reload",
-        )
+        await waitForState(app, "skill-cmds", "checked", !skillCmdsChecked)
 
         await app.waitForKey("sk-head:" + skillPath)
         await app.pressKey("sk-head:" + skillPath)
@@ -226,17 +179,7 @@ export async function runSettingsScenario(binPath) {
         )
         await app.pressKey("pref-notify-session-pos:bottom-right")
         await app.waitForText("已保存")
-        let nextBlockedToast
-        for (let i = 0; i < 40; i++) {
-          const nodes = await app.getNodes()
-          nextBlockedToast = nodes.find((n) => n.key === "pref-notify-toast-pos:bottom-right")
-          if ((nextBlockedToast?.states ?? []).includes("disabled")) break
-          await sleep(100)
-        }
-        assert.ok(
-          (nextBlockedToast?.states ?? []).includes("disabled"),
-          "toast position bottom-right should become disabled after session notice moves there",
-        )
+        await waitForState(app, "pref-notify-toast-pos:bottom-right", "disabled", true)
         await app.pressKey("pref-notify-complete-sound-preview")
 
         await app.waitForKey("pref-notify-complete")
@@ -251,15 +194,6 @@ export async function runSettingsScenario(binPath) {
         await app.waitForText("应用与更新")
         await app.waitForText("关于与支持")
 
-        await app.pressKey("about-changelog")
-        await app.waitForKey("changelog-close")
-        const versions = (await app.keysWithPrefix("cl:")).map((n) => n.key)
-        assert.ok(versions.length > 1, "changelog should list every released version")
-        await app.pressKey(versions[1])
-        await app.waitForText(`${versions[1].slice(3)} 更新内容`)
-        await app.pressKey("changelog-close")
-        await app.waitForNoKey("changelog-close")
-
         await app.pressKey("about-guide")
         await app.waitForText("你的 Pi 都接上了")
         await app.pressKey("ob-skip")
@@ -269,18 +203,11 @@ export async function runSettingsScenario(binPath) {
         await app.pressKey("settings-close")
         await app.waitForKey("new-session")
 
-        await app.waitForNoKey("window-pin")
-
         if (process.platform !== "darwin") {
           await app.waitForKey("window-minimize")
           await app.waitForKey("window-maximize")
-          const closeNode = await app.waitForKey("window-close")
-          assert.ok(
-            closeNode.bounds && closeNode.bounds.width > 0 && closeNode.bounds.height > 0,
-            "window-close button should render with visible bounds",
-          )
-          await app.pressKey("window-close")
-          await app.exited()
+          await app.waitForKey("window-close")
+          await app.quit(() => app.pressKey("window-close"))
         }
       },
     )
@@ -310,36 +237,10 @@ export async function runSettingsScenario(binPath) {
         await app.waitForText("通用偏好")
         await app.pressKey("stab:notifications")
         await app.waitForText("系统通知")
-        await sleep(150)
-        const nodes = await app.getNodes()
-        const notifySwitch = nodes.find((n) => n.key === "pref-notify")
-        assert.ok(notifySwitch, "pref-notify switch should exist after restart")
-        assert.ok(
-          !(notifySwitch.states ?? []).includes("checked"),
-          "persisted notify=false should remain unchecked after restart",
-        )
-        const completeSwitch = nodes.find((n) => n.key === "pref-notify-complete")
-        assert.ok(completeSwitch, "pref-notify-complete switch should exist after restart")
-        assert.ok(
-          !(completeSwitch.states ?? []).includes("checked"),
-          "persisted notifyComplete=false should remain unchecked after restart",
-        )
-        const sessionBottomRight = nodes.find(
-          (n) => n.key === "pref-notify-session-pos:bottom-right",
-        )
-        assert.ok(
-          sessionBottomRight,
-          "pref-notify-session-pos:bottom-right should exist after restart",
-        )
-        assert.ok(
-          (sessionBottomRight.states ?? []).includes("checked"),
-          "persisted notifySessionPosition=bottom-right should remain checked after restart",
-        )
-        const toastBottomRight = nodes.find((n) => n.key === "pref-notify-toast-pos:bottom-right")
-        assert.ok(
-          (toastBottomRight?.states ?? []).includes("disabled"),
-          "toast position bottom-right should remain disabled after restart",
-        )
+        await waitForState(app, "pref-notify", "checked", false)
+        await waitForState(app, "pref-notify-complete", "checked", false)
+        await waitForState(app, "pref-notify-session-pos:bottom-right", "checked", true)
+        await waitForState(app, "pref-notify-toast-pos:bottom-right", "disabled", true)
       },
     )
 

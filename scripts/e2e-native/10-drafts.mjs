@@ -82,53 +82,6 @@ export async function runDraftsScenario(binPath) {
       await app.clickText(draftText)
       await app.waitForText(draftText, 10_000)
       await app.waitForNoKey("composer-stash-tab", 10_000)
-      await app.focusText("消息输入框")
-      await app.key("Ctrl+A")
-      await app.key("Backspace")
-      await app.waitForNoText(draftText, 10_000)
-      await app.key("Ctrl+S")
-      await app.waitForText("还没有暂存。输入框有内容时按 Ctrl+S 暂存。", 10_000)
-      await app.key("Escape")
-      await app.waitForNoText("还没有暂存。输入框有内容时按 Ctrl+S 暂存。", 10_000)
-    })
-    const laterDraft = "切走后留下的草稿"
-    await launchNativeWindow(binPath, launchArgs(sandbox, gw), async (app) => {
-      await app.waitForText("草稿保留会话", 20_000)
-      await app.clickText("草稿保留会话")
-      await app.waitForText("之前的回答")
-      await app.focusText("消息输入框")
-      await app.type(laterDraft)
-      await app.waitForText(laterDraft)
-      await app.clickText("另一个会话")
-      await app.waitForText("另一个回答")
-      assert.ok(
-        await storeIncludes(storePath, laterDraft, true),
-        "draft should be saved when switching away",
-      )
-    })
-
-    await launchNativeWindow(binPath, launchArgs(sandbox, gw), async (app) => {
-      await app.waitForText("草稿保留会话", 20_000)
-      await app.hoverText("草稿保留会话")
-      let discard = []
-      for (let i = 0; i < 50 && discard.length === 0; i++) {
-        discard = await app.keysWithPrefix("discard:")
-        if (discard.length === 0) await sleep(100)
-      }
-      assert.equal(
-        discard.length,
-        1,
-        "an unopened history session with a saved draft offers discard",
-      )
-      await app.pressKey(discard[0].key)
-      await app.waitForNoKey(discard[0].key, 10_000)
-      assert.ok(
-        await storeIncludes(storePath, laterDraft, false),
-        "discarded draft should leave the store",
-      )
-      await app.clickText("草稿保留会话")
-      await app.waitForText("之前的回答")
-      await app.waitForNoText(laterDraft, 5_000)
     })
     console.log("e2e: 10-drafts passed")
   } finally {

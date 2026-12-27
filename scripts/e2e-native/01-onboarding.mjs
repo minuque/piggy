@@ -13,6 +13,7 @@ async function runFreshSetup(binPath) {
         PIGGY_FORCE_SETUP: "1",
         PIGGY_SESSION_DIR: sandbox.sessionDir,
         PIGGY_HOME: sandbox.piggyHome,
+        PI_CODING_AGENT_DIR: sandbox.agentDir,
       },
       async (app) => {
         await app.waitForText(/先把 Pi 装上|先升级 Pi|Pi 装好了/)
@@ -37,6 +38,7 @@ async function runExistingFirstRun(binPath) {
     PIGGY_SESSION_DIR: sandbox.sessionDir,
     PIGGY_HOME: sandbox.piggyHome,
     PIGGY_CWD: sandbox.cwd,
+    PI_CODING_AGENT_DIR: sandbox.agentDir,
   }
   try {
     await launchNativeWindow(binPath, env, async (app) => {

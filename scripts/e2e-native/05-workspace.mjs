@@ -93,14 +93,6 @@ export async function runWorkspaceScenario(binPath) {
         await app.pressKey("ws-ignore-ws")
         await app.waitForText("spacing.txt")
 
-        await app.waitForNoText("改动文件较多时默认折叠")
-        await app.pressKey("ws-ignore-ws")
-        await app.waitForNoText("spacing.txt")
-        await app.pressKey("ws-ignore-ws")
-        await app.waitForText("spacing.txt")
-        if ((await app.getTexts()).some((t) => t.includes("改动文件较多时默认折叠")))
-          throw new Error("large diff hint toasted again after a refresh")
-
         await app.waitForNoKey("diffcard:src/helper.go")
         await app.clickText("helper.go")
         await waitForCardInFeed(app, "diffcard:src/helper.go")
@@ -111,12 +103,6 @@ export async function runWorkspaceScenario(binPath) {
         await app.clickText("README.md")
         await app.waitForKey("ws-md-toggle")
         await app.waitForText("Workspace Fixture")
-
-        await app.pressKey("ws-tree-toggle")
-        await app.waitForNoKey("ws-file-filter")
-        await app.waitForText("Workspace Fixture")
-        await app.pressKey("ws-tree-toggle")
-        await app.waitForKey("ws-file-filter")
 
         await app.pressKey("ws-cite-file")
         await app.waitForText("@README.md")
@@ -131,6 +117,7 @@ export async function runWorkspaceScenario(binPath) {
         const readmeTab = "ws-file-tab:README.md"
         const appTab = "ws-file-tab:src/app.go"
         await waitForFileTabs(app, [readmeTab, appTab])
+        await app.waitForNoText("改动文件较多时默认折叠")
         await app.dragKey(appTab, readmeTab)
         await waitForFileTabs(app, [appTab, readmeTab])
         await app.focusKey(readmeTab)

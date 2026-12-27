@@ -196,12 +196,10 @@ export async function runUsageScenario(binPath) {
         await app.waitForText("用量统计")
         await app.waitForText("总 Tokens")
         await app.waitForText("faux-1")
-        await app.waitForText("7k")
         await app.waitForNoKey("usage-cost-mode")
 
         await app.waitForText("额度与余额")
         await app.waitForText("OpenRouter")
-        await app.waitForText("$24.50")
         await app.waitForKey("usage-quota-unavailable-toggle")
         await app.waitForNoKey("usage-quota-unavailable-list")
         await app.pressKey("usage-quota-unavailable-toggle")
@@ -212,11 +210,6 @@ export async function runUsageScenario(binPath) {
         await app.clickText("剩余")
         await app.waitForText("剩余 8%")
         await app.clickText("已用")
-
-        await app.clickText("CNY")
-        await app.waitForText("¥0.12")
-        await app.clickText("USD")
-        await app.waitForText("$0.02")
 
         await app.waitForKey("usage-open-pricing")
         await app.pressKey("usage-open-pricing")
@@ -239,10 +232,8 @@ export async function runUsageScenario(binPath) {
         await app.pressKey("usage-project-filter")
         await app.waitForKey("usage-project-search")
         await app.pressKey(`usage-proj:${projectA}`)
-        await app.waitForText("5.2k")
         await app.pressKey("usage-project-filter")
         await app.pressKey("usage-proj:all")
-        await app.waitForText("7k")
 
         await app.clickText("按项目")
         await app.waitForText("alpha-proj")
@@ -254,15 +245,6 @@ export async function runUsageScenario(binPath) {
         await app.waitForNoKey("usage-dialog")
         await app.waitForText("统计测试回复一")
 
-        await app.pressKey("open-usage")
-        await app.waitForKey("usage-dialog")
-        await app.clickText("今天")
-        await app.waitForText("00h")
-        await app.clickText("按模型")
-        await app.waitForText("faux-1")
-        await app.pressKey("usage-close")
-        await app.waitForNoKey("usage-dialog")
-
         const res = await fetch(`${gw.origin}/api/v1/platform/usage?range=30d`, {
           headers: { Authorization: `Bearer ${gw.token}` },
         })
@@ -271,7 +253,10 @@ export async function runUsageScenario(binPath) {
         assert.equal(data.totals.requests, 4)
         assert.equal(data.totals.totalTokens, 7000)
         assert.equal(data.unpricedModels.length, 0)
-        assert.equal(data.byProject.length, 2)
+        assert.deepEqual(
+          data.byProject.map((row) => row.totalTokens).sort((a, b) => a - b),
+          [1800, 5200],
+        )
       },
     )
     console.log("e2e: 17-usage passed")

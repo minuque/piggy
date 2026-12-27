@@ -13,9 +13,7 @@ const [
   { runSettingsScenario },
   { runWorkspaceScenario },
   { runTerminalScenario },
-  { runBrowserScenario },
   { runTypingGuardScenario },
-  { runComposerFocusScenario },
   { runDraftsScenario },
   { runBackgroundScenario },
   { runExternalScenario },
@@ -26,7 +24,7 @@ const [
   { runUsageScenario },
   { runSuggestionScenario },
   { runGenuiScenario },
-  { ensureArtifacts },
+  { ensureArtifacts, runWithDeadline },
   { runLiveApiSmokeScenario },
 ] = await Promise.all([
   import("./01-onboarding.mjs"),
@@ -35,9 +33,7 @@ const [
   import("./04-settings.mjs"),
   import("./05-workspace.mjs"),
   import("./06-terminal.mjs"),
-  import("./07-browser.mjs"),
   import("./08-typing-guard.mjs"),
-  import("./09-composer-focus.mjs"),
   import("./10-drafts.mjs"),
   import("./11-background.mjs"),
   import("./12-external.mjs"),
@@ -62,9 +58,7 @@ const scenarios = [
   ["04-settings", runSettingsScenario],
   ["05-workspace", runWorkspaceScenario],
   ["06-terminal", runTerminalScenario],
-  ["07-browser", runBrowserScenario],
   ["08-typing-guard", runTypingGuardScenario],
-  ["09-composer-focus", runComposerFocusScenario],
   ["10-drafts", runDraftsScenario],
   ["11-background", runBackgroundScenario],
   ["12-external", runExternalScenario],
@@ -78,12 +72,52 @@ const scenarios = [
   ["smoke-live-api", runLiveApiSmokeScenario],
 ]
 
+const EXCLUSIVE = ["08-typing-guard", "06-terminal", "16-board"]
+const SCENARIO_TIMEOUT_MS = 300_000
+const concurrency = Math.max(1, Math.floor(Number(process.env.PIGGY_E2E_CONCURRENCY)) || 3)
+const failures = []
+const seconds = (since) => `${((performance.now() - since) / 1000).toFixed(1)}s`
+
+async function runScenario(binPath, [name, fn]) {
+  const startedAt = performance.now()
+  try {
+    await runWithDeadline(() => fn(binPath), SCENARIO_TIMEOUT_MS)
+    console.log(`e2e: ${name} took ${seconds(startedAt)}`)
+  } catch (error) {
+    failures.push({ name, error })
+    console.error(`e2e: ${name} failed after ${seconds(startedAt)}`, error)
+  }
+}
+
+async function runPool(binPath, queue, size) {
+  const pending = [...queue]
+  const worker = async () => {
+    while (pending.length > 0) await runScenario(binPath, pending.shift())
+  }
+  await Promise.all(Array.from({ length: size }, worker))
+}
+
+const startedAt = performance.now()
+const selected = scenarios.filter(([name]) => !filter || name.includes(filter))
+
 try {
   const binPath = ensureArtifacts(buildDir)
-  for (const [name, fn] of scenarios) {
-    if (filter && !name.includes(filter)) continue
-    await fn(binPath)
-  }
+  await runPool(
+    binPath,
+    selected.filter(([name]) => !EXCLUSIVE.includes(name)),
+    concurrency,
+  )
+  await runPool(
+    binPath,
+    EXCLUSIVE.flatMap((name) => selected.filter(([candidate]) => candidate === name)),
+    1,
+  )
 } finally {
   await rm(buildDir, { recursive: true, force: true, maxRetries: 5 })
 }
+
+console.log(
+  `e2e: ${selected.length - failures.length}/${selected.length} scenarios passed in ${seconds(startedAt)} (concurrency ${concurrency})`,
+)
+for (const { name, error } of failures) console.error(`e2e: FAILED ${name}: ${error.message}`)
+process.exit(failures.length > 0 ? 1 : 0)

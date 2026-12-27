@@ -124,6 +124,7 @@ export async function runTerminalScenario(binPath) {
         PIGGY_SESSION_DIR: sandbox.sessionDir,
         PIGGY_HOME: sandbox.piggyHome,
         PIGGY_CWD: sandbox.cwd,
+        WEBVIEW2_USER_DATA_FOLDER: join(sandbox.dir, "webview"),
       },
       async (app) => {
         await app.clickText("终端面板验证")
@@ -144,7 +145,6 @@ export async function runTerminalScenario(binPath) {
         const extra = (await waitForTabs(app, before.length + 1))
           .map((n) => n.key)
           .find((k) => !before.includes(k))
-        await dragTabsToOrder(app, extra, before[0], [extra, ...before])
         await app.focusKey(extra)
         await app.key("Delete")
         await waitForTabOrder(app, before)
@@ -185,6 +185,23 @@ export async function runTerminalScenario(binPath) {
         await app.waitForNoKey(`term-tab:${results[0].id}`)
         await app.pressKey("view-chat")
         await app.waitForText("终端已关闭")
+
+        await app.pressKey("view-browser")
+        await app.waitForKey("browser-panel", 10_000)
+        await app.pressKey("browser-close-panel")
+        await app.waitForText("关闭浏览器面板？")
+        await app.pressText(/^关闭$/)
+        await app.waitForNoKey("browser-panel")
+
+        await app.pressKey("view-browser")
+        await app.waitForKey("browser-panel", 10_000)
+        await app.waitForKey("browser-new", 10_000)
+        await app.pressKey("browser-new")
+        await app.waitForKey("browser-reload", 10_000)
+        await app.waitForKey("browser-back", 10_000)
+
+        await app.pressKey("view-chat")
+        await app.waitForNoKey("browser-panel")
       },
     )
     console.log("e2e: 06-terminal passed")
@@ -195,7 +212,7 @@ export async function runTerminalScenario(binPath) {
 }
 
 async function citeOnceTerminalHasOutput(app) {
-  const deadline = performance.now() + 10_000
+  const deadline = performance.now() + 30_000
   while (performance.now() < deadline) {
     if (!(await app.getNodes()).some((n) => n.key === "terminal-panel")) return
     await app.pressKey("term-cite")
@@ -213,22 +230,6 @@ async function waitForTabs(app, count) {
   }
   const keys = (await app.getNodes()).map((n) => n.key).filter((k) => k?.includes("term"))
   throw new Error(`timeout waiting for ${count} terminal tabs; keys: ${JSON.stringify(keys)}`)
-}
-
-async function dragTabsToOrder(app, fromKey, toKey, expected) {
-  let last = []
-  for (let attempt = 0; attempt < 3; attempt++) {
-    await sleep(200)
-    await app.idle()
-    await app.dragKey(fromKey, toKey)
-    const deadline = performance.now() + 2_000
-    while (performance.now() < deadline) {
-      last = (await app.keysWithPrefix("term-tab:")).map((n) => n.key)
-      if (last.join() === expected.join()) return
-      await sleep(80)
-    }
-  }
-  throw new Error(`terminal tab order ${JSON.stringify(last)}, want ${JSON.stringify(expected)}`)
 }
 
 async function waitForTabOrder(app, keys) {

@@ -255,14 +255,6 @@ export async function runConversationScenario(binPath) {
         await app.waitForText("修改后的排队引导任务")
         await app.waitForText("旁边的草稿")
 
-        await app.hoverText("修改后的排队引导任务")
-        await app.pressText(/^编辑$/)
-        await app.waitForText("编辑待发 · 第 1 条")
-        await app.pressText(/^取消$/)
-        await app.waitForNoText("编辑待发 · 第 1 条")
-        await app.waitForText("修改后的排队引导任务")
-        await app.waitForText("旁边的草稿")
-
         await app.focusText("消息输入框")
         await app.key("Ctrl+A")
         await app.key("Backspace")

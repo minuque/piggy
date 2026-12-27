@@ -1,4 +1,5 @@
 import assert from "node:assert/strict"
+import { AsyncLocalStorage } from "node:async_hooks"
 import { spawn } from "node:child_process"
 import { once } from "node:events"
 import { existsSync } from "node:fs"
@@ -36,7 +37,7 @@ export function sleep(ms) {
   return new Promise((resolveSleep) => setTimeout(resolveSleep, ms))
 }
 
-export function getFreePort() {
+function listenEphemeral() {
   return new Promise((resolvePort, reject) => {
     const srv = net.createServer()
     srv.once("error", reject)
@@ -46,6 +47,17 @@ export function getFreePort() {
       srv.close(() => resolvePort(port))
     })
   })
+}
+
+const claimedPorts = new Set()
+
+export async function getFreePort() {
+  for (;;) {
+    const port = await listenEphemeral()
+    if (claimedPorts.has(port)) continue
+    claimedPorts.add(port)
+    return port
+  }
 }
 
 export function ensureArtifacts(workDir, tags = "e2e") {
@@ -69,6 +81,8 @@ function connectTCP(port) {
 }
 
 const connectionLost = () => new Error("automation connection closed: the app exited mid-scenario")
+
+const RPC_TIMEOUT_MS = 30_000
 
 function createRPC(socket) {
   let nextId = 1
@@ -107,7 +121,20 @@ function createRPC(socket) {
     new Promise((resolveCall, rejectCall) => {
       if (closed) return rejectCall(connectionLost())
       const id = nextId++
-      pending.set(id, { resolve: resolveCall, reject: rejectCall })
+      const timer = setTimeout(() => {
+        pending.delete(id)
+        rejectCall(new Error(`automation ${method} did not answer within ${RPC_TIMEOUT_MS} ms`))
+      }, RPC_TIMEOUT_MS)
+      pending.set(id, {
+        resolve: (result) => {
+          clearTimeout(timer)
+          resolveCall(result)
+        },
+        reject: (error) => {
+          clearTimeout(timer)
+          rejectCall(error)
+        },
+      })
       socket.write(`${JSON.stringify({ id, method, params })}\n`)
     })
 }
@@ -128,6 +155,8 @@ async function waitForAutomation(child, port, timeoutMs) {
   throw new Error(`timeout waiting for automation port ${port}`)
 }
 
+const hasExited = (child) => child.exitCode !== null || child.signalCode !== null
+
 function killProcessTree(pid) {
   if (!pid) return
 
@@ -137,6 +166,44 @@ function killProcessTree(pid) {
     try {
       process.kill(pid, "SIGTERM")
     } catch {}
+  }
+}
+
+async function terminate(child) {
+  if (hasExited(child) || !child.pid) return
+  const exited = once(child, "exit", { signal: AbortSignal.timeout(10_000) })
+  killProcessTree(child.pid)
+  try {
+    await exited
+  } catch {
+    child.kill("SIGKILL")
+    console.warn(`e2e: process ${child.pid} did not exit after being killed`)
+  }
+}
+
+const scope = new AsyncLocalStorage()
+
+export async function runWithDeadline(task, timeoutMs) {
+  const run = { children: new Set(), expired: false }
+  const work = scope.run(run, task)
+  let timer
+  const deadline = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      run.expired = true
+      reject(new Error(`scenario did not finish within ${timeoutMs} ms`))
+    }, timeoutMs)
+  })
+
+  try {
+    await Promise.race([work, deadline])
+  } catch (error) {
+    if (run.expired) {
+      await Promise.all([...run.children].map(terminate))
+      await Promise.race([work.catch(() => {}), sleep(15_000)])
+    }
+    throw error
+  } finally {
+    clearTimeout(timer)
   }
 }
 
@@ -497,29 +564,51 @@ export async function controlGateway(sandbox, type) {
   return requestControl(controlAddress(sandbox.piggyHome, secret), secret, type)
 }
 
-export async function launchNativeWindow(binPath, envOverrides, verify) {
-  const autoPort = await getFreePort()
-  const stderrChunks = []
-  const startedAt = performance.now()
-  const child = spawn(binPath, [], {
-    cwd: root,
-    env: {
-      ...process.env,
-      PIGGY_GATEWAY_PORT: "0",
-      PIGGY_GATEWAY_ENTRY: gatewayEntry,
-      PIGGY_APP_NAME: `piggy-e2e-${process.pid}-${autoPort}`,
-      PIGGY_DISABLE_SOUND: "1",
-      MYGO_AUTOMATION: `tcp:127.0.0.1:${autoPort}`,
-      MYGO_LOCALE: "zh-Hans",
-      ...envOverrides,
-    },
-    stdio: ["ignore", "pipe", "pipe"],
-  })
-  child.stderr.on("data", (chunk) => stderrChunks.push(chunk.toString("utf8")))
+const PORT_CONFLICT = /address already in use|only one usage of each socket address|bind:/i
+const LAUNCH_ATTEMPTS = 3
 
-  let socket
+async function spawnNative(binPath, envOverrides) {
+  for (let attempt = 1; ; attempt++) {
+    const run = scope.getStore()
+    if (run?.expired) throw new Error("scenario deadline passed; not launching another window")
+
+    const autoPort = await getFreePort()
+    const stderrChunks = []
+    const child = spawn(binPath, [], {
+      cwd: root,
+      env: {
+        ...process.env,
+        PIGGY_GATEWAY_PORT: "0",
+        PIGGY_GATEWAY_ENTRY: gatewayEntry,
+        PIGGY_APP_NAME: `piggy-e2e-${process.pid}-${autoPort}`,
+        PIGGY_DISABLE_SOUND: "1",
+        MYGO_AUTOMATION: `tcp:127.0.0.1:${autoPort}`,
+        MYGO_LOCALE: "zh-Hans",
+        ...envOverrides,
+      },
+      stdio: ["ignore", "pipe", "pipe"],
+    })
+    child.stderr.on("data", (chunk) => stderrChunks.push(chunk.toString("utf8")))
+    run?.children.add(child)
+    const stderr = () => stderrChunks.join("")
+
+    try {
+      const socket = await waitForAutomation(child, autoPort, 20_000)
+      return { child, socket, stderr }
+    } catch (error) {
+      await terminate(child)
+      if (attempt < LAUNCH_ATTEMPTS && PORT_CONFLICT.test(stderr())) continue
+      if (stderr()) console.error("[native stderr]", stderr().slice(-2000))
+      throw error
+    }
+  }
+}
+
+export async function launchNativeWindow(binPath, envOverrides, verify) {
+  const startedAt = performance.now()
+  const { child, socket, stderr } = await spawnNative(binPath, envOverrides)
+
   try {
-    socket = await waitForAutomation(child, autoPort, 20_000)
     socket.on("error", () => {})
     const call = createRPC(socket)
     let windows = []
@@ -537,20 +626,24 @@ export async function launchNativeWindow(binPath, envOverrides, verify) {
     const driver = createDriver(call, windows[0].id)
     driver.pid = child.pid
     driver.exited = async () => {
-      if (child.exitCode === null)
-        await once(child, "exit", { signal: AbortSignal.timeout(10_000) })
+      if (!hasExited(child)) await once(child, "exit", { signal: AbortSignal.timeout(10_000) })
+    }
+    driver.quit = async (action) => {
+      try {
+        await action()
+      } catch (error) {
+        if (error.message !== connectionLost().message) throw error
+      }
+      await driver.exited()
     }
     driver.startedAt = startedAt
-    driver.stderr = () => stderrChunks.join("")
+    driver.stderr = stderr
     await verify(driver)
   } catch (error) {
-    if (stderrChunks.length > 0) {
-      console.error("[native stderr]", stderrChunks.join("").slice(-2000))
-    }
+    if (stderr()) console.error("[native stderr]", stderr().slice(-2000))
     throw error
   } finally {
-    if (socket) socket.destroy()
-    if (child.exitCode === null) killProcessTree(child.pid)
-    await sleep(300)
+    socket.destroy()
+    await terminate(child)
   }
 }
