@@ -112,9 +112,9 @@ func viewWorkMetaTip(ts *theme.ThemeState, st *State, itemMemo *ui.Memo[session.
 }
 
 func viewPreviewPrompt(ts *theme.ThemeState, prompt string, expanded *ui.Signal[bool]) {
-	ui.Row().Key("task-preview-prompt").Style(
+	ui.Column().Key("task-preview-prompt").Style(
 		style.Width(style.Fill),
-		style.Gap(theme.Space3),
+		style.Gap(theme.Space2),
 		style.Padding(theme.Space3),
 		style.Radius(theme.RadiusLG),
 		style.BorderWidth(1),
@@ -131,23 +131,12 @@ func viewPreviewPrompt(ts *theme.ThemeState, prompt string, expanded *ui.Signal[
 				}
 				return previewPromptLines
 			}),
-			style.Grow(1),
-			style.MinWidth(0),
+			style.Width(style.Fill),
 		)
 		cut := text.Truncated()
 		ui.Show(func() bool { return expanded.Get() || cut.Get() }, func() {
-			theme.IconButtonFunc(func() string {
-				if expanded.Get() {
-					return "chevrons-down-up"
-				}
-				return "chevrons-up-down"
-			}, func() string {
-				if expanded.Get() {
-					return locales.UserMessageShowLess()
-				}
-				return locales.UserMessageShowMore()
-			}, nil).Key("task-preview-prompt-toggle").OnClick(func() {
-				expanded.Set(!expanded.Peek())
+			ui.Box().Style(style.AlignSelf(style.End)).Children(func() {
+				viewShowMoreButton("task-preview-prompt-toggle", expanded.Get, func() { expanded.Set(!expanded.Peek()) })
 			})
 		})
 	})
