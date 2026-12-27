@@ -26,25 +26,6 @@ func stickTranscriptItems(n int) []gateway.TranscriptItem {
 	return items
 }
 
-func testScrolledUpTranscript(t *testing.T, snap gateway.SessionSnapshot) (*session.Hub, *State, *ui.Tester) {
-	t.Helper()
-	hub := session.NewHub(nil, "", session.HubHooks{})
-	hub.ActiveSessionID = "s1"
-	hub.ApplySessionSnapshot(snap)
-	st := NewState(nil, nil)
-	st.SyncRows(hub)
-	tt := ui.NewTester(func() {
-		View(theme.NewThemeState(), st, hub, func() float32 { return 100 })
-	}, 1100, 800)
-	tt.Frame()
-	tt.Advance(800 * time.Millisecond)
-	tt.Frame()
-	st.ActivePane().listEl.ScrollTo(0, style.Start)
-	tt.Frame()
-	tt.Frame()
-	return hub, st, tt
-}
-
 type autoOlderClient struct {
 	gateway.GatewayClient
 	calls chan string

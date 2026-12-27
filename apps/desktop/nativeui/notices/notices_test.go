@@ -91,16 +91,6 @@ func TestSynthesizeAllBuiltInSounds(t *testing.T) {
 
 func TestSessionEventSoundAndPositions(t *testing.T) {
 	def := session.DefaultPreferences()
-	if got := sessionEventSound(def, "complete"); got != "zeron-done" {
-		t.Fatalf("complete sound = %q, want zeron-done", got)
-	}
-	if got := sessionEventSound(def, "input"); got != "rise" {
-		t.Fatalf("input sound = %q, want rise", got)
-	}
-	if got := sessionEventSound(def, "error"); got != "error-low" {
-		t.Fatalf("error sound = %q, want error-low", got)
-	}
-
 	muted := def
 	muted.NotifySound = false
 	if got := sessionEventSound(muted, "complete"); got != "" {

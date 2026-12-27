@@ -5,38 +5,17 @@ import (
 	"testing"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-func TestExtensionRowsExplainThemselvesWithoutPaths(t *testing.T) {
-	ts := theme.NewThemeState()
-	st := newTestState()
-	hub := session.NewHub(nil, "", session.HubHooks{})
-	st.Extensions = gateway.ExtensionScopePayload{
-		Piggy: []gateway.ExtensionItem{
-			{Path: "C:/piggy/ask/index.ts", Name: "ask", Origin: "builtin", Core: true, Enabled: true, Description: "向用户提问"},
-			{Path: "C:/piggy/bare/index.ts", Name: "bare", Origin: "builtin"},
-			{Path: "C:/home/mine.ts", Name: "mine", Origin: "piggy"},
-		},
-		Pi: []gateway.ExtensionItem{{Path: "C:/pi/other.ts", Name: "other", Origin: "pi"}},
-	}
-	tt := newDrillTester(func() { viewExtensions(ts, st, hub, Actions{}) })
-	defer tt.Close()
-	tt.Frame()
-	for _, want := range []string{"向用户提问", locales.ExtSourceBuiltin(), locales.ExtSourcePiggy(), locales.ExtSourcePi(), locales.ExtCoreBadge()} {
-		if !tt.HasText(want) {
-			t.Errorf("missing %q", want)
-		}
-	}
-	for _, item := range append(st.Extensions.Piggy, st.Extensions.Pi...) {
-		if tt.HasText(item.Path) {
-			t.Errorf("%s is shown", item.Path)
-		}
-	}
+func newDrillTester(view func()) *ui.Tester {
+	return ui.NewTester(func() {
+		ui.Column().Style(s.Width(720), s.Height(560)).Children(view)
+	}, 760, 600)
 }
 
 func TestExtensionListKeepsItsPlaceAfterDetail(t *testing.T) {

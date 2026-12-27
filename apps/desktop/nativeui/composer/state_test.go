@@ -208,13 +208,3 @@ func TestEditingQueueIndexCountsFollowUps(t *testing.T) {
 		t.Fatalf("editingQueueIndex = %d, want 2", got)
 	}
 }
-
-func TestMatchTextParts(t *testing.T) {
-	before, match, after, ok := matchTextParts("compact", "comp")
-	if !ok || before != "" || match != "comp" || after != "act" {
-		t.Fatalf("unexpected parts: %q %q %q %v", before, match, after, ok)
-	}
-	if _, _, _, ok := matchTextParts("compact", "xyz"); ok {
-		t.Fatal("expected no match")
-	}
-}

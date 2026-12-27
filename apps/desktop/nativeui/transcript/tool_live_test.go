@@ -125,3 +125,18 @@ func TestExpandedToolsStaySeparateAcrossSessions(t *testing.T) {
 		t.Errorf("different images share one source: %q", a.Key)
 	}
 }
+
+func TestRetryActivityLabelCountsDownAndKeepsOnlyTheStatusCode(t *testing.T) {
+	st := NewState(nil, nil)
+	st.Activity.Set(&gateway.SessionActivity{
+		Kind:         "retry",
+		Attempt:      2,
+		MaxAttempts:  5,
+		RetryAt:      15_200,
+		ErrorMessage: "429 Too Many Requests\nsecond line",
+	})
+	got := st.FormatActivityLabel(11_000)
+	if !strings.Contains(got, "第 2/5 次") || !strings.Contains(got, "5s 后再试") || !strings.Contains(got, "429") || strings.Contains(got, "Too Many") {
+		t.Fatalf("unexpected retry activity label: %q", got)
+	}
+}

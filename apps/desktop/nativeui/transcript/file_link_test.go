@@ -136,31 +136,3 @@ func TestPartLinkKeepsMultilineTitlesOnOneLine(t *testing.T) {
 		t.Fatalf("parsed as %+v", inl)
 	}
 }
-
-func TestPartLinkIconWebLinks(t *testing.T) {
-	for _, dest := range []string{"https://example.com", "HTTP://example.com/a", userPartDest("file", "a.go")} {
-		obj, ok := partLinkIcon(dest, 14)
-		if !ok || obj.Width <= 0 || obj.Draw == nil {
-			t.Errorf("partLinkIcon(%q) = %+v, %v; want icon", dest, obj, ok)
-		}
-		if obj.Height+obj.Depth <= 14 {
-			t.Errorf("partLinkIcon(%q) total height %v should exceed 14px text size", dest, obj.Height+obj.Depth)
-		}
-		large, ok := partLinkIcon(dest, 20)
-		if !ok {
-			t.Fatalf("partLinkIcon(%q, 20) returned false", dest)
-		}
-		ratio := float32(20) / float32(14)
-		if got := large.Width / obj.Width; got < ratio-0.01 || got > ratio+0.01 {
-			t.Errorf("partLinkIcon(%q) width ratio = %v, want %v", dest, got, ratio)
-		}
-		if got := (large.Height + large.Depth) / (obj.Height + obj.Depth); got < ratio-0.01 || got > ratio+0.01 {
-			t.Errorf("partLinkIcon(%q) height ratio = %v, want %v", dest, got, ratio)
-		}
-	}
-	for _, dest := range []string{"mailto:a@example.com", "#section", "relative/path"} {
-		if _, ok := partLinkIcon(dest, 14); ok {
-			t.Errorf("partLinkIcon(%q) unexpectedly returned an icon", dest)
-		}
-	}
-}

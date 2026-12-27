@@ -80,6 +80,11 @@ func TestCleanReadmeForOverview(t *testing.T) {
 		t.Fatalf("expected <details> block preserved, got %q", got)
 	}
 
+	inlined := cleanReadmeForOverview(item, "# 提问板\n\n![提问](data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=)\n\n## 正文")
+	if inlined != "## 正文" {
+		t.Fatalf("expected inlined diagram data URL to be stripped, got %q", inlined)
+	}
+
 	otherTitle := "# Custom Heading\n\n![flow](./flow.png)\n\nIntro paragraph.\n\n## Details\n\nKept."
 	gotOther := cleanReadmeForOverview(item, otherTitle)
 	if !strings.HasPrefix(gotOther, "## Details") {

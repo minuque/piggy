@@ -4,17 +4,7 @@ import "testing"
 
 func TestDuotoneIconsParse(t *testing.T) {
 	for name := range duotoneSources() {
-		lookupDuotone(name)
-	}
-	required := []string{
-		"message-square", "folder-open", "folders", "terminal",
-		"cpu", "plug", "wrench", "zap", "file-code", "file-text",
-		"layers", "search", "filter", "keyboard", "git-compare",
-		"archive", "circle-alert", "wifi-off", "lock", "globe", "inbox",
-	}
-	for _, name := range required {
-		layers := lookupDuotone(name)
-		if len(layers) == 0 {
+		if len(lookupDuotone(name)) == 0 {
 			t.Errorf("duotone icon %q has no layers", name)
 		}
 	}

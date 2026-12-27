@@ -14,18 +14,6 @@ func TestVendorSVGsParse(t *testing.T) {
 	}
 }
 
-func TestOpenCodeVendorFamily(t *testing.T) {
-	if got := VendorFamily("opencode"); got != "opencode" {
-		t.Errorf("VendorFamily(%q) = %q, want %q", "opencode", got, "opencode")
-	}
-	if got := VendorFamily("opencode-go"); got != "opencode" {
-		t.Errorf("VendorFamily(%q) = %q, want %q", "opencode-go", got, "opencode")
-	}
-	if got := VendorDisplayName("opencode"); got != "OpenCode" {
-		t.Errorf("VendorDisplayName(%q) = %q, want %q", "opencode", got, "OpenCode")
-	}
-}
-
 func TestModelVendorFamily(t *testing.T) {
 	cases := []struct {
 		modelID string

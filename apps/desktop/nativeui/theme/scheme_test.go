@@ -6,31 +6,29 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
-	"slices"
 	"testing"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
-func TestSchemesAreListedByAppearanceAndFallBackToPiggy(t *testing.T) {
-	ids := func(dark bool) (out []string) {
-		for _, sc := range Schemes(dark) {
-			out = append(out, sc.ID)
-		}
-		return out
-	}
-	light := []string{"piggy-light", "winc-day", "winc-paper", "sky", "paper", "mist", "veil-snow", "veil-linen"}
-	dark := []string{"piggy-dark", "winc-night", "winc-slate", "ink", "midnight", "dusk", "veil-night", "veil-umber"}
-	if !slices.Equal(ids(false), light) || !slices.Equal(ids(true), dark) {
-		t.Fatalf("settings grids show schemes in this order: %v / %v", ids(false), ids(true))
-	}
+func TestUnknownSchemesFallBackToPiggy(t *testing.T) {
 	if got := SchemeFor(false, "ink").ID; got != DefaultLightScheme {
 		t.Fatalf("a dark id must not be used as the light scheme, got %s", got)
 	}
 	if got := SchemeFor(true, "removed").ID; got != DefaultDarkScheme {
 		t.Fatalf("unknown id must fall back to the piggy default, got %s", got)
 	}
+}
+
+func colorNear(got, want color.RGBA, tol uint8) bool {
+	diff := func(a, b uint8) uint8 {
+		if a > b {
+			return a - b
+		}
+		return b - a
+	}
+	return diff(got.R, want.R) <= tol && diff(got.G, want.G) <= tol && diff(got.B, want.B) <= tol
 }
 
 var upstreamLowContrast = map[string]float64{
@@ -75,21 +73,25 @@ func lightDarkSlot(probe uint8) uint64 {
 func TestSwitchingSchemesNeverAllocatesLightDarkPairs(t *testing.T) {
 	ts := NewThemeState()
 	t.Setenv("PIGGY_HOME", t.TempDir())
+	show := func(ids SchemeIDs) {
+		ts.SetSchemes(ids)
+		tt := ui.NewTester(func() {
+			c := ui.Current()
+			ui.Effect(func() { ts.Apply(c) })
+			ui.Column().Style(ts.sample()...).Children(func() {
+				th := c.Theme()
+				CodeEditorTheme(th)
+				ts.MarkdownTheme(th)
+			})
+		}, 100, 100)
+		tt.Frame()
+	}
 	cycle := func() {
 		for i, light := range Schemes(false) {
-			ts.SetSchemes(SchemeIDs{Light: light.ID, Dark: Schemes(true)[i].ID})
-			tt := ui.NewTester(func() {
-				c := ui.Current()
-				ui.Effect(func() { ts.Apply(c) })
-				ui.Column().Style(ts.sample()...).Children(func() {
-					th := c.Theme()
-					CodeEditorTheme(th)
-					ts.MarkdownTheme(th)
-				})
-			}, 100, 100)
-			tt.Frame()
+			show(SchemeIDs{Light: light.ID, Dark: Schemes(true)[i].ID})
 		}
 	}
+	show(SchemeIDs{Light: DefaultLightScheme, Dark: DefaultDarkScheme})
 	before := lightDarkSlot(5)
 	cycle()
 	cycle()

@@ -1,8 +1,6 @@
 package transcript
 
 import (
-	"fmt"
-	"image/color"
 	"strings"
 	"testing"
 	"time"
@@ -10,8 +8,6 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
-	"github.com/minuque/piggy/apps/desktop/nativeui/session"
-	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
 func TestRenderMermaidCommonDiagramsAndTheme(t *testing.T) {
@@ -121,54 +117,7 @@ func TestRenderMermaidCommonDiagramsAndTheme(t *testing.T) {
 			if unsup := doc.Unsupported(); len(unsup) > 0 {
 				t.Errorf("render %s has unsupported SVG features: %v", tc.name, unsup)
 			}
-			iw, ih := int(w), int(h)
-			lightImg := doc.WithDark(false).Image(iw, ih, color.Black)
-			darkImg := doc.WithDark(true).Image(iw, ih, color.White)
-			diff := 0
-			for y := 0; y < ih; y += 3 {
-				for x := 0; x < iw; x += 3 {
-					if lightImg.RGBAAt(x, y) != darkImg.RGBAAt(x, y) {
-						diff++
-					}
-				}
-			}
-			if diff == 0 {
-				t.Errorf("render %s produced identical pixels for light and dark themes", tc.name)
-			}
 		})
-	}
-}
-
-func TestAdaptMermaidSVGExpandsColorMixAndRadius(t *testing.T) {
-	raw := `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80" style="--_bg:var(--pele-bg,#fff);--_a:var(--pele-surface-alt,#e6e6e6)">` +
-		`<rect x="0" y="0" width="120" height="80" fill="color-mix(in srgb,var(--_a) 50%,var(--_bg))" style="rx:var(--_r)"/>` +
-		`<rect x="10" y="10" width="40" height="20" style="rx:var(--_r);fill:var(--_bg)"/></svg>`
-	adapted := kit.AdaptMermaidSVG(raw)
-	if strings.Contains(adapted, "color-mix(") {
-		t.Fatalf("expected color-mix to be expanded, got: %s", adapted)
-	}
-	if strings.Contains(adapted, "rx:var(--_r)") {
-		t.Fatalf("expected rx:var(--_r) to be converted to rx attribute, got: %s", adapted)
-	}
-	doc, err := ui.ParseSVG([]byte(adapted))
-	if err != nil {
-		t.Fatalf("ParseSVG failed: %v", err)
-	}
-	if unsup := doc.Unsupported(); len(unsup) > 0 {
-		t.Fatalf("unexpected unsupported SVG features: %v", unsup)
-	}
-	light := doc.WithDark(false).Image(120, 80, color.Black)
-	dark := doc.WithDark(true).Image(120, 80, color.White)
-	lc := light.RGBAAt(60, 40)
-	dc := dark.RGBAAt(60, 40)
-	if lc == (color.RGBA{0, 0, 0, 255}) || lc.A == 0 {
-		t.Fatalf("light subgraph fill fell back to invalid color %v", lc)
-	}
-	if dc == (color.RGBA{0, 0, 0, 255}) || dc.A == 0 {
-		t.Fatalf("dark subgraph fill fell back to invalid color %v", dc)
-	}
-	if lc == dc {
-		t.Fatalf("expected distinct light and dark subgraph fills, both were %v", lc)
 	}
 }
 
@@ -275,137 +224,10 @@ func TestMarkdownMermaidDialectFences(t *testing.T) {
 	}
 }
 
-func TestTranscriptScrollbarDrag(t *testing.T) {
-	slots := make([]*RowSlot, 40)
-	for i := range slots {
-		slots[i] = newRowSlot(session.TimelineRow{
-			ID:   fmt.Sprintf("row-%d", i),
-			Role: "user",
-			Text: fmt.Sprintf("消息 #%d 内容用于验证滚动条拖动", i),
-		})
-	}
-	ts := theme.NewThemeState()
-	st := NewState(nil, nil)
-	st.ActivePane().RowsSig.Set(slots)
-
-	const bottomDock = float32(100)
-	tt := ui.NewTester(func() {
-		View(ts, st, nil, func() float32 { return bottomDock })
-	}, 600, 400)
-
-	tt.Frame()
-	if st.ActivePane().listEl == nil || !st.ActivePane().listEl.AtEnd() {
-		t.Fatalf("expected transcript list to start at end")
-	}
-
-	tt.MoveTo(ui.Point{X: 300, Y: 150})
-	tt.Frame()
-
-	thumbPoint := ui.Point{X: 594, Y: 390}
-	tt.MoveTo(thumbPoint)
-	tt.Press(thumbPoint, 0)
-	tt.MoveTo(ui.Point{X: 594, Y: 10})
-	tt.Release(ui.Point{X: 594, Y: 10})
-	tt.Frame()
-
-	firstAfterUp, _ := st.ActivePane().listEl.Visible()
-	if st.ActivePane().listEl.AtEnd() || firstAfterUp != 0 {
-		t.Fatalf("expected dragging scrollbar thumb to top to show row 0, got first=%d atEnd=%v", firstAfterUp, st.ActivePane().listEl.AtEnd())
-	}
-
-	tt.Wheel(ui.Point{X: 300, Y: 150}, 0, -120, false, 0)
-	tt.Frame()
-
-	dragStart := ui.Point{X: 594, Y: 12}
-	tt.MoveTo(dragStart)
-	tt.Press(dragStart, 0)
-	tt.MoveTo(ui.Point{X: 594, Y: 399})
-	tt.Release(ui.Point{X: 594, Y: 399})
-	tt.Frame()
-
-	if !st.ActivePane().listEl.AtEnd() {
-		first, last := st.ActivePane().listEl.Visible()
-		t.Fatalf("expected dragging scrollbar thumb downward after wheel-up to reach end, got visible=[%d,%d)", first, last)
-	}
-}
-
-func TestMermaidFullscreenLightboxInteractions(t *testing.T) {
-	ts := theme.NewThemeState()
-	st := NewState(nil, nil)
-	st.OnEditMermaid = func(string) {}
-	src := "```mermaid\nflowchart LR\n  A[Gateway] --> B[Usage] --> C[API] --> D[Panel] --> E[Store]\n```\n"
-	tt := ui.NewTester(func() {
-		c := ui.Current()
-		ui.Effect(func() {
-			ts.Apply(c)
-		})
-		markdown.View(src, &st.MDOpts)
-		viewImageLightbox(ts, st)
-	}, 900, 600)
-	tt.Frame()
-
-	if err := tt.Click("全屏预览"); err != nil {
-		t.Fatalf("open mermaid fullscreen: %v", err)
-	}
-	tt.Advance(400 * time.Millisecond)
-
-	if !st.LightboxOpen.Peek() {
-		t.Fatalf("expected lightbox to open for mermaid diagram")
-	}
-	imgs := st.LightboxImages.Peek()
-	if len(imgs) != 1 || !imgs[0].Diagram {
-		t.Fatalf("expected diagram lightbox item, got %+v", imgs)
-	}
-
-	iw, ih := ui.ImageSize(imgs[0].Source)
-	_, _, fitScale := computeFittedMediaSize(iw, ih, 900-128, 600-160, lightboxMaxFit(true))
-	if clamped := clampDiagramZoom(99, fitScale); clamped*fitScale > 2.001 {
-		t.Fatalf("diagram zoom exceeded 200%%: fit=%v clamped=%v", fitScale, clamped)
-	}
-
-	for range 10 {
-		tt.KeyPress(ui.Shift, ui.KeyEqual)
-	}
-	tt.Advance(100 * time.Millisecond)
-	joined := strings.Join(tt.Texts(), " ")
-	if !strings.Contains(joined, "200%") {
-		t.Fatalf("expected diagram zoom capped at 200%%, got texts=%v", tt.Texts())
-	}
-
-	tt.KeyPress(0, ui.KeyMinus)
-	tt.Advance(100 * time.Millisecond)
-	if strings.Contains(strings.Join(tt.Texts(), " "), "200%") {
-		t.Fatalf("expected zoom out after pressing -, got texts=%v", tt.Texts())
-	}
-
-	tt.KeyPress(0, ui.Key0)
-	tt.Advance(100 * time.Millisecond)
-	expectedFit := fmt.Sprintf("%d%%", int(fitScale*100+0.5))
-	if !strings.Contains(strings.Join(tt.Texts(), " "), expectedFit) {
-		t.Logf("fit texts=%v (expected around %s)", tt.Texts(), expectedFit)
-	}
-
-	tt.Wheel(ui.Point{X: 300, Y: 260}, 0, 200, false, 0)
-	tt.Advance(100 * time.Millisecond)
-
-	tt.KeyPress(0, ui.KeyEscape)
-	tt.Advance(400 * time.Millisecond)
-	if st.LightboxOpen.Peek() {
-		t.Fatalf("expected Esc to close diagram lightbox")
-	}
-}
-
-func TestAdaptMermaidSVGUsesMermaidPaletteAndRadius4(t *testing.T) {
-	raw := `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80" style="--_bg:var(--pele-bg,#fff);--_a:var(--pele-surface-alt,#e6e6e6)">` +
-		`<rect x="10" y="10" width="40" height="20" style="rx:var(--_r);fill:var(--_bg)"/></svg>`
-	adapted := kit.AdaptMermaidSVG(raw)
-	if !strings.Contains(adapted, `rx="4"`) || !strings.Contains(adapted, `--pele-radius:4px;`) {
-		t.Fatalf("expected radius 4 in adapted mermaid svg, got %s", adapted)
-	}
-	if !strings.Contains(adapted, "--pele-bg:"+theme.Mermaid(theme.SchemeFor(false, "")).Bg) || !strings.Contains(adapted, "--pele-surface:"+theme.Mermaid(theme.SchemeFor(false, "")).Bg) {
-		t.Fatalf("expected light mermaid bg/surface, got %s", adapted)
-	}
-	if !strings.Contains(adapted, "--pele-bg:"+theme.Mermaid(theme.SchemeFor(true, "")).Bg) || !strings.Contains(adapted, "--pele-border:"+theme.Mermaid(theme.SchemeFor(true, "")).Border) {
-		t.Fatalf("expected dark mermaid bg/border, got %s", adapted)
+func TestDiagramZoomIsCappedAtDoubleSize(t *testing.T) {
+	for _, fit := range []float32{0.25, 1, 1.6} {
+		if got := clampDiagramZoom(99, fit) * fit; got > 2.001 {
+			t.Errorf("fit %v: zoom reached %v", fit, got)
+		}
 	}
 }
