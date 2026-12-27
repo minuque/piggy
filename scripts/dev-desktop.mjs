@@ -14,4 +14,4 @@ run("go", ["build", ...(process.env.PIGGY_PPROF ? ["-tags", "pprof"] : []), "-o"
   cwd: desktop,
   env,
 })
-run(bin, [], { cwd: desktop, env })
+run(bin, [], { cwd: desktop, env, windowsHide: false })

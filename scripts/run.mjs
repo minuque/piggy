@@ -51,20 +51,20 @@ export function buildCommand(command, args, io) {
   return { command, args, options: {} }
 }
 
-function spawnOptions(plan, cwd) {
-  return { cwd, windowsHide: true, ...plan.options }
+function spawnOptions(plan, cwd, windowsHide = true) {
+  return { cwd, windowsHide, ...plan.options }
 }
 
 /**
  * @param {string} command
  * @param {string[]} args
- * @param {{ cwd?: string, capture?: boolean, env?: NodeJS.ProcessEnv }} [options]
+ * @param {{ cwd?: string, capture?: boolean, env?: NodeJS.ProcessEnv, windowsHide?: boolean }} [options]
  * @returns {string}
  */
-export function run(command, args, { cwd, capture = false, env } = {}) {
+export function run(command, args, { cwd, capture = false, env, windowsHide = true } = {}) {
   const plan = buildCommand(command, args)
   const result = spawnSync(plan.command, plan.args, {
-    ...spawnOptions(plan, cwd),
+    ...spawnOptions(plan, cwd, windowsHide),
     ...(env ? { env } : {}),
     stdio: capture ? "pipe" : "inherit",
     encoding: capture ? "utf8" : undefined,
