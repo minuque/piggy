@@ -20,7 +20,7 @@ func menuSurface() style.Attr {
 }
 
 func StyleMenu(m *ui.Menu) {
-	m.Style(menuSurface(), style.MinWidth(180), style.Gap(theme.SpaceHalf)).ItemStyle(style.Radius(theme.RadiusMD))
+	m.Style(menuSurface(), style.MinWidth(0), style.Gap(theme.SpaceHalf)).ItemStyle(style.Radius(theme.RadiusMD))
 }
 
 var menuSpacerPNG = []byte{
