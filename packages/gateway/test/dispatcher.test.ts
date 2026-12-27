@@ -887,13 +887,16 @@ describe("账本落盘", () => {
         ])
       })
 
-      const savedWhileRunning = JSON.parse(await readFile(file, "utf8")) as {
-        records: DispatchRecord[]
-      }
-      const diskRecord = savedWhileRunning.records.find((item) => item.id === task.taskId)!
-      expect(diskRecord.model).toEqual({ provider: "faux", id: "faux-1" })
-      expect(diskRecord.thinkingLevel).toBe("off")
-      expect(diskRecord.progress).toBeUndefined()
+      await vi.waitFor(async () => {
+        const savedWhileRunning = JSON.parse(await readFile(file, "utf8")) as {
+          records: DispatchRecord[]
+        }
+        const diskRecord = savedWhileRunning.records.find((item) => item.id === task.taskId)
+
+        expect(diskRecord?.model).toEqual({ provider: "faux", id: "faux-1" })
+        expect(diskRecord?.thinkingLevel).toBe("off")
+        expect(diskRecord?.progress).toBeUndefined()
+      })
     } finally {
       hold.open()
     }
