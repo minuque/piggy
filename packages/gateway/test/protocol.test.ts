@@ -21,6 +21,7 @@ const model = {
 }
 const runtime = {
   getAvailable: async () => [model],
+  getProviders: () => [],
   hasConfiguredAuth: () => true,
   getModel: (provider: string, id: string) =>
     provider === model.provider && id === model.id ? model : undefined,
