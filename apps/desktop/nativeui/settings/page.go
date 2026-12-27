@@ -41,11 +41,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	kit.DialogBase(st.Open, func(backdrop, panel ui.Element) {
 		backdrop.Style(s.Background(theme.Scrim), kit.DialogBackdropMotion())
 		panel.Style(
-			s.Width(1200),
-			s.Height(800),
-			s.MaxWidth(s.Percent(94)),
-			s.MaxHeight(s.Percent(90)),
-			theme.DialogSurface(),
+			theme.PageDialogSurface(),
 			kit.DialogPanelMotion(),
 			s.Background(theme.FrameBg),
 		).Label(locales.SettingsTitle())

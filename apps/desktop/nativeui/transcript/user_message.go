@@ -17,13 +17,10 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-const (
-	userCollapsedLines = 12
-	userBodyLineHeight = theme.UserMarkdownLineHeight
-)
+const userCollapsedLines = 12
 
 func userCollapsedMaxHeight(ts *theme.ThemeState) float32 {
-	return ts.UISize.Get() * userBodyLineHeight * userCollapsedLines
+	return ts.MarkdownSize.Get() * ts.MarkdownLineHeight.Get() * userCollapsedLines
 }
 
 type userBody struct {
@@ -282,8 +279,9 @@ func viewUserReplyCard(ts *theme.ThemeState, st *State, key string, part session
 		})
 		if part.Comment != "" {
 			ui.Text(part.Comment).Selectable().Style(
-				style.FontSize(ts.UISize),
-				style.LineHeight(userBodyLineHeight),
+				style.Font(ts.BodyFont),
+				style.FontSize(ts.MarkdownSize),
+				style.LineHeight(ts.MarkdownLineHeight),
 				style.TextColor(style.Palette.Text),
 			)
 		}

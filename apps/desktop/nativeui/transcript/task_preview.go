@@ -1,6 +1,7 @@
 package transcript
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -17,6 +18,7 @@ type taskPreviewState struct {
 	open    *ui.Signal[bool]
 	item    *ui.Signal[session.WorkItem]
 	refresh func() session.WorkItem
+	prompt  string
 }
 
 func newTaskPreviewState() taskPreviewState {
@@ -31,6 +33,10 @@ func (s *State) openTaskPreview(item session.WorkItem, refresh func() session.Wo
 		trigger.Focus()
 	}
 	s.taskPreview.refresh = refresh
+	s.taskPreview.prompt = item.Prompt
+	if item.Prompt == "" && item.Kind == session.WorkSubagent && s.hub != nil {
+		s.taskPreview.prompt = session.SubagentPrompt(s.hub.TranscriptItems, session.SubagentSubject{SessionID: item.SessionID, Name: item.Title})
+	}
 	s.taskPreview.item.Set(item)
 	s.taskPreview.open.Set(true)
 }
@@ -80,11 +86,12 @@ func sameWorkItemFull(a, b session.WorkItem) bool {
 
 func (s *State) currentPreviewItem() session.WorkItem {
 	s.taskRev.Get()
-	fallback := s.taskPreview.item.Get()
+	item := s.taskPreview.item.Get()
 	if s.taskPreview.refresh != nil {
-		return s.taskPreview.refresh()
+		item = s.taskPreview.refresh()
 	}
-	return fallback
+	item.Prompt = cmp.Or(item.Prompt, s.taskPreview.prompt)
+	return item
 }
 
 func (s *State) stopWorkItem(hub *session.Hub, item session.WorkItem) {
@@ -184,32 +191,19 @@ func workDurationText(item session.WorkItem, nowMs int64) string {
 }
 
 func viewTaskPreviewDialog(ts *theme.ThemeState, st *State, hub *session.Hub) {
-	c := ui.Current()
-	size := c.Size()
 	kit.DialogBase(st.taskPreview.open, func(backdrop, panel ui.Element) {
-		backdrop.Style(
-			style.Background(theme.Scrim),
-			kit.DialogBackdropMotion(),
-			style.Padding(theme.Space6),
-		)
+		backdrop.Style(style.Background(theme.Scrim), kit.DialogBackdropMotion())
 		panel.Key("task-preview-dialog").
 			Label(func() string { return st.currentPreviewItem().Title }).
 			Style(
-				theme.DialogSurface(),
+				theme.PageDialogSurface(),
 				kit.DialogPanelMotion(),
 				style.Direction(style.Vertical),
-				style.Dynamic(func() style.Attr {
-					sz := size.Get()
-					wRoom := max(sz.Width-theme.Space10, 0)
-					hRoom := max(sz.Height-theme.Space10, 0)
-					return style.Of(
-						style.Width(min(600, wRoom)),
-						style.MaxHeight(min(560, hRoom)),
-					)
-				}),
+				style.Background(style.Palette.Background),
 			)
 		panel.Children(func() {
 			itemMemo := ui.NewMemoFunc(st.currentPreviewItem, sameWorkItemFull)
+			promptOpen := ui.NewSignal(false)
 			ui.Dynamic(func() {
 				item := itemMemo.Get()
 				viewPreviewHeader(ts, st, itemMemo)
@@ -219,11 +213,11 @@ func viewTaskPreviewDialog(ts *theme.ThemeState, st *State, hub *session.Hub) {
 					style.Grow(1),
 					style.MinHeight(0),
 				).Children(func() {
-					ui.Box().Style(style.Width(style.Fill), style.Padding(theme.Space4, theme.Space5, theme.Space5, theme.Space5)).Children(func() {
+					ui.Column().Style(style.Width(style.Fill), style.Align(style.Center), style.Padding(theme.Space6)).Children(func() {
 						if item.Kind == session.WorkTerminal || item.Kind == session.WorkBashTask {
 							viewPreviewTerminalBody(ts, item)
 						} else {
-							viewPreviewAgentBody(ts, st, item.Key, item)
+							viewPreviewAgentBody(ts, st, item, promptOpen)
 						}
 					})
 				})
@@ -231,16 +225,22 @@ func viewTaskPreviewDialog(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				hasStop := item.Status == session.WorkRunning && item.CanStop
 				canOpenTerm := item.Kind == session.WorkTerminal && item.TerminalID != "" && st.HasTerminal != nil && st.HasTerminal(item.TerminalID) && st.OnOpenTerminal != nil
 				canOpenSes := item.Kind != session.WorkTerminal && item.SessionID != "" && st.OnOpenSession != nil
-				if hasStop || canOpenTerm || canOpenSes {
+				hasModel := hasPreviewModel(item)
+				if hasModel || hasStop || canOpenTerm || canOpenSes {
 					ui.Row().Style(
 						style.Width(style.Fill),
 						style.Gap(theme.Space2),
-						style.Padding(theme.Space3, theme.Space5),
+						style.Align(style.Center),
+						style.Padding(theme.Space3, theme.Space4, theme.Space3, theme.Space6),
 						style.Background(theme.SubtleBg),
 						style.BorderWidth(1, 0, 0, 0),
 						style.BorderColor(style.Palette.Border),
 						style.NoShrink(true),
 					).Children(func() {
+						if hasModel {
+							viewPreviewModel(ts, item)
+						}
+						ui.Spacer()
 						if hasStop {
 							kit.Button(kit.ButtonSecondary, locales.ComposerStop()).
 								Key("task-preview-stop").
@@ -248,7 +248,6 @@ func viewTaskPreviewDialog(ts *theme.ThemeState, st *State, hub *session.Hub) {
 									st.stopWorkItem(hub, item)
 								})
 						}
-						ui.Spacer()
 						if canOpenTerm {
 							kit.Button(kit.ButtonPrimary, locales.TerminalOpenPanel()).
 								Key("task-preview-open-term").

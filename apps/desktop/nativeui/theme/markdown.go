@@ -9,9 +9,8 @@ import (
 )
 
 const (
-	CodeLineHeight         float32 = 1.4
-	UserMarkdownLineHeight float32 = 1.6
-	markdownBaseFontSize   float32 = 14
+	CodeLineHeight       float32 = 1.4
+	markdownBaseFontSize float32 = 14
 )
 
 var codeColors = sync.OnceValue(func() *markdown.CodeColors {
@@ -22,11 +21,6 @@ var codeColors = sync.OnceValue(func() *markdown.CodeColors {
 
 func mdEm(px float32) float32 {
 	return px / markdownBaseFontSize
-}
-
-func MarkdownCodeBlock(b *markdown.CodeBlockView) {
-	b.TabSize = 2
-	markdown.DefaultCodeBlock(b)
 }
 
 func RenderMarkdownCodeBlock(b *markdown.CodeBlockView, codeFont func() string, fontSize float32) {
@@ -100,8 +94,6 @@ func (ts *ThemeState) MarkdownTheme(t *ui.Theme) *markdown.Theme {
 	return mt
 }
 
-func (ts *ThemeState) UserMarkdownTheme(t *ui.Theme) *markdown.Theme {
-	mt := ts.MarkdownTheme(t)
-	mt.LineHeight = UserMarkdownLineHeight
-	return mt
+func (ts *ThemeState) MarkdownOptions(t *ui.Theme) *markdown.Options {
+	return &markdown.Options{CodeBlock: ts.MarkdownCodeBlock, Theme: ts.MarkdownTheme(t)}
 }

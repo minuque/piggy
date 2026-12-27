@@ -54,6 +54,34 @@ func SubagentOf(entry *ToolCallEntry) (SubagentSubject, bool) {
 	return subject, true
 }
 
+func (s SubagentSubject) sameAgent(other SubagentSubject) bool {
+	if s.SessionID != "" && other.SessionID != "" {
+		return s.SessionID == other.SessionID
+	}
+	return s.Name != "" && s.Name == other.Name
+}
+
+func SubagentPrompt(items []gateway.TranscriptItem, subject SubagentSubject) string {
+	details := map[string]json.RawMessage{}
+	for i := len(items) - 1; i >= 0; i-- {
+		it := &items[i]
+		if it.ToolName == "subagent_spawn" && it.ToolCallID != "" {
+			details[it.ToolCallID] = it.Details
+		}
+		for k := len(it.Content) - 1; k >= 0; k-- {
+			part := &it.Content[k]
+			if part.Type != "toolCall" || part.ToolName != "subagent_spawn" {
+				continue
+			}
+			entry := &ToolCallEntry{ToolName: part.ToolName, Input: part.Input, Details: details[part.ToolCallID]}
+			if spawned, ok := SubagentOf(entry); ok && subject.sameAgent(spawned) {
+				return SubagentInputText(entry)
+			}
+		}
+	}
+	return ""
+}
+
 func SubagentInputText(entry *ToolCallEntry) string {
 	var in subagentInput
 	_ = json.Unmarshal(entry.Input, &in)

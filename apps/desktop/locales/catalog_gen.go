@@ -20446,18 +20446,6 @@ func (msgs Messages) TaskOpenSession() string {
 	return Catalog.Format(msgs.locale, "taskOpenSession", nil)
 }
 
-// TaskSectionResult says "Result"
-// in the language the app shows.
-func TaskSectionResult() string {
-	return Catalog.Say("taskSectionResult", nil)
-}
-
-// TaskSectionResult says "Result"
-// in the language of msgs.
-func (msgs Messages) TaskSectionResult() string {
-	return Catalog.Format(msgs.locale, "taskSectionResult", nil)
-}
-
 // TaskSectionActivity says "Activity"
 // in the language the app shows.
 func TaskSectionActivity() string {
@@ -20468,18 +20456,6 @@ func TaskSectionActivity() string {
 // in the language of msgs.
 func (msgs Messages) TaskSectionActivity() string {
 	return Catalog.Format(msgs.locale, "taskSectionActivity", nil)
-}
-
-// TaskSectionPrompt says "Task"
-// in the language the app shows.
-func TaskSectionPrompt() string {
-	return Catalog.Say("taskSectionPrompt", nil)
-}
-
-// TaskSectionPrompt says "Task"
-// in the language of msgs.
-func (msgs Messages) TaskSectionPrompt() string {
-	return Catalog.Format(msgs.locale, "taskSectionPrompt", nil)
 }
 
 // TaskGenerating says "Generating"

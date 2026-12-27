@@ -400,7 +400,7 @@ func applyMarkdownTheme(c *ui.Context, ts *theme.ThemeState, st *State, key mdTh
 		st.mdCodeFont != key.codeFont ||
 		st.mdCodeSize != key.codeSize)
 	st.MDOpts.Theme = mt
-	st.UserMDOpts.Theme = ts.UserMarkdownTheme(c.Theme())
+	st.UserMDOpts.Theme = mt
 	st.mdDark = key.dark
 	st.mdUIFont = key.bodyFont
 	st.mdUISize = key.bodySize

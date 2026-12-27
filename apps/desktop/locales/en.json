@@ -2220,9 +2220,7 @@
   "taskWaiting": "Needs attention",
   "taskGoConfirm": "Review",
   "taskOpenSession": "Open session",
-  "taskSectionResult": "Result",
   "taskSectionActivity": "Activity",
-  "taskSectionPrompt": "Task",
   "taskGenerating": "Generating",
   "workBarRunning": "{count} background tasks running",
   "@workBarRunning": {

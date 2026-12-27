@@ -39,13 +39,9 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, onSelectSession fun
 	kit.DialogBase(st.Open, func(backdrop, panel ui.Element) {
 		backdrop.Style(s.Background(theme.Scrim), kit.DialogBackdropMotion())
 		panel.Key("usage-dialog").Style(
-			s.Width(1200),
-			s.Height(800),
-			s.MaxWidth(s.Percent(94)),
-			s.MaxHeight(s.Percent(90)),
 			s.Padding(0),
 			s.Gap(0),
-			theme.DialogSurface(),
+			theme.PageDialogSurface(),
 			kit.DialogPanelMotion(),
 			s.Background(s.Palette.Background),
 		).Label(locales.UsageTitle())
