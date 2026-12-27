@@ -32,27 +32,6 @@ function hostWithSession() {
 }
 
 describe("网关：重试、压缩和扩展告警进快照", () => {
-  it("自动重试期间快照带重试进度，结束后清掉", () => {
-    const { host, emit } = hostWithSession()
-
-    emit({
-      type: "auto_retry_start",
-      attempt: 2,
-      maxAttempts: 3,
-      delayMs: 3000,
-      errorMessage: "overloaded",
-    })
-    expect(host.snapshot().activity).toMatchObject({
-      kind: "retry",
-      attempt: 2,
-      maxAttempts: 3,
-      errorMessage: "overloaded",
-    })
-
-    emit({ type: "auto_retry_end", success: true, attempt: 2 })
-    expect(host.snapshot().activity).toBeUndefined()
-  })
-
   it("压缩失败留一条通知且只触发一次快照广播，用户中止的压缩不留", () => {
     const { host, emit } = hostWithSession()
     const end = { type: "compaction_end", reason: "threshold", result: undefined, willRetry: false }

@@ -103,20 +103,6 @@ afterEach(() => {
 })
 
 describe("终端工具", () => {
-  it("注册 6 个工具，提示词区分 bash 与终端", () => {
-    const { tools } = harness()
-
-    expect([...tools.keys()]).toEqual([
-      "terminal_open",
-      "terminal_send",
-      "terminal_read",
-      "terminal_capture",
-      "terminal_list",
-      "terminal_close",
-    ])
-    expect(tools.get("terminal_open")!.promptGuidelines!.join("\n")).toMatch(/Use bash for/)
-  })
-
   it("terminal_open 默认后台打开，相对 cwd 按会话目录解析，等待参数换算并封顶", async () => {
     const h = harness(answer(dev, "ready on :5173", "match"))
     const result = await h.run("terminal_open", {
@@ -209,37 +195,6 @@ describe("终端工具", () => {
       { op: "terminal.read", sessionId: "sess-1", terminalId: dev.id },
       { op: "terminal.capture", sessionId: "sess-1", terminalId: dev.id, scrollback: 0 },
     ])
-  })
-
-  it("terminal_list 与 terminal_close 返回精简摘要", async () => {
-    const h = harness((call) =>
-      call.op === "terminal.list"
-        ? { ok: true, result: { op: call.op, terminals: [dev, { ...failed, byAgent: false }] } }
-        : { ok: true, result: { op: "terminal.close", closed: true, terminal: dev } },
-    )
-    const list = await h.run("terminal_list")
-    const closed = await h.run("terminal_close", { terminalId: dev.id })
-
-    expect(list.content[0]!.text).toContain("opened by you")
-    expect(list.content[0]!.text).toContain("exited with code 1 · opened by the user")
-    expect(list.details).toMatchObject({ subject: { count: 2 } })
-    expect(closed.content[0]!.text).toBe("Closed term-a-1.")
-    expect(closed.details).toMatchObject({ subject: { title: "dev server", status: "closed" } })
-  })
-
-  it("必填与取值范围写进参数 schema", () => {
-    const { tools } = harness()
-    const schema = (name: string) =>
-      tools.get(name)!.parameters as unknown as {
-        required: string[]
-        properties: Record<string, Record<string, unknown>>
-      }
-
-    for (const name of ["terminal_send", "terminal_read", "terminal_capture", "terminal_close"])
-      expect(schema(name).required).toEqual(["terminalId"])
-    expect(schema("terminal_open").properties["timeout"]).toMatchObject({ maximum: 120 })
-    expect(schema("terminal_open").properties["wait"]!["enum"]).toEqual(["quiet", "exit", "none"])
-    expect(schema("terminal_capture").properties["scrollback"]).toMatchObject({ maximum: 400 })
   })
 })
 

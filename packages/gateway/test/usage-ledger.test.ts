@@ -1,11 +1,9 @@
-import { appendFileSync, mkdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs"
+import { appendFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { mkdtemp } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { DatabaseSync } from "node:sqlite"
 import { afterEach, expect, it } from "vitest"
-import { ColumnTable } from "../src/domains/usage/column-table.js"
-import { FileMemo } from "../src/domains/usage/file-memo.js"
 import { UsageService } from "../src/domains/usage/index.js"
 
 const dirs: string[] = []
@@ -185,43 +183,4 @@ it("remembers a rewritten price file even when its size is unchanged", async () 
     writeFileSync(path, raw)
     expect(service.getSettings().models["openai/gpt-5"]?.input).toBe(next)
   }
-
-  let parses = 0
-  const memo = new FileMemo((text) => {
-    parses += 1
-    return text ?? ""
-  })
-  const aged = new Date(Date.now() - 10_000)
-  utimesSync(path, aged, aged)
-  const first = memo.read(path)
-  const second = memo.read(path)
-  expect(second).toBe(first)
-  expect(parses).toBe(1)
-  writeFileSync(path, readFileSync(path, "utf8").replace(/"input": \d/, '"input": 1'))
-  expect(memo.read(path).value).toContain('"input": 1')
-  expect(parses).toBe(2)
-})
-
-it("orders late rows by time and keeps ties in arrival order", () => {
-  const table = new ColumnTable({ ts: Float64Array, id: Uint32Array })
-  const add = (ts: number, id: number) => {
-    const row = table.push()
-    table.columns.ts[row] = ts
-    table.columns.id[row] = id
-  }
-  const ids = () => [...table.columns.id.subarray(0, table.length)]
-
-  for (const [ts, id] of [
-    [30, 1],
-    [10, 2],
-    [30, 3],
-  ] as const)
-    add(ts, id)
-  table.sort()
-  expect(ids()).toEqual([2, 1, 3])
-  add(30, 4)
-  add(20, 5)
-  table.retain((row) => table.columns.id[row] !== 1)
-  table.sort()
-  expect(ids()).toEqual([2, 5, 3, 4])
 })

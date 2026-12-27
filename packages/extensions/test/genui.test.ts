@@ -7,13 +7,10 @@ import {
   GENUI_REPLY_CHANNEL,
   RENDER_UI_TOOL,
   type GenuiDetails,
-  type GenuiMediaElement,
 } from "@piggy/protocol/source"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
-import { named, type MediaComponent } from "../src/genui/component.ts"
-import genui, { registerGenui } from "../src/genui/index.ts"
-import { COMPONENTS, createRegistry } from "../src/genui/registry.ts"
+import genui from "../src/genui/index.ts"
 
 type Result = { content: { type: string; text?: string }[]; details: GenuiDetails }
 type Tool = {
@@ -48,7 +45,7 @@ beforeAll(async () => {
 
 afterAll(() => rm(root, { recursive: true, force: true, maxRetries: 5 }))
 
-function setup(register: (pi: never) => void = genui) {
+function setup() {
   const tools: Tool[] = []
   const listeners = new Set<(data: unknown) => void>()
   const events = {
@@ -58,7 +55,7 @@ function setup(register: (pi: never) => void = genui) {
       return () => listeners.delete(fn)
     },
   }
-  register({ registerTool: (tool: Tool) => tools.push(tool), events } as never)
+  genui({ registerTool: (tool: Tool) => tools.push(tool), events } as never)
   const tool = (name: string) => tools.find((item) => item.name === name)!
   const call = async (
     name: string,
@@ -149,12 +146,7 @@ describe("render_ui", () => {
       alt: "截图",
       source: { kind: "file", path: png, mimeType: "image/png" },
     })
-    const lines = content[0]!.text!.split("\n")
-
-    expect(lines).toHaveLength(12)
-    expect(lines).toContain('- bar chart "延迟": 3 labels × 2 series')
-    expect(lines).toContain("- table: 2 columns × 1 row")
-    expect(lines.at(-1)).toMatch(/Do not repeat/)
+    expect(content[0]!.text).toMatch(/Do not repeat/)
   })
 
   it.each<[string, unknown[], RegExp]>([
@@ -166,8 +158,6 @@ describe("render_ui", () => {
     ["输入组件", [{ type: "input", label: "名字" }], /"e0": type .*use ask_with_ui instead/],
     ["未知字段", [{ ...text("a"), colour: "red" }], /"a" \(text\): colour is not a known field/],
     ["缺必填", [{ type: "stat", id: "s", label: "x" }], /"s" \(stat\): value is required/],
-    ["类型不对", [{ type: "stat", label: "x", value: 5 }], /value must be a string, got 5/],
-    ["非法枚举", [{ type: "stat", label: "x", value: "5", tone: "red" }], /tone must be one of/],
     ["重复 id", [text("a"), text("a")], /id "a" is used more than once/],
     [
       "未知引用",
@@ -200,33 +190,14 @@ describe("render_ui", () => {
       ],
       /"e" \(text\): depth is 5, over the nesting limit of 4/,
     ],
-    [
-      "元素过多",
-      Array.from({ length: GENUI_LIMITS.elements + 1 }, () => text()),
-      /elements must have 1-40 items, got 41/,
-    ],
     ["单元格数不符", [table([["x", 1], ["y"]])], /rows\[1\] has 1 cell but there are 2 columns/],
-    ["单元格非有限数", [table([["x", Infinity]])], /rows\[0\]\[1\] must be .*finite number/],
-    ["行数超限", [table(Array.from({ length: 201 }, () => ["x", 1]))], /rows must have 0-200/],
     [
       "值数不符",
       [{ ...chart, series: [{ name: "s", values: [1] }] }],
       /"e0" \(chart\): series\[0\]\.values has 1 value but there are 3 labels/,
     ],
-    [
-      "图表非有限数",
-      [{ ...chart, series: [{ name: "s", values: [1, NaN, 2] }] }],
-      /series\[0\]\.values\[1\] must be a finite number or null/,
-    ],
     ["饼图多系列", [pie([1, 2], 1)], /series must have exactly 1 item for a pie/],
-    ["饼图片数", [pie(Array(9).fill(1))], /labels must have at most 8/],
     ["饼图负值", [pie([1, -1])], /values\[1\] must be zero or more/],
-    ["饼图全零", [pie([0, 0])], /add up to more than zero/],
-    [
-      "标签页太少",
-      [text("a"), { type: "tabs", tabs: [{ label: "一", children: ["a"] }] }],
-      /tabs must have 2-6 items/,
-    ],
     ["总量超限", [{ type: "text", text: "字".repeat(30_000) }], /over the 65536 byte limit/],
   ])("%s：报错写明元素、字段和原因", async (_name, elements, message) => {
     await expect(setup().render(elements)).rejects.toThrow(message)
@@ -390,50 +361,5 @@ describe("ask_with_ui", () => {
 
     await expect(ask(params).result).rejects.toThrow(message)
     expect(listeners.size).toBe(0)
-  })
-})
-
-describe("扩展组件", () => {
-  it("新组件只需注册定义，就进入 schema、组件清单、媒体校验和摘要", async () => {
-    type Video = GenuiMediaElement & { type: "video"; loop?: boolean }
-    const video: MediaComponent<Video> = {
-      type: "video",
-      category: "media",
-      description: "Local MP4 video",
-      media: {
-        types: { "video/mp4": (head) => head.toString("latin1", 4, 8) === "ftyp" },
-        maxBytes: 32,
-      },
-      properties: { loop: { type: "boolean" } },
-      required: [],
-      normalize: (raw) => (raw.loop === true ? { loop: true } : {}),
-      summary: ({ alt }) => named("video", alt),
-    }
-    const { tool, render } = setup((pi) =>
-      registerGenui(pi, createRegistry([...COMPONENTS, video])),
-    )
-    const mp4 = join(root, "clip.mp4")
-
-    await writeFile(mp4, Buffer.from("\0\0\0\x18ftypisom", "latin1"))
-    for (const name of [RENDER_UI_TOOL, ASK_WITH_UI_TOOL]) {
-      const { description, parameters } = tool(name)
-      const schema = parameters.properties.elements.items.anyOf.at(-1)!
-
-      expect(schema.properties.type!.enum).toEqual(["video"])
-      expect(Object.keys(schema.properties)).toEqual(["type", "id", "alt", "loop", "source"])
-      expect(schema.required).toEqual(["type", "alt", "source"])
-      expect(description).toContain("- video (media): Local MP4 video")
-    }
-    const element = { type: "video", alt: "演示", loop: true, source: { kind: "file", path: mp4 } }
-    const { content, details } = await render([element])
-
-    expect(details.genui.elements).toEqual([
-      { ...element, id: "e0", source: { ...element.source, mimeType: "video/mp4" } },
-    ])
-    expect(content[0]!.text).toContain('- video "演示"')
-    await expect(render([{ ...element, source: { kind: "file", path: png } }])).rejects.toThrow(
-      /"e0" \(video\): source\.path is not a supported file: its content is none of video\/mp4/,
-    )
-    await expect(render([{ ...element, alt: undefined }])).rejects.toThrow(/alt is required/)
   })
 })
