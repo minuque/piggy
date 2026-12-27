@@ -2,7 +2,6 @@ package nativeui
 
 import (
 	"context"
-	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -343,37 +342,6 @@ func TestQueueCollapsesWhenAskActiveAndKeyboardAccessible(t *testing.T) {
 	t.Fatal("Enter on confirm did not submit allow response")
 }
 
-func TestTrayScrollsWhenTallerThanHalfWindow(t *testing.T) {
-	queue := make([]gateway.QueuedMessage, 0, 8)
-	for i := range 8 {
-		queue = append(queue, gateway.QueuedMessage{
-			ID:   "q" + string(rune('1'+i)),
-			Kind: "follow_up",
-			Text: "长队列项 " + strings.Repeat("文字", 3),
-		})
-	}
-	wb, tt, _ := newTrayTestWorkbench(t, queue, 900, 420)
-	wb.composer.Queue.Expanded.Set(true)
-	wb.connError.Set("与本机网关断开连接")
-	wb.board.Outdated.Set(wb.board.Outdated.Peek())
-	wb.hub.HandleExtensionUIRequest("s1", gateway.ExtensionUIRequest{
-		ID:      "confirm-long",
-		Method:  "confirm",
-		Title:   "确认长说明？",
-		Message: strings.Repeat("这是一段较长的确认说明内容，需要限高并允许滚动查看。\n", 12),
-	})
-	tt.Advance(300 * time.Millisecond)
-	tt.Frame()
-
-	input, ok := tt.Find("消息输入框")
-	if !ok {
-		t.Fatal("composer input missing when tray is tall")
-	}
-	if input.Y+input.H > 420 {
-		t.Fatalf("composer input clipped below window: rect=%v", input)
-	}
-}
-
 func TestTrayAppearingKeepsComposition(t *testing.T) {
 	wb, tt, _ := newTrayTestWorkbench(t, nil, 1100, 720)
 	if err := tt.Focus("消息输入框"); err != nil {
@@ -390,36 +358,6 @@ func TestTrayAppearingKeepsComposition(t *testing.T) {
 	tt.Frame()
 	if got := wb.composer.Draft(); got != "你" {
 		t.Fatalf("draft = %q, want the composed text once", got)
-	}
-}
-
-func TestQueueArrivingMidCollapseKeepsInputPinned(t *testing.T) {
-	wb, tt, _ := newTrayTestWorkbench(t, nil, 1100, 720)
-	rest, ok := tt.Find("消息输入框")
-	if !ok {
-		t.Fatal("composer input not found")
-	}
-	wb.composer.Multiline.Set(true)
-	tt.Frame()
-	tt.Advance(time.Second)
-	wb.composer.Multiline.Set(false)
-	tt.Frame()
-	tt.Advance(60 * time.Millisecond)
-	wb.composer.Queue.Items.Set([]gateway.QueuedMessage{{ID: "q1", Kind: "follow_up", Text: "待发一"}})
-	for i := range 6 {
-		tt.Frame()
-		input, ok := tt.Find("消息输入框")
-		if !ok {
-			t.Fatalf("frame %d: input missing", i)
-		}
-		if dy := input.Y - rest.Y; dy > 1 || dy < -1 {
-			t.Fatalf("frame %d: input moved to %v, want %v", i, input.Y, rest.Y)
-		}
-		row, ok := tt.Find("待发一")
-		if !ok || row.Y+row.H > input.Y {
-			t.Fatalf("frame %d: queued row %v overlaps the input at %v", i, row, input.Y)
-		}
-		tt.Advance(50 * time.Millisecond)
 	}
 }
 

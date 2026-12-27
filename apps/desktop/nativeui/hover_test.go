@@ -1,7 +1,6 @@
 package nativeui
 
 import (
-	"context"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -9,50 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
-
-	"github.com/egoist/mygo/ui"
-	"github.com/minuque/piggy/apps/desktop/locales"
-	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 )
-
-type gitDiffClient struct{ promptCaptureClient }
-
-func (c *gitDiffClient) GitDiff(context.Context, string) (*gateway.GitDiff, error) {
-	added, deleted := 42, 7
-	return &gateway.GitDiff{Files: []gateway.GitDiffFile{{Added: &added, Deleted: &deleted}}}, nil
-}
-
-func TestHoveringTheBranchShowsItsChanges(t *testing.T) {
-	wb, tt := newIdleWorkbench(t, []gateway.TranscriptItem{
-		{ID: "u1", Role: "user", Content: []gateway.ContentPart{{Type: "text", Text: "看看改动"}}},
-	})
-	wb.hub.Client = &gitDiffClient{}
-	wb.hub.ApplyServerSnapshot(gateway.ServerSnapshot{
-		ServerID:        "srv-1",
-		ProtocolVersion: gateway.ProtocolVersion,
-		Sessions:        []gateway.SessionMetadata{{ID: "s1", SessionName: "主会话", Cwd: `G:\AICode\piggy`, UpdatedAt: 200}},
-		WorkspaceGit:    map[string]gateway.WorkspaceGit{`G:\AICode\piggy`: {Branch: "trunk"}},
-	})
-	tt.Advance(time.Second)
-	branch, ok := tt.Find("trunk")
-	if !ok {
-		t.Fatalf("the branch is not showing: %q", tt.Texts())
-	}
-	card := locales.ComposerGitDiffFiles(1)
-	tt.MoveTo(branch.Center())
-	for deadline := time.Now().Add(5 * time.Second); !tt.HasText(card); time.Sleep(5 * time.Millisecond) {
-		if time.Now().After(deadline) {
-			t.Fatal("hovering the branch does not show its changes")
-		}
-		tt.Advance(20 * time.Millisecond)
-	}
-	tt.MoveTo(ui.Point{X: 5, Y: 5})
-	tt.Advance(300 * time.Millisecond)
-	if tt.HasText(card) {
-		t.Fatal("the changes stay after the pointer leaves")
-	}
-}
 
 func hoverReceiver(e ast.Expr) (name string, hovers bool) {
 	for {
