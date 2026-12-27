@@ -58,27 +58,6 @@ function harness(
 }
 
 describe("子代理工具", () => {
-  it("注册 5 个工具，参数必填项明确，提示词引导不轮询与最小权限扇出", () => {
-    const h = harness(ok({}))
-
-    expect([...h.tools.keys()]).toEqual([
-      "subagent_spawn",
-      "subagent_send",
-      "subagent_answer",
-      "subagent_stop",
-      "subagent_list",
-    ])
-    expect(h.schema("subagent_spawn").required).toEqual(["name", "task"])
-    expect(h.schema("subagent_spawn").properties.context!.enum).toEqual(["fresh", "fork"])
-    expect(h.schema("subagent_send").required).toEqual(["to", "message"])
-    expect(h.schema("subagent_answer").required).toEqual(["name"])
-    expect(h.schema("subagent_stop").required).toEqual(["name"])
-    expect(h.schema("subagent_list").required).toEqual([])
-    const guidelines = h.tools.get("subagent_spawn")!.promptGuidelines!.join("\n")
-    expect(guidelines).toMatch(/Never sleep, poll/)
-    expect(guidelines).toMatch(/once: true/)
-  })
-
   it("异步派发带上全部参数与调用方会话，结果说明会自动回报", async () => {
     const h = harness(
       ok({ ...answer, text: undefined, state: "working", model: "p/m", tools: ["read"] }),

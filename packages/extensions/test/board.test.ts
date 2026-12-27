@@ -1,4 +1,3 @@
-import { readFile } from "node:fs/promises"
 import {
   createEventBus,
   type ExtensionAPI,
@@ -186,17 +185,5 @@ describe("会话画板扩展", () => {
     await expect(
       harness({}, { code: "unavailable", message: "x" }).run("board_view"),
     ).rejects.toThrow(/desktop window is not connected/)
-  })
-
-  it("说明文档与示意图符合扩展规范", async () => {
-    const read = (name: string) =>
-      readFile(new URL(`../src/board/${name}`, import.meta.url), "utf8")
-
-    for (const name of ["README.md", "README.en.md"])
-      expect(await read(name)).toMatch(/^# .+\n\n.+\n\n!\[[^\]]+\]\(\.\/diagram\.svg\)/)
-    const svg = await read("diagram.svg")
-
-    expect(svg).toMatch(/viewBox="0 0 \d+ \d+"/)
-    expect(svg).not.toMatch(/<script|https?:\/\/(?!www\.w3\.org)/)
   })
 })

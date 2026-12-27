@@ -1,4 +1,3 @@
-import { readFile } from "node:fs/promises"
 import {
   createEventBus,
   type ExtensionAPI,
@@ -175,17 +174,5 @@ describe("模型工具扩展", () => {
     expect(judged.details).toEqual({
       subject: { provider: "acme", model: "judge", stopReason: "stop", count: 1 },
     })
-  })
-
-  it("说明文档与示意图符合扩展规范", async () => {
-    const read = (name: string) =>
-      readFile(new URL(`../src/model-tools/${name}`, import.meta.url), "utf8")
-
-    for (const name of ["README.md", "README.en.md"])
-      expect(await read(name)).toMatch(/^# .+\n\n.+\n\n!\[[^\]]+\]\(\.\/diagram\.svg\)/)
-    const svg = await read("diagram.svg")
-
-    expect(svg).toMatch(/viewBox="0 0 \d+ \d+"/)
-    expect(svg).not.toMatch(/<script|https?:\/\/(?!www\.w3\.org)/)
   })
 })

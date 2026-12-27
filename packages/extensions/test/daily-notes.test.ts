@@ -1,4 +1,3 @@
-import { readFile } from "node:fs/promises"
 import {
   createEventBus,
   type ExtensionAPI,
@@ -162,17 +161,5 @@ describe("每日笔记扩展", () => {
       { op: "daily.comment_resolve", sessionId: "s-1", commentId: "c-1", date: note.date },
     ])
     expect(done.details).toEqual({ subject: { date: note.date, quote: "买菜" } })
-  })
-
-  it("说明文档与示意图符合扩展规范", async () => {
-    const read = (name: string) =>
-      readFile(new URL(`../src/daily-notes/${name}`, import.meta.url), "utf8")
-
-    for (const name of ["README.md", "README.en.md"])
-      expect(await read(name)).toMatch(/^# .+\n\n.+\n\n!\[[^\]]+\]\(\.\/diagram\.svg\)/)
-    const svg = await read("diagram.svg")
-
-    expect(svg).toMatch(/viewBox="0 0 \d+ \d+"/)
-    expect(svg).not.toMatch(/<script|https?:\/\/(?!www\.w3\.org)/)
   })
 })

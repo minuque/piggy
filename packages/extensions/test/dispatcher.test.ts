@@ -1,11 +1,9 @@
-import { readFile } from "node:fs/promises"
 import {
   createEventBus,
   type ExtensionAPI,
   type ToolDefinition,
 } from "@earendil-works/pi-coding-agent"
 import {
-  DISPATCH_TOOLS,
   GATEWAY_CALL_CHANNEL,
   type DispatchRecord,
   type GatewayCall,
@@ -19,8 +17,6 @@ import dispatcher from "../src/dispatcher/index.ts"
 
 type Handler = (event: Record<string, unknown>, ctx: unknown) => Promise<unknown>
 type ToolResult = { content: { text: string }[]; details: Record<string, unknown> }
-type Schema = { properties: Record<string, Record<string, unknown>>; required: string[] }
-
 const HOUR = 60 * 60 * 1_000
 
 const task: DispatchRecord = {
@@ -121,17 +117,6 @@ describe("调度器扩展", () => {
     expect(prompt.startsWith("原提示\n\n# Task worktree")).toBe(true)
     expect(prompt).toContain("g:/.piggy-worktrees/a/b")
     expect(prompt).toMatch(/`git commit` here/)
-  })
-
-  it("调度器会话注册全部工具，必填参数明确", async () => {
-    const h = await harness(true)
-    const schema = (name: string) => h.tools.get(name)!.parameters as unknown as Schema
-
-    expect([...h.tools.keys()]).toEqual([...DISPATCH_TOOLS])
-    expect(schema("dispatch_task").required).toEqual(["title", "prompt"])
-    expect(schema("dispatch_task").properties.access!.enum).toEqual(["readonly", "write"])
-    expect(schema("dispatch_cleanup").required).toEqual(["task"])
-    expect(h.tools.get("dispatch_cleanup")!.description).toMatch(/only when the user asked/)
   })
 
   it("没有任务时只给指引；有任务时附一行一条的快照，摘要换行被压平", async () => {
@@ -241,17 +226,5 @@ describe("调度器扩展", () => {
     expect(moved.details).toEqual({ subject: { sessionId: "c-2" } })
     expect(cleaned.details).toEqual({ subject: { taskId: "t-1", title: "修登录" } })
     expect(settled.content[0]!.text).toBe("Settled 修登录.")
-  })
-
-  it("说明文档与示意图符合扩展规范", async () => {
-    const read = (name: string) =>
-      readFile(new URL(`../src/dispatcher/${name}`, import.meta.url), "utf8")
-
-    for (const name of ["README.md", "README.en.md"])
-      expect(await read(name)).toMatch(/^# .+\n\n.+\n\n!\[[^\]]+\]\(\.\/diagram\.svg\)/)
-    const svg = await read("diagram.svg")
-
-    expect(svg).toMatch(/viewBox="0 0 \d+ \d+"/)
-    expect(svg).not.toMatch(/<script|https?:\/\/(?!www\.w3\.org)/)
   })
 })

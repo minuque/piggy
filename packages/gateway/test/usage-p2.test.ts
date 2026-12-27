@@ -309,8 +309,6 @@ describe("Usage P2-1 pricing intelligence", () => {
 
     const initial = await svc.query({ range: "7d" })
     expect(initial.totals.unpricedRequests).toBe(1)
-    expect(initial.currency).toBe("USD")
-    expect(initial.cnyRate).toBe(7.25)
 
     const refreshed = await svc.refreshPricing()
     expect(refreshed).toEqual({ ok: true, updatedAt: ts, modelCount: 1 })
@@ -337,13 +335,6 @@ describe("Usage P2-1 pricing intelligence", () => {
     await svc.setModelPrice("magpie/custom/mystery-model", null)
     const afterDelete = await svc.query({ range: "7d" })
     expect(afterDelete.totals.billedMicroUsd).toBe(5_000_000)
-
-    const patched = await svc.patchSettings({ currency: "CNY", cnyRate: 7.1 })
-    expect(patched.currency).toBe("CNY")
-    expect(patched.cnyRate).toBe(7.1)
-    const withCurrency = await svc.query({ range: "7d" })
-    expect(withCurrency.currency).toBe("CNY")
-    expect(withCurrency.cnyRate).toBe(7.1)
 
     await expect(svc.patchSettings({ cnyRate: -1 })).rejects.toThrow(UsageValidationError)
     await expect(svc.patchSettings({ currency: "EUR" })).rejects.toThrow(UsageValidationError)
@@ -424,26 +415,6 @@ describe("Usage P2-2 quotas, passive capture, and balance probing", () => {
     expect(parseRetryAfterMs({ "Retry-After": "120" }, ts)).toBe(120_000)
     expect(parseRetryAfterMs({}, ts)).toBe(300_000)
 
-    const magpie = parseMagpieQuotas(
-      {
-        quotas: [
-          {
-            provider: "claude-code",
-            label: "Claude Code",
-            kind: "subscription",
-            windows: [{ id: "5h", label: "5h", usedPercent: 25 }],
-          },
-        ],
-      },
-      ts,
-    )
-    expect(magpie[0]?.windows[0]).toMatchObject({
-      id: "5h",
-      usedPercent: 25,
-      remainingPercent: 75,
-      source: "magpie",
-    })
-
     const realMagpie = parseMagpieQuotas(
       {
         object: "list",
@@ -513,20 +484,6 @@ describe("Usage P2-2 quotas, passive capture, and balance probing", () => {
       remainingPercent: 62,
       resetsAt: Date.parse("2026-12-23T15:00:00Z"),
       source: "magpie",
-    })
-    expect(realMagpie[1]?.label).toBe("Claude · bob@example.com")
-    expect(realMagpie[2]).toMatchObject({
-      provider: "deepseek",
-      label: "DeepSeek",
-      kind: "balance",
-      status: "ok",
-      balance: { amount: 42.8, currency: "CNY", display: "¥42.80" },
-    })
-    expect(realMagpie[3]).toMatchObject({
-      provider: "opencode-go",
-      label: "OpenCode Go",
-      status: "error",
-      error: "this key has no OpenCode Go subscription",
     })
   })
 

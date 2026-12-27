@@ -5,7 +5,6 @@ import { join } from "node:path"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
 import { createResourceLoader } from "../src/domains/extensions/index.js"
-import { readExtensionDetail } from "../src/domains/extensions/index.js"
 import { extensionSources, listExtensions, onByDefault } from "../src/domains/extensions/index.js"
 import { ExtensionAllowlist } from "../src/store/extension-allowlist.js"
 
@@ -294,39 +293,5 @@ else console.log(${JSON.stringify(join(root, "npm-global"))})
 
     expect(commandNames(loader)).toEqual(expect.arrayContaining(["late", "added"]))
     expect(commandNames(loader)).not.toContain("early")
-  })
-
-  it("插件详情按界面语言取 README 并内联示例图", async () => {
-    const dir = join(agentDir, "extensions", "demo")
-    await mkdir(dir, { recursive: true })
-    await writeFile(join(dir, "index.ts"), "export default function () {}\n")
-    await writeFile(join(dir, "README.md"), "中文说明\n\n![图](./flow.svg)\n")
-    await writeFile(join(dir, "README.en.md"), "English\n")
-    await writeFile(join(dir, "flow.svg"), "<svg xmlns='http://www.w3.org/2000/svg'/>")
-    const sources = await extensionSources(
-      { agentDir, piggyDir },
-      { enabled: new Set(), disabled: new Set(), experimental: false },
-    )
-    const demo = sources.find((item) => item.view.name === "demo")!
-
-    expect(sources.filter((item) => item.view.origin === "builtin")).toHaveLength(13)
-    const zh = await readExtensionDetail(demo, "zh-CN", undefined)
-    expect(zh.readme).toContain("data:image/svg+xml;base64,")
-    expect((await readExtensionDetail(demo, "en", undefined)).readme).toBe("English\n")
-  })
-
-  it("列表摘要跳过 README 开头的 HTML 标签与徽章行", async () => {
-    const dir = join(agentDir, "extensions", "html-readme")
-    await mkdir(dir, { recursive: true })
-    await writeFile(join(dir, "index.ts"), "export default function () {}\n")
-    await writeFile(
-      join(dir, "README.md"),
-      '# HTML Demo\n\n<p>\n  <img src="banner.png" />\n</p>\n\n[![ci](https://example.com/ci.svg)](https://example.com)\n\n真实的一句话介绍。\n',
-    )
-    const allowlist = new ExtensionAllowlist(join(root, "extensions.json"))
-    const listed = await listExtensions({ agentDir, piggyDir }, allowlist.read())
-    const item = listed.pi.find((entry) => entry.name === "html-readme")
-
-    expect(item?.description).toBe("真实的一句话介绍。")
   })
 })

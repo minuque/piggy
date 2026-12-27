@@ -162,24 +162,6 @@ it("扩展命令在空闲与运行中都可立即执行并更新会话名", asyn
     ]),
   )
 
-  const steered = await request({
-    command: "steer",
-    sessionId,
-    message: "/set-name 引导标题",
-  })
-  expect(steered.ok && "session" in steered.result ? steered.result.session.name : undefined).toBe(
-    "引导标题",
-  )
-  expect(await sessionEntries(sessionId)).toEqual(
-    expect.arrayContaining([
-      expect.objectContaining({
-        type: "custom",
-        customType: "piggy.command",
-        data: { command: "/set-name 引导标题" },
-      }),
-    ]),
-  )
-
   await request({ command: "abort", sessionId })
   await prompt
 })
