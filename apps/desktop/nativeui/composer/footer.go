@@ -146,7 +146,7 @@ func viewFooterBranch(ts *theme.ThemeState, st *State, hub *session.Hub, act Act
 				act.OpenGit()
 			}
 		})
-	theme.OnHover(btn, showDiff)
+	btn.OnHover(showDiff)
 	btn.Children(func() {
 		theme.StaticIconFor(btn, "git-branch", theme.IconMD, s.Palette.TextMuted, s.Palette.Text).Style(theme.TextIcon(theme.TextMD))
 		ui.Text(func() string { return branchDisplay(st.WorkspaceGitSig.Get()) }).Style(

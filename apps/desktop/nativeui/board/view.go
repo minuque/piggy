@@ -323,14 +323,21 @@ func viewActiveBoard(ts *theme.ThemeState, st *State, hub *session.Hub, b *sessi
 						}
 						return locales.BoardCollapse()
 					}
-					btn := kit.SquareButton(collapseLabel, theme.ControlSM).Key("board-collapse").KeepFocus().OnClick(func() {
+					hovered := ui.NewSignal(false)
+					btn := kit.SquareButton(collapseLabel, theme.ControlSM).Key("board-collapse").KeepFocus().OnHover(hovered.Set).OnClick(func() {
 						st.Collapsed.Update(func(v bool) bool { return !v })
 					})
+					iconCol := func() s.Color {
+						if hovered.Get() {
+							return s.Palette.Text
+						}
+						return s.Palette.TextMuted
+					}
 					btn.Children(func() {
 						ui.Show(st.Collapsed.Get, func() {
-							theme.StaticIconFor(btn, "chevrons-up-down", theme.IconMD, s.Palette.TextMuted, s.Palette.Text)
+							theme.StaticIconFunc("chevrons-up-down", theme.IconMD, iconCol)
 						}, func() {
-							theme.StaticIconFor(btn, "chevrons-down-up", theme.IconMD, s.Palette.TextMuted, s.Palette.Text)
+							theme.StaticIconFunc("chevrons-down-up", theme.IconMD, iconCol)
 						})
 					})
 				})

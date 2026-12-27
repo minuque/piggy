@@ -296,7 +296,7 @@ func newGlyphView(size float32, trigger *ui.Element) *glyphView {
 		followed: trigger != nil,
 	}
 	if trigger != nil {
-		OnHover(*trigger, g.triggerHovered)
+		trigger.OnHover(g.triggerHovered)
 	}
 	g.box.Draw(g.draw)
 	return g

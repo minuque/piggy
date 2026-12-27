@@ -56,12 +56,17 @@ func ProjectPinButton(key, name string, pinned bool, onClick func()) {
 	}
 	hovered := ui.NewSignal(false)
 	btn := kit.SquareButton(lbl, theme.ControlMD).Key(key).Style(s.Hover(s.Background(s.Palette.Border))).OnClick(onClick)
-	theme.OnHover(btn, hovered.Set)
+	btn.OnHover(hovered.Set)
 	btn.Children(func() {
 		ui.Show(func() bool { return pinned && hovered.Get() }, func() {
 			theme.StaticIcon("pin-off", theme.IconMD, s.Palette.Text)
 		}, func() {
-			theme.StaticIconFor(btn, "pin", theme.IconMD, col, s.Palette.Text)
+			theme.StaticIconFunc("pin", theme.IconMD, func() s.Color {
+				if hovered.Get() {
+					return s.Palette.Text
+				}
+				return col
+			})
 		})
 	})
 }
