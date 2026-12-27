@@ -271,7 +271,7 @@ func ViewSubagents(ts *theme.ThemeState, bar *SubagentBar, hub *session.Hub) {
 								s.TextColor(s.Palette.TextMuted),
 								s.Cursor(s.CursorPointer),
 								s.NoShrink(true),
-								s.Hover(s.TextColor(s.Palette.Text)),
+								kit.StopHover(),
 							).
 							OnClick(func() {
 								hub.RequestStop(hub.ActiveSessionID, stoppableWork(bar.Running.Peek())...)

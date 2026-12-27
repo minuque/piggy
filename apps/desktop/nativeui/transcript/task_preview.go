@@ -228,7 +228,7 @@ func viewTaskPreviewDialog(ts *theme.ThemeState, st *State, hub *session.Hub) {
 						}
 						ui.Spacer()
 						if hasStop {
-							kit.Button(kit.ButtonSecondary, locales.ComposerStop()).
+							kit.StopButton(locales.ComposerStop()).
 								Key("task-preview-stop").
 								OnClick(func() {
 									stopWorkItem(hub, item)
