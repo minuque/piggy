@@ -35,8 +35,7 @@ func SubtleBg() s.Color { return ShownScheme().Subtle }
 
 func TerminalBg() s.Color { return ShownScheme().TerminalBg }
 
-func MenuSelectedBg() s.Color {
-	sc := ShownScheme()
+func menuSelectedBg(sc Scheme) s.Color {
 	if sc.Dark {
 		return sc.Popup.Mix(sc.Text, 0.08)
 	}

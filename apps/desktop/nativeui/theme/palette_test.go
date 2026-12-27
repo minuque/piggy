@@ -42,3 +42,20 @@ func TestAccentColorsStayReadable(t *testing.T) {
 		}
 	}
 }
+
+func TestMenuHighlightUsesNeutralContrast(t *testing.T) {
+	const minimum = 4.5
+	for _, dark := range []bool{false, true} {
+		sc := SchemeFor(dark, "")
+		th := BuildTheme(sc)
+		if th.MenuHighlight == th.Accent {
+			t.Errorf("dark=%v: MenuHighlight should be neutral, not Accent", dark)
+		}
+		if got := contrastRatio(th.MenuHighlightText, th.MenuHighlight); got < minimum {
+			t.Errorf("dark=%v: MenuHighlightText on MenuHighlight has contrast %.2f, needs %.1f", dark, got, minimum)
+		}
+		if got := contrastRatio(th.Danger, th.MenuHighlight); got < minimum {
+			t.Errorf("dark=%v: Danger on MenuHighlight has contrast %.2f, needs %.1f", dark, got, minimum)
+		}
+	}
+}

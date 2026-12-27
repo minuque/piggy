@@ -273,6 +273,8 @@ func BuildTheme(scheme Scheme, prefs ...FontPrefs) *ui.Theme {
 	base.Danger = scheme.Danger
 	base.Inverse = scheme.AccentInk
 	base.InverseText = scheme.Popup
+	base.MenuHighlight = menuSelectedBg(scheme)
+	base.MenuHighlightText = scheme.Text
 	if scheme.Selection.IsSet() {
 		base.Selection = scheme.Selection
 	}
