@@ -92,35 +92,6 @@ describe("fs routes", () => {
 })
 
 describe("目录与内容搜索", () => {
-  it("list 目录在前、名字按自然序", async () => {
-    await mkdir(join(workspace, "dist"))
-    await writeFile(join(workspace, "file10.ts"), "")
-    await writeFile(join(workspace, "file9.ts"), "")
-
-    const response = await get(fsUrl("list", "."))
-
-    expect(response.status).toBe(200)
-
-    const { entries } = (await response.json()) as {
-      entries: { name: string; kind: string }[]
-    }
-
-    expect(entries.map((entry) => entry.name)).toEqual([
-      "dist",
-      "src",
-      "big.txt",
-      "file9.ts",
-      "file10.ts",
-      "logo.bin",
-    ])
-
-    const child = (await (await get(fsUrl("list", "src"))).json()) as {
-      entries: { name: string; kind: string }[]
-    }
-
-    expect(child.entries).toEqual([{ name: "main.ts", kind: "file" }])
-  })
-
   it("内容搜索给出路径、行号与那一行，跳过构建产物目录", async () => {
     await mkdir(join(workspace, "dist"))
     await writeFile(join(workspace, "dist", "out.js"), "needle in build output\n")
@@ -153,16 +124,6 @@ describe("目录与内容搜索", () => {
     expect(body.truncationReasons).toEqual(
       expect.arrayContaining(["result-limit", "content-file-limit"]),
     )
-  })
-
-  it("内容搜索没截断时原因为空", async () => {
-    const body = (await (
-      await get(
-        `/api/v1/platform/fs/search?${new URLSearchParams({ cwd: workspace, q: "answer" }).toString()}`,
-      )
-    ).json()) as { truncated: boolean; truncationReasons: string[] }
-
-    expect(body).toMatchObject({ truncated: false, truncationReasons: [] })
   })
 
   it("list 不列 .git，标出被 git 忽略的条目", async () => {

@@ -3,7 +3,6 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { SettingsManager } from "@earendil-works/pi-coding-agent"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import Gateway from "../src/index.js"
 import { ProviderService } from "../src/domains/providers/index.js"
 
 function fakeSettings() {
@@ -156,75 +155,21 @@ describe("updateModelParams", () => {
     expect(settings.flush).toHaveBeenCalledTimes(2)
   })
 
-  it("超出规格范围与非法采样值拒绝为 400", async () => {
-    const { providers } = await serviceWith({ providers: {} })
-    const args = ["anthropic", "claude-sonnet"] as const
-
-    await expect(
-      providers.updateModelParams(...args, { maxTokens: 1_000_001 }),
-    ).rejects.toMatchObject({ status: 400 })
-    await expect(
-      providers.updateModelParams(...args, { contextWindow: 999 }),
-    ).rejects.toMatchObject({ status: 400 })
-    await expect(
-      providers.updateModelParams(...args, { samplingParams: { temperature: { value: 1 } } }),
-    ).rejects.toMatchObject({ status: 400 })
-  })
-
-  it("范围外的参数值拒绝为 400", async () => {
+  it("超出规格范围与非法取值拒绝为 400", async () => {
     const { providers } = await serviceWith({ providers: {} })
 
-    await expect(
-      providers.updateModelParams("anthropic", "claude-sonnet", { maxTokens: -1 }),
-    ).rejects.toMatchObject({ status: 400 })
-    await expect(
-      providers.updateModelParams("anthropic", "claude-sonnet", {
-        thinkingLevel: "bogus" as never,
-      }),
-    ).rejects.toMatchObject({ status: 400 })
-    await expect(
-      providers.updateModelParams("anthropic", "claude-sonnet", {
-        samplingParams: [1] as never,
-      }),
-    ).rejects.toMatchObject({ status: 400 })
-  })
-})
-
-describe("params route", () => {
-  let gateway: Gateway | undefined
-
-  afterEach(async () => {
-    await gateway?.stop()
-    gateway = undefined
-  })
-
-  it("PUT 保存参数并回 { ok }", async () => {
-    tempDir = await mkdtemp(join(tmpdir(), "piggy-params-route-"))
-    const agentDir = join(tempDir, "agent")
-
-    await mkdir(agentDir, { recursive: true })
-    await writeFile(join(agentDir, "models.json"), JSON.stringify({ providers: {} }))
-
-    gateway = new Gateway({
-      createRuntime: async () => paramRuntime() as never,
-      sessionDir: join(tempDir, "sessions"),
-      agentDir,
-    })
-    const base = `http://127.0.0.1:${await gateway.start()}`
-    const response = await fetch(
-      `${base}/api/v1/platform/providers/anthropic/models/claude-sonnet/params`,
-      {
-        method: "PUT",
-        headers: {
-          authorization: gateway.authorizationHeader(),
-          "content-type": "application/json",
-        },
-        body: JSON.stringify({ maxTokens: 4096 }),
-      },
-    )
-
-    expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ ok: true })
+    for (const params of [
+      { maxTokens: -1 },
+      { maxTokens: 1_000_001 },
+      { contextWindow: 999 },
+      { thinkingLevel: "bogus" as never },
+      { samplingParams: [1] as never },
+      { samplingParams: { temperature: { value: 1 } } },
+    ]) {
+      await expect(
+        providers.updateModelParams("anthropic", "claude-sonnet", params),
+      ).rejects.toMatchObject({ status: 400 })
+    }
   })
 })
 

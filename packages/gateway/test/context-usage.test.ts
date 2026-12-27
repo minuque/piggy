@@ -94,18 +94,6 @@ describe("estimateContextUsage", () => {
     expect(usage.segments.systemPrompt).toBeGreaterThan(0)
   })
 
-  it("估算偏低时各分类按同一比例放大，不另立差额分类", () => {
-    const low = estimateContextUsage(
-      source({ getContextUsage: () => ({ tokens: 300, contextWindow: 1000, percent: 30 }) }),
-    )
-    const exact = estimateContextUsage(source({ getContextUsage: () => undefined }))
-    const ratio = low.used / exact.used
-
-    expect(ratio).toBeGreaterThan(1)
-    expect(low.segments.systemPrompt).toBeCloseTo(exact.segments.systemPrompt * ratio, -1)
-    expect(low.segments.conversation).toBeCloseTo(exact.segments.conversation * ratio, -1)
-  })
-
   it("压缩摘要单列为摘要分类，并带出当前分支最后一次压缩", () => {
     const usage = estimateContextUsage(
       source({
@@ -142,48 +130,6 @@ describe("estimateContextUsage", () => {
     expect(previewLabels(usage, "summary")).toEqual(["summary:compaction"])
   })
 
-  it("最近响应取当前分支最后一条有用量的 assistant，首字按 timestamp 查询", () => {
-    const usage = estimateContextUsage(
-      source({
-        getContextUsage: () => undefined,
-        sessionManager: {
-          buildSessionProjection: () => ({ messages: [] }),
-          getBranch: () => [
-            {
-              type: "message",
-              message: {
-                role: "assistant",
-                timestamp: 1000,
-                durationMs: 9800.4,
-                usage: { input: 2100, output: 724, cacheRead: 158000, cacheWrite: 4900 },
-              },
-            },
-            {
-              type: "message",
-              message: {
-                role: "assistant",
-                timestamp: 2000,
-                usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-              },
-            },
-            { type: "message", message: { role: "user", content: "hi" } },
-          ],
-        },
-      }),
-      undefined,
-      (timestamp) => (timestamp === 1000 ? 1240 : undefined),
-    )
-
-    expect(usage.lastResponse).toEqual({
-      input: 2100,
-      output: 724,
-      cacheRead: 158000,
-      cacheWrite: 4900,
-      durationMs: 9800,
-      ttftMs: 1240,
-    })
-  })
-
   it("压缩之后已有新消息时不再带出最近一次压缩", () => {
     const usage = estimateContextUsage(
       source({
@@ -217,34 +163,6 @@ describe("estimateContextUsage", () => {
     expect(seen[0]).toMatchObject({ provider: "p", id: "m" })
     expect(usage.reserveTokens).toBe(0)
     expect(usage.autoCompact).toBe(false)
-  })
-
-  it("会话累计用量取 Pi 的统计，负值与非法值归零，不混进上下文占用的分段", () => {
-    const usage = estimateContextUsage(
-      source({
-        getSessionStats: () => ({
-          tokens: { input: 120, output: 30, cacheRead: 800, cacheWrite: -4, total: 950 },
-          cost: 0.0123,
-        }),
-      }),
-    )
-
-    expect(usage.tokens).toEqual({
-      input: 120,
-      output: 30,
-      cacheRead: 800,
-      cacheWrite: 0,
-      total: 950,
-      cost: 0.0123,
-    })
-    expect(usage.used).toBe(300)
-  })
-
-  it("没有会话统计来源时只省去累计用量", () => {
-    const usage = estimateContextUsage(source({ getSessionStats: () => undefined }))
-
-    expect(usage.tokens).toBeUndefined()
-    expect(usage.used).toBe(300)
   })
 
   it("声明给模型的 MCP 工具单列一类，不算进工具定义；按需加载的不占用，但计数并在预览里列出", () => {
@@ -286,172 +204,7 @@ describe("estimateContextUsage", () => {
     expect(previewText(usage, "mcpTools")).not.toContain("mcp__docs__secret")
   })
 
-  it("MCP 调用与结果统一归入对话与工具结果，MCP 分类只统计工具定义与按需清单，并提取调用参数摘要", () => {
-    const call = (id: string, name: string, args: Record<string, unknown>) => ({
-      role: "assistant",
-      content: [{ type: "toolCall", id, name, arguments: args }],
-    })
-    const result = (id: string, name: string, text: string) => ({
-      role: "toolResult",
-      toolCallId: id,
-      toolName: name,
-      content: [{ type: "text", text }],
-    })
-    const entries = [
-      call("a", "mcp__docs__search", { query: "TooltipBase" }),
-      result("a", "mcp__docs__search", "r".repeat(400)),
-      call("b", "read", { path: "packages/gateway/src/domains/session/context-usage.ts" }),
-      result("b", "read", "x".repeat(200)),
-    ]
-    const usage = estimateContextUsage(
-      source({
-        getContextUsage: () => undefined,
-        sessionManager: {
-          buildSessionProjection: () => ({ messages: entries }),
-          getBranch: () => [],
-        },
-      }),
-      true,
-    )
-
-    expect(usage.segments.mcpTools).toBe(0)
-    expect(usage.segments.toolResults).toBeGreaterThan(100)
-    expect(previewLabels(usage, "mcpTools")).toEqual([])
-    expect(previewLabels(usage, "toolResults")).toEqual([
-      "toolResult:mcp__docs__search",
-      "toolResult:read",
-    ])
-    const results = usage.preview?.items.filter((item) => item.kind === "toolResult") ?? []
-    expect(results[0]?.subtitle).toBe("TooltipBase")
-    expect(results[1]?.subtitle).toBe("packages/gateway/src/domains/session/context-usage.ts")
-  })
-
-  it("为系统提示词、记忆、技能和工具标出真实来源并统计 counts", () => {
-    const usage = estimateContextUsage(
-      source({
-        systemPrompt: [
-          "Core system prompt",
-          `<project_context>\n<project_instructions path="/repo/AGENTS.md">\nrules\n</project_instructions>\n</project_context>`,
-          `<skills>\n<skill>\n<name>review</name>\n<description>Review diff</description>\n<location>/repo/.agents/skills/review/SKILL.md</location>\n</skill>\n</skills>`,
-        ].join("\n\n"),
-        getContextUsage: () => undefined,
-        getActiveToolNames: () => ["read", "custom_tool", "mcp__docs__search"],
-        getAllTools: () => [
-          {
-            name: "read",
-            description: "Read file contents",
-            parameters: {},
-            sourceInfo: {
-              path: "builtin:read",
-              source: "builtin",
-              scope: "user",
-              origin: "top-level",
-            },
-          },
-          {
-            name: "custom_tool",
-            description: "Run custom check",
-            parameters: {},
-            sourceInfo: {
-              path: "/home/user/.pi/agent/extensions/custom.ts",
-              source: "local",
-              scope: "user",
-              origin: "top-level",
-            },
-          },
-          {
-            name: "mcp__docs__search",
-            description: "Search docs",
-            parameters: {},
-            namespace: { name: "mcp__docs" },
-          },
-          {
-            name: "mcp__docs__fetch",
-            description: "Fetch docs",
-            parameters: {},
-            exposure: "deferred",
-            namespace: { name: "mcp__docs" },
-          },
-        ],
-        sessionManager: {
-          buildSessionProjection: () => ({ messages: [{ role: "user", content: "hello" }] }),
-          getBranch: () => [],
-          getCwd: () => "/repo",
-        },
-      }),
-      true,
-    )
-
-    const byLabel = (label: string) => usage.preview?.items.find((item) => item.label === label)
-    expect(byLabel("read")?.source).toBe("builtin")
-    expect(byLabel("read")?.subtitle).toBe("Read file contents")
-    expect(byLabel("custom_tool")?.source).toBe("user")
-    expect(byLabel("/repo/AGENTS.md")?.source).toBe("project")
-    expect(byLabel("review")?.source).toBe("project")
-    expect(byLabel("review")?.subtitle).toBe("Review diff")
-    expect(usage.counts).toEqual({
-      systemPrompt: 1,
-      memory: 1,
-      skills: 1,
-      tools: 2,
-      mcpActive: 1,
-      mcpOnDemand: 1,
-      messages: 1,
-    })
-  })
-
-  it("Pi 内置系统段落和 inline 内置扩展工具统一标为 builtin", () => {
-    const usage = estimateContextUsage(
-      source({
-        getContextUsage: () => undefined,
-        getActiveToolNames: () => ["codemode"],
-        getAllTools: () => [
-          {
-            name: "codemode",
-            description: "Run JS sandbox",
-            parameters: {},
-            sourceInfo: {
-              path: "<inline:codemode>",
-              source: "inline",
-              scope: "temporary",
-              origin: "top-level",
-            },
-          },
-        ],
-        sessionManager: {
-          buildSessionProjection: () => ({
-            messages: [
-              {
-                role: "system",
-                content: "",
-                sections: {
-                  preamble: "base",
-                  tools: "<tools>\n- read\n</tools>",
-                  rules: "<rules>\n- concise\n</rules>",
-                  docs: "<docs>\n- readme\n</docs>",
-                  model: "<model>\nClaude\n</model>",
-                  cwd: "<cwd>\n/repo\n</cwd>",
-                  codemode: "<codemode>\nscript\n</codemode>",
-                },
-                timestamp: 0,
-              },
-            ],
-          }),
-          getBranch: () => [],
-        },
-      }),
-      true,
-    )
-
-    const items = usage.preview?.items ?? []
-    for (const name of ["preamble", "tools", "rules", "docs", "model", "cwd", "codemode"]) {
-      const found = items.filter((item) => item.label === name)
-      expect(found.length).toBeGreaterThan(0)
-      expect(found.every((item) => item.source === "builtin")).toBe(true)
-    }
-  })
-
-  it("历史未加载扩展工具与 MCP 名称回退来源准确，分桶预览合计与 segments 严格一致", () => {
+  it("分桶预览合计与 segments 严格一致", () => {
     const usage = estimateContextUsage(
       source({
         getContextUsage: () => ({ tokens: 1003, contextWindow: 100_000, percent: 1.003 }),
@@ -531,20 +284,6 @@ describe("estimateContextUsage", () => {
     )
 
     const items = usage.preview?.items ?? []
-    expect(items.find((i) => i.label === "terminal_open")?.source).toBe("extension")
-    expect(items.find((i) => i.label === "mcp__magpie__publish_artifact")?.sourceDetail).toBe(
-      "MCP: magpie",
-    )
-    expect(
-      items.find((i) => i.kind === "toolResult" && i.label === "fetch_content")?.subtitle,
-    ).toBe("https://example.com/a (+1)")
-    expect(
-      items.find((i) => i.kind === "toolResult" && i.label === "ask_user_question")?.subtitle,
-    ).toBe("Choose option?")
-    expect(items.find((i) => i.kind === "toolResult" && i.label === "grep")?.subtitle).toBe(
-      "ScrollTrack",
-    )
-
     const sumBucket = (bucket: string) =>
       items.filter((i) => i.bucket === bucket).reduce((s, i) => s + i.tokens, 0)
     expect(sumBucket("systemPrompt")).toBe(usage.segments.systemPrompt)

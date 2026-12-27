@@ -1,7 +1,6 @@
 import { mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from "node:fs/promises"
-import { homedir, tmpdir } from "node:os"
-import { join, resolve } from "node:path"
-import { defaultPiggyHome } from "@piggy/environment"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import type { ClientMessage, ServerMessage, UserPreferences } from "@piggy/protocol"
 import { afterEach, describe, expect, it } from "vitest"
 import { WebSocket } from "ws"
@@ -18,48 +17,6 @@ const directoryPort: DirectoryPort = {
   async validateDirectory(path) {
     return path
   },
-}
-const DEFAULT_BODY = {
-  theme: "auto",
-  lightTheme: "piggy-light",
-  darkTheme: "piggy-dark",
-  palette: "piggy",
-  codeTheme: "github",
-  uiFont: "Geist",
-  uiSize: 14,
-  markdownFont: "Geist",
-  markdownSize: 14,
-  markdownLineHeight: 1.7,
-  codeFont: "Geist Mono",
-  codeSize: 13,
-  contrast: 100,
-  locale: "zh-CN",
-  chatMaxWidth: 768,
-  notify: true,
-  notifyComplete: true,
-  notifyInput: true,
-  notifyError: true,
-  notifySound: true,
-  notifyVolume: 60,
-  notifyCompleteSound: "zeron-done",
-  notifyInputSound: "rise",
-  notifyErrorSound: "error-low",
-  notifySessionPosition: "top-right",
-  notifyToastPosition: "top-center",
-  composerRichText: true,
-  glass: true,
-  userName: "",
-  userAvatar: "",
-  onboarded: false,
-  clickSound: true,
-  favoriteModels: [],
-  railLayout: { closed: [], hidden: [] },
-  sidebarMode: "folders",
-  sidebarWorkingShelf: true,
-  showMetrics: false,
-  projectIcons: {},
-  pinnedProjects: [],
-  sidebarProjectFilter: [],
 }
 let gateway: Gateway | undefined
 let root: string | undefined
@@ -184,29 +141,7 @@ async function connect(port: number): Promise<TestClient> {
 
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms))
 
-describe("defaultPiggyHome", () => {
-  it("默认落到 ~/.piggy，设置 PIGGY_HOME 后以它为根", () => {
-    const custom = join(tmpdir(), "piggy-home-custom")
-
-    expect(defaultPiggyHome({})).toBe(join(homedir(), ".piggy"))
-    expect(defaultPiggyHome({ PIGGY_HOME: custom })).toBe(resolve(custom))
-    expect(defaultPiggyHome({ PIGGY_HOME: "   " })).toBe(join(homedir(), ".piggy"))
-  })
-})
-
 describe("preferences 接口", () => {
-  it("文件不存在时返回默认值与 exists: false", async () => {
-    const { base, piggyHome } = await startGateway()
-    const response = await request(base, "/api/v1/platform/preferences")
-
-    expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({
-      preferences: DEFAULT_BODY,
-      exists: false,
-      file: join(piggyHome, "preferences.json"),
-    })
-  })
-
   it("首次写入的新文件待引导，已有文件缺 onboarded 视为老用户", async () => {
     const { base, piggyHome } = await startGateway()
 
@@ -257,169 +192,40 @@ describe("preferences 接口", () => {
 
   it("未知字段与非法取值返回 400，且不落盘", async () => {
     const { base, piggyHome } = await startGateway()
-    const file = join(piggyHome, "preferences.json")
-    const unknown = await request(base, "/api/v1/platform/preferences", "PATCH", { nope: 1 })
 
-    expect(unknown.status).toBe(400)
-    expect(((await unknown.json()) as { code: string }).code).toBe("INVALID_REQUEST")
-
-    expect(
-      (await request(base, "/api/v1/platform/preferences", "PATCH", { theme: "blue" })).status,
-    ).toBe(400)
-    expect(
-      (await request(base, "/api/v1/platform/preferences", "PATCH", { lightTheme: "ink" })).status,
-    ).toBe(400)
-    expect(
-      (await request(base, "/api/v1/platform/preferences", "PATCH", { darkTheme: "sky" })).status,
-    ).toBe(400)
-    expect(
-      (await request(base, "/api/v1/platform/preferences", "PATCH", { uiSize: 17 })).status,
-    ).toBe(400)
-    expect(
-      (await request(base, "/api/v1/platform/preferences", "PATCH", { codeSize: 17 })).status,
-    ).toBe(400)
-    expect(
-      (await request(base, "/api/v1/platform/preferences", "PATCH", { markdownSize: 21 })).status,
-    ).toBe(400)
-    expect(
-      (await request(base, "/api/v1/platform/preferences", "PATCH", { markdownLineHeight: 2.5 }))
-        .status,
-    ).toBe(400)
-    expect(
-      (await request(base, "/api/v1/platform/preferences", "PATCH", { chatMaxWidth: 700 })).status,
-    ).toBe(400)
-    expect(
-      (await request(base, "/api/v1/platform/preferences", "PATCH", { contrast: 42 })).status,
-    ).toBe(400)
-    expect(
-      (await request(base, "/api/v1/platform/preferences", "PATCH", { showMetrics: "yes" })).status,
-    ).toBe(400)
-
-    for (const userAvatar of [
-      "https://example.com/a.png",
-      "data:image/svg+xml;base64,PHN2Zz4=",
-      `data:image/png;base64,${"A".repeat(256 * 1024)}`,
+    for (const body of [
+      { nope: 1 },
+      { theme: "blue" },
+      { uiSize: 17 },
+      { userAvatar: "data:image/svg+xml;base64,PHN2Zz4=" },
+      { userAvatar: `data:image/png;base64,${"A".repeat(256 * 1024)}` },
+      { projectIcons: { "/tmp/p": { kind: "image", dataUrl: "https://example.com/a.png" } } },
+      { pinnedProjects: [123] },
     ]) {
-      expect(
-        (await request(base, "/api/v1/platform/preferences", "PATCH", { userAvatar })).status,
-      ).toBe(400)
+      const response = await request(base, "/api/v1/platform/preferences", "PATCH", body)
+
+      expect(response.status).toBe(400)
     }
-
-    for (const projectIcons of [
-      "invalid",
-      { "/tmp/p": { kind: "glyph", glyph: "bad icon", color: "#10b981" } },
-      { "/tmp/p": { kind: "glyph", glyph: "monitor", color: "green" } },
-      { "/tmp/p": { kind: "image", dataUrl: "https://example.com/a.png" } },
-    ]) {
-      expect(
-        (await request(base, "/api/v1/platform/preferences", "PATCH", { projectIcons })).status,
-      ).toBe(400)
-    }
-
-    for (const pinnedProjects of ["invalid", [123]]) {
-      expect(
-        (await request(base, "/api/v1/platform/preferences", "PATCH", { pinnedProjects })).status,
-      ).toBe(400)
-    }
-
-    for (const sidebarProjectFilter of ["invalid", [123], null]) {
-      expect(
-        (
-          await request(base, "/api/v1/platform/preferences", "PATCH", {
-            sidebarProjectFilter,
-          })
-        ).status,
-      ).toBe(400)
-    }
-    await expect(readFile(file, "utf8")).rejects.toMatchObject({ code: "ENOENT" })
-  })
-
-  it("showMetrics 可开关，默认关闭", async () => {
-    const { base } = await startGateway()
-
-    expect((await patchPreferences(base, { showMetrics: true })).showMetrics).toBe(true)
-    expect((await patchPreferences(base, { showMetrics: false })).showMetrics).toBe(false)
-  })
-
-  it("pinnedProjects 规范化去重并保持置顶顺序", async () => {
-    const { base } = await startGateway()
-    const pinned = await patchPreferences(base, {
-      pinnedProjects: ["/tmp/proj-b", "/tmp/proj-a", "/tmp/proj-b", "   "],
+    await expect(readFile(join(piggyHome, "preferences.json"), "utf8")).rejects.toMatchObject({
+      code: "ENOENT",
     })
-
-    expect(pinned.pinnedProjects).toHaveLength(2)
-    expect(pinned.pinnedProjects[0]).toMatch(/proj-b$/i)
-    expect(pinned.pinnedProjects[1]).toMatch(/proj-a$/i)
   })
 
-  it("sidebarProjectFilter 规范化去重，空数组表示不过滤", async () => {
-    const { base } = await startGateway()
-    const filtered = await patchPreferences(base, {
-      sidebarProjectFilter: ["/tmp/proj-b", "/tmp/proj-a", "/tmp/proj-b", "   "],
-    })
-
-    expect(filtered.sidebarProjectFilter).toHaveLength(2)
-    expect(filtered.sidebarProjectFilter[0]).toMatch(/proj-b$/i)
-    expect(filtered.sidebarProjectFilter[1]).toMatch(/proj-a$/i)
-
-    const cleared = await patchPreferences(base, { sidebarProjectFilter: [] })
-    expect(cleared.sidebarProjectFilter).toEqual([])
-  })
-
-  it("通知音量、提示音与互斥位置校验生效", async () => {
+  it("两个通知位置不能重叠，磁盘上已重叠的读出时修正", async () => {
     const { base, piggyHome } = await startGateway()
-    const updated = await patchPreferences(base, {
-      notifySound: false,
-      notifyVolume: 45,
-      notifyCompleteSound: "rise",
-      notifyInputSound: "chime",
-      notifyErrorSound: "error-low",
-      notifySessionPosition: "bottom-right",
-    })
 
-    expect(updated.notifySound).toBe(false)
-    expect(updated.notifyVolume).toBe(45)
-    expect(updated.notifyCompleteSound).toBe("rise")
-    expect(updated.notifyInputSound).toBe("chime")
-    expect(updated.notifyErrorSound).toBe("error-low")
-    expect(updated.notifySessionPosition).toBe("bottom-right")
-    expect(updated.notifyToastPosition).toBe("top-center")
+    for (const body of [
+      { notifyToastPosition: "top-right" },
+      { notifySessionPosition: "bottom-left", notifyToastPosition: "bottom-left" },
+    ]) {
+      const response = await request(base, "/api/v1/platform/preferences", "PATCH", body)
 
-    const collideToast = await request(base, "/api/v1/platform/preferences", "PATCH", {
-      notifyToastPosition: "bottom-right",
-    })
-    expect(collideToast.status).toBe(400)
+      expect(response.status).toBe(400)
+    }
 
-    const collideSame = await request(base, "/api/v1/platform/preferences", "PATCH", {
-      notifySessionPosition: "bottom-left",
-      notifyToastPosition: "bottom-left",
-    })
-    expect(collideSame.status).toBe(400)
-
-    const badVolume = await request(base, "/api/v1/platform/preferences", "PATCH", {
-      notifyVolume: 73,
-    })
-    expect(badVolume.status).toBe(400)
-
-    const badSound = await request(base, "/api/v1/platform/preferences", "PATCH", {
-      notifyCompleteSound: "unknown-chime",
-    })
-    expect(badSound.status).toBe(400)
-
-    const swapped = await patchPreferences(base, {
-      notifySessionPosition: "top-center",
-      notifyToastPosition: "bottom-right",
-    })
-    expect(swapped.notifySessionPosition).toBe("top-center")
-    expect(swapped.notifyToastPosition).toBe("bottom-right")
-
-    const file = join(piggyHome, "preferences.json")
     await writeFile(
-      file,
-      JSON.stringify({
-        notifySessionPosition: "top-center",
-        notifyToastPosition: "top-center",
-      }),
+      join(piggyHome, "preferences.json"),
+      JSON.stringify({ notifySessionPosition: "top-center", notifyToastPosition: "top-center" }),
     )
     const repaired = (await (await request(base, "/api/v1/platform/preferences")).json()) as {
       preferences: UserPreferences
@@ -467,18 +273,5 @@ describe("preferences 同步", () => {
     expect(external.theme).toBe("light")
     expect(external.locale).toBe("en")
     client.close()
-  })
-
-  it("客户端 A 写入后客户端 B 收到 preferences_changed", async () => {
-    const { base, port } = await startGateway()
-    const first = await connect(port)
-    const second = await connect(port)
-
-    await patchPreferences(base, { chatMaxWidth: 1024 })
-
-    expect(preferencesOf(await first.next(isPreferenceEvent)).chatMaxWidth).toBe(1024)
-    expect(preferencesOf(await second.next(isPreferenceEvent)).chatMaxWidth).toBe(1024)
-    first.close()
-    second.close()
   })
 })

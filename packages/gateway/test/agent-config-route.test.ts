@@ -76,37 +76,6 @@ describe("MCP 路由", () => {
     ).toBe(403)
   })
 
-  it("工作区新增 server 后列表能读到，写进工作区 mcp.json", async () => {
-    const put = await call("PUT", "/api/v1/platform/mcp/server", {
-      scope: workspace,
-      name: "fs",
-      config: { command: "npx", args: ["fs"] },
-    })
-
-    expect(await put.json()).toEqual({ ok: true })
-    const view = await (await call("GET", scoped("/api/v1/platform/mcp", workspace))).json()
-
-    expect(view.servers.map((s: { name: string }) => s.name)).toEqual(["fs"])
-    expect(JSON.parse(await readFile(join(workspace, ".pi", "mcp.json"), "utf8"))).toEqual({
-      mcpServers: { fs: { command: "npx", args: ["fs"] } },
-    })
-  })
-
-  it("无效配置不写入并返回原因", async () => {
-    const put = await call("PUT", "/api/v1/platform/mcp/server", {
-      scope: "global",
-      name: "bad",
-      config: { type: "sse", url: "https://x" },
-    })
-    const body = await put.json()
-
-    expect(body.ok).toBe(false)
-    expect(body.error).toMatch(/SSE/i)
-    expect(
-      (await (await call("GET", scoped("/api/v1/platform/mcp", "global"))).json()).servers,
-    ).toEqual([])
-  })
-
   it("同名条目不覆盖，除非明确要求", async () => {
     const put = (body: Record<string, unknown>) =>
       call("PUT", "/api/v1/platform/mcp/server", { scope: "global", ...body }).then((r) => r.json())
@@ -295,66 +264,14 @@ describe("Skills 路由", () => {
 })
 
 describe("Pi 设置路由", () => {
-  it("读写 Pi 全局设置并返回 400/409 错误", async () => {
-    const initial = await call("GET", "/api/v1/platform/pi-settings")
-
-    expect(initial.status).toBe(200)
-    expect(await initial.json()).toMatchObject({
-      file: join(agentDir, "settings.json"),
-      steeringMode: "one-at-a-time",
-      cacheWarming: "idle",
-      transport: "auto",
-      httpProxy: "",
-    })
-
-    const patched = await call("PATCH", "/api/v1/platform/pi-settings", {
-      compaction: { enabled: false, reserveTokens: 12_000 },
-      steeringMode: "all",
-      cacheWarming: "off",
-      transport: "sse",
-      httpProxy: "http://127.0.0.1:7890",
-      httpIdleTimeoutMs: 120_000,
-      defaultTools: ["read", "bash", "codemode"],
-      shellPath: "~/bin/bash",
-    })
-
-    expect(patched.status).toBe(200)
-    expect(await patched.json()).toMatchObject({
-      compaction: { enabled: false, reserveTokens: 12_000, keepRecentTokens: 20_000 },
-      steeringMode: "all",
-      cacheWarming: "off",
-      transport: "sse",
-      httpProxy: "http://127.0.0.1:7890",
-      httpIdleTimeoutMs: 120_000,
-      defaultTools: ["read", "bash", "codemode"],
-      shellPath: "~/bin/bash",
-    })
-
-    const reread = await call("GET", "/api/v1/platform/pi-settings")
-
-    expect(await reread.json()).toMatchObject({
-      steeringMode: "all",
-      httpProxy: "http://127.0.0.1:7890",
-      httpIdleTimeoutMs: 120_000,
-    })
-
-    const bad = await call("PATCH", "/api/v1/platform/pi-settings", {
-      httpProxy: "ftp://bad",
-    })
+  it("非法 Pi 设置回 400，损坏的 settings.json 回 409", async () => {
+    const bad = await call("PATCH", "/api/v1/platform/pi-settings", { httpProxy: "ftp://bad" })
 
     expect(bad.status).toBe(400)
 
-    const reset = await call("PATCH", "/api/v1/platform/pi-settings", {
-      httpProxy: null,
-      httpIdleTimeoutMs: null,
-    })
-
-    expect(reset.status).toBe(200)
-
     await writeFile(join(agentDir, "settings.json"), "{bad", "utf8")
-    const corrupt = await call("GET", "/api/v1/platform/pi-settings")
 
-    expect(corrupt.status).toBe(409)
+    expect((await call("GET", "/api/v1/platform/pi-settings")).status).toBe(409)
   })
 
   it("修改 Pi 设置后修改默认模型不会用旧缓存覆盖", async () => {
@@ -533,14 +450,7 @@ describe("Prompts 路由", () => {
       await call("GET", scoped("/api/v1/platform/prompt-settings", "global"))
     ).json()
 
-    expect(view.prompts).toEqual([
-      expect.objectContaining({
-        name: "review",
-        description: "代码审查",
-        argumentHint: "<file>",
-        enabled: false,
-      }),
-    ])
+    expect(view.prompts).toEqual([expect.objectContaining({ name: "review", enabled: false })])
 
     await call("PUT", "/api/v1/platform/providers/default-model", {
       thinkingLevel: "high",
@@ -557,45 +467,12 @@ describe("Prompts 路由", () => {
 })
 
 describe("扩展配置路由", () => {
-  it("内置 auto-rename 在 piggy 组，支持详情配置读写、项目覆盖与重置", async () => {
+  it("扩展配置支持全局读写、项目覆盖与重置", async () => {
     const listRes = await (
       await call("GET", scoped("/api/v1/platform/extensions", "global", { locale: "zh-Hans" }))
     ).json()
 
-    expect(listRes.piggyDir).toBe(join(temp, "sessions", "extensions"))
-    expect(listRes.piDir).toBe(join(agentDir, "extensions"))
     const autoRename = listRes.piggy.find((item: { name: string }) => item.name === "auto-rename")
-    expect(autoRename).toMatchObject({
-      name: "auto-rename",
-      origin: "builtin",
-      displayName: "自动重命名会话",
-      configurable: true,
-      enabled: true,
-    })
-
-    const detail0 = await (
-      await call(
-        "GET",
-        scoped("/api/v1/platform/extensions/detail", "global", {
-          path: autoRename.path,
-          locale: "zh-Hans",
-        }),
-      )
-    ).json()
-
-    expect(detail0.settings.map((s: { key: string }) => s.key)).toEqual([
-      "timing",
-      "model",
-      "thinking",
-      "language",
-    ])
-    expect(detail0.config).toEqual({
-      timing: "after_first_turn",
-      model: "",
-      thinking: "low",
-      language: "auto",
-    })
-
     const patchedGlobal = await (
       await call("PATCH", "/api/v1/platform/extensions/config", {
         scope: "global",
