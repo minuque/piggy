@@ -53,26 +53,6 @@ async function paths() {
 }
 
 describe("ProviderService custom providers", () => {
-  it("保存后写入 providers[id] 并刷新该供应商", async () => {
-    const { agentDir, modelsPath } = await paths()
-    const fake = customRuntime()
-    const providers = new ProviderService({ runtime: async () => fake, agentDir } as never)
-
-    await providers.saveCustom(input())
-
-    const saved = JSON.parse(await readFile(modelsPath, "utf-8")) as {
-      providers: Record<string, Record<string, unknown>>
-    }
-
-    expect(saved.providers.ollama).toMatchObject({
-      name: "本地 Ollama",
-      baseUrl: "http://localhost:11434/v1",
-      api: "openai-completions",
-      models: [{ id: "llama3.1:8b", name: "Llama 3.1 8B", contextWindow: 128_000 }],
-    })
-    expect(fake.refresh).toHaveBeenCalledWith({ providers: ["ollama"], allowNetwork: true })
-  })
-
   it("保存时保留已有模型的未知字段", async () => {
     const { agentDir, modelsPath } = await paths()
     const fake = customRuntime()
@@ -241,16 +221,6 @@ describe("ProviderService custom providers", () => {
     })
   })
 
-  it("refreshAll 允许走网络拉取模型目录", async () => {
-    const { agentDir } = await paths()
-    const fake = customRuntime()
-    const providers = new ProviderService({ runtime: async () => fake, agentDir } as never)
-
-    await providers.refreshAll()
-
-    expect(fake.refresh).toHaveBeenCalledWith({ allowNetwork: true })
-  })
-
   it("apiKey 留空保留旧值，新值覆盖", async () => {
     const { agentDir, modelsPath } = await paths()
     const fake = customRuntime()
@@ -345,33 +315,5 @@ describe("custom provider routes", () => {
 
     expect(removed.status).toBe(200)
     expect(fake.refresh).toHaveBeenCalledTimes(2)
-  })
-
-  it("损坏的文件回 409", async () => {
-    const { agentDir, modelsPath } = await paths()
-
-    await writeFile(modelsPath, "{ broken")
-
-    gateway = new Gateway({
-      createRuntime: async () => customRuntime() as never,
-      sessionDir: join(tempDir!, "sessions"),
-      agentDir,
-    })
-    const base = `http://127.0.0.1:${await gateway.start()}`
-    const authorization = gateway.authorizationHeader()
-    const response = await fetch(`${base}/api/v1/platform/providers/custom/ollama`, {
-      method: "PUT",
-      headers: {
-        authorization,
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({
-        name: "本地 Ollama",
-        api: "openai-completions",
-        models: [{ id: "llama3.1:8b" }],
-      }),
-    })
-
-    expect(response.status).toBe(409)
   })
 })

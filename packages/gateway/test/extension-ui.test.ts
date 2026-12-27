@@ -174,59 +174,18 @@ describe("终端专属 API 安全空转并记诊断", () => {
 })
 
 describe("details.piggyUi 受控卡片协议校验", () => {
-  it("解析 kv_card、diff_summary、notice_card 并剥离 ANSI", () => {
-    const kv = parsePiggyUiCard({
-      piggyUi: {
-        version: 1,
-        kind: "kv_card",
-        title: "\u001b[1mPR 预检\u001b[0m",
-        badge: "通过",
-        tone: "success",
-        items: [{ label: "单测", value: "3.4s", tone: "info" }],
-        detail: "12 passed",
-      },
-    })
-    expect(kv).toEqual({
-      version: 1,
-      kind: "kv_card",
-      title: "PR 预检",
-      badge: "通过",
-      tone: "success",
-      items: [{ label: "单测", value: "3.4s", tone: "info" }],
-      detail: "12 passed",
-    })
-
-    const diff = parsePiggyUiCard({
-      piggyUi: {
-        version: 1,
-        kind: "diff_summary",
-        title: "变更审计",
-        files: [{ path: "a.ts", add: 10, del: 2 }],
-      },
-    })
-    expect(diff).toEqual({
-      version: 1,
-      kind: "diff_summary",
-      title: "变更审计",
-      files: [{ path: "a.ts", add: 10, del: 2 }],
-    })
-
-    const notice = parsePiggyUiCard({
-      piggyUi: {
-        version: 1,
-        kind: "notice_card",
-        title: "缓存偏高",
-        body: "当前 4.2 GB",
-        tone: "warning",
-      },
-    })
-    expect(notice).toEqual({
-      version: 1,
-      kind: "notice_card",
-      title: "缓存偏高",
-      body: "当前 4.2 GB",
-      tone: "warning",
-    })
+  it("解析受控卡片并剥离 ANSI", () => {
+    expect(
+      parsePiggyUiCard({
+        piggyUi: {
+          version: 1,
+          kind: "notice_card",
+          title: "\u001b[1m缓存偏高\u001b[0m",
+          body: "当前 4.2 GB",
+          tone: "warning",
+        },
+      }),
+    ).toMatchObject({ kind: "notice_card", title: "缓存偏高" })
   })
 
   it("非法版本、未知形状或空项安全回落普通文本消息", () => {

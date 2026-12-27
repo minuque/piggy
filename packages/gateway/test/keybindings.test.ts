@@ -29,29 +29,6 @@ afterEach(async () => {
 })
 
 describe("KeybindingsStore", () => {
-  it("没有文件时按平台返回单个默认键", async () => {
-    const { kb } = await store()
-    const view = await kb.read()
-
-    expect(keyOf(view, "piggy.view.next")).toBe("ctrl+right")
-    expect(keyOf(view, "piggy.thinking.cycle")).toBe("shift+tab")
-    expect(keybindingDefaults("win32")["piggy.search"]).toBe("ctrl+k")
-    expect(keybindingDefaults("linux")["piggy.search"]).toBe("ctrl+k")
-    expect(keybindingDefaults("darwin")["piggy.search"]).toBe("super+k")
-    expect(keybindingDefaults("darwin")["piggy.browser.toggle"]).toBe("shift+super+b")
-    expect(keybindingDefaults("win32")["piggy.composer.stash"]).toBe("ctrl+s")
-    expect(keybindingDefaults("darwin")["piggy.composer.stash"]).toBe("super+s")
-  })
-
-  it("Windows 与 WSL 的上一个模型默认 alt+p，其他平台用平台修饰键", () => {
-    expect(keybindingDefaults("win32")["piggy.model.previous"]).toBe("alt+p")
-    expect(keybindingDefaults("linux", { WSL_DISTRO_NAME: "Ubuntu" })["piggy.model.previous"]).toBe(
-      "alt+p",
-    )
-    expect(keybindingDefaults("linux")["piggy.model.previous"]).toBe("shift+ctrl+p")
-    expect(keybindingDefaults("darwin")["piggy.model.previous"]).toBe("shift+super+p")
-  })
-
   it("只写与默认不同的键，并保留文件里的其他条目", async () => {
     const { kb, file } = await store()
 

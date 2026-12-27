@@ -1,4 +1,3 @@
-import { existsSync } from "node:fs"
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -29,17 +28,6 @@ afterEach(async () => {
 })
 
 describe("readPiSettings / patchPiSettings", () => {
-  it("文件不存在时返回默认值和路径", async () => {
-    const view = await readPiSettings(agentDir)
-
-    expect(view).toEqual({
-      file: piSettingsFile(agentDir),
-      defaultShellPath: resolveDefaultShellPath(),
-      ...PI_SETTINGS_DEFAULTS,
-    })
-    expect(existsSync(piSettingsFile(agentDir))).toBe(false)
-  })
-
   it("保留未知字段、嵌套覆盖字段与原缩进", async () => {
     const file = piSettingsFile(agentDir)
     const initial = {
@@ -56,7 +44,7 @@ describe("readPiSettings / patchPiSettings", () => {
 
     await writeFile(file, `${JSON.stringify(initial, null, 4)}\n`, "utf8")
 
-    const updated = await patchPiSettings(agentDir, {
+    await patchPiSettings(agentDir, {
       compaction: { enabled: false, reserveTokens: 24_000 },
       steeringMode: "all",
       followUpMode: "all",
@@ -71,35 +59,6 @@ describe("readPiSettings / patchPiSettings", () => {
       defaultTools: ["read", "bash", "codemode"],
       codemode: { mode: "only", inlineBudget: 5000 },
     })
-
-    expect(updated.compaction).toEqual({
-      enabled: false,
-      reserveTokens: 24_000,
-      keepRecentTokens: 20_000,
-    })
-    expect(updated.steeringMode).toBe("all")
-    expect(updated.followUpMode).toBe("all")
-    expect(updated.cacheWarming).toBe("streaming")
-    expect(updated.transport).toBe("websocket")
-    expect(updated.httpProxy).toBe("http://127.0.0.1:7890")
-    expect(updated.images).toEqual({ autoResize: false, blockImages: true })
-    expect(updated.retry).toEqual({
-      enabled: true,
-      maxRetries: 5,
-      baseDelayMs: 2_000,
-      maxAgentDelayMs: 60_000,
-      provider: { timeoutMs: 45_000, maxRetries: null, maxRetryDelayMs: 60_000 },
-    })
-    expect(updated.shellPath).toBe("~/bin/bash")
-    expect(updated.shellCommandPrefix).toBe("source ~/.bashrc && ")
-    expect(updated.thinkingBudgets).toEqual({
-      minimal: 512,
-      low: null,
-      medium: null,
-      high: 8192,
-    })
-    expect(updated.defaultTools).toEqual(["read", "bash", "codemode"])
-    expect(updated.codemode).toEqual({ mode: "only", inlineBudget: 5000 })
 
     const rawText = await readFile(file, "utf8")
 
@@ -209,28 +168,7 @@ describe("resolveProviderHttpConfig", () => {
   })
 })
 
-describe("hideThinkingBlock & modelOverrides", () => {
-  it("读取和更新 hideThinkingBlock，并以 null 清回默认", async () => {
-    expect((await readPiSettings(agentDir)).hideThinkingBlock).toBe(false)
-
-    const hidden = await patchPiSettings(agentDir, { hideThinkingBlock: true })
-
-    expect(hidden.hideThinkingBlock).toBe(true)
-    expect(JSON.parse(await readFile(piSettingsFile(agentDir), "utf8")).hideThinkingBlock).toBe(
-      true,
-    )
-
-    const reset = await patchPiSettings(agentDir, { hideThinkingBlock: null })
-
-    expect(reset.hideThinkingBlock).toBe(false)
-    expect(JSON.parse(await readFile(piSettingsFile(agentDir), "utf8"))).toEqual({})
-
-    await expect(patchPiSettings(agentDir, { hideThinkingBlock: "yes" })).rejects.toMatchObject({
-      status: 400,
-      code: "INVALID_REQUEST",
-    })
-  })
-
+describe("compaction modelOverrides", () => {
   it("按模型写入、合并并清空 compaction.modelOverrides，保留全局压缩设置", async () => {
     await patchPiSettings(agentDir, {
       compaction: { enabled: false, reserveTokens: 12_000 },

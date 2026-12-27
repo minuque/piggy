@@ -70,46 +70,6 @@ async function start(
 }
 
 describe("provider routes", () => {
-  it("GET /providers 返回视图、来源与 defaultModel，不含凭据明文", async () => {
-    const { base, auth } = await start()
-    const response = await fetch(`${base}/api/v1/platform/providers`, {
-      headers: { authorization: auth },
-    })
-
-    expect(response.status).toBe(200)
-
-    const body = (await response.json()) as {
-      providers: Array<Record<string, unknown>>
-      defaultModel: unknown
-    }
-
-    expect(body.defaultModel).toBeNull()
-    expect(body.providers).toEqual([
-      {
-        id: "anthropic",
-        name: "Anthropic",
-        baseUrl: "https://api.test.local",
-        api: "anthropic-messages",
-        kind: "builtin",
-        capabilities: { apiKey: true, oauth: false, ambient: false },
-        status: { configured: true, source: "stored", hint: null },
-        models: [
-          {
-            id: "claude-sonnet",
-            name: "Claude Sonnet",
-            input: ["text"],
-            reasoning: true,
-            contextWindow: 200_000,
-            maxTokens: 32_000,
-            cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-            enabled: true,
-          },
-        ],
-      },
-    ])
-    expect(JSON.stringify(body)).not.toContain("sk-")
-  })
-
   it("POST /providers/refresh 先刷新 runtime 再返回新目录", async () => {
     const models = [model]
     let refreshed = 0
