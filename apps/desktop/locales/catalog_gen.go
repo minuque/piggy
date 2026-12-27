@@ -20542,6 +20542,42 @@ func (msgs Messages) WorkBarStopAll() string {
 	return Catalog.Format(msgs.locale, "workBarStopAll", nil)
 }
 
+// WorkStopConfirm says "Stop “{name}”?"
+// in the language the app shows.
+func WorkStopConfirm(name string) string {
+	return Catalog.Say("workStopConfirm", map[string]any{"name": name})
+}
+
+// WorkStopConfirm says "Stop “{name}”?"
+// in the language of msgs.
+func (msgs Messages) WorkStopConfirm(name string) string {
+	return Catalog.Format(msgs.locale, "workStopConfirm", map[string]any{"name": name})
+}
+
+// WorkStopHint says "Unfinished work stops where it is."
+// in the language the app shows.
+func WorkStopHint() string {
+	return Catalog.Say("workStopHint", nil)
+}
+
+// WorkStopHint says "Unfinished work stops where it is."
+// in the language of msgs.
+func (msgs Messages) WorkStopHint() string {
+	return Catalog.Format(msgs.locale, "workStopHint", nil)
+}
+
+// WorkStopTerminalHint says "The terminal closes and anything running in it ends."
+// in the language the app shows.
+func WorkStopTerminalHint() string {
+	return Catalog.Say("workStopTerminalHint", nil)
+}
+
+// WorkStopTerminalHint says "The terminal closes and anything running in it ends."
+// in the language of msgs.
+func (msgs Messages) WorkStopTerminalHint() string {
+	return Catalog.Format(msgs.locale, "workStopTerminalHint", nil)
+}
+
 // WorkBarStopConfirm says "Stop {count} background tasks?"
 // in the language the app shows.
 func WorkBarStopConfirm(count int) string {

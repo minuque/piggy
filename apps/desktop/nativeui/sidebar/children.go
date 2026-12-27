@@ -127,11 +127,11 @@ func subagentRunning(hub *session.Hub, item RowItem) bool {
 }
 
 func stopSubagent(hub *session.Hub, item RowItem) {
+	work := session.WorkItem{Kind: session.WorkSubagent, SessionID: item.ChildID, Title: item.Title}
 	if task := hub.SubagentTask(item.ParentID, item.ChildID); task != "" {
-		hub.StopTask(item.ParentID, task)
-		return
+		work.Kind, work.TaskID = session.WorkBashTask, task
 	}
-	hub.StopBackgroundSession(item.ChildID)
+	hub.RequestStop(item.ParentID, work)
 }
 
 func viewChildTrailing(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, item RowItem, hovered *ui.Signal[bool]) {

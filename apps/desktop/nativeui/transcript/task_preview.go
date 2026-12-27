@@ -94,23 +94,9 @@ func (s *State) currentPreviewItem() session.WorkItem {
 	return item
 }
 
-func (s *State) stopWorkItem(hub *session.Hub, item session.WorkItem) {
-	if !item.CanStop {
-		return
-	}
-	switch item.Kind {
-	case session.WorkSubagent, session.WorkDispatch:
-		if hub != nil && item.SessionID != "" {
-			hub.StopBackgroundSession(item.SessionID)
-		}
-	case session.WorkTerminal:
-		if s.StopTerminal != nil && item.TerminalID != "" {
-			s.StopTerminal(item.TerminalID)
-		}
-	case session.WorkBashTask:
-		if hub != nil && item.TaskID != "" {
-			hub.StopTask(hub.ActiveSessionID, item.TaskID)
-		}
+func stopWorkItem(hub *session.Hub, item session.WorkItem) {
+	if hub != nil && item.CanStop {
+		hub.RequestStop(hub.ActiveSessionID, item)
 	}
 }
 
@@ -245,7 +231,7 @@ func viewTaskPreviewDialog(ts *theme.ThemeState, st *State, hub *session.Hub) {
 							kit.Button(kit.ButtonSecondary, locales.ComposerStop()).
 								Key("task-preview-stop").
 								OnClick(func() {
-									st.stopWorkItem(hub, item)
+									stopWorkItem(hub, item)
 								})
 						}
 						if canOpenTerm {

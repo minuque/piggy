@@ -6,6 +6,7 @@ import (
 
 	"github.com/minuque/piggy/apps/desktop/nativeui/browserpanel"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/sidebar"
 	"github.com/minuque/piggy/apps/desktop/nativeui/terminalpanel"
 	"github.com/minuque/piggy/apps/desktop/nativeui/workspace"
@@ -302,9 +303,22 @@ func (w *Workbench) openSessionChild(sessionID, kind, id string) {
 func (w *Workbench) closeSessionChild(sessionID, kind, id string) {
 	switch kind {
 	case sidebar.ChildTerminal:
-		if w.terminal != nil {
-			w.terminal.CloseTab(sessionID, id)
+		if w.terminal == nil {
+			return
 		}
+		item := session.TerminalWorkItem(session.TerminalSubject{TerminalID: id}, func(string) (session.TerminalSnapshot, bool) {
+			for _, snap := range w.hub.Hooks.ListTerminals(sessionID) {
+				if snap.ID == id {
+					return snap, true
+				}
+			}
+			return session.TerminalSnapshot{}, false
+		}, 0)
+		if item.CanStop {
+			w.hub.RequestStop(sessionID, item)
+			return
+		}
+		w.terminal.CloseTab(sessionID, id)
 	case sidebar.ChildBrowser:
 		if w.browser != nil {
 			w.browser.CloseTab(sessionID, id)

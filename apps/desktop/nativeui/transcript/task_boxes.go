@@ -303,7 +303,7 @@ func viewTaskBoxRowWithDialog(ts *theme.ThemeState, st *State, hub *session.Hub,
 			}
 			kit.StatusAction(icon, col, "square", locales.ComposerStop(), style.Palette.Danger).
 				Key("tstop:" + key).
-				OnClick(func() { st.stopWorkItem(hub, resolveMeta()) })
+				OnClick(func() { stopWorkItem(hub, resolveMeta()) })
 		})
 	})
 }

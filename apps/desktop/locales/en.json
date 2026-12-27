@@ -2235,6 +2235,9 @@
   "workBarCollapse": "Collapse",
   "workBarStop": "Stop",
   "workBarStopAll": "Stop all",
+  "workStopConfirm": "Stop “{name}”?",
+  "workStopHint": "Unfinished work stops where it is.",
+  "workStopTerminalHint": "The terminal closes and anything running in it ends.",
   "workBarStopConfirm": "Stop {count} background tasks?",
   "@workBarStopConfirm": {
     "placeholders": {

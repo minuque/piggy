@@ -106,7 +106,6 @@ type State struct {
 	HasTerminal      func(id string) bool
 	ReadTerminalMeta func(id string) (session.TerminalSnapshot, bool)
 	ReadTerminal     func(id string) (session.TerminalSnapshot, bool)
-	StopTerminal     func(id string)
 	OpenURL          func(url string)
 	OnOpenSession    func(id string)
 	OnOpenDaily      func(date string)

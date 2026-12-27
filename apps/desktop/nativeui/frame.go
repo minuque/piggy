@@ -70,6 +70,7 @@ func (w *Workbench) View() {
 	splash.View(w.splash, w.hub, *w.window, w.runUI)
 	w.viewGatewayOutdated()
 	w.viewCloseConfirm()
+	w.stopConfirm.view(w.hub)
 }
 
 func (w *Workbench) viewFrame(slotAnim *ui.Animated) {
@@ -83,6 +84,9 @@ func (w *Workbench) viewFrame(slotAnim *ui.Animated) {
 	ui.Watch(w.currentSessionChild, func(_, _ string) {
 		sb.SyncSelection(w.hub)
 	})
+	if w.terminal != nil {
+		ui.Watch(w.terminal.Rev.Get, func(_, _ uint64) { w.syncBackgroundWork() })
+	}
 	if w.terminal != nil && w.browser != nil {
 		ui.Watch(w.terminal.Open.Get, func(open, _ bool) {
 			if open {

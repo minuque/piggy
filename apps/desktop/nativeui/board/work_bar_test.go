@@ -2,7 +2,6 @@ package board
 
 import (
 	"testing"
-	"time"
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -10,16 +9,18 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-func TestWorkBarStopAllAsksFirst(t *testing.T) {
+func TestWorkBarAsksBeforeStopping(t *testing.T) {
 	ts := theme.NewThemeState()
 	terms := []session.TerminalSnapshot{
 		{ID: "term-1", Title: "官网", Command: "pnpm dev", Status: "running"},
 		{ID: "term-2", Title: "文档", Command: "pnpm docs", Status: "running"},
 	}
 	var stopped []string
+	var asked []session.StopRequest
 	hub := session.NewHub(nil, "", session.HubHooks{
 		ListTerminals: func(string) []session.TerminalSnapshot { return terms },
 		StopTerminal:  func(_, id string) { stopped = append(stopped, id) },
+		ConfirmStop:   func(req session.StopRequest) { asked = append(asked, req) },
 	})
 	hub.ActiveSessionID = "s-main"
 	bar := newSubagentBar()
@@ -33,23 +34,17 @@ func TestWorkBarStopAllAsksFirst(t *testing.T) {
 	if err := tt.Click("全部停止"); err != nil {
 		t.Fatalf("click stop all: %v", err)
 	}
-	tt.Advance(400 * time.Millisecond)
-	if len(stopped) != 0 || !tt.HasText("停止 2 项后台工作？") {
-		t.Fatalf("stop all must ask first, stopped %v, got %q", stopped, tt.Texts())
-	}
-	tt.Key(0, ui.KeyEscape)
-	tt.Advance(400 * time.Millisecond)
-	if len(stopped) != 0 || bar.StopOpen.Peek() {
-		t.Fatalf("cancel must stop nothing, got %v", stopped)
-	}
-
 	terms = terms[:1]
 	bar.Sync(hub)
 	tt.Frame()
 	if err := tt.Click("停止"); err != nil {
 		t.Fatalf("click stop: %v", err)
 	}
+	if len(stopped) != 0 || len(asked) != 2 || len(asked[0].Items) != 2 || len(asked[1].Items) != 1 {
+		t.Fatalf("every stop must ask first, stopped %v, asked %+v", stopped, asked)
+	}
+	hub.StopWork(asked[1])
 	if len(stopped) != 1 || stopped[0] != "term-1" {
-		t.Fatalf("a single item stops at once, got %v", stopped)
+		t.Fatalf("confirmed stop = %v", stopped)
 	}
 }

@@ -31,19 +31,6 @@ func stoppableWork(running []session.WorkItem) []session.WorkItem {
 	return out
 }
 
-func stopWork(hub *session.Hub, it session.WorkItem) {
-	switch it.Kind {
-	case session.WorkSubagent, session.WorkDispatch:
-		hub.StopBackgroundSession(it.SessionID)
-	case session.WorkTerminal:
-		if hub.Hooks.StopTerminal != nil {
-			hub.Hooks.StopTerminal(hub.ActiveSessionID, it.TerminalID)
-		}
-	case session.WorkBashTask:
-		hub.StopTask(hub.ActiveSessionID, it.TaskID)
-	}
-}
-
 func previewWork(hub *session.Hub, it session.WorkItem, trigger ui.Element) {
 	if hub.Hooks.PreviewWork == nil {
 		return
@@ -178,7 +165,7 @@ func viewNonSubagentWorkRow(hub *session.Hub, it session.WorkItem) {
 		if item.CanStop {
 			kit.StatusAction("circle-dashed", theme.Cyan, "square", locales.ComposerStop(), s.Palette.Danger).
 				Key("work-stop:" + item.Key).
-				OnClick(func() { stopWork(hub, item) })
+				OnClick(func() { hub.RequestStop(hub.ActiveSessionID, item) })
 		} else {
 			theme.StaticIcon("circle-dashed", theme.IconMD, theme.Cyan).Style(theme.TextIcon(theme.TextMD))
 		}
