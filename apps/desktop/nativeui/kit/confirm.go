@@ -67,7 +67,7 @@ func confirmDialog[T ui.StringValue](open *ui.Signal[bool], icon string, iconCol
 		}))
 		ui.Row().Style(
 			style.Width(style.Fill),
-			style.Padding(theme.Space5),
+			style.Padding(theme.Space4),
 			style.Gap(theme.Space3),
 			style.Align(style.Start),
 		).Children(func() {
@@ -99,7 +99,7 @@ func confirmDialog[T ui.StringValue](open *ui.Signal[bool], icon string, iconCol
 			style.Wrap(true),
 			style.Justify(style.End),
 			style.Width(style.Fill),
-			style.Padding(theme.Space3, theme.Space5),
+			style.Padding(theme.Space4),
 			style.Background(theme.SubtleBg),
 			style.BorderWidth(1, 0, 0, 0),
 			style.BorderColor(theme.BorderSubtle),
