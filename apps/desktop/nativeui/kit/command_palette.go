@@ -191,7 +191,11 @@ func viewPalette(s *PaletteState, opts PaletteOptions, items func() []PaletteIte
 			list = ui.List(shown, func(it PaletteItem) string { return it.ID }, func(it PaletteItem, row ui.ListRow) {
 				row.Element().OnClick(func() { pick(it.ID) })
 				if it.Icon != nil {
-					ui.Box().Style(style.Height(paletteRowHeight-16), style.Align(style.Center), style.NoShrink(true)).Children(it.Icon)
+					justify := style.Center
+					if it.Detail != nil {
+						justify = style.Start
+					}
+					ui.Box().Style(style.Height(paletteRowHeight-16), style.Align(style.Center), style.Justify(justify), style.NoShrink(true)).Children(it.Icon)
 				}
 				ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(theme.SpaceHalf), style.Justify(style.Center)).Children(func() {
 					ui.Row().Style(style.Gap(theme.Space1), style.Align(style.Center), style.MinWidth(0)).Children(func() {
