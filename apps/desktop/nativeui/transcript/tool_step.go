@@ -55,7 +55,7 @@ func toolStepFilePath(entry *session.ToolCallEntry) string {
 	return ""
 }
 
-func viewStepFileLink(ts *theme.ThemeState, st *State, key string, filePath, summary func() string) {
+func viewStepFileLink(ts *theme.ThemeState, st *State, masked bool, key string, filePath, summary func() string) {
 	hovered := ui.NewSignal(false)
 	focused := ui.NewSignal(false)
 	active := func() bool { return hovered.Get() || focused.Get() }
@@ -105,7 +105,7 @@ func viewStepFileLink(ts *theme.ThemeState, st *State, key string, filePath, sum
 				p.Icon(iconSVG, r, iconCol)
 			}
 		})
-		kit.MiddleTextFuncNoTip(summary, kit.SmartTail, func() style.Attr {
+		kit.MiddleTextInShimmer(masked, summary, kit.SmartTail, func() style.Attr {
 			return style.Of(style.Font(ts.BodyFont()), style.FontSize(ts.ProcessSize()))
 		}).Style(
 			style.Grow(0),
@@ -206,10 +206,10 @@ func viewToolStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *
 				).
 				OnChange(onToggle)
 			tr.Children(func() {
-				kit.ShimmerRow(running, func() {
+				kit.ShimmerLayers(running, func(masked bool) {
 					renderVerb()
 					ui.Show(func() bool { return summary.Get() != "" }, func() {
-						kit.MiddleTextFuncNoTip(summary.Get, kit.SmartTail, func() style.Attr { return style.Of(style.Font(ts.BodyFont()), style.FontSize(ts.ProcessSize())) }).Style(style.Grow(0))
+						kit.MiddleTextInShimmer(masked, summary.Get, kit.SmartTail, func() style.Attr { return style.Of(style.Font(ts.BodyFont()), style.FontSize(ts.ProcessSize())) }).Style(style.Grow(0))
 					})
 					renderDiff()
 				}, style.Grow(1), style.MinWidth(0), style.Gap(theme.Space2))
@@ -248,9 +248,9 @@ func viewToolStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *
 					style.TextColor(rowTextColor),
 					style.GroupHover(style.TextColor(style.Palette.Text)),
 				).Children(func() {
-				kit.ShimmerRow(running, func() {
+				kit.ShimmerLayers(running, func(masked bool) {
 					renderVerb()
-					viewStepFileLink(ts, st, key, filePath.Get, summary.Get)
+					viewStepFileLink(ts, st, masked, key, filePath.Get, summary.Get)
 					renderDiff()
 				}, style.Grow(1), style.MinWidth(0), style.Gap(theme.Space2)).
 					HitTest(func(float32, float32, ui.Rect) bool { return false })

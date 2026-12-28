@@ -39,12 +39,16 @@ func WidthTransition() style.Attr {
 }
 
 func ShimmerRow[L ui.BoolValue](live L, content func(), attrs ...style.Attr) ui.Element {
+	return ShimmerLayers(live, func(bool) { content() }, attrs...)
+}
+
+func ShimmerLayers[L ui.BoolValue](live L, content func(masked bool), attrs ...style.Attr) ui.Element {
 	z := ui.ZStack().Style(style.Justify(style.Start)).Style(attrs...)
 	z.Children(func() {
-		ui.Row().Style(style.Width(style.Fill), style.Align(style.Center)).Style(attrs...).Children(content)
+		ui.Row().Style(style.Width(style.Fill), style.Align(style.Center)).Style(attrs...).Children(func() { content(false) })
 		ui.Show(live, func() {
 			shine := ui.Row().Style(style.Width(style.Fill), style.Align(style.Center)).Style(attrs...).Style(style.TextColor(style.Palette.Text))
-			shine.Children(content)
+			shine.Children(func() { content(true) })
 			sweep := ui.Keyframes(shimmerFrames, ui.KeyframeOptions{Repeat: ui.RepeatForever})
 			ui.Effect(func() {
 				shine.Mask(ui.Mask{Image: shimmerBand(sweep.Get())})

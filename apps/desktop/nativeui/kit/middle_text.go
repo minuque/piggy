@@ -21,19 +21,22 @@ func MiddleText(full string, tailStart int, font func() style.Attr, look ...styl
 }
 
 func MiddleTextFunc(full func() string, tail func(string) int, font func() style.Attr, look ...style.Attr) ui.Element {
-	return middleTextFunc(full, tail, font, true, look...)
+	return middleTextFunc(full, tail, font, true, true, look...)
 }
 
-func MiddleTextFuncNoTip(full func() string, tail func(string) int, font func() style.Attr, look ...style.Attr) ui.Element {
-	return middleTextFunc(full, tail, font, false, look...)
+func MiddleTextInShimmer(masked bool, full func() string, tail func(string) int, font func() style.Attr, look ...style.Attr) ui.Element {
+	return middleTextFunc(full, tail, font, false, !masked, look...)
 }
 
-func middleTextFunc(full func() string, tail func(string) int, font func() style.Attr, withTip bool, look ...style.Attr) ui.Element {
+func middleTextFunc(full func() string, tail func(string) int, font func() style.Attr, withTip, clipped bool, look ...style.Attr) ui.Element {
 	c := ui.Current()
 	value := ui.NewMemo(full)
 	measure := ui.NewMemo(func() style.Attr { return style.Of(font(), style.NoWrap(true)) })
 	shaped := ui.NewMemo(func() *ui.TextLayout { return c.ShapeText(value.Get(), measure.Get(), 0) })
-	box := ui.Box().Style(style.Grow(1), style.MinWidth(0), style.Overflow(style.ClipX), style.Width(func() float32 { return shaped.Get().Width + 1 }))
+	box := ui.Box().Style(style.Grow(1), style.MinWidth(0), style.Width(func() float32 { return shaped.Get().Width + 1 }))
+	if clipped {
+		box.Style(style.Overflow(style.ClipX))
+	}
 	size := box.Size()
 	mark := ui.NewMemo(func() float32 { return c.ShapeText(ellipsis, measure.Get(), 0).Width })
 	shown := ui.NewMemo(func() string {
