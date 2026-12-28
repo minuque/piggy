@@ -24,6 +24,7 @@ const [
   { runUsageScenario },
   { runSuggestionScenario },
   { runGenuiScenario },
+  { runSidechatScenario },
   { ensureArtifacts, runWithDeadline },
   { runLiveApiSmokeScenario },
 ] = await Promise.all([
@@ -44,6 +45,7 @@ const [
   import("./17-usage.mjs"),
   import("./18-suggestion.mjs"),
   import("./19-genui.mjs"),
+  import("./20-sidechat.mjs"),
   import("./harness.mjs"),
   import("./smoke-live-api.mjs"),
 ])
@@ -69,6 +71,7 @@ const scenarios = [
   ["17-usage", runUsageScenario],
   ["18-suggestion", runSuggestionScenario],
   ["19-genui", runGenuiScenario],
+  ["20-sidechat", runSidechatScenario],
   ["smoke-live-api", runLiveApiSmokeScenario],
 ]
 

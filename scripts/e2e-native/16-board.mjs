@@ -168,7 +168,6 @@ export async function runBoardScenario(binPath) {
           assert.equal((await shapes("rectangle")).length, 3)
 
           await app.pressKey("board-cite")
-          await app.waitForNoKey("board-panel")
           await waitUntil(
             async () => (await app.waitForKey("composer-input")).value === "\uFFFC ",
             "the selection is cited as one chip",
@@ -180,10 +179,10 @@ export async function runBoardScenario(binPath) {
             async () => !(await app.waitForKey("composer-input")).value,
             "one backspace removes the chip",
           )
-        } else {
-          await app.pressKey("board-close")
-          await app.waitForNoKey("board-panel")
+          await app.waitForKey("board-panel")
         }
+        await app.pressKey("dock-close")
+        await app.waitForNoKey("board-panel")
 
         await ask("看看画板")
         await app.waitForText("board_view 完成", 40_000)
@@ -218,7 +217,7 @@ export async function runBoardScenario(binPath) {
             }, 100)
           })()`)
         }
-        await app.pressKey("board-close")
+        await app.pressKey("dock-close")
         await app.waitForNoKey("board-panel")
         await sleep(SLEEP_MS)
         await app.key("Ctrl+4")
