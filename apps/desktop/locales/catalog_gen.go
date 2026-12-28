@@ -3310,6 +3310,18 @@ func (msgs Messages) ActivityWorking() string {
 	return Catalog.Format(msgs.locale, "activityWorking", nil)
 }
 
+// ActivityAwaiting says "Waiting for Pi"
+// in the language the app shows.
+func ActivityAwaiting() string {
+	return Catalog.Say("activityAwaiting", nil)
+}
+
+// ActivityAwaiting says "Waiting for Pi"
+// in the language of msgs.
+func (msgs Messages) ActivityAwaiting() string {
+	return Catalog.Format(msgs.locale, "activityAwaiting", nil)
+}
+
 // LinkCopy says "Copy link"
 // in the language the app shows.
 func LinkCopy() string {
@@ -9272,18 +9284,6 @@ func StepsFailed(count int) string {
 // in the language of msgs.
 func (msgs Messages) StepsFailed(count int) string {
 	return Catalog.Format(msgs.locale, "stepsFailed", map[string]any{"count": count})
-}
-
-// ToolsParallel says "{count, plural, one {Running # tool in parallel} other {Running # tools in parallel}}"
-// in the language the app shows.
-func ToolsParallel(count int) string {
-	return Catalog.Say("toolsParallel", map[string]any{"count": count})
-}
-
-// ToolsParallel says "{count, plural, one {Running # tool in parallel} other {Running # tools in parallel}}"
-// in the language of msgs.
-func (msgs Messages) ToolsParallel(count int) string {
-	return Catalog.Format(msgs.locale, "toolsParallel", map[string]any{"count": count})
 }
 
 // TimeJustNow says "Just now"

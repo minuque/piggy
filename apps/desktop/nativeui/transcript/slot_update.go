@@ -65,7 +65,6 @@ func (sl *RowSlot) update(r session.TimelineRow) {
 
 func sameToolsRow(a, b session.TimelineRow) bool {
 	return a.SummaryLabel == b.SummaryLabel &&
-		a.RunningLabel == b.RunningLabel &&
 		a.ElapsedMs == b.ElapsedMs &&
 		a.Added == b.Added &&
 		a.Removed == b.Removed &&

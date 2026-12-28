@@ -69,7 +69,6 @@ type TimelineRow struct {
 	TurnStartAt  int64
 	Steps        []ToolStep
 	SummaryLabel string
-	RunningLabel string
 	ElapsedMs    int64
 	Added        int
 	Removed      int
@@ -231,7 +230,7 @@ func (b *rowBuilder) flushTools(live bool) {
 			removed += st.Tool.Removed
 		}
 	}
-	summary, runningLabel := formatToolSummaryLabel(b.steps, b.aborted, b.interrupted && !b.liveTurn && !isLive, isLive)
+	summary := formatToolSummaryLabel(b.steps, b.aborted, b.interrupted && !b.liveTurn && !isLive, isLive)
 	var elapsed int64
 	if b.start > 0 && b.end >= b.start {
 		elapsed = b.end - b.start
@@ -241,7 +240,6 @@ func (b *rowBuilder) flushTools(live bool) {
 		Role:         "tools",
 		Steps:        b.steps,
 		SummaryLabel: summary,
-		RunningLabel: runningLabel,
 		ElapsedMs:    elapsed,
 		Added:        added,
 		Removed:      removed,

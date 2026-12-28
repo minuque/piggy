@@ -217,6 +217,9 @@ func (h *Hub) ApplySessionSnapshot(snap gateway.SessionSnapshot) {
 	} else {
 		b.Transcript.ApplySnapshot(snap)
 	}
+	if b.Phase() != "idle" {
+		b.sendingEcho = ""
+	}
 	b.RecordToolStarts(snap.Transcript)
 	b.dropEchoesInQueue(snap.Queue, h.AttachmentKey)
 	h.settleQueueEdit(b, snap.Queue)

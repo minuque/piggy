@@ -225,6 +225,7 @@ func (h *Hub) pushEcho(sessionID, msg string, atts []StagedAttachment) string {
 		text:           msg,
 		attachmentKeys: keys,
 	})
+	b.sendingEcho = id
 	return id
 }
 
@@ -243,6 +244,7 @@ func (h *Hub) refreshShowingItems(sessionID string) {
 func (h *Hub) failSubmit(sessionID, echoID string, req sendRequest, atts []StagedAttachment) {
 	h.keepFailedSend(sessionID, req)
 	if b := h.PeekBucket(sessionID); b != nil {
+		b.endSend(echoID)
 		b.dropEchoByID(echoID)
 	}
 	h.refreshShowingItems(sessionID)
@@ -517,6 +519,7 @@ func (h *Hub) adoptCreatedDraft(draftID string, created *gateway.SessionSnapshot
 	if oldBucket != nil {
 		nb.PromptHistory = oldBucket.PromptHistory
 		nb.PendingEchoes = oldBucket.PendingEchoes
+		nb.sendingEcho = oldBucket.sendingEcho
 	}
 	if h.ActiveSessionID == draftID {
 		h.ActiveSessionID = realID

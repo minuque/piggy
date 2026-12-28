@@ -391,6 +391,7 @@
   "boardDeclined": "Skipped",
   "boardMultiple": "Multiple",
   "activityWorking": "Working",
+  "activityAwaiting": "Waiting for Pi",
   "linkCopy": "Copy link",
   "linkOpen": "Open link",
   "activityCompactingReason": "Compacting the context ({reason})",
@@ -1120,14 +1121,6 @@
   "stepsDone": "Steps completed",
   "stepsFailed": "{count} failed",
   "@stepsFailed": { "placeholders": { "count": { "type": "int" } } },
-  "toolsParallel": "{count, plural, one {Running # tool in parallel} other {Running # tools in parallel}}",
-  "@toolsParallel": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "timeJustNow": "Just now",
   "minutesAgo": "{count, plural, one {# minute ago} other {# minutes ago}}",
   "@minutesAgo": {

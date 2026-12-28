@@ -77,6 +77,7 @@ type State struct {
 	ActivityLabel    *ui.Signal[string]
 	ActivityOverride *ui.Signal[string]
 	ExtWorking       *ui.Signal[string]
+	AwaitingTurn     *ui.Signal[bool]
 	ClockRunning     *ui.Signal[bool]
 	ClockSig         *ui.Signal[int64]
 	LightboxOpen     *ui.Signal[bool]
@@ -152,6 +153,7 @@ func NewState(hub *session.Hub, openExternal func(string)) *State {
 		ActivityLabel:    ui.NewSignal(locales.ActivityWorking()),
 		ActivityOverride: ui.NewSignal(""),
 		ExtWorking:       ui.NewSignal(""),
+		AwaitingTurn:     ui.NewSignal(false),
 		ClockRunning:     ui.NewSignal(false),
 		ClockSig:         ui.NewSignal(time.Now().UnixMilli()),
 		LightboxOpen:     ui.NewSignal(false),
@@ -255,7 +257,7 @@ func (s *State) SyncRows(hub *session.Hub) {
 	}
 	hasActivity := hub.Transcript != nil && hub.Transcript.Snapshot.Activity != nil
 	hasExtWorking := strings.TrimSpace(hub.ExtWorkingMessage) != ""
-	showTurnTail := (hub.CurrentPhase() == "turn" || hasActivity || hasExtWorking) && !lastBusy
+	showTurnTail := (hub.CurrentPhase() == "turn" || hub.AwaitingTurn() || hasActivity || hasExtWorking) && !lastBusy
 	bucket := hub.PeekBucket(hub.ActiveSessionID)
 	lead := 0
 	if bucket != nil && bucket.HasMore && len(rows) > 0 {

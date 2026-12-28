@@ -179,7 +179,7 @@ func TestBuildTimelineRowsStreamingThinkingNoDuplicateStatus(t *testing.T) {
 		{ID: "a1", Role: "assistant", Status: "streaming", Timestamp: 2000, Content: []gateway.ContentPart{{Type: "thinking", Thinking: "正在思考"}}},
 	}
 	rows := BuildTimelineRows(thinkingOnly, nil, nil, true, false, false)
-	if len(rows) != 2 || rows[1].Role != "tools" || !rows[1].Live || rows[1].RunningLabel != "正在思考…" {
+	if len(rows) != 2 || rows[1].Role != "tools" || !rows[1].Live || rows[1].SummaryLabel != "正在思考" {
 		t.Fatalf("expected [user, live tools] without empty streaming assistant, got %+v", rows)
 	}
 

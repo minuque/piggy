@@ -23,6 +23,11 @@ func (h *Hub) CurrentPhase() string {
 	return h.SessionPhase(h.ActiveSessionID)
 }
 
+func (h *Hub) AwaitingTurn() bool {
+	b := h.PeekBucket(h.ActiveSessionID)
+	return b != nil && b.sendingEcho != ""
+}
+
 func (h *Hub) CanDeleteSession(id string) bool {
 	return !h.ShouldStayAttached(id) && !h.SideChatRunning(id)
 }

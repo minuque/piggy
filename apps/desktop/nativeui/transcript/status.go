@@ -36,15 +36,19 @@ func (s *State) SyncStatus(hub *session.Hub) {
 	s.ActivityOverride.Set(override)
 	extWorking := strings.TrimSpace(hub.ExtWorkingMessage)
 	s.ExtWorking.Set(extWorking)
+	awaiting := hub.AwaitingTurn()
+	s.AwaitingTurn.Set(awaiting)
 	switch {
 	case override != "":
 		s.ActivityLabel.Set(override)
 	case extWorking != "":
 		s.ActivityLabel.Set(extWorking)
+	case awaiting:
+		s.ActivityLabel.Set(locales.ActivityAwaiting())
 	default:
 		s.ActivityLabel.Set(locales.ActivityWorking())
 	}
-	s.ClockRunning.Set(hub.CurrentPhase() == "turn" || act != nil || extWorking != "" || s.liveElapsed())
+	s.ClockRunning.Set(hub.CurrentPhase() == "turn" || awaiting || act != nil || extWorking != "" || s.liveElapsed())
 }
 
 func (s *State) liveElapsed() bool {
@@ -104,6 +108,9 @@ func (s *State) FormatActivityLabel(nowMs int64) string {
 	}
 	if msg := s.ExtWorking.Get(); msg != "" {
 		return msg
+	}
+	if s.AwaitingTurn.Get() {
+		return locales.ActivityAwaiting()
 	}
 	return locales.ActivityWorking()
 }

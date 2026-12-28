@@ -266,35 +266,27 @@ func toolTarget(variant string, m map[string]any) (string, string) {
 	return "", ""
 }
 
-func formatToolSummaryLabel(steps []ToolStep, aborted, interrupted, live bool) (string, string) {
+func formatToolSummaryLabel(steps []ToolStep, aborted, interrupted, live bool) string {
 	counts := map[string]int{}
-	var runningTools []*ToolCallEntry
+	var order []string
 	hasThinking := false
-	thinkingStreaming := false
 	for i := range steps {
 		st := &steps[i]
 		if st.Kind == "thinking" {
 			hasThinking = true
-			if st.Streaming {
-				thinkingStreaming = true
-			}
 			continue
 		}
 		if st.Tool == nil {
 			continue
 		}
-		counts[st.Tool.Variant]++
-		if st.Tool.Running {
-			runningTools = append(runningTools, st.Tool)
+		if counts[st.Tool.Variant] == 0 {
+			order = append(order, st.Tool.Variant)
 		}
+		counts[st.Tool.Variant]++
 	}
-	order := []string{"command", "edit", "read", "search", "tool"}
-	parts := make([]string, 0, 5)
+	parts := make([]string, 0, len(order))
 	for _, key := range order {
 		n := counts[key]
-		if n == 0 {
-			continue
-		}
 		switch key {
 		case "command":
 			parts = append(parts, locales.SummaryCommands(n))
@@ -324,7 +316,7 @@ func formatToolSummaryLabel(steps []ToolStep, aborted, interrupted, live bool) (
 	} else if len(parts) > 0 {
 		summary = upperFirst(strings.Join(parts, locales.ListSeparator()))
 	} else if hasThinking {
-		if thinkingStreaming || live {
+		if live {
 			summary = locales.ThinkingNow()
 		} else {
 			summary = locales.ThinkingDone()
@@ -334,17 +326,7 @@ func formatToolSummaryLabel(steps []ToolStep, aborted, interrupted, live bool) (
 	} else {
 		summary = locales.StepsDone()
 	}
-
-	runningLabel := ""
-	if len(runningTools) == 1 {
-		rt := runningTools[0]
-		runningLabel = strings.TrimSpace(rt.LiveVerb + " " + rt.Target)
-	} else if len(runningTools) > 1 {
-		runningLabel = locales.ToolsParallel(len(runningTools))
-	} else if thinkingStreaming {
-		runningLabel = locales.ThinkingInProgress()
-	}
-	return summary, runningLabel
+	return summary
 }
 
 func FormatRelativeTime(tsMs int64, now time.Time) string {

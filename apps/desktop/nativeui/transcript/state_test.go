@@ -49,7 +49,7 @@ func TestStreamingThinkingWithoutTurnPhaseKeepsClockRunning(t *testing.T) {
 	}, 900, 700)
 	defer tt.Close()
 	tt.Frame()
-	if !tt.HasText("正在思考…") {
+	if !tt.HasText("正在思考") {
 		t.Fatalf("expected the thinking row to render live, got %q", tt.Texts())
 	}
 

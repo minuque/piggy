@@ -67,6 +67,7 @@ type Bucket struct {
 	FullToolOutputs map[string]gateway.TranscriptItem
 	outputsRev      uint64
 	PendingEchoes   []pendingEcho
+	sendingEcho     string
 	sentImages      []sentImages
 	echoReplaced    map[string]string
 	restoredRefs    map[string]savedAttachment
@@ -136,6 +137,12 @@ func (b *Bucket) dropEchoByID(id string) {
 	}
 }
 
+func (b *Bucket) endSend(echoID string) {
+	if b.sendingEcho == echoID {
+		b.sendingEcho = ""
+	}
+}
+
 func (b *Bucket) echoPending(id string) bool {
 	return slices.ContainsFunc(b.PendingEchoes, func(e pendingEcho) bool { return e.item.ID == id })
 }
@@ -145,6 +152,7 @@ func (b *Bucket) withoutEchoes(items []gateway.TranscriptItem) []gateway.Transcr
 }
 
 func (b *Bucket) settleEcho(id string, sent []gateway.TranscriptItem) {
+	b.endSend(id)
 	if !b.echoPending(id) {
 		return
 	}

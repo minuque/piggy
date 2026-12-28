@@ -93,9 +93,6 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 					} else if ov := st.ActivityOverride.Get(); ov != "" {
 						return ov
 					}
-					if row.RunningLabel != "" {
-						return row.RunningLabel
-					}
 				}
 				return row.SummaryLabel
 			}
