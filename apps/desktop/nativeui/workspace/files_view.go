@@ -35,6 +35,12 @@ func viewFilesLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		st.FileTreeRev.Get()
 		return st.nodesIn(".")
 	}
+	deco := ui.NewMemoFunc(func() gitDecoration {
+		if st.GitCommit.Get() != "" {
+			return gitDecoration{}
+		}
+		return decorationOf(st.GitDiff.Get())
+	}, nil)
 	type shownFiles struct {
 		query    string
 		empty    bool
@@ -96,7 +102,7 @@ func viewFilesLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 								}
 								st.OpenFile(hub, node.Path, 0)
 							}, func() {
-								kit.MiddleText(node.Name, kit.FileTail(node.Name), func() style.Attr { return style.FontSize(ts.FontPx(theme.TextMD)) }, style.TextColor(style.Palette.Text))
+								viewFileTreeLabel(ts, node, deco.Get)
 							})
 						},
 					)
@@ -110,6 +116,46 @@ func viewFilesLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				}
 			})
 		})
+	})
+}
+
+func viewFileTreeLabel(ts *theme.ThemeState, node *FileTreeNode, deco func() gitDecoration) {
+	status := func() gitStatus {
+		if node.IsDir {
+			return deco().dirs[node.Path]
+		}
+		return deco().files[node.Path]
+	}
+	nameColor := func() style.Color {
+		if !node.IsDir {
+			if s := status(); s != gitClean {
+				return s.color()
+			}
+		}
+		if node.Ignored {
+			return theme.TextDim
+		}
+		return style.Palette.Text
+	}
+	kit.MiddleText(node.Name, kit.FileTail(node.Name), func() style.Attr { return style.FontSize(ts.FontPx(theme.TextMD)) }, style.TextColor(nameColor))
+	ui.Show(func() bool { return status() != gitClean }, func() {
+		if node.IsDir {
+			ui.Box().Key("ws-git-dot:"+node.Path).Style(
+				style.Width(gitDotSize),
+				style.Height(gitDotSize),
+				style.Radius(theme.RadiusFull),
+				style.NoShrink(true),
+				style.Background(func() style.Color { return status().color() }),
+			)
+			return
+		}
+		ui.Text(func() string { return status().letter() }).Key("ws-git-status:"+node.Path).Style(
+			style.Font(ts.MonoFont),
+			theme.Text(theme.TextXS),
+			style.FontWeight(theme.WeightSemibold),
+			style.TextColor(func() style.Color { return status().color() }),
+			style.NoShrink(true),
+		)
 	})
 }
 
@@ -131,40 +177,41 @@ func viewRailHead(field func()) {
 func viewTreeRow(ts *theme.ThemeState, p string, isDir, dim bool, r ui.TreeRow, onClick func(), content func()) {
 	rowAttrs := []style.Attr{
 		style.Width(style.Fill),
-		style.Height(func() style.Length { return style.Px(ts.FontPx(theme.ControlMD)) }),
+		style.Height(func() style.Length { return style.Px(ts.FontPx(theme.ControlSM)) }),
 		style.Cursor(style.CursorPointer),
 		style.Overflow(style.Clip),
 		ui.Animate(kit.RowFadeTx),
 		style.Enter(style.Opacity(0)),
 	}
-	innerAttrs := []style.Attr{
-		style.Width(style.Fill),
-		style.Height(style.Fill),
-		style.Gap(func() float32 { return ts.FontPx(treeGapPx) }),
-		style.Align(style.Center),
-	}
-	if dim {
-		innerAttrs = append(innerAttrs, style.Opacity(0.5))
-	}
 	ui.Row().Style(rowAttrs...).Draw(func(p *ui.Painter, rc ui.Rect) {
 		size := ts.UISize.Peek()
-		indent, lead := theme.ScalePx(size, treeIndentPx), ts.FontPx(treeGapPx)+theme.InlineIconSize(theme.ScalePx(size, theme.TextMD))/2
+		indent, lead := theme.ScalePx(size, treeIndentPx), theme.ScalePx(size, theme.IconSM)/2
 		for i := range r.Depth() {
 			x := rc.X + lead + float32(i)*indent
-			p.Line(x, rc.Y, x, rc.Y+rc.H+theme.SpaceHalf, 1, style.Palette.Border)
+			p.Line(x, rc.Y, x, rc.Y+rc.H, 1, theme.BorderSubtle)
 		}
 	}).OnClick(onClick).Children(func() {
-		ui.Row().Style(innerAttrs...).Children(func() {
+		ui.Row().Style(
+			style.Width(style.Fill),
+			style.Height(style.Fill),
+			style.Gap(func() float32 { return ts.FontPx(theme.Space1) }),
+			style.Align(style.Center),
+			style.PaddingLeft(func() float32 { return float32(r.Depth()) * ts.FontPx(treeIndentPx) }),
+		).Children(func() {
 			ui.DynamicOn(ts.UISize.Get, func(size float32) {
 				icon := theme.InlineIconSize(theme.ScalePx(size, theme.TextMD))
-				ui.Box().Style(style.Width(float32(r.Depth())*theme.ScalePx(size, treeIndentPx)), style.NoShrink(true))
+				chevron := theme.ScalePx(size, theme.IconSM)
+				var glyph ui.Element
 				if isDir {
-					kit.DisclosureChevron(ui.Element{}, r.Expanded, icon)
-					theme.FolderIcon(r.Expanded, icon)
-					return
+					kit.DimChevron(r.Expanded, chevron)
+					glyph = theme.FolderIcon(r.Expanded, icon)
+				} else {
+					ui.Box().Style(style.Width(chevron), style.NoShrink(true))
+					glyph = theme.FileIcon(p, false, icon)
 				}
-				ui.Box().Style(style.Width(icon), style.NoShrink(true))
-				theme.FileIcon(p, false, icon)
+				if dim {
+					glyph.Style(style.Opacity(ignoredIconOpacity))
+				}
 			})
 			content()
 		})
@@ -172,15 +219,16 @@ func viewTreeRow(ts *theme.ThemeState, p string, isDir, dim bool, r ui.TreeRow, 
 }
 
 const (
-	treeGapPx    = theme.Space2
-	treeIndentPx = 14
+	treeIndentPx       = theme.Space4
+	gitDotSize         = 6
+	ignoredIconOpacity = 0.65
 )
 
 func styleTree[T any](tree *ui.TreeElement[T, string], chosen *ui.Signal[string]) {
-	tree.RowStyle(style.Of(style.Padding(0, theme.Space2, 0, 0), style.Radius(theme.RadiusSM), style.Hover(style.Background(theme.HoverBg))))
+	tree.RowStyle(style.Of(style.Padding(0, theme.Space2), style.Radius(theme.RadiusSM), style.Hover(style.Background(theme.HoverBg))))
 	tree.Select(chosen)
 	tree.SelectionColor(theme.SelectedBg)
-	tree.Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(theme.Space1), style.Gap(theme.SpaceHalf), style.Overflow(style.Scroll))
+	tree.Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(theme.Space1), style.Gap(0), style.Overflow(style.Scroll))
 }
 
 func viewFilteredFileResults(ts *theme.ThemeState, st *State, hub *session.Hub) {

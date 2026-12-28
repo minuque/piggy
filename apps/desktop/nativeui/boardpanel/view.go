@@ -16,7 +16,6 @@ func View(st *State) {
 		s.MinHeight(0),
 		s.Background(s.Palette.Background),
 	).Children(func() {
-		viewToolbar(st)
 		ui.Box().Style(
 			s.Grow(1),
 			s.Width(s.Fill),
@@ -34,18 +33,16 @@ func View(st *State) {
 	})
 }
 
-func viewToolbar(st *State) {
-	drawn := func() bool { return st.Count.Get() > 0 }
-	ui.Row().Key("board-toolbar").Style(
-		s.Width(s.Fill),
-		s.Height(theme.ControlLG),
-		s.NoShrink(true),
-		s.Padding(0, theme.Space2),
-		s.Gap(theme.Space1),
+func (st *State) HasActions() bool {
+	selected := st.Selected.Get()
+	return st.Count.Get() > 0 || selected > 0
+}
+
+func HeaderActions(st *State) {
+	ui.Row().Key("board-actions").Style(
+		s.Gap(theme.SpaceHalf),
 		s.Align(s.Center),
-		s.Background(theme.SubtleBg),
-		s.BorderColor(s.Palette.Border),
-		s.BorderWidth(0, 0, 1, 0),
+		s.NoShrink(true),
 	).Children(func() {
 		ui.DynamicOn(st.Selected.Get, func(count int) {
 			if count > 0 {
@@ -58,10 +55,12 @@ func viewToolbar(st *State) {
 				})
 			}
 		})
-		ui.Spacer()
-		ui.Show(drawn, func() {
-			theme.SmallIconButton("image", locales.BoardExportPng()).Key("board-export-png").OnClick(st.ExportPNG)
-			theme.SmallIconButton("download", locales.BoardExportFile()).Key("board-export-file").OnClick(st.ExportFile)
+		ui.Show(func() bool { return st.Count.Get() > 0 }, func() {
+			theme.SmallStaticIconButton("download", locales.CommonExport()).Key("board-export").Menu(func(m *ui.Menu) {
+				kit.StyleMenu(m)
+				kit.MenuItem(m, locales.BoardExportPng(), "image", st.ExportPNG)
+				kit.MenuItem(m, locales.BoardExportFile(), "download", st.ExportFile)
+			})
 			theme.SmallIconButton("trash", locales.BoardClear()).Key("board-clear").OnClick(func() { st.ClearConfirm.Set(true) })
 		})
 	})
