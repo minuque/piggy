@@ -456,8 +456,25 @@ export function createDriver(call, windowId) {
     return res
   }
 
+  const waitForComposerChange = async (previous, timeoutMs = 10_000) => {
+    const deadline = performance.now() + timeoutMs
+
+    while (performance.now() < deadline) {
+      const value = await composerValue()
+      if (value !== previous) return value
+      await sleep(80)
+    }
+
+    throw new Error(`timeout waiting for composer to change from ${JSON.stringify(previous)}`)
+  }
+
+  const composerValue = async () =>
+    (await getNodes()).find((n) => n.label === "消息输入框")?.value ?? ""
+
   return {
     windowId,
+    composerValue,
+    waitForComposerChange,
     call,
     getNodes,
     getTexts,

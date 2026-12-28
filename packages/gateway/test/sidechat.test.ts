@@ -80,7 +80,7 @@ describe("侧边聊天", () => {
     const { session, metadata } = await create(main.id)
 
     expect(toolCalls(await gw.service.sessionBranch(session.id))).toEqual([])
-    expect(roles(await gw.service.sessionBranch(session.id))).toEqual(["user", "assistant", "user"])
+    expect(roles(await gw.service.sessionBranch(session.id))).toEqual(["user", "assistant"])
     expect(metadata).toMatchObject({ sideChat: true, sideChatParentId: main.id })
     expect(metadata.sideChatForkEntryId).toBeTruthy()
     expect(metadata).not.toHaveProperty("parentSessionId")
@@ -111,6 +111,67 @@ describe("侧边聊天", () => {
 
     expect((await gw.request(access)).ok).toBe(false)
     expect((await gw.request({ command: "create_sidechat", sessionId: session.id })).ok).toBe(false)
+  })
+
+  it("末尾是未回答的提问时回退到上一轮完整回复", async () => {
+    const main = await gw.session()
+    const hold = gate()
+
+    gw.on("已答问", "已答")
+    await say(main.id, "已答问")
+    await idle(main.id)
+    gw.on("悬空问", hold.reply("迟到的答"))
+    const pending = say(main.id, "悬空问")
+    await hold.running
+
+    expect(roles(await gw.service.sessionBranch(main.id))).toEqual(["user", "assistant", "user"])
+    const { session } = await create(main.id)
+
+    expect(roles(await gw.service.sessionBranch(session.id))).toEqual(["user", "assistant"])
+    hold.open()
+    await pending
+    await idle(main.id)
+  })
+
+  it("首个提问尚未回答时以空历史创建只读侧聊", async () => {
+    const main = await gw.session()
+    const hold = gate()
+
+    gw.on("头一问", hold.reply("头一答"))
+    const pending = say(main.id, "头一问")
+    await hold.running
+
+    const { session, metadata } = await create(main.id)
+
+    expect(roles(await gw.service.sessionBranch(session.id))).toEqual([])
+    expect(metadata).toMatchObject({ sideChat: true, sideChatParentId: main.id })
+    expect(metadata).not.toHaveProperty("sideChatForkEntryId")
+    expect(
+      (await gw.request({ command: "set_session_access", sessionId: session.id, access: "write" }))
+        .ok,
+    ).toBe(false)
+    hold.open()
+    await pending
+    await idle(main.id)
+  })
+
+  it("指定已完成回复时精确分叉到该条", async () => {
+    const main = await gw.session()
+
+    gw.on("甲问", "甲答")
+    await say(main.id, "甲问")
+    await idle(main.id)
+    const first = (await gw.service.sessionBranch(main.id)).find(
+      (entry) => entry.type === "message" && entry.message.role === "assistant",
+    )!
+    gw.on("乙问", "乙答")
+    await say(main.id, "乙问")
+    await idle(main.id)
+
+    const { session, metadata } = await create(main.id, { entryId: first.id })
+
+    expect(metadata.sideChatForkEntryId).toBe(first.id)
+    expect(roles(await gw.service.sessionBranch(session.id))).toEqual(["user", "assistant"])
   })
 
   it("重扫磁盘保留侧聊元数据，不被当成子代理或普通分叉", async () => {
