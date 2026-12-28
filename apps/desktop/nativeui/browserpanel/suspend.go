@@ -37,6 +37,7 @@ func (s *State) createView(tab *Tab) (<-chan error, error) {
 		return nil, nil
 	}
 	tab.View = v
+	tab.painted = false
 	target := tab.URL
 	var ch <-chan error
 	if target != BlankURL {

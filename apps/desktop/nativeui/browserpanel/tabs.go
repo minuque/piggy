@@ -89,11 +89,21 @@ func (s *State) attachPageEvents(tab *Tab) {
 		s.mu.Unlock()
 		s.bump()
 	})
+	page.OnDOMReady(func() {
+		s.mu.Lock()
+		first := !tab.painted && displayAddress(page.URL()) != ""
+		tab.painted = tab.painted || first
+		s.mu.Unlock()
+		if first {
+			s.bump()
+		}
+	})
 	page.OnDidFinishLoad(func() {
 		s.mu.Lock()
 		tab.Loading = false
 		if u := page.URL(); u != "" {
 			tab.URL = u
+			tab.painted = tab.painted || displayAddress(u) != ""
 		}
 		tab.CanGoBack = page.CanGoBack()
 		tab.CanGoForward = page.CanGoForward()
@@ -108,6 +118,7 @@ func (s *State) attachPageEvents(tab *Tab) {
 		tab.CanGoForward = page.CanGoForward()
 		if err != nil && err.Code != -999 && err.Description != "" {
 			tab.ErrText = err.Description
+			tab.painted = true
 			tab.finishLoadsLocked(errors.New(err.Description))
 		}
 		s.mu.Unlock()

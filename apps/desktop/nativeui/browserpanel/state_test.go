@@ -104,3 +104,19 @@ func TestHostCallsStayInCallerSession(t *testing.T) {
 		t.Fatalf("active session changed to %q", st.ActiveSession.Peek())
 	}
 }
+
+func TestUnpaintedTabStaysCovered(t *testing.T) {
+	st := NewState()
+	tab := &Tab{URL: "http://localhost:3000"}
+	if !st.covered(tab) {
+		t.Fatal("网页画出来之前要盖住，否则会透出窗口背后的画面")
+	}
+	tab.painted = true
+	if st.covered(tab) {
+		t.Fatal("网页画好后必须撤掉遮罩")
+	}
+	tab.URL = BlankURL
+	if !st.covered(tab) {
+		t.Fatal("空白标签没有内容，不能露出 WebView 的底色")
+	}
+}

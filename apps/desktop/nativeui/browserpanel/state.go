@@ -31,6 +31,7 @@ type Tab struct {
 	Epoch        int64
 	ErrorCount   int
 	Staged       bool
+	painted      bool
 	loads        []chan error
 	lastUsed     atomic.Int64
 }
@@ -262,6 +263,13 @@ func (s *State) ActiveTab() *Tab {
 		return s.tabs[sid][0]
 	}
 	return nil
+}
+
+func (s *State) covered(tab *Tab) bool {
+	_ = s.Rev.Get()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return !tab.painted || displayAddress(tab.URL) == ""
 }
 
 type TabRef struct {

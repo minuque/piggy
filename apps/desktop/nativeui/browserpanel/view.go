@@ -3,6 +3,7 @@ package browserpanel
 import (
 	"strconv"
 
+	"github.com/egoist/mygo"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
@@ -217,9 +218,18 @@ func viewWebBody(st *State, sessionID func() string) {
 		s.MinHeight(0),
 		s.Overflow(s.Clip),
 	).Children(func() {
-		ui.Dynamic(func() {
+		type shownTab struct {
+			tab  *Tab
+			view *mygo.WebView
+		}
+		ui.DynamicOn(func() shownTab {
 			tab := st.ActiveTab()
-			if tab == nil || tab.View == nil {
+			if tab == nil {
+				return shownTab{}
+			}
+			return shownTab{tab, tab.View}
+		}, func(shown shownTab) {
+			if shown.view == nil {
 				wf := theme.WireframeBrowser
 				kit.EmptyState(kit.EmptyStateSpec{
 					Key:         "browser-empty",
@@ -238,10 +248,20 @@ func viewWebBody(st *State, sessionID func() string) {
 				})
 				return
 			}
-			ui.WebView(tab.View).Key("browser-webview:"+tab.ID).Style(
+			ui.WebView(shown.view).Key("browser-webview:"+shown.tab.ID).Style(
 				s.Width(s.Fill),
 				s.Height(s.Fill),
 			)
+			ui.Show(func() bool { return st.covered(shown.tab) }, func() {
+				ui.Box().Key("browser-cover").Style(
+					s.Position(s.Absolute),
+					s.Left(0),
+					s.Right(0),
+					s.Top(0),
+					s.Bottom(0),
+					s.Background(s.Palette.Background),
+				)
+			})
 		})
 	})
 }

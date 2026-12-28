@@ -74,6 +74,20 @@ function Board() {
   )
 }
 
+const PAINT_LIMIT_MS = 1_000
+
+const painted = () =>
+  new Promise<void>((resolve) => {
+    if (document.hidden) return resolve()
+    const timer = setTimeout(resolve, PAINT_LIMIT_MS)
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        clearTimeout(timer)
+        resolve()
+      }),
+    )
+  })
+
 const current = () => {
   if (!sync) throw new Error("The board is still loading")
   return sync
@@ -84,6 +98,7 @@ Object.assign(window, {
     async loadScene(sessionId: string, theme: Theme) {
       applyTheme(themeOf(theme))
       await current().load(sessionId)
+      await painted()
       return true
     },
     async refresh(rev: string) {
