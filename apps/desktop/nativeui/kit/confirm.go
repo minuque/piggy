@@ -25,11 +25,11 @@ func DangerConfirmWith[T ui.StringValue](open *ui.Signal[bool], title T, body fu
 }
 
 func Confirm[T, M ui.StringValue](open *ui.Signal[bool], title T, message M, cancelLabel string, confirmLabel string, onConfirm func()) {
-	confirmDialog(open, "info", theme.Cyan, title, messageBody(message), cancelLabel, nil, ConfirmAction{ButtonPrimary, confirmLabel, onConfirm})
+	confirmDialog(open, "info", style.Palette.Warning, title, messageBody(message), cancelLabel, nil, ConfirmAction{ButtonPrimary, confirmLabel, onConfirm})
 }
 
 func ConfirmWith[T ui.StringValue](open *ui.Signal[bool], title T, body func(), cancelLabel string, confirmLabel string, onConfirm func()) {
-	confirmDialog(open, "info", theme.Cyan, title, body, cancelLabel, nil, ConfirmAction{ButtonPrimary, confirmLabel, onConfirm})
+	confirmDialog(open, "", style.Palette.Warning, title, body, cancelLabel, nil, ConfirmAction{ButtonPrimary, confirmLabel, onConfirm})
 }
 
 func messageBody[M ui.StringValue](message M) func() {
@@ -71,10 +71,12 @@ func confirmDialog[T ui.StringValue](open *ui.Signal[bool], icon string, iconCol
 			style.Gap(theme.Space3),
 			style.Align(style.Start),
 		).Children(func() {
-			theme.StaticIcon(icon, theme.IconLG, iconColor).Style(
-				theme.TextIcon(theme.TextLG),
-				style.Margin(theme.SpaceHalf, 0, 0, 0),
-			)
+			if icon != "" {
+				theme.StaticIcon(icon, theme.IconLG, iconColor).Style(
+					theme.TextIcon(theme.TextLG),
+					style.Margin(theme.SpaceHalf, 0, 0, 0),
+				)
+			}
 			ui.Column().Style(
 				style.Grow(1),
 				style.MinWidth(0),
