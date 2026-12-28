@@ -9,6 +9,7 @@ import {
   appArgs,
   baselineMatchesHead,
   captureKey,
+  expandBatchPlan,
   expandTargets,
   isLabShellScenario,
   LAB_SHELL_PAGES,
@@ -308,5 +309,46 @@ describe("缓存清理与渲染器动态加载", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
+  })
+
+  it("支持 --with-notices 开关与 --batch 多状态清单展开", () => {
+    const def = parseOptions(["--scenario", "full"])
+    assert.equal(def.withNotices, false)
+    assert.ok(wantedFeatures(def).includes("no-notices"))
+    const withN = parseOptions(["--scenario", "full", "--with-notices"])
+    assert.equal(withN.withNotices, true)
+    assert.ok(!wantedFeatures(withN).includes("no-notices"))
+
+    const batchOpts = parseOptions(["--batch", "plan.json"])
+    assert.equal(batchOpts.review, true)
+    assert.throws(() => parseOptions(["--batch", "plan.json", "--scenario", "full"]), /不能和/)
+
+    const expanded = expandBatchPlan(
+      {
+        title: "工作台多状态",
+        base: "HEAD~1",
+        items: [
+          {
+            id: "files",
+            title: "文件面板",
+            diff: true,
+            steps: [{ action: "press", value: "view-files" }],
+          },
+          {
+            id: "narrow",
+            title: "窄窗",
+            sizes: ["960x760", "780x760"],
+          },
+        ],
+      },
+      batchOpts,
+    )
+    assert.equal(expanded.title, "工作台多状态")
+    assert.equal(expanded.targets.length, 3)
+    assert.equal(expanded.targets[0].options.diff, true)
+    assert.equal(expanded.targets[0].options.base, "HEAD~1")
+    assert.equal(expanded.targets[1].id, "narrow@960x760")
+    assert.equal(expanded.targets[2].id, "narrow@780x760")
+    assert.equal(expanded.targets[2].titleOverride, "窄窗 (780×760)")
   })
 })

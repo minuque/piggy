@@ -56,6 +56,7 @@ var (
 	labTheme      = "auto"
 	labLightTheme string
 	labDarkTheme  string
+	labNoNotices  bool
 	startSession  = "s-rich"
 )
 
@@ -256,6 +257,7 @@ func main() {
 	flag.BoolVar(&labHeadless, "headless", false, "离屏渲染，不创建系统窗口；需要 -tags e2e")
 	flag.BoolVar(&labHidden, "hidden", false, "创建窗口但不显示")
 	flag.BoolVar(&labNoState, "no-state", false, "不读写窗口位置与尺寸记录")
+	flag.BoolVar(&labNoNotices, "no-notices", false, "隐藏其他后台会话启动时自动弹出的输入通知")
 	flag.BoolVar(&labBare, "bare", false, "隐藏顶栏和侧栏，仅渲染内容区")
 	flag.StringVar(&labPartFilter, "part", "", "仅渲染标题包含该关键字的小节")
 	flag.StringVar(&labControl, "control", "", "自动化控制监听地址，如 tcp:127.0.0.1:12345")

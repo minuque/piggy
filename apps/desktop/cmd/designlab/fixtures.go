@@ -617,34 +617,44 @@ func labPrefs() gateway.UserPreferences {
 }
 
 func fullWorld() labWorld {
+	sessions := append([]*labSession{
+		sideChatSession(),
+		richSession(),
+		streamingSession(),
+		queueSession(),
+		askSession(),
+		genuiSession(),
+		genuiAskSession(),
+		externalSession(),
+		outdatedExtSession(),
+		retrySession(),
+		compactingSession(),
+		contextNearSession(),
+		contextOverSession(),
+		contextAutoOffSession(),
+		contextFreedSession(),
+		tasksSession(),
+		forkSession(),
+		extensionSession(),
+		errorSession(),
+		historyFailedSession(),
+		longSession(),
+		emptySession(),
+	}, append(subagentSessions(), dispatchSessions()...)...)
+	if labNoNotices {
+		for _, s := range sessions {
+			if s.meta.ID != startSession && (s.meta.AwaitingAnswer || s.extUI != nil) {
+				s.meta.AwaitingAnswer = false
+				s.extUI = nil
+				s.phase = "idle"
+			}
+		}
+	}
 	return labWorld{
-		prefs:    labPrefs(),
-		settings: labSettings(),
-		archives: map[string]int64{"s-sub-old": labNow().Add(-30 * time.Minute).UnixMilli()},
-		sessions: append([]*labSession{
-			sideChatSession(),
-			richSession(),
-			streamingSession(),
-			queueSession(),
-			askSession(),
-			genuiSession(),
-			genuiAskSession(),
-			externalSession(),
-			outdatedExtSession(),
-			retrySession(),
-			compactingSession(),
-			contextNearSession(),
-			contextOverSession(),
-			contextAutoOffSession(),
-			contextFreedSession(),
-			tasksSession(),
-			forkSession(),
-			extensionSession(),
-			errorSession(),
-			historyFailedSession(),
-			longSession(),
-			emptySession(),
-		}, append(subagentSessions(), dispatchSessions()...)...),
+		prefs:      labPrefs(),
+		settings:   labSettings(),
+		archives:   map[string]int64{"s-sub-old": labNow().Add(-30 * time.Minute).UnixMilli()},
+		sessions:   sessions,
 		dispatches: labDispatches(),
 		daily:      labDailyNotes(),
 		boards:     labBoards(),
