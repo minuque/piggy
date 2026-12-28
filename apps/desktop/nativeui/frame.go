@@ -39,7 +39,7 @@ func (w *Workbench) View() {
 			return w.sidebar.Width.Get() + framePad
 		}
 		return 0
-	}, ui.Animation{Duration: theme.MotionBase, Ease: ui.EaseOut})
+	}, kit.SlotAnim)
 	mainLead := func() float32 {
 		if w.onboarding.Active.Get() {
 			return 0
@@ -60,7 +60,7 @@ func (w *Workbench) View() {
 		settings.View(w.themeState, w.settings, w.hub, w.settingsActions())
 		usage.View(w.themeState, w.usage, w.hub, func(id string) {
 			w.hub.SelectSession(id)
-			w.activatePanelView(panelChat)
+			w.showChat()
 		})
 		sessiontree.View(w.themeState, w.sessionTree, w.hub)
 		changelog.View(w.themeState, w.changelog, func() string { return w.updateInfo.Peek().Version })
@@ -87,42 +87,7 @@ func (w *Workbench) viewFrame(slotAnim *ui.Animated) {
 	if w.terminal != nil {
 		ui.Watch(w.terminal.Rev.Get, func(_, _ uint64) { w.syncBackgroundWork() })
 	}
-	if w.terminal != nil && w.browser != nil {
-		ui.Watch(w.terminal.Open.Get, func(open, _ bool) {
-			if open {
-				w.browser.Open.Set(false)
-				w.boardPanel.Close()
-			}
-		})
-		ui.Watch(w.browser.Open.Get, func(open, _ bool) {
-			if open {
-				w.terminal.Open.Set(false)
-				w.boardPanel.Close()
-			}
-		})
-	}
-
-	ui.Watch(w.daily.Open.Get, func(open, _ bool) {
-		if open {
-			w.closeBrowserPanel()
-			w.closeTerminalPanel()
-			w.boardPanel.Close()
-			w.workspace.Close()
-		}
-		sb.SyncSelection(w.hub)
-	})
-	ui.Watch(w.workspace.Open.Get, func(open, _ bool) {
-		if open {
-			w.boardPanel.Close()
-		}
-	})
-	ui.Watch(w.boardPanel.Open.Get, func(open, _ bool) {
-		if open {
-			w.daily.Close()
-			w.closeBrowserPanel()
-			w.closeTerminalPanel()
-		}
-	})
+	w.watchDock()
 	ui.Effect(func() {
 		theme.SchemeKey()
 		if w.terminal != nil {
@@ -133,14 +98,6 @@ func (w *Workbench) viewFrame(slotAnim *ui.Animated) {
 		dark := c.Theme().Dark
 		w.boardPanel.SetAppearance(dark, theme.DiagramBackground(theme.ActiveScheme(dark)))
 	})
-	ui.Watch(func() bool {
-		return w.workspace.Open.Get() || w.terminalOpen() || w.browser != nil && w.browser.Open.Get()
-	}, func(open, _ bool) {
-		if open {
-			w.daily.Close()
-		}
-	})
-
 	slotW := slotAnim.Get
 
 	frame := ui.Box().Key("app-frame").Style(
@@ -148,6 +105,16 @@ func (w *Workbench) viewFrame(slotAnim *ui.Animated) {
 		style.Height(style.Fill),
 		style.Background(theme.GroundColor(theme.GlassShowing(w.themeState))),
 	)
+	frameSize := frame.Size()
+	type foldInput struct {
+		width float32
+		dock  bool
+	}
+	ui.Watch(func() foldInput {
+		return foldInput{width: frameSize.Get().Width, dock: w.currentDock() != dockNone}
+	}, func(cur, _ foldInput) {
+		w.syncSidebarAutoFold(cur.width, cur.dock)
+	})
 
 	frame.Children(func() {
 		ui.Row().Style(
@@ -199,11 +166,11 @@ func (w *Workbench) viewFrame(slotAnim *ui.Animated) {
 						dx := ev.Window.X - lastX
 						lastX = ev.Window.X
 						sb.ResizeBy(dx)
-						target := float32(0)
 						if sb.Open.Peek() {
-							target = sb.Width.Peek() + framePad
+							slotAnim.Jump(sb.Width.Peek() + framePad)
+						} else {
+							dragging = false
 						}
-						slotAnim.Jump(target)
 					}
 				case ui.PointerRelease, ui.PointerCancel:
 					if dragging {
@@ -223,9 +190,7 @@ func (w *Workbench) viewFrame(slotAnim *ui.Animated) {
 				}
 				return locales.SidebarExpand()
 			}
-			btn := theme.IconButtonLabel("sidebar", label).Key("toggle-sidebar").OnClick(func() {
-				sb.Open.Set(!sb.Open.Peek())
-			})
+			btn := theme.IconButtonLabel("sidebar", label).Key("toggle-sidebar").OnClick(w.toggleSidebar)
 			theme.ShortcutTooltip(w.themeState, btn, label, kit.KeybindingHint(w.hub.KeyFor, "piggy.sidebar.toggle"))
 		}).Key("sidebar-toggle").Label(locales.SidebarLabel()).Style(
 			style.Padding(0),

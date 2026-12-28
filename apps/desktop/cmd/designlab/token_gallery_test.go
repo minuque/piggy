@@ -16,7 +16,7 @@ func TestTokenGalleryListsEveryThemeToken(t *testing.T) {
 			listed[tk.name] = true
 		}
 	}
-	for _, list := range [][]string{names(textTokens), names(weightTokens), names(radiusTokens), names(shadowTokens), names(spaceTokens), names(controlTokens), names(iconTokens), names(motionTokens)} {
+	for _, list := range [][]string{names(textTokens), names(weightTokens), names(trackingTokens), names(lineHeightTokens), names(radiusTokens), names(shadowTokens), names(spaceTokens), names(controlTokens), names(iconTokens), names(motionTokens)} {
 		for _, name := range list {
 			listed[name] = true
 		}
@@ -62,6 +62,8 @@ func TestTokenGalleryHasNoDuplicateTokens(t *testing.T) {
 	}{
 		{"textTokens", names(textTokens)},
 		{"weightTokens", names(weightTokens)},
+		{"trackingTokens", names(trackingTokens)},
+		{"lineHeightTokens", names(lineHeightTokens)},
 		{"radiusTokens", names(radiusTokens)},
 		{"shadowTokens", names(shadowTokens)},
 		{"spaceTokens", names(spaceTokens)},

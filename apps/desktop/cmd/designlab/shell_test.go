@@ -141,3 +141,88 @@ func TestSidebarOpensOneGroup(t *testing.T) {
 		}
 	}
 }
+
+func TestFilterPageAndPartMatching(t *testing.T) {
+	sh := newLabShell("tags")
+	p, ok := sh.findPage("tags")
+	if !ok {
+		t.Fatal("missing tags page")
+	}
+	all, count := filterPage(p, "")
+	if count != len(p.parts) || len(all.parts) != len(p.parts) {
+		t.Fatalf("empty filter count=%d want=%d", count, len(p.parts))
+	}
+	hit, count := filterPage(p, "diff")
+	if count != 1 || hit.parts[0].title != p.parts[1].title {
+		t.Fatalf("diff filter got count=%d parts=%v", count, hit.parts)
+	}
+	_, count = filterPage(p, "nonexistent-part")
+	if count != 0 {
+		t.Fatalf("unmatched filter got count=%d", count)
+	}
+	emptyPage, ok := sh.findPage("empty-first")
+	if !ok {
+		t.Fatal("missing empty-first page")
+	}
+	framesHit, frameCount := filterPage(emptyPage, "card & row")
+	if frameCount != 1 || len(framesHit.frames) != 1 {
+		t.Fatalf("frame filter got count=%d", frameCount)
+	}
+}
+
+func TestBareModeAndSizing(t *testing.T) {
+	prevBare, prevPart, prevTheme := labBare, labPartFilter, labTheme
+	t.Cleanup(func() {
+		labBare, labPartFilter, labTheme = prevBare, prevPart, prevTheme
+	})
+	labBare, labPartFilter, labTheme = true, "diff", "light"
+	sh := newLabShell("tags")
+	p, _ := sh.findPage("tags")
+	w, h, _, _ := shellWindowSize(p, false, "")
+	if w != 1160 || h != 780 {
+		t.Fatalf("non-bare size=%dx%d", w, h)
+	}
+	w, h, _, _ = shellWindowSize(p, true, "")
+	if w != labContentWidth || h != estimateBareHeight(p) {
+		t.Fatalf("bare size=%dx%d want=%dx%d", w, h, labContentWidth, estimateBareHeight(p))
+	}
+	singlePart, _ := filterPage(p, "diff")
+	w, h, _, _ = shellWindowSize(p, true, "diff")
+	if w != labContentWidth || h != estimateBareHeight(singlePart) {
+		t.Fatalf("bare single-part size=%dx%d want=%dx%d", w, h, labContentWidth, estimateBareHeight(singlePart))
+	}
+	btnPage, _ := sh.findPage("buttons")
+	_, btnH, _, _ := shellWindowSize(btnPage, true, "")
+	if btnH <= h || btnH < 720 {
+		t.Fatalf("4-part buttons bare height=%d should grow above single-part %d", btnH, h)
+	}
+
+	tt := ui.NewTester(sh.view, float32(w), float32(h))
+	t.Cleanup(tt.Close)
+	tt.Frame()
+	if tt.HasText("Design Lab") || tt.HasText("搜索组件或 Token") {
+		t.Fatal("bare mode should hide top bar")
+	}
+	if len(sh.anchors) != 1 {
+		t.Fatalf("bare part anchors=%d want=1", len(sh.anchors))
+	}
+
+	bare := true
+	resp, err := sh.applyControl("buttons", "dark", "", &bare, 0, 0)
+	if err != nil {
+		t.Fatalf("applyControl failed: %v", err)
+	}
+	if !resp.OK || resp.Width != labContentWidth || resp.Height != btnH {
+		t.Fatalf("unexpected control response: %+v", resp)
+	}
+	tt.Frame()
+	if sh.page.Peek() != "buttons" || sh.mode.Peek() != 2 || labTheme != "dark" {
+		t.Fatalf("control did not update state: page=%s mode=%d theme=%s", sh.page.Peek(), sh.mode.Peek(), labTheme)
+	}
+	if _, err := sh.applyControl("tags", "light", "missing-part", &bare, 0, 0); err == nil {
+		t.Fatal("expected error for unmatched part")
+	}
+	if resp, err := sh.applyControl("tokens", "light", "", &bare, 0, 0); err != nil || !resp.OK || sh.page.Peek() != "token-color" {
+		t.Fatalf("expected alias tokens -> token-color, got resp=%+v err=%v page=%s", resp, err, sh.page.Peek())
+	}
+}

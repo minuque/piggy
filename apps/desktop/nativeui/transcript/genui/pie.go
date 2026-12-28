@@ -82,7 +82,7 @@ func viewPie(c Context, p chartProps) {
 				})
 				row.Children(func() {
 					viewSwatch(chartColor(i))
-					ui.Text(label).Style(theme.Text(theme.TextSM), style.Grow(1), style.MinWidth(0))
+					ui.Text(label).Style(theme.Text(theme.TextSM), style.LineHeight(theme.LineCompact), style.Grow(1), style.MinWidth(0))
 					ui.Text(p.format(values[i])).Style(theme.Text(theme.TextSM), style.FontWeight(theme.WeightMedium), style.FontFeatures("tnum"), style.NoShrink(true))
 					ui.Text(share(i)).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted), style.FontFeatures("tnum"), style.TextAlign(style.End), style.MinWidth(theme.Space10), style.NoShrink(true))
 				})

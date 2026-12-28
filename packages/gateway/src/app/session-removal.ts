@@ -10,7 +10,7 @@ export interface SessionRemovalPlan {
   subagents: number
 }
 
-export function usesFolder(sessions: readonly SessionMetadata[], root: string): boolean {
+function usesFolder(sessions: readonly SessionMetadata[], root: string): boolean {
   return sessions.some(({ cwd }) => cwd !== undefined && isPathWithin(root, cwd))
 }
 
@@ -102,4 +102,21 @@ export async function discardFolders(
   }
 
   return blocked
+}
+
+export async function reclaimWorkspaces(
+  kept: readonly SessionMetadata[],
+  folders: ReadonlySet<string>,
+  workspace: WorkspaceService,
+  options: { discardFiles?: boolean },
+): Promise<void> {
+  for (const cwd of folders) {
+    try {
+      const root = await workspace.reclaimable(cwd)
+
+      if (root && !usesFolder(kept, root)) await workspace.reclaim(root, options)
+    } catch (error) {
+      if (!(error instanceof GatewayError)) console.error("workspace reclaim failed:", error)
+    }
+  }
 }

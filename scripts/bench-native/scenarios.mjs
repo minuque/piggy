@@ -146,8 +146,8 @@ async function measurePanels(app, out) {
   )
   out.panelChat = await timed(
     app,
-    () => app.pressKey("view-chat"),
-    (nodes) => hasKey(nodes, "transcript-list"),
+    () => app.pressKey("dock-close"),
+    (nodes) => !hasKey(nodes, "dock-close") && hasKey(nodes, "transcript-list"),
   )
 }
 

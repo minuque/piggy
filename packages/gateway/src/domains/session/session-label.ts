@@ -1,8 +1,38 @@
-import type { SessionMetadata } from "@piggy/protocol"
+import { SIDECHAT_ENTRY, type SessionMetadata } from "@piggy/protocol"
 import type { SessionEntry } from "@earendil-works/pi-coding-agent"
 
+export function scopedSessionEntries(entries: readonly SessionEntry[]): readonly SessionEntry[] {
+  for (let index = entries.length - 1; index >= 0; index -= 1) {
+    const entry = entries[index]!
+
+    if (entry.type === "custom" && entry.customType === SIDECHAT_ENTRY)
+      return entries.slice(index + 1)
+  }
+
+  return entries
+}
+
+export function scopedSessionName(
+  entries: readonly SessionEntry[],
+  fallback?: string,
+): string | undefined {
+  const scoped = scopedSessionEntries(entries)
+
+  if (scoped === entries) return fallback
+  let name: string | undefined
+
+  for (const entry of scoped) {
+    if (entry.type !== "session_info") continue
+    const raw = (entry as { name?: unknown }).name
+
+    name = typeof raw === "string" ? raw.trim() || undefined : undefined
+  }
+
+  return name
+}
+
 export function firstUserMessageText(entries: readonly SessionEntry[]): string | undefined {
-  for (const entry of entries) {
+  for (const entry of scopedSessionEntries(entries)) {
     if (entry.type !== "message" || entry.message.role !== "user") continue
     const text = userContentText(entry.message.content)
 

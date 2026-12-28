@@ -120,6 +120,19 @@ var weightTokens = []themeToken[s.Weight]{
 	{"WeightSemibold", theme.WeightSemibold},
 }
 
+var trackingTokens = []themeToken[float32]{
+	{"TrackHero", theme.TrackHero},
+	{"TrackDisplay", theme.TrackDisplay},
+	{"TrackCaps", theme.TrackCaps},
+}
+
+var lineHeightTokens = []themeToken[float32]{
+	{"LineTight", theme.LineTight},
+	{"LineCompact", theme.LineCompact},
+	{"LineBody", theme.LineBody},
+	{"LineBodyWide", theme.LineBodyWide},
+}
+
 var radiusTokens = []themeToken[float32]{
 	{"Radius2XS", theme.Radius2XS},
 	{"RadiusXS", theme.RadiusXS},
@@ -276,6 +289,27 @@ func textParts() []labPart {
 			for _, tk := range weightTokens {
 				tokenRow(tk.name, strconv.Itoa(int(tk.value)), func() {
 					ui.Text("侧栏与对话 Session 0123").Style(theme.Text(theme.TextXL), s.FontWeight(tk.value))
+				})
+			}
+		}},
+		{"字距", func() {
+			for _, tk := range trackingTokens {
+				tokenRow(tk.name, strconv.FormatFloat(float64(tk.value), 'f', -1, 32)+"em", func() {
+					size, sample := float32(theme.TextDisplay), "侧栏与对话 Session 0123"
+					switch tk.name {
+					case "TrackHero":
+						size = theme.TextHero
+					case "TrackCaps":
+						size, sample = theme.TextXS, "TOTAL TOKENS"
+					}
+					ui.Text(sample).Style(theme.TextTrack(size, tk.value))
+				})
+			}
+		}},
+		{"行高", func() {
+			for _, tk := range lineHeightTokens {
+				tokenRow(tk.name, strconv.FormatFloat(float64(tk.value), 'f', -1, 32), func() {
+					ui.Text("第一行示例文本\n第二行示例文本").Style(theme.Text(theme.TextMD), s.LineHeight(tk.value))
 				})
 			}
 		}},

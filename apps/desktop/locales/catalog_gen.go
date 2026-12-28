@@ -1822,6 +1822,18 @@ func (msgs Messages) ComposerShellExit() string {
 	return Catalog.Format(msgs.locale, "composerShellExit", nil)
 }
 
+// ComposerPlaceholderSide says "Message, / for commands, @ for files…"
+// in the language the app shows.
+func ComposerPlaceholderSide() string {
+	return Catalog.Say("composerPlaceholderSide", nil)
+}
+
+// ComposerPlaceholderSide says "Message, / for commands, @ for files…"
+// in the language of msgs.
+func (msgs Messages) ComposerPlaceholderSide() string {
+	return Catalog.Format(msgs.locale, "composerPlaceholderSide", nil)
+}
+
 // ComposerPlaceholderShell says "Enter a shell command…"
 // in the language the app shows.
 func ComposerPlaceholderShell() string {
@@ -5048,6 +5060,126 @@ func ErrCreateSession(error string) string {
 // in the language of msgs.
 func (msgs Messages) ErrCreateSession(error string) string {
 	return Catalog.Format(msgs.locale, "errCreateSession", map[string]any{"error": error})
+}
+
+// SideChat says "Side chat"
+// in the language the app shows.
+func SideChat() string {
+	return Catalog.Say("sideChat", nil)
+}
+
+// SideChat says "Side chat"
+// in the language of msgs.
+func (msgs Messages) SideChat() string {
+	return Catalog.Format(msgs.locale, "sideChat", nil)
+}
+
+// SideChatAddToChat says "Add to chat"
+// in the language the app shows.
+func SideChatAddToChat() string {
+	return Catalog.Say("sideChatAddToChat", nil)
+}
+
+// SideChatAddToChat says "Add to chat"
+// in the language of msgs.
+func (msgs Messages) SideChatAddToChat() string {
+	return Catalog.Format(msgs.locale, "sideChatAddToChat", nil)
+}
+
+// SideChatAsk says "Ask side chat"
+// in the language the app shows.
+func SideChatAsk() string {
+	return Catalog.Say("sideChatAsk", nil)
+}
+
+// SideChatAsk says "Ask side chat"
+// in the language of msgs.
+func (msgs Messages) SideChatAsk() string {
+	return Catalog.Format(msgs.locale, "sideChatAsk", nil)
+}
+
+// SideChatPick says "Choose side chat"
+// in the language the app shows.
+func SideChatPick() string {
+	return Catalog.Say("sideChatPick", nil)
+}
+
+// SideChatPick says "Choose side chat"
+// in the language of msgs.
+func (msgs Messages) SideChatPick() string {
+	return Catalog.Format(msgs.locale, "sideChatPick", nil)
+}
+
+// CiteChat says "Chat"
+// in the language the app shows.
+func CiteChat() string {
+	return Catalog.Say("citeChat", nil)
+}
+
+// CiteChat says "Chat"
+// in the language of msgs.
+func (msgs Messages) CiteChat() string {
+	return Catalog.Format(msgs.locale, "citeChat", nil)
+}
+
+// CiteAdded says "Added to chat"
+// in the language the app shows.
+func CiteAdded() string {
+	return Catalog.Say("citeAdded", nil)
+}
+
+// CiteAdded says "Added to chat"
+// in the language of msgs.
+func (msgs Messages) CiteAdded() string {
+	return Catalog.Format(msgs.locale, "citeAdded", nil)
+}
+
+// LineCommentPlaceholder says "Add a line comment…"
+// in the language the app shows.
+func LineCommentPlaceholder() string {
+	return Catalog.Say("lineCommentPlaceholder", nil)
+}
+
+// LineCommentPlaceholder says "Add a line comment…"
+// in the language of msgs.
+func (msgs Messages) LineCommentPlaceholder() string {
+	return Catalog.Format(msgs.locale, "lineCommentPlaceholder", nil)
+}
+
+// LineCommentDelete says "Delete comment"
+// in the language the app shows.
+func LineCommentDelete() string {
+	return Catalog.Say("lineCommentDelete", nil)
+}
+
+// LineCommentDelete says "Delete comment"
+// in the language of msgs.
+func (msgs Messages) LineCommentDelete() string {
+	return Catalog.Format(msgs.locale, "lineCommentDelete", nil)
+}
+
+// SideChatNew says "New side chat"
+// in the language the app shows.
+func SideChatNew() string {
+	return Catalog.Say("sideChatNew", nil)
+}
+
+// SideChatNew says "New side chat"
+// in the language of msgs.
+func (msgs Messages) SideChatNew() string {
+	return Catalog.Format(msgs.locale, "sideChatNew", nil)
+}
+
+// KeybindingToggleSideChat says "Toggle side chat"
+// in the language the app shows.
+func KeybindingToggleSideChat() string {
+	return Catalog.Say("keybindingToggleSideChat", nil)
+}
+
+// KeybindingToggleSideChat says "Toggle side chat"
+// in the language of msgs.
+func (msgs Messages) KeybindingToggleSideChat() string {
+	return Catalog.Format(msgs.locale, "keybindingToggleSideChat", nil)
 }
 
 // ErrForkSession says "Cannot fork the session: {error}"
@@ -10558,13 +10690,13 @@ func (msgs Messages) AppearanceMdFont() string {
 	return Catalog.Format(msgs.locale, "appearanceMdFont", nil)
 }
 
-// AppearanceMdFontDesc says "Font of Markdown text in conversations. Leave empty to use the interface font"
+// AppearanceMdFontDesc says "Font of conversation text, the composer and tool activity. Leave empty to use the interface font"
 // in the language the app shows.
 func AppearanceMdFontDesc() string {
 	return Catalog.Say("appearanceMdFontDesc", nil)
 }
 
-// AppearanceMdFontDesc says "Font of Markdown text in conversations. Leave empty to use the interface font"
+// AppearanceMdFontDesc says "Font of conversation text, the composer and tool activity. Leave empty to use the interface font"
 // in the language of msgs.
 func (msgs Messages) AppearanceMdFontDesc() string {
 	return Catalog.Format(msgs.locale, "appearanceMdFontDesc", nil)
@@ -10594,40 +10726,16 @@ func (msgs Messages) AppearanceMdSize() string {
 	return Catalog.Format(msgs.locale, "appearanceMdSize", nil)
 }
 
-// AppearanceMdSizeDesc says "Reading size of Markdown text in conversations"
+// AppearanceMdSizeDesc says "Text size of conversation text, the composer and tool activity"
 // in the language the app shows.
 func AppearanceMdSizeDesc() string {
 	return Catalog.Say("appearanceMdSizeDesc", nil)
 }
 
-// AppearanceMdSizeDesc says "Reading size of Markdown text in conversations"
+// AppearanceMdSizeDesc says "Text size of conversation text, the composer and tool activity"
 // in the language of msgs.
 func (msgs Messages) AppearanceMdSizeDesc() string {
 	return Catalog.Format(msgs.locale, "appearanceMdSizeDesc", nil)
-}
-
-// AppearanceMdLineHeight says "Markdown line height"
-// in the language the app shows.
-func AppearanceMdLineHeight() string {
-	return Catalog.Say("appearanceMdLineHeight", nil)
-}
-
-// AppearanceMdLineHeight says "Markdown line height"
-// in the language of msgs.
-func (msgs Messages) AppearanceMdLineHeight() string {
-	return Catalog.Format(msgs.locale, "appearanceMdLineHeight", nil)
-}
-
-// AppearanceMdLineHeightDesc says "Line spacing of Markdown paragraphs in conversations"
-// in the language the app shows.
-func AppearanceMdLineHeightDesc() string {
-	return Catalog.Say("appearanceMdLineHeightDesc", nil)
-}
-
-// AppearanceMdLineHeightDesc says "Line spacing of Markdown paragraphs in conversations"
-// in the language of msgs.
-func (msgs Messages) AppearanceMdLineHeightDesc() string {
-	return Catalog.Format(msgs.locale, "appearanceMdLineHeightDesc", nil)
 }
 
 // AppearanceCodeFont says "Code font"
@@ -10642,13 +10750,13 @@ func (msgs Messages) AppearanceCodeFont() string {
 	return Catalog.Format(msgs.locale, "appearanceCodeFont", nil)
 }
 
-// AppearanceCodeFontDesc says "Used by code blocks and editors in any form"
+// AppearanceCodeFontDesc says "Used by all code blocks and editors"
 // in the language the app shows.
 func AppearanceCodeFontDesc() string {
 	return Catalog.Say("appearanceCodeFontDesc", nil)
 }
 
-// AppearanceCodeFontDesc says "Used by code blocks and editors in any form"
+// AppearanceCodeFontDesc says "Used by all code blocks and editors"
 // in the language of msgs.
 func (msgs Messages) AppearanceCodeFontDesc() string {
 	return Catalog.Format(msgs.locale, "appearanceCodeFontDesc", nil)
@@ -10678,13 +10786,13 @@ func (msgs Messages) AppearanceCodeSize() string {
 	return Catalog.Format(msgs.locale, "appearanceCodeSize", nil)
 }
 
-// AppearanceCodeSizeDesc says "Font size of tool summaries, tool call rows, code blocks and editors"
+// AppearanceCodeSizeDesc says "Font size of code blocks, tool code output and editors"
 // in the language the app shows.
 func AppearanceCodeSizeDesc() string {
 	return Catalog.Say("appearanceCodeSizeDesc", nil)
 }
 
-// AppearanceCodeSizeDesc says "Font size of tool summaries, tool call rows, code blocks and editors"
+// AppearanceCodeSizeDesc says "Font size of code blocks, tool code output and editors"
 // in the language of msgs.
 func (msgs Messages) AppearanceCodeSizeDesc() string {
 	return Catalog.Format(msgs.locale, "appearanceCodeSizeDesc", nil)
@@ -11708,6 +11816,54 @@ func CommonDisabled() string {
 // in the language of msgs.
 func (msgs Messages) CommonDisabled() string {
 	return Catalog.Format(msgs.locale, "commonDisabled", nil)
+}
+
+// DockExpand says "Expand to full view"
+// in the language the app shows.
+func DockExpand() string {
+	return Catalog.Say("dockExpand", nil)
+}
+
+// DockExpand says "Expand to full view"
+// in the language of msgs.
+func (msgs Messages) DockExpand() string {
+	return Catalog.Format(msgs.locale, "dockExpand", nil)
+}
+
+// DockRestore says "Restore split view"
+// in the language the app shows.
+func DockRestore() string {
+	return Catalog.Say("dockRestore", nil)
+}
+
+// DockRestore says "Restore split view"
+// in the language of msgs.
+func (msgs Messages) DockRestore() string {
+	return Catalog.Format(msgs.locale, "dockRestore", nil)
+}
+
+// DockClose says "Close panel"
+// in the language the app shows.
+func DockClose() string {
+	return Catalog.Say("dockClose", nil)
+}
+
+// DockClose says "Close panel"
+// in the language of msgs.
+func (msgs Messages) DockClose() string {
+	return Catalog.Format(msgs.locale, "dockClose", nil)
+}
+
+// DockResize says "Panel width"
+// in the language the app shows.
+func DockResize() string {
+	return Catalog.Say("dockResize", nil)
+}
+
+// DockResize says "Panel width"
+// in the language of msgs.
+func (msgs Messages) DockResize() string {
+	return Catalog.Format(msgs.locale, "dockResize", nil)
 }
 
 // WorkspaceChat says "Chat"
@@ -15094,18 +15250,6 @@ func (msgs Messages) KeybindingToggleSettings() string {
 	return Catalog.Format(msgs.locale, "keybindingToggleSettings", nil)
 }
 
-// KeybindingViewChat says "Show the session"
-// in the language the app shows.
-func KeybindingViewChat() string {
-	return Catalog.Say("keybindingViewChat", nil)
-}
-
-// KeybindingViewChat says "Show the session"
-// in the language of msgs.
-func (msgs Messages) KeybindingViewChat() string {
-	return Catalog.Format(msgs.locale, "keybindingViewChat", nil)
-}
-
 // KeybindingViewFiles says "Show files"
 // in the language the app shows.
 func KeybindingViewFiles() string {
@@ -15164,42 +15308,6 @@ func KeybindingToggleBrowser() string {
 // in the language of msgs.
 func (msgs Messages) KeybindingToggleBrowser() string {
 	return Catalog.Format(msgs.locale, "keybindingToggleBrowser", nil)
-}
-
-// KeybindingViewPrevious says "Previous view"
-// in the language the app shows.
-func KeybindingViewPrevious() string {
-	return Catalog.Say("keybindingViewPrevious", nil)
-}
-
-// KeybindingViewPrevious says "Previous view"
-// in the language of msgs.
-func (msgs Messages) KeybindingViewPrevious() string {
-	return Catalog.Format(msgs.locale, "keybindingViewPrevious", nil)
-}
-
-// KeybindingViewNext says "Next view"
-// in the language the app shows.
-func KeybindingViewNext() string {
-	return Catalog.Say("keybindingViewNext", nil)
-}
-
-// KeybindingViewNext says "Next view"
-// in the language of msgs.
-func (msgs Messages) KeybindingViewNext() string {
-	return Catalog.Format(msgs.locale, "keybindingViewNext", nil)
-}
-
-// KeybindingViewCycleDesc says "Works when the input is empty or not focused"
-// in the language the app shows.
-func KeybindingViewCycleDesc() string {
-	return Catalog.Say("keybindingViewCycleDesc", nil)
-}
-
-// KeybindingViewCycleDesc says "Works when the input is empty or not focused"
-// in the language of msgs.
-func (msgs Messages) KeybindingViewCycleDesc() string {
-	return Catalog.Format(msgs.locale, "keybindingViewCycleDesc", nil)
 }
 
 // KeybindingSessionPrevious says "Previous active session"
@@ -15430,30 +15538,6 @@ func (msgs Messages) TerminalEmpty() string {
 	return Catalog.Format(msgs.locale, "terminalEmpty", nil)
 }
 
-// TerminalCloseTitle says "Close terminal panel?"
-// in the language the app shows.
-func TerminalCloseTitle() string {
-	return Catalog.Say("terminalCloseTitle", nil)
-}
-
-// TerminalCloseTitle says "Close terminal panel?"
-// in the language of msgs.
-func (msgs Messages) TerminalCloseTitle() string {
-	return Catalog.Format(msgs.locale, "terminalCloseTitle", nil)
-}
-
-// TerminalCloseMessage says "The panel will close and its terminal sessions will end."
-// in the language the app shows.
-func TerminalCloseMessage() string {
-	return Catalog.Say("terminalCloseMessage", nil)
-}
-
-// TerminalCloseMessage says "The panel will close and its terminal sessions will end."
-// in the language of msgs.
-func (msgs Messages) TerminalCloseMessage() string {
-	return Catalog.Format(msgs.locale, "terminalCloseMessage", nil)
-}
-
 // TerminalOpenPort says "Open {port}"
 // in the language the app shows.
 func TerminalOpenPort(port string) string {
@@ -15656,30 +15740,6 @@ func BrowserEmpty() string {
 // in the language of msgs.
 func (msgs Messages) BrowserEmpty() string {
 	return Catalog.Format(msgs.locale, "browserEmpty", nil)
-}
-
-// BrowserCloseTitle says "Close browser panel?"
-// in the language the app shows.
-func BrowserCloseTitle() string {
-	return Catalog.Say("browserCloseTitle", nil)
-}
-
-// BrowserCloseTitle says "Close browser panel?"
-// in the language of msgs.
-func (msgs Messages) BrowserCloseTitle() string {
-	return Catalog.Format(msgs.locale, "browserCloseTitle", nil)
-}
-
-// BrowserCloseMessage says "The panel will close and all of its tabs will be closed."
-// in the language the app shows.
-func BrowserCloseMessage() string {
-	return Catalog.Say("browserCloseMessage", nil)
-}
-
-// BrowserCloseMessage says "The panel will close and all of its tabs will be closed."
-// in the language of msgs.
-func (msgs Messages) BrowserCloseMessage() string {
-	return Catalog.Format(msgs.locale, "browserCloseMessage", nil)
 }
 
 // ExtSearch says "Search extensions, tools or commands…"

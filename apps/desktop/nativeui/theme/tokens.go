@@ -24,6 +24,19 @@ const (
 )
 
 const (
+	TrackHero    float32 = -0.03
+	TrackDisplay float32 = -0.025
+	TrackCaps    float32 = 0.08
+)
+
+const (
+	LineTight    float32 = 1.2
+	LineCompact  float32 = 1.4
+	LineBody     float32 = 1.6
+	LineBodyWide float32 = 1.65
+)
+
+const (
 	SpaceHalf = 2
 	Space1    = 4
 	Space2    = 8
@@ -93,6 +106,30 @@ func Text(size float32) s.Attr {
 
 func TextNow(size float32) s.Attr {
 	return s.FontSize(ScalePx(ui.Current().Theme().FontSize, size))
+}
+
+func TextTrack(size, em float32) s.Attr {
+	c := ui.Current()
+	return s.Of(
+		s.FontSize(func() float32 { return ScalePx(c.Theme().FontSize, size) }),
+		s.LetterSpacing(func() float32 { return ScalePx(c.Theme().FontSize, size) * em }),
+	)
+}
+
+func DisplayText() s.Attr {
+	return s.Of(TextTrack(TextDisplay, TrackDisplay), s.LineHeight(LineTight))
+}
+
+func HeroText() s.Attr {
+	return s.Of(TextTrack(TextHero, TrackHero), s.LineHeight(LineTight))
+}
+
+func OpticalTrim() s.Attr {
+	return s.Of(s.TextBoxTrim(s.TrimBoth), s.TextBoxEdge(s.EdgeCap, s.EdgeAlphabetic))
+}
+
+func FormatUnit(value, unit string) string {
+	return value + "\u00A0" + unit
 }
 
 func TooltipSurface() s.Attr {

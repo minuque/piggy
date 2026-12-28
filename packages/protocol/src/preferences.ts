@@ -92,7 +92,6 @@ export interface UserPreferences {
   uiSize: number
   markdownFont: string
   markdownSize: number
-  markdownLineHeight: number
   codeFont: string
   codeSize: number
   contrast: number

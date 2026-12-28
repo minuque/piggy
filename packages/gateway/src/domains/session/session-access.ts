@@ -20,6 +20,11 @@ export function readSessionAccess(entries: readonly SessionEntry[]): WorkspaceAc
   return "write"
 }
 
+export function recordAccess(manager: SessionManager, access: WorkspaceAccess): void {
+  if (readSessionAccess(manager.getEntries()) !== access)
+    manager.appendCustomEntry(ACCESS_ENTRY, { access })
+}
+
 export interface RecordedLoadout {
   access: WorkspaceAccess
   writable?: string[]

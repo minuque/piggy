@@ -1,7 +1,9 @@
 package main
 
 import (
+	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -13,11 +15,28 @@ import (
 )
 
 const (
-	labSidebarWidth = 200
-	labSearchWidth  = 260
-	labContentWidth = 960
-	labResultGroup  = 120
+	labSidebarWidth   = 200
+	labSearchWidth    = 260
+	labContentWidth   = 960
+	labResultGroup    = 120
+	labBareMinHeight  = 340
+	labBareMaxHeight  = 900
+	labBareHeaderPad  = 120
+	labBarePartHeight = 160
+	labBareFrameGap   = 56
+	labBareFrameDefH  = 200
 )
+
+type controlResponse struct {
+	OK      bool   `json:"ok,omitempty"`
+	Title   string `json:"title,omitempty"`
+	Width   int    `json:"width,omitempty"`
+	Height  int    `json:"height,omitempty"`
+	Matched int    `json:"matched,omitempty"`
+	Error   string `json:"error,omitempty"`
+}
+
+var activeShell *labShell
 
 type labPage struct {
 	key      string
@@ -60,11 +79,14 @@ type labShell struct {
 	query   *ui.Signal[string]
 	pick    *ui.Signal[int]
 	mode    *ui.Signal[int]
+	bare    *ui.Signal[bool]
+	part    *ui.Signal[string]
 	copied  *ui.Signal[string]
 	flash   *ui.Signal[string]
 	groups  map[string]*ui.Signal[bool]
 	scrolls map[string]*ui.ScrollState
 	anchors map[string]ui.Element
+	win     *mygo.Window
 	jump    string
 }
 
@@ -76,6 +98,8 @@ func newLabShell(start string) *labShell {
 		query:   ui.NewSignal(""),
 		pick:    ui.NewSignal(0),
 		mode:    ui.NewSignal(labThemeMode()),
+		bare:    ui.NewSignal(labBare),
+		part:    ui.NewSignal(strings.TrimSpace(labPartFilter)),
 		copied:  ui.NewSignal(""),
 		flash:   ui.NewSignal(""),
 		groups:  map[string]*ui.Signal[bool]{},
@@ -284,11 +308,17 @@ func (sh *labShell) view() {
 	kit.ToastViewport(sh.ts, nil, nil, nil)
 	ui.Watch(sh.query.Get, func(_, _ string) { sh.pick.Set(0) })
 	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(s.Palette.Background)).Children(func() {
-		sh.topBar()
-		ui.Row().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Align(s.Stretch)).Children(func() {
-			sh.sidebar()
-			ui.Column().Style(s.Grow(1), s.MinWidth(0)).Hidden(sh.searching).Children(sh.content)
-			ui.Show(sh.searching, sh.results)
+		ui.DynamicOn(sh.bare.Get, func(bare bool) {
+			if bare {
+				ui.Column().Style(s.Grow(1), s.MinHeight(0), s.MinWidth(0), s.Width(s.Fill)).Children(sh.content)
+				return
+			}
+			sh.topBar()
+			ui.Row().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Align(s.Stretch)).Children(func() {
+				sh.sidebar()
+				ui.Column().Style(s.Grow(1), s.MinWidth(0)).Hidden(sh.searching).Children(sh.content)
+				ui.Show(sh.searching, sh.results)
+			})
 		})
 	})
 }
@@ -347,13 +377,83 @@ func (sh *labShell) sidebar() {
 	}).Key("lab-nav").Style(s.Width(labSidebarWidth)).OnChange(func() { sh.open(sh.nav.Peek(), "") })
 }
 
+func filterPage(p labPage, part string) (labPage, int) {
+	needle := strings.ToLower(strings.TrimSpace(part))
+	if needle == "" {
+		return p, len(p.parts) + len(p.frames)
+	}
+	out := p
+	out.parts = nil
+	out.frames = nil
+	for _, item := range p.parts {
+		if strings.Contains(strings.ToLower(item.title), needle) {
+			out.parts = append(out.parts, item)
+		}
+	}
+	for _, frame := range p.frames {
+		if strings.Contains(strings.ToLower(frame.title), needle) {
+			out.frames = append(out.frames, frame)
+		}
+	}
+	return out, len(out.parts) + len(out.frames)
+}
+
+func estimateBareHeight(p labPage) int {
+	total := labBareHeaderPad
+	if len(p.parts) > 0 {
+		total += len(p.parts) * labBarePartHeight
+	}
+	for i := 0; i < len(p.frames); i++ {
+		h := int(p.frames[i].height)
+		if h <= 0 {
+			h = labBareFrameDefH
+		}
+		if p.frames[i].half && i+1 < len(p.frames) && p.frames[i+1].half {
+			nextH := int(p.frames[i+1].height)
+			if nextH <= 0 {
+				nextH = labBareFrameDefH
+			}
+			h = max(h, nextH)
+			i++
+		}
+		total += h + labBareFrameGap
+	}
+	if len(p.parts) == 0 && len(p.frames) == 0 {
+		return 560
+	}
+	return min(labBareMaxHeight, max(labBareMinHeight, total))
+}
+
+func shellWindowSize(p labPage, bare bool, part string) (width, height, minWidth, minHeight int) {
+	if !bare {
+		return 1160, 780, 820, 560
+	}
+	filtered, _ := filterPage(p, part)
+	height = estimateBareHeight(filtered)
+	return labContentWidth, height, 820, min(labBareMinHeight, height)
+}
+
+func (sh *labShell) findPage(key string) (labPage, bool) {
+	for _, p := range sh.pages {
+		if p.key == key {
+			return p, true
+		}
+	}
+	return labPage{}, false
+}
+
 func (sh *labShell) content() {
-	ui.DynamicOn(sh.page.Get, func(key string) {
+	ui.DynamicOn(func() string {
+		return sh.page.Get() + "\x00" + sh.part.Get() + "\x00" + strconv.FormatBool(sh.bare.Get())
+	}, func(_ string) {
 		clear(sh.anchors)
-		for _, p := range sh.pages {
-			if p.key != key {
+		key := sh.page.Peek()
+		partFilter := sh.part.Peek()
+		for _, rawPage := range sh.pages {
+			if rawPage.key != key {
 				continue
 			}
+			p, _ := filterPage(rawPage, partFilter)
 			ui.ScrollView().TrackScroll(sh.scrolls[key]).Style(s.Grow(1), s.Width(s.Fill)).Children(func() {
 				ui.Column().Style(
 					s.Width(s.Fill), s.MaxWidth(labContentWidth), s.Gap(theme.Space6),
@@ -375,6 +475,72 @@ func (sh *labShell) content() {
 			sh.reveal(section)
 		}
 	})
+}
+
+func (sh *labShell) applyControl(page, themeName, part string, bare *bool, width, height int) (controlResponse, error) {
+	if page == "" {
+		page = sh.page.Peek()
+	}
+	p, ok := sh.findPage(page)
+	if !ok {
+		if sc, found := findScenario(page); found && sc.page != "" {
+			page = sc.page
+			p, ok = sh.findPage(page)
+		}
+	}
+	if !ok {
+		return controlResponse{}, fmt.Errorf("未知页面 %q", page)
+	}
+	nextPart := strings.TrimSpace(part)
+	_, matched := filterPage(p, nextPart)
+	if nextPart != "" && matched == 0 {
+		return controlResponse{}, fmt.Errorf("页面 %q 没有匹配 -part %q 的小节", page, nextPart)
+	}
+	nextBare := sh.bare.Peek()
+	if bare != nil {
+		nextBare = *bare
+	}
+	if themeName != "" {
+		switch themeName {
+		case "auto":
+			labTheme = "auto"
+			sh.mode.Set(0)
+		case "light":
+			labTheme = "light"
+			sh.mode.Set(1)
+		case "dark":
+			labTheme = "dark"
+			sh.mode.Set(2)
+		default:
+			return controlResponse{}, fmt.Errorf("未知主题 %q", themeName)
+		}
+	}
+	labBare = nextBare
+	labPartFilter = nextPart
+	sh.query.Set("")
+	sh.flash.Set("")
+	sh.scrolls[page] = ui.NewScrollState()
+	sh.bare.Set(nextBare)
+	sh.part.Set(nextPart)
+	sh.nav.Set(page)
+	sh.expand(p.group)
+	sh.page.Set(page)
+
+	w, h, _, _ := shellWindowSize(p, nextBare, nextPart)
+	if width > 0 {
+		w = width
+	}
+	if height > 0 {
+		h = height
+	}
+	if sh.win != nil {
+		curW, curH := sh.win.ContentSize()
+		if curW != w*labScale || curH != h*labScale {
+			sh.win.SetContentSize(w*labScale, h*labScale)
+		}
+		sh.win.SetTitle("Design Lab · " + p.title)
+	}
+	return controlResponse{OK: true, Title: p.title, Width: w, Height: h, Matched: matched}, nil
 }
 
 func (sh *labShell) frames(frames []labFrame) {
@@ -562,14 +728,32 @@ func (sh *labShell) flashTitle(raw, text string) {
 	)
 }
 
-func openPage(key string) bool {
+func openPageWithError(key string) (bool, error) {
 	sh := newLabShell(key)
-	if !slices.ContainsFunc(sh.pages, func(p labPage) bool { return p.key == key }) {
-		return false
+	p, ok := sh.findPage(key)
+	if !ok {
+		return false, nil
 	}
-	opts := labWindow("shell", 1160, 780, 820, 560)
-	opts.Title = "Piggy Design Lab"
+	if strings.TrimSpace(labPartFilter) != "" {
+		if _, matched := filterPage(p, labPartFilter); matched == 0 {
+			return false, fmt.Errorf("页面 %q 没有匹配 -part %q 的小节", key, labPartFilter)
+		}
+	}
+	w, h, minW, minH := shellWindowSize(p, labBare, labPartFilter)
+	opts := labWindow("shell", w, h, minW, minH)
+	if labBare {
+		opts.Title = "Design Lab · " + p.title
+	} else {
+		opts.Title = "Piggy Design Lab"
+	}
 	opts.Content = labContent(sh.view)
-	mygo.NewWindow(opts)
-	return true
+	win := mygo.NewWindow(opts)
+	sh.win = win
+	activeShell = sh
+	return true, nil
+}
+
+func openPage(key string) bool {
+	opened, err := openPageWithError(key)
+	return opened && err == nil
 }

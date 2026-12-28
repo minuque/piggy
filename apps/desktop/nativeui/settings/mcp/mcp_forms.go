@@ -80,7 +80,7 @@ func viewMcpConfigTab(ts *theme.ThemeState, st *State, hub *session.Hub, srv gat
 						logoutMcpServer(st, hub, srv.Name)
 					})
 				})
-				ui.Box().Style(s.Width(s.Fill), s.Padding(0, theme.Space4)).Children(func() { ui.Divider() })
+				ui.Divider()
 			}
 			shared.Row("mcp-del-row:"+srv.Name, delLabel, delDesc, func() {
 				kit.DangerButton(delLabel).Key("mcp-del:" + srv.Name).OnClick(func() {

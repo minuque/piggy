@@ -11,15 +11,30 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-func Header(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actions) {
-	viewHeader(ts, st, hub, actions, ui.Current().TitleBar())
+func Header(ts *theme.ThemeState, st *State, hub *session.Hub) {
+	viewTreeToggle(st)
+	ui.Show(func() bool { return st.ActiveTab.Get() == TabGit }, func() {
+		viewScopeButton(ts, st, hub)
+	}, func() {
+		ui.Text(locales.WorkspaceFiles()).Style(
+			style.FontSize(ts.UISize),
+			style.FontWeight(theme.WeightSemibold),
+			style.TextColor(style.Palette.Text),
+			style.NoShrink(true),
+		)
+	})
 }
 
 func Body(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actions) {
 	ui.Watch(st.TreeWidth.Get, func(_, _ float32) {
 		st.SavePersisted()
 	})
-	ui.Column().Key("workspace-panel").Style(
+	ui.Column().Key("workspace-panel").Label(func() string {
+		if st.ActiveTab.Get() == TabGit {
+			return locales.WorkspaceGit()
+		}
+		return locales.WorkspaceFiles()
+	}).Style(
 		style.Width(style.Fill),
 		style.Height(style.Fill),
 		style.MinHeight(0),
@@ -62,6 +77,36 @@ func paneColumn(actions Actions, children func()) {
 	).Children(children)
 }
 
+func (st *State) toggleTree() {
+	next := !st.TreeOpen.Peek()
+	st.treeAutoHidden = false
+	st.treePinnedNarrow = next && st.paneWidth > 0 && st.paneWidth < treeAutoFoldW
+	st.TreeOpen.Set(next)
+}
+
+func (st *State) syncTreeAutoFold(width float32, canFold bool) {
+	if width <= 0 {
+		return
+	}
+	st.paneWidth = width
+	if width < treeAutoFoldW && canFold {
+		if st.TreeOpen.Peek() && !st.treePinnedNarrow {
+			st.TreeOpen.Set(false)
+			st.treeAutoHidden = true
+		}
+		return
+	}
+	if width >= treeAutoExpandW || !canFold {
+		st.treePinnedNarrow = false
+		if st.treeAutoHidden {
+			st.treeAutoHidden = false
+			if !st.TreeOpen.Peek() {
+				st.TreeOpen.Set(true)
+			}
+		}
+	}
+}
+
 func viewTreeToggle(st *State) {
 	label := func() string {
 		if st.TreeOpen.Get() {
@@ -69,9 +114,7 @@ func viewTreeToggle(st *State) {
 		}
 		return locales.SidebarExpand()
 	}
-	btn := kit.SquareButton(label, theme.ControlMD).Key("ws-tree-toggle").OnClick(func() {
-		st.TreeOpen.Set(!st.TreeOpen.Peek())
-	})
+	btn := kit.SquareButton(label, theme.ControlMD).Key("ws-tree-toggle").OnClick(st.toggleTree)
 	btn.Children(func() {
 		theme.MutedGlyphFor(btn, "sidebar", theme.IconXL)
 	})
@@ -85,12 +128,24 @@ func viewPaneSplit(st *State, rail, main func()) {
 		return 0
 	}, kit.SlotAnim)
 	slotW := slotAnim.Get
-	ui.Row().Style(
+	split := ui.Row().Style(
 		style.Width(style.Fill),
 		style.Grow(1),
 		style.MinHeight(0),
 		style.Align(style.Stretch),
-	).Children(func() {
+	)
+	splitSize := split.Size()
+	type treeFoldInput struct {
+		width   float32
+		canFold bool
+	}
+	ui.Watch(func() treeFoldInput {
+		canFold := st.ActiveTab.Get() == TabGit || st.FileSelectedPath.Get() != ""
+		return treeFoldInput{width: splitSize.Get().Width, canFold: canFold}
+	}, func(cur, _ treeFoldInput) {
+		st.syncTreeAutoFold(cur.width, cur.canFold)
+	})
+	split.Children(func() {
 		ui.Show(func() bool { return slotW() > 0.5 }, func() {
 			ui.Box().Key("ws-tree-slot").Style(
 				style.Width(func() style.Length { return style.Px(slotW()) }),
@@ -131,11 +186,11 @@ func viewPaneSplit(st *State, rail, main func()) {
 						dx := ev.Window.X - lastX
 						lastX = ev.Window.X
 						st.ResizeTreeBy(dx)
-						target := float32(0)
 						if st.TreeOpen.Peek() {
-							target = st.TreeWidth.Peek()
+							slotAnim.Jump(st.TreeWidth.Peek())
+						} else {
+							dragging = false
 						}
-						slotAnim.Jump(target)
 					}
 				case ui.PointerRelease, ui.PointerCancel:
 					if dragging {
@@ -153,49 +208,6 @@ func viewPaneSplit(st *State, rail, main func()) {
 			style.MinHeight(0),
 			style.Height(style.Fill),
 		).Children(main)
-	})
-}
-
-func viewHeader(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actions, bar ui.Reader[ui.TitleBar]) {
-	ui.Row().Style(
-		style.Height(func() style.Length { return style.Px(max(bar.Get().Height, float32(42))) }),
-		style.Padding(func() style.Edges {
-			b := bar.Get()
-			leftPad := float32(8)
-			if actions.HeaderLeftPad != nil {
-				leftPad = actions.HeaderLeftPad(b)
-			}
-			return style.Pad(0, b.Right+theme.Space2, 0, leftPad)
-		}),
-		style.Gap(theme.Space2),
-		style.Align(style.Center),
-		style.BorderColor(style.Palette.Border),
-		style.BorderWidth(0, 0, 1, 0),
-	).DragWindow().Children(func() {
-		viewTreeToggle(st)
-		ui.Show(func() bool { return st.ActiveTab.Get() == TabGit }, func() {
-			viewScopeButton(ts, st, hub)
-		}, func() {
-			ui.Text(locales.WorkspaceFiles()).Style(
-				style.FontSize(ts.UISize),
-				style.FontWeight(theme.WeightSemibold),
-				style.TextColor(style.Palette.Text),
-				style.NoShrink(true),
-			)
-		})
-
-		ui.Box().Style(style.Grow(1), style.MinWidth(0))
-
-		viewSwitch := func() {
-			if actions.ViewSwitch != nil {
-				actions.ViewSwitch()
-			}
-		}
-		if actions.Window != nil {
-			kit.WindowControlsWith(actions.Window, viewSwitch)
-		} else {
-			viewSwitch()
-		}
 	})
 }
 
@@ -328,7 +340,7 @@ func viewGitActions(st *State, hub *session.Hub) {
 }
 
 func viewFilesRefresh(st *State, hub *session.Hub) {
-	theme.IconButton("rotate-cw", locales.CommonRefresh()).Key("ws-refresh-files").OnClick(func() {
+	theme.SmallIconButton("rotate-cw", locales.CommonRefresh()).Key("ws-refresh-files").OnClick(func() {
 		st.mu.Lock()
 		clear(st.dirNodes)
 		clear(st.dirLoading)

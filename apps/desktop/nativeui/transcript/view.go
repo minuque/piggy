@@ -317,7 +317,7 @@ func viewTurnStatusSlot(ts *theme.ThemeState, st *State, slot *RowSlot) {
 			style.TextColor(style.Palette.TextMuted),
 		).Children(func() {
 			viewRetrySpinner(st)
-			kit.LiveNumberText(kit.NumberQuick, func() string { return turnClockText(st, slot) }, true, theme.Text(theme.TextMD), style.SingleLine(true), style.MinWidth(0))
+			kit.LiveNumberText(kit.NumberQuick, func() string { return turnClockText(st, slot) }, true, style.FontSize(ts.ProcessSize), style.SingleLine(true), style.MinWidth(0))
 		})
 	})
 }
@@ -330,13 +330,33 @@ func forkableEntryID(hub *session.Hub, row session.TimelineRow) string {
 }
 
 func forkEntryButton(st *State, hub *session.Hub, slotID, entryID string) {
-	if entryID == "" {
+	if entryID == "" || st.Side {
 		return
 	}
 	theme.SmallIconButton("split", locales.ForkSession()).Key("fork:" + slotID).OnClick(func() {
 		st.forkEntryID = entryID
 		st.ForkOpen.Set(true)
 	})
+}
+
+func replyActionButton(st *State, hub *session.Hub, slot *RowSlot, row session.TimelineRow) {
+	entryID := forkableEntryID(hub, row)
+	if entryID == "" {
+		return
+	}
+	if st.Side {
+		if st.OnAddToChat != nil {
+			theme.SmallStaticIconButton("message-square-plus", locales.SideChatAddToChat()).Key("add:" + slot.ID).OnClick(func() {
+				st.OnAddToChat(entryID, slot.Text.Peek())
+			})
+		}
+		return
+	}
+	if st.OnAskSide != nil {
+		theme.SmallStaticIconButton("messages-square", locales.SideChatAsk()).Key("ask:" + slot.ID).OnClick(func() {
+			st.OnAskSide(entryID, slot.Text.Peek(), "")
+		})
+	}
 }
 
 func viewTimelineSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlot) {
@@ -392,20 +412,21 @@ func viewTimelineSlotWithContext(ts *theme.ThemeState, st *State, hub *session.H
 					ui.Show(slot.Streaming, func() {
 						ui.Row().Style(style.Gap(theme.Space2), style.Align(style.Center), style.Padding(theme.SpaceHalf, 0), style.TextColor(style.Palette.TextMuted), kit.CollapseMotion()).Children(func() {
 							viewRetrySpinner(st)
-							kit.LiveNumberText(kit.NumberQuick, func() string { return turnClockText(st, slot) }, true, theme.Text(theme.TextSM), style.SingleLine(true), style.MinWidth(0))
+							kit.LiveNumberText(kit.NumberQuick, func() string { return turnClockText(st, slot) }, true, style.FontSize(ts.ProcessSize), style.SingleLine(true), style.MinWidth(0))
 						})
 					}, func() {
 						ui.Show(func() bool { return slot.Aborted.Get() && !prevIsAbortedTools() }, func() {
 							row := slot.Row.Get()
 							ui.Row().Style(style.Gap(theme.Space2), style.Align(style.Center), style.Padding(theme.SpaceHalf, 0)).Children(func() {
-								theme.StaticIcon("square", theme.IconMD, theme.DangerSolid).Style(theme.TextIcon(theme.TextSM))
+								theme.StaticIcon("square", theme.IconMD, theme.DangerSolid).Style(theme.InlineIcon(ts.ProcessSize))
 								lbl := locales.TurnAborted()
 								if clock := session.FormatClock(row.EndedAt(), time.Now()); clock != "" {
 									lbl += " · " + clock
 								}
-								ui.Text(lbl).Tooltip(session.FormatFullTime(row.EndedAt())).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted))
+								ui.Text(lbl).Tooltip(session.FormatFullTime(row.EndedAt())).Style(style.FontSize(ts.ProcessSize), style.TextColor(style.Palette.TextMuted))
 								if slot.Text.Get() != "" {
 									forkEntryButton(st, hub, slot.ID, forkableEntryID(hub, row))
+									replyActionButton(st, hub, slot, row)
 									theme.SmallCopyIconButton(func() {
 										mygo.Clipboard.WriteText(slot.Text.Peek())
 									}).Key("copy:" + slot.ID)
@@ -435,9 +456,10 @@ func viewTimelineSlotWithContext(ts *theme.ThemeState, st *State, hub *session.H
 								}
 								ui.Row().Style(attrs...).Children(func() {
 									if clock := session.FormatClock(row.EndedAt(), time.Now()); clock != "" {
-										ui.Text(clock).Tooltip(session.FormatFullTime(row.EndedAt())).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted))
+										ui.Text(clock).Tooltip(session.FormatFullTime(row.EndedAt())).Style(style.FontSize(func() float32 { return max(10, ts.ProcessSize()-2) }), style.TextColor(style.Palette.TextMuted))
 									}
 									forkEntryButton(st, hub, slot.ID, forkableEntryID(hub, row))
+									replyActionButton(st, hub, slot, row)
 									theme.SmallCopyIconButton(func() {
 										mygo.Clipboard.WriteText(slot.Text.Peek())
 									}).Key("copy:" + slot.ID)

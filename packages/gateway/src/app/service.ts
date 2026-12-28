@@ -50,7 +50,6 @@ import {
 } from "../domains/extensions/index.js"
 import { ProviderService } from "../domains/providers/index.js"
 import {
-  ACCESS_ENTRY,
   AttachmentStore,
   completeLength,
   exportSessionFile,
@@ -59,6 +58,8 @@ import {
   PiHostSession,
   readRecordedLoadout,
   readSessionAccess,
+  readSidechatSpec,
+  recordAccess,
   readSubagentSpec,
   recentSessionCwd,
   serializeEntries,
@@ -82,11 +83,12 @@ import { createSharedEventBus } from "../infra/event-bus.js"
 import { piggyHomeFile } from "../infra/piggy-file.js"
 import { ExtensionAllowlist, extensionKey } from "../store/extension-allowlist.js"
 import { createDefaultRuntime, listSession, type ListedSession } from "./service-support.js"
+import { branchSideChat } from "./sidechat.js"
 import { occupancyMode, reachesMcp, sessionToolOptions } from "./session-tools.js"
 import {
   discardFolders,
   planRemoval,
-  usesFolder,
+  reclaimWorkspaces,
   type SessionRemovalPlan,
 } from "./session-removal.js"
 import { WorkspaceService, type WorkspaceGrant } from "./workspace-service.js"
@@ -215,9 +217,9 @@ export class PiHostService implements SessionService {
     const idByPath = new Map(listed.map((item) => [item.path, item.base.id]))
     const projects = new Map<string, ReturnType<typeof projectOf>>()
 
-    return listed.map(({ info, base, parentPath, subagent }) => {
+    return listed.map(({ info, base, parentPath, subagent, sideChat }) => {
       const { cwd } = base
-      const parentId = parentPath ? idByPath.get(parentPath) : undefined
+      const parentId = parentPath && !sideChat.sideChat ? idByPath.get(parentPath) : undefined
 
       if (cwd && !projects.has(cwd)) projects.set(cwd, projectOf(cwd))
       return {
@@ -226,6 +228,7 @@ export class PiHostService implements SessionService {
         ...(parentId ? { parentSessionId: parentId } : {}),
         ...(this.awaitsAnswer(info) ? { awaitingAnswer: true } : {}),
         ...subagent,
+        ...sideChat,
       }
     })
   }
@@ -608,7 +611,11 @@ export class PiHostService implements SessionService {
     const path = await this.findSessionPath(sessionId)
 
     if (!path) throw new SessionNotFoundError(`Session ${sessionId} not found`)
-    recordAccess(SessionManager.open(path, this.options.sessionDir), access)
+    const manager = SessionManager.open(path, this.options.sessionDir)
+
+    if (readSidechatSpec(manager.getEntries(), sessionId))
+      throw new GatewayError("invalid_request", "侧边聊天固定为只读")
+    recordAccess(manager, access)
     this.sessionsCache = undefined
   }
 
@@ -701,28 +708,13 @@ export class PiHostService implements SessionService {
       this.sessionPaths.delete(id)
     }
 
-    await this.reclaimWorkspaces(
+    await reclaimWorkspaces(
+      await this.sessionMetadata(),
       new Set(sessionIds.flatMap((id) => sessions.get(id)?.cwd ?? [])),
+      this.workspace,
       options,
     )
     this.catalogChanged()
-  }
-
-  private async reclaimWorkspaces(
-    folders: ReadonlySet<string>,
-    options: { discardFiles?: boolean },
-  ): Promise<void> {
-    const kept = await this.sessionMetadata()
-
-    for (const cwd of folders) {
-      try {
-        const root = await this.workspace.reclaimable(cwd)
-
-        if (root && !usesFolder(kept, root)) await this.workspace.reclaim(root, options)
-      } catch (error) {
-        if (!(error instanceof GatewayError)) console.error("workspace reclaim failed:", error)
-      }
-    }
   }
 
   async dispose(): Promise<void> {
@@ -757,9 +749,11 @@ export class PiHostService implements SessionService {
         `Session ${sessionId} has an unfinished turn elsewhere`,
       )
 
-    const saved = readSubagentSpec(manager.getEntries(), sessionId)
-      ? manager.buildSessionContext()
-      : undefined
+    const entries = manager.getEntries()
+    const saved =
+      readSubagentSpec(entries, sessionId) || readSidechatSpec(entries, sessionId)
+        ? manager.buildSessionContext()
+        : undefined
     const model =
       saved?.model && (await this.runtime()).getModel(saved.model.provider, saved.model.modelId)
 
@@ -809,6 +803,39 @@ export class PiHostService implements SessionService {
     recordAccess(manager, access)
     const forkId = await this.persistFork(manager)
     return { sessionId: forkId, ...(editorText ? { editorText } : {}) }
+  }
+
+  async createSideChat(
+    sessionId: string,
+    options: { entryId?: string; model?: ModelRef; thinkingLevel?: ThinkingLevel } = {},
+  ): Promise<string> {
+    const path = await this.findSessionPath(sessionId)
+
+    if (!path) throw new SessionNotFoundError(`Session ${sessionId} not found`)
+    const source = SessionManager.open(path, this.options.sessionDir)
+
+    if (readSidechatSpec(source.getEntries(), sessionId))
+      throw new GatewayError("invalid_request", "侧边聊天里不能再开侧边聊天")
+
+    if (options.entryId !== undefined && !source.getEntry(options.entryId))
+      throw new GatewayError("invalid_request", "找不到要分叉的消息")
+
+    if (options.model && !(await this.runtime()).getModel(options.model.provider, options.model.id))
+      throw new GatewayError(
+        "invalid_request",
+        `Model ${options.model.provider}/${options.model.id} is unavailable`,
+      )
+
+    const live = this.activeSessions.get(sessionId)
+    const manager = await branchSideChat(source, {
+      ...options,
+      sessionId,
+      path,
+      sessionDir: this.options.sessionDir,
+      live,
+    })
+
+    return this.persistFork(manager)
   }
 
   private async persistFork(manager: SessionManager): Promise<string> {
@@ -938,11 +965,6 @@ export class PiHostService implements SessionService {
     this.sessionPaths.delete(sessionId)
     await rm(path, { force: true })
   }
-}
-
-function recordAccess(manager: SessionManager, access: WorkspaceAccess): void {
-  if (readSessionAccess(manager.getEntries()) !== access)
-    manager.appendCustomEntry(ACCESS_ENTRY, { access })
 }
 
 function extractUserText(content: unknown): string | undefined {

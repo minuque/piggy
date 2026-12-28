@@ -1,16 +1,19 @@
 import type { Stats } from "node:fs"
 import {
   ASK_ANSWERS_ENTRY,
+  SIDECHAT_ENTRY,
   SUBAGENT_ENTRY,
   SUBAGENT_REPLY_TOOL,
   WAITING_TOOLS,
   type SessionCard,
+  type SideChatSpec,
   type SubagentInfo,
   type ThinkingLevel,
 } from "@piggy/protocol"
 import { scanJsonl, type JsonlMark } from "../../infra/jsonl-file.js"
 import { isThinkingLevel } from "../providers/index.js"
 import { largeToolResultHead, parseEntryLine, type ToolResultHead } from "./entry-line.js"
+import { parseSidechatEntry } from "./sidechat-meta.js"
 import { messageOutcome, parseSubagentEntry, type TurnOutcome } from "./subagent-meta.js"
 
 const FIRST_MESSAGE_MAX_CHARS = 256
@@ -26,6 +29,7 @@ export interface IndexedSession {
   modified: Date
   subagent?: true
   subagentInfo?: Omit<SubagentInfo, "model" | "progress">
+  sideChat?: Omit<SideChatSpec, "sessionId">
   version: string
   card: SessionCard
   pendingAsk?: string
@@ -303,6 +307,7 @@ class SessionScanner {
   private modified: number | undefined
   private subagent = false
   private subagentName: string | undefined
+  private sideChat: SideChatSpec | undefined
   private readonly nodes: BranchNode[] = []
   private branch: BranchNode[] = []
   private tally = new BranchTally()
@@ -333,6 +338,14 @@ class SessionScanner {
     if (!this.subagent && entry.type === "custom" && entry.customType === SUBAGENT_ENTRY) {
       this.subagentName = parseSubagentEntry(entry.data, String(this.header.id))?.name
       this.subagent = this.subagentName !== undefined
+    }
+
+    if (!this.sideChat && entry.type === "custom" && entry.customType === SIDECHAT_ENTRY) {
+      this.sideChat = parseSidechatEntry(entry.data, String(this.header.id))
+      if (this.sideChat) {
+        this.name = undefined
+        this.firstMessage = undefined
+      }
     }
 
     if (entry.type === "session_info") {
@@ -406,6 +419,7 @@ class SessionScanner {
     const { branch, tally } = this
     const asking = pendingAsk(branch, this.answeredAsks)
     const { thinkingLevel } = tally
+    const { sessionId: _sessionId, ...sideChat } = this.sideChat ?? {}
 
     return {
       path,
@@ -428,6 +442,7 @@ class SessionScanner {
             },
           }
         : {}),
+      ...(this.sideChat ? { sideChat: sideChat as Omit<SideChatSpec, "sessionId"> } : {}),
       modified: new Date(this.modified ?? fallbackModified.getTime()),
       card: tally.card(header.id, this.firstMessage),
       ...(asking ? { pendingAsk: asking } : {}),

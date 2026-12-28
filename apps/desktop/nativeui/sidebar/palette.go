@@ -152,6 +152,7 @@ func sessionEntries(st *State, hub *session.Hub, detailSize func() float32) []se
 				ui.Text(session.FormatAge(max(sess.UpdatedAt, sess.CreatedAt), time.Now())).Style(
 					style.FontSize(detailSize),
 					style.TextColor(style.Palette.TextMuted),
+					style.FontFeatures("tnum"),
 					style.MinWidth(28),
 					style.TextAlign(style.End),
 				)

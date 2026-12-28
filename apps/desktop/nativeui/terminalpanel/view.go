@@ -22,7 +22,6 @@ func View(ts *theme.ThemeState, st *State, sessionID, cwd func() string) {
 	).Children(func() {
 		viewTabBar(ts, st, sessionID, cwd)
 		viewBody(ts, st, sessionID, cwd)
-		viewCloseConfirm(st)
 	})
 }
 
@@ -89,45 +88,13 @@ func viewTabBar(ts *theme.ThemeState, st *State, sessionID, cwd func() string) {
 			}
 		})
 
-		ui.ButtonBase().Key("term-cite").Label(locales.TerminalCite()).Tooltip(locales.TerminalCite()).Style(
-			s.Height(theme.ControlSM),
-			s.Padding(0, theme.Space2),
-			s.Radius(theme.RadiusSM),
-			s.Gap(theme.Space1),
-			s.Align(s.Center),
-			s.Cursor(s.CursorPointer),
-			s.Hover(s.Background(theme.HoverBg)),
-		).OnClick(func() {
-			st.CiteActive()
-		}).Children(func() {
-			theme.StaticIcon("message-square", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextSM))
-			ui.Text(locales.TerminalCite).Style(
-				theme.Text(theme.TextSM),
-				s.FontWeight(theme.WeightMedium),
-				s.TextColor(s.Palette.TextMuted),
-			)
-		})
-
-		theme.SmallCloseButton(locales.CommonClose()).Key("term-close-panel").OnClick(func() {
-			st.CloseConfirm.Set(true)
+		kit.CiteActions(kit.CiteSpec{
+			ChatKey: "term-cite",
+			SideKey: "term-cite-side",
+			Side:    st.Actions.Side,
+			Cite:    st.CiteActive,
 		})
 	})
-}
-
-func viewCloseConfirm(st *State) {
-	kit.DangerConfirm(
-		st.CloseConfirm,
-		locales.TerminalCloseTitle(),
-		locales.TerminalCloseMessage(),
-		locales.CommonCancel(), nil,
-		locales.CommonClose(),
-		func() {
-			for _, p := range st.ActivePanes() {
-				st.CloseTab(p.SessionID, p.ID)
-			}
-			st.Open.Set(false)
-		},
-	)
 }
 
 func viewTabContent(ts *theme.ThemeState, pane *Pane, active bool) {

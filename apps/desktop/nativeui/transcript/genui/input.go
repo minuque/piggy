@@ -40,7 +40,7 @@ func viewInput(c Context, p inputProps) {
 			value := ui.Untrack(func() (v gateway.GenuiValue) { v, ok = c.Value(); return })
 			switch {
 			case ok && value.Kind == gateway.GenuiValueText:
-				ui.Text(value.Text).Selectable().Style(style.Width(style.Fill), theme.Text(theme.TextMD))
+				ui.Text(value.Text).Selectable().Style(style.Width(style.Fill), theme.Text(theme.TextMD), style.LineHeight(c.Theme.BodyLineHeight))
 			case ui.Untrack(c.State) != session.GenuiSubmitted && p.Placeholder != "":
 				ui.Text(p.Placeholder).Style(style.Width(style.Fill), theme.Text(theme.TextMD), style.TextColor(style.Palette.TextMuted))
 			}

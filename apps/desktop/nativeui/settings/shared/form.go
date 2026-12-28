@@ -43,7 +43,7 @@ func GroupWithEmpty(title string, trailing func(), rows []func(), emptyFn func()
 			}
 			for i, r := range rows {
 				if i > 0 {
-					ui.Box().Style(s.Width(s.Fill), s.Padding(0, theme.Space4)).Children(func() { ui.Divider() })
+					ui.Divider()
 				}
 				r()
 			}

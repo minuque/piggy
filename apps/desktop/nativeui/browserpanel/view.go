@@ -21,7 +21,6 @@ func View(ts *theme.ThemeState, st *State, sessionID func() string) {
 		viewTabBar(ts, st, sessionID)
 		viewNavBar(ts, st)
 		viewWebBody(st, sessionID)
-		viewCloseConfirm(st)
 	})
 }
 
@@ -105,26 +104,7 @@ func viewTabBar(ts *theme.ThemeState, st *State, sessionID func() string) {
 			})
 		})
 
-		theme.SmallCloseButton(locales.CommonClose()).Key("browser-close-panel").OnClick(func() {
-			st.CloseConfirm.Set(true)
-		})
 	})
-}
-
-func viewCloseConfirm(st *State) {
-	kit.DangerConfirm(
-		st.CloseConfirm,
-		locales.BrowserCloseTitle(),
-		locales.BrowserCloseMessage(),
-		locales.CommonCancel(), nil,
-		locales.CommonClose(),
-		func() {
-			for _, t := range st.ActiveTabs() {
-				st.CloseTab(t.SessionID, t.ID)
-			}
-			st.Open.Set(false)
-		},
-	)
 }
 
 func viewTabContent(ts *theme.ThemeState, tab *Tab, active bool) {
@@ -211,7 +191,7 @@ func viewNavBar(ts *theme.ThemeState, st *State) {
 			}),
 			s.Hover(s.Background(theme.HoverBg)),
 		).OnClick(func() {
-			st.StartPick()
+			st.StartPick(kit.CiteDest{})
 		})
 		pickBtn.Children(func() {
 			ui.Dynamic(func() {
@@ -221,6 +201,10 @@ func viewNavBar(ts *theme.ThemeState, st *State) {
 				}
 				theme.StaticIcon("crosshair", theme.IconMD, col)
 			})
+		})
+
+		kit.SideCiteButton("browser-pick-side", locales.SideChat(), st.Actions.Side, func(target string) {
+			st.StartPick(kit.CiteDest{Side: true, Target: target})
 		})
 
 		theme.SmallIconButton("code", locales.BrowserDevTools()).Key("browser-devtools").OnClick(func() {

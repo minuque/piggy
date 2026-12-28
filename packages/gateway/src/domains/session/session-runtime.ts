@@ -45,7 +45,7 @@ import { PromptSuggestions } from "./prompt-suggestion.js"
 import { composePrompt, takeStaged, type AttachmentSink, type PromptImage } from "./attachments.js"
 import { MessageQueue } from "./message-queue.js"
 import { estimateContextUsage } from "./context-usage.js"
-import { firstUserMessageText, sessionListName } from "./session-label.js"
+import { firstUserMessageText, scopedSessionName, sessionListName } from "./session-label.js"
 import { readRecordedLoadout, readSessionAccess } from "./session-access.js"
 import { activityTime } from "./session-scan.js"
 import { readSubagentSpec } from "./subagent-meta.js"
@@ -387,7 +387,7 @@ export class PiHostSession implements SessionRuntime {
     const createdAt = this.sessionCreatedAt()
     const promptSuggestion = this.suggestions.current()
     const listName = sessionListName({
-      name: session.sessionName,
+      name: scopedSessionName(entries, session.sessionName),
       firstMessage: firstUserMessageText(entries),
     })
     return {

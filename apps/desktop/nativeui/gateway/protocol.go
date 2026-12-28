@@ -57,6 +57,10 @@ type SessionMetadata struct {
 
 	Dispatcher   bool   `json:"dispatcher,omitempty"`
 	DispatchedBy string `json:"dispatchedBy,omitempty"`
+
+	SideChat            bool   `json:"sideChat,omitempty"`
+	SideChatParentID    string `json:"sideChatParentId,omitempty"`
+	SideChatForkEntryID string `json:"sideChatForkEntryId,omitempty"`
 }
 
 func (m SessionMetadata) ProjectDir() string {
@@ -394,7 +398,6 @@ type UserPreferences struct {
 	UISize                int                    `json:"uiSize,omitempty"`
 	MarkdownFont          string                 `json:"markdownFont,omitempty"`
 	MarkdownSize          int                    `json:"markdownSize,omitempty"`
-	MarkdownLineHeight    float64                `json:"markdownLineHeight,omitempty"`
 	CodeFont              string                 `json:"codeFont,omitempty"`
 	CodeSize              int                    `json:"codeSize,omitempty"`
 	Contrast              int                    `json:"contrast,omitempty"`
@@ -444,6 +447,7 @@ type CommandResult struct {
 	Dispatcher *SessionMetadata  `json:"dispatcher,omitempty"`
 	Records    []DispatchRecord  `json:"records,omitempty"`
 	Handoff    *WorktreeHandoff  `json:"handoff,omitempty"`
+	Metadata   *SessionMetadata  `json:"metadata,omitempty"`
 }
 
 type SessionTreeNode struct {

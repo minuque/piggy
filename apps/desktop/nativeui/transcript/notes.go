@@ -150,6 +150,55 @@ func (s *State) cancelNote() {
 	s.quoteMark.Set(quoteMark{})
 }
 
+type SideTarget = kit.SideTarget
+
+type pendingQuote struct {
+	sessionID string
+	entryID   string
+	quote     string
+}
+
+func (s *State) requestQuote(sessionID, entryID, quote string) {
+	if s.OnOpenQuote != nil {
+		s.OnOpenQuote(sessionID, entryID, quote)
+		return
+	}
+	s.OpenQuote(sessionID, entryID, quote)
+}
+
+func (s *State) QueueQuote(sessionID, entryID, quote string) {
+	s.pendingQuote = pendingQuote{sessionID, entryID, quote}
+}
+
+func (s *State) applyPendingQuote(p *SessionPane) {
+	q := s.pendingQuote
+	if q.sessionID == "" || s.hub == nil || s.hub.ActiveSessionID != q.sessionID || p.ID != q.sessionID || !p.hydrated || len(p.slots) == 0 || s.hub.LoadingSession {
+		return
+	}
+	s.pendingQuote = pendingQuote{}
+	s.OpenQuote(q.sessionID, q.entryID, q.quote)
+}
+
+func (s *State) askSide(target string) {
+	mark := s.noteSel.mark
+	s.noteBarOpen.Set(false)
+	s.cancelNote()
+	if mark.quote != "" && s.OnAskSide != nil {
+		s.OnAskSide(mark.entryID, mark.quote, target)
+	}
+}
+
+func viewAskSideButtons(st *State) {
+	if st.OnAskSide == nil {
+		return
+	}
+	kit.SideCiteButton("note-side", locales.SideChat(), kit.SideCite{
+		Available: func() bool { return true },
+		Targets:   st.SideTargets,
+		NewTarget: session.NewSideChatTarget,
+	}, st.askSide)
+}
+
 func (s *State) OpenQuote(sessionID, entryID, quote string) {
 	if s.hub != nil && sessionID != "" && sessionID != s.hub.ActiveSessionID {
 		s.hub.SelectSession(sessionID)
@@ -194,7 +243,7 @@ func viewNoteLayer(ts *theme.ThemeState, st *State, root ui.Element) {
 	place := ui.Placement{Side: ui.SideBottom, Align: style.Center, Offset: theme.Space3}
 
 	ui.PopoverBase(anchor, st.noteBarOpen, func(panel ui.Element) {
-		panel.Key("note-bar").Style(theme.PopoverSurface(), style.Radius(theme.RadiusMD), style.Padding(theme.SpaceHalf), kit.PopoverMotion(ui.SideBottom))
+		panel.Key("note-bar").Style(style.Direction(style.Horizontal), style.Align(style.Center), theme.PopoverSurface(), style.Radius(theme.RadiusMD), style.Padding(theme.SpaceHalf), kit.PopoverMotion(ui.SideBottom))
 		panel.Children(func() {
 			btn := kit.SmallGhostButton("").Key("note-add").Label(locales.NoteAdd())
 			btn.Children(func() {
@@ -207,6 +256,7 @@ func viewNoteLayer(ts *theme.ThemeState, st *State, root ui.Element) {
 				st.noteBarOpen.Set(false)
 				st.quoteMark.Set(st.noteSel.mark)
 			})
+			viewAskSideButtons(st)
 		})
 	}, place)
 

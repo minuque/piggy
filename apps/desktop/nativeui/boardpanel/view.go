@@ -49,7 +49,13 @@ func viewToolbar(st *State) {
 	).Children(func() {
 		ui.DynamicOn(st.Selected.Get, func(count int) {
 			if count > 0 {
-				kit.SmallButton(kit.ButtonSecondary, locales.BoardCite(count)).Key("board-cite").OnClick(st.CiteSelection)
+				kit.CiteActions(kit.CiteSpec{
+					ChatKey:   "board-cite",
+					SideKey:   "board-cite-side",
+					ChatLabel: locales.BoardCite(count),
+					Side:      st.Actions.Side,
+					Cite:      st.CiteSelection,
+				})
 			}
 		})
 		ui.Spacer()
@@ -58,7 +64,6 @@ func viewToolbar(st *State) {
 			theme.SmallIconButton("download", locales.BoardExportFile()).Key("board-export-file").OnClick(st.ExportFile)
 			theme.SmallIconButton("trash", locales.BoardClear()).Key("board-clear").OnClick(func() { st.ClearConfirm.Set(true) })
 		})
-		theme.SmallCloseButton(locales.CommonClose()).Key("board-close").OnClick(st.Close)
 	})
 }
 

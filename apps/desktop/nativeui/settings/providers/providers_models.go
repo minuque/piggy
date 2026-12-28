@@ -114,7 +114,7 @@ func viewProviderModelsSection(ts *theme.ThemeState, st *State, hub *session.Hub
 				}
 				ui.List(visible, func(m gateway.ProviderModelItem) string { return prov.ID + ":" + m.ID }, func(m gateway.ProviderModelItem, r ui.ListRow) {
 					ui.Show(func() bool { return r.Index() > 0 }, func() {
-						ui.Box().Style(s.Width(s.Fill), s.Padding(0, theme.Space4)).Children(func() { ui.Divider() })
+						ui.Divider()
 					})
 					viewProviderModelRow(ts, st, hub, prov, m)
 				}).Style(

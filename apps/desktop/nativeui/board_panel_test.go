@@ -14,22 +14,22 @@ func TestBoardPanelTakesTheMainAreaAndGivesItBack(t *testing.T) {
 	wb.hub.Client = &dailyClient{}
 	tt.Advance(time.Second)
 	for _, other := range []struct {
-		view panelView
+		dock dockView
 		open func()
 	}{
-		{panelBrowser, wb.toggleBrowser},
-		{panelDaily, func() { wb.daily.Show("") }},
-		{panelChat, func() { wb.activatePanelView(panelChat) }},
+		{dockBrowser, wb.toggleBrowser},
+		{dockNone, func() { wb.daily.Show("") }},
+		{dockNone, wb.closeDock},
 	} {
-		wb.openBoard()
+		wb.openDock(dockBoard)
 		tt.Advance(time.Second)
-		if wb.currentPanelView() != panelBoard || wb.daily.Open.Peek() || wb.browser.Open.Peek() {
-			t.Fatalf("view = %v, want the board alone", wb.currentPanelView())
+		if wb.currentDock() != dockBoard || wb.daily.Open.Peek() || wb.browser.Open.Peek() {
+			t.Fatalf("dock = %v, want the board alone", wb.currentDock())
 		}
 		other.open()
 		tt.Advance(time.Second)
-		if wb.currentPanelView() != other.view || wb.boardPanel.Open.Peek() {
-			t.Fatalf("view = %v, want %v", wb.currentPanelView(), other.view)
+		if wb.currentDock() != other.dock || wb.boardPanel.Open.Peek() {
+			t.Fatalf("dock = %v, want %v", wb.currentDock(), other.dock)
 		}
 	}
 	if run := wb.keyActions()["piggy.board.toggle"].run; !run() || !wb.boardPanel.Open.Peek() || !run() || wb.boardPanel.Open.Peek() {
@@ -45,7 +45,7 @@ func TestBoardEventReachesTheHeaderCount(t *testing.T) {
 	if wb.boardPanel.Count.Peek() != 3 {
 		t.Fatalf("count = %d", wb.boardPanel.Count.Peek())
 	}
-	wb.openBoard()
+	wb.openDock(dockBoard)
 	tt.Advance(time.Second)
 	for _, label := range []string{locales.BoardExportPng(), locales.BoardExportFile(), locales.BoardClear()} {
 		if _, ok := tt.Find(label); !ok {

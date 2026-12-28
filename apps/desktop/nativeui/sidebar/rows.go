@@ -158,9 +158,9 @@ func viewGroupHeader(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 			}
 			projectIconView(st, hub, row.Cwd, func() bool { return !isCollapsed() }, func() float32 { return dirFontSize(ts) })
 			ui.Row().Style(style.Grow(1), style.MinWidth(0), style.Align(style.Center), style.Gap(theme.Space1)).Children(func() {
-				ui.Text(row.Label).Style(
+				kit.CutTip(ui.Text(row.Label).Style(
 					style.FontSize(func() float32 { return dirFontSize(ts) }),
-					style.FontWeight(theme.WeightRegular),
+					style.FontWeight(theme.WeightMedium),
 					style.TextColor(func() style.Color {
 						if !isCollapsed() || hovered.Get() {
 							return style.Palette.Text
@@ -168,7 +168,8 @@ func viewGroupHeader(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 						return style.Palette.TextMuted
 					}),
 					style.MaxLines(1),
-				)
+					style.MinWidth(0),
+				))
 				ui.Show(func() bool { return isCollapsed() && row.Count > 0 }, func() {
 					ui.Textf("(%d)", row.Count).Style(
 						style.FontSize(func() float32 { return max(10.5, dirFontSize(ts)-1) }),
@@ -364,7 +365,7 @@ func viewFolderSessionTrailing(ts *theme.ThemeState, st *State, hub *session.Hub
 				updatedAt = s.CreatedAt
 			}
 			if age := session.FormatAge(updatedAt, time.Now()); age != "" {
-				ui.Text(age).Style(style.FontSize(func() float32 { return statusFontSize(ts) }), style.TextColor(style.Palette.TextMuted))
+				ui.Text(age).Style(style.FontSize(func() float32 { return statusFontSize(ts) }), style.TextColor(style.Palette.TextMuted), style.FontFeatures("tnum"), style.NoShrink(true))
 			}
 		})
 	})
@@ -513,7 +514,7 @@ func viewInboxStateSlot(ts *theme.ThemeState, st *State, hub *session.Hub, item 
 			updatedAt = s.CreatedAt
 		}
 		if age := session.FormatAge(updatedAt, time.Now()); age != "" {
-			ui.Text(age).Style(style.FontSize(func() float32 { return statusFontSize(ts) }), style.TextColor(style.Palette.TextMuted), style.NoShrink(true))
+			ui.Text(age).Style(style.FontSize(func() float32 { return statusFontSize(ts) }), style.TextColor(style.Palette.TextMuted), style.FontFeatures("tnum"), style.NoShrink(true))
 		}
 	})
 }

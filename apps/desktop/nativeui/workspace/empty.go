@@ -154,7 +154,7 @@ func viewGitEmptyPanel(st *State, hub *session.Hub, files []gateway.GitDiffFile)
 	}
 }
 
-func viewGitDiffBody(st *State, hub *session.Hub, entry *gitFileEntry, p string, diffState func(*gitFileEntry, string) *editor.DiffState) {
+func viewGitDiffBody(st *State, hub *session.Hub, actions Actions, entry *gitFileEntry, p string, diffState func(*gitFileEntry, string) *editor.DiffState) {
 	switch {
 	case entry == nil || entry.loading:
 		kit.Skeleton(kit.SkeletonCompactCard)
@@ -180,6 +180,7 @@ func viewGitDiffBody(st *State, hub *session.Hub, entry *gitFileEntry, p string,
 		kit.EmptyState(kit.EmptyStateSpec{Size: kit.EmptyRow, Kind: kit.EmptyFirstUse, Title: locales.WorkspaceDiffTooLarge()})
 	default:
 		if d := diffState(entry, p); d != nil {
+			bindDiffCite(st, d, p, st.gitFileCacheKey(st.Cwd.Peek(), st.GitBase.Peek(), st.GitCommit.Peek(), p), actions)
 			editor.DiffView(d).Key("dv:" + p).Style(style.Width(style.Fill))
 		}
 	}

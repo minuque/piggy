@@ -36,8 +36,8 @@ func (w *Workbench) sidebarActions() sidebar.Actions {
 		ApplyUpdate:         w.applyUpdate,
 		OpenChild:           w.openSessionChild,
 		CloseChild:          w.closeSessionChild,
-		ShowChat:            func() { w.activatePanelView(panelChat) },
-		OpenDaily:           func() { w.activatePanelView(panelDaily) },
+		ShowChat:            w.showChat,
+		OpenDaily:           func() { w.daily.Show("") },
 		DropSession:         w.dropSessionReference,
 	}
 }

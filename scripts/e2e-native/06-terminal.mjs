@@ -132,9 +132,7 @@ export async function runTerminalScenario(binPath) {
 
         await app.pressKey("view-terminal")
         await app.waitForKey("terminal-panel", 10_000)
-        await app.pressKey("term-close-panel")
-        await app.waitForText("关闭终端面板？")
-        await app.pressText(/^关闭$/)
+        await app.pressKey("dock-close")
         await app.waitForNoKey("terminal-panel")
 
         await app.pressKey("view-terminal")
@@ -151,8 +149,7 @@ export async function runTerminalScenario(binPath) {
 
         await citeOnceTerminalHasOutput(app)
 
-        await app.pressKey("view-terminal")
-        await app.waitForKey("terminal-panel", 10_000)
+        await app.waitForKey("terminal-panel")
         await app.idle()
         const [termView] = await app.keysWithPrefix("term-view:")
         const { x, y, width, height } = termView.bounds
@@ -161,7 +158,11 @@ export async function runTerminalScenario(binPath) {
           events: [{ type: "click", x: x + width / 2, y: y + height / 2, button: "right" }],
         })
         const citeItem = await waitForMenuItem(app, "引用到对话")
+        const beforeMenuCite = await app.composerValue()
         await app.call("act", { window: app.windowId, id: citeItem.id, action: "press" })
+        await app.waitForComposerChange(beforeMenuCite)
+        await app.waitForKey("terminal-panel")
+        await app.pressKey("dock-close")
         await app.waitForNoKey("terminal-panel")
 
         await app.focusText("消息输入框")
@@ -183,14 +184,13 @@ export async function runTerminalScenario(binPath) {
         await app.focusKey(`term-tab:${results[0].id}`)
         await app.key("Delete")
         await app.waitForNoKey(`term-tab:${results[0].id}`)
-        await app.pressKey("view-chat")
+        await app.pressKey("dock-close")
+        await app.waitForNoKey("dock-close")
         await app.waitForText("终端已关闭")
 
         await app.pressKey("view-browser")
         await app.waitForKey("browser-panel", 10_000)
-        await app.pressKey("browser-close-panel")
-        await app.waitForText("关闭浏览器面板？")
-        await app.pressText(/^关闭$/)
+        await app.pressKey("dock-close")
         await app.waitForNoKey("browser-panel")
 
         await app.pressKey("view-browser")
@@ -200,7 +200,7 @@ export async function runTerminalScenario(binPath) {
         await app.waitForKey("browser-reload", 10_000)
         await app.waitForKey("browser-back", 10_000)
 
-        await app.pressKey("view-chat")
+        await app.pressKey("view-browser")
         await app.waitForNoKey("browser-panel")
       },
     )
@@ -212,13 +212,15 @@ export async function runTerminalScenario(binPath) {
 }
 
 async function citeOnceTerminalHasOutput(app) {
+  const before = await app.composerValue()
   const deadline = performance.now() + 30_000
   while (performance.now() < deadline) {
-    if (!(await app.getNodes()).some((n) => n.key === "terminal-panel")) return
     await app.pressKey("term-cite")
     await sleep(500)
+    if ((await app.composerValue()) !== before) break
   }
-  await app.waitForNoKey("terminal-panel", 1_000)
+  await app.waitForComposerChange(before, 1_000)
+  await app.waitForKey("terminal-panel", 1_000)
 }
 
 async function waitForTabs(app, count) {

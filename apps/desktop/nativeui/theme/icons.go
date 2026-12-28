@@ -48,6 +48,11 @@ func SmallIconButton(icon, label string, tint ...s.Color) ui.Element {
 	return iconButton(icon, label, IconMD, smallIconButtonPad, tint...)
 }
 
+func SmallStaticIconButton(icon, label string) ui.Element {
+	b := ui.Button("").Label(label).Tooltip(label).Style(ghostIconStyle(smallIconButtonPad))
+	return b.Children(func() { StaticIconFor(b, icon, IconMD, s.Palette.TextMuted, s.Palette.Text) })
+}
+
 func SmallToneButton(icon, label string, tone, fill s.Color) ui.Element {
 	b := ui.Button("").Label(label).Tooltip(label).Style(
 		ghostIconStyle(smallIconButtonPad),

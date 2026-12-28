@@ -25,7 +25,7 @@ func TestResetDefaultsOnlyOnPagesWithDefaults(t *testing.T) {
 	st.Host.PatchPreferences = func(_ *session.Hub, p map[string]any) { patch = p }
 	appearance.ResetDefaults(&session.Hub{})
 	d := session.DefaultPreferences()
-	if patch["markdownFont"] != d.MarkdownFont || patch["markdownLineHeight"] != d.MarkdownLineHeight || patch["theme"] != d.Theme || patch["chatMaxWidth"] != d.ChatMaxWidth {
+	if patch["markdownFont"] != d.MarkdownFont || patch["theme"] != d.Theme || patch["chatMaxWidth"] != d.ChatMaxWidth {
 		t.Fatalf("appearance reset patch = %v", patch)
 	}
 }

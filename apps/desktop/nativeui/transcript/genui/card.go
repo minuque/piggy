@@ -34,7 +34,7 @@ func View(host *Host, card func() *session.GenuiCard) {
 		}
 		el.Children(func() {
 			viewHeader(c, s)
-			ui.Column().Style(style.Width(style.Fill), style.Gap(theme.Space4)).Children(func() {
+			ui.Column().Style(style.Width(style.Fill), style.Gap(theme.Space5)).Children(func() {
 				for _, id := range c.plan.roots {
 					c.child(id)
 				}
@@ -48,7 +48,7 @@ func View(host *Host, card func() *session.GenuiCard) {
 func viewHeader(c Context, s *gateway.GenuiSurface) {
 	if s.Question == "" {
 		if s.Title != "" {
-			ui.Text(s.Title).Role(ui.RoleHeading).Style(theme.Text(theme.TextLG), style.FontWeight(theme.WeightSemibold))
+			ui.Text(s.Title).Role(ui.RoleHeading).Style(theme.Text(theme.TextXL), style.FontWeight(theme.WeightSemibold))
 		}
 		return
 	}
@@ -57,8 +57,8 @@ func viewHeader(c Context, s *gateway.GenuiSurface) {
 			ui.Text(s.Title).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted))
 		}
 		ui.Row().Style(style.Width(style.Fill), style.Gap(theme.Space2), style.Align(style.Start)).Children(func() {
-			theme.StaticIcon("message-circle-question", theme.IconMD, style.Palette.TextMuted).Style(theme.TextIcon(theme.TextLG), style.Margin(theme.SpaceHalf, 0, 0, 0), style.NoShrink(true))
-			ui.Text(s.Question).Role(ui.RoleHeading).Selectable().Style(theme.Text(theme.TextLG), style.FontWeight(theme.WeightSemibold), style.Grow(1), style.MinWidth(0))
+			theme.StaticIcon("message-circle-question", theme.IconMD, style.Palette.TextMuted).Style(theme.TextIcon(theme.TextXL), style.Margin(theme.SpaceHalf, 0, 0, 0), style.NoShrink(true))
+			ui.Text(s.Question).Role(ui.RoleHeading).Selectable().Style(theme.Text(theme.TextXL), style.LineHeight(theme.LineCompact), style.FontWeight(theme.WeightSemibold), style.Grow(1), style.MinWidth(0))
 			ui.DynamicOn(ui.NewMemo(c.State).Get, viewStateTag)
 		})
 	})

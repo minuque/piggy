@@ -77,10 +77,9 @@ export const NOTIFY_SOUNDS = [
   "error-low",
 ] as const
 export const NOTIFY_VOLUMES = Array.from({ length: 21 }, (_, index) => index * 5)
-export const CHAT_MAX_WIDTHS = [0, ...Array.from({ length: 11 }, (_, index) => 640 + index * 64)]
+export const CHAT_MAX_WIDTHS = [0, ...Array.from({ length: 17 }, (_, index) => 640 + index * 40)]
 export const UI_SIZES = [12, 13, 14, 15, 16] as const
 export const MARKDOWN_SIZES = [12, 13, 14, 15, 16, 17, 18, 19, 20] as const
-export const MARKDOWN_LINE_HEIGHTS = [1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2] as const
 export const CODE_SIZES = [10, 11, 12, 13, 14, 15, 16] as const
 export const CONTRASTS = Array.from({ length: 31 }, (_, index) => 50 + index * 5)
 export const RAIL_SECTIONS = ["environment", "git", "context", "tasks"] as const
@@ -94,12 +93,11 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   uiSize: 14,
   markdownFont: "Geist",
   markdownSize: 14,
-  markdownLineHeight: 1.7,
   codeFont: "Geist Mono",
   codeSize: 13,
   contrast: 100,
   locale: "zh-CN",
-  chatMaxWidth: 768,
+  chatMaxWidth: 800,
   notify: true,
   notifyComplete: true,
   notifyInput: true,
@@ -299,12 +297,6 @@ function railLayout(value: unknown): UserRailLayout {
 
 const FIRST_RUN = { onboarded: false }
 
-function normalizeLineHeight(value: unknown): number | undefined {
-  if (typeof value !== "number" || !Number.isFinite(value)) return undefined
-  const rounded = Math.round(value * 10) / 10
-  return MARKDOWN_LINE_HEIGHTS.find((item) => item === rounded)
-}
-
 function normalizeNotifyPositions(
   sessionValue: unknown,
   toastValue: unknown,
@@ -332,7 +324,6 @@ function normalizeNotifyPositions(
 function normalizePreferences(raw: Record<string, unknown>): UserPreferences {
   const uiSize = UI_SIZES.find((size) => size === raw.uiSize)
   const markdownSize = MARKDOWN_SIZES.find((size) => size === raw.markdownSize)
-  const markdownLineHeight = normalizeLineHeight(raw.markdownLineHeight)
   const codeSize = CODE_SIZES.find((size) => size === raw.codeSize)
   const contrast = CONTRASTS.find((value) => value === raw.contrast)
   const notifyVolume = NOTIFY_VOLUMES.find((value) => value === raw.notifyVolume)
@@ -350,7 +341,6 @@ function normalizePreferences(raw: Record<string, unknown>): UserPreferences {
     uiSize: uiSize ?? DEFAULT_PREFERENCES.uiSize,
     markdownFont: text(raw.markdownFont, DEFAULT_PREFERENCES.markdownFont),
     markdownSize: markdownSize ?? DEFAULT_PREFERENCES.markdownSize,
-    markdownLineHeight: markdownLineHeight ?? DEFAULT_PREFERENCES.markdownLineHeight,
     codeFont: text(raw.codeFont, DEFAULT_PREFERENCES.codeFont),
     codeSize: codeSize ?? DEFAULT_PREFERENCES.codeSize,
     contrast: contrast ?? DEFAULT_PREFERENCES.contrast,
@@ -439,13 +429,6 @@ function pickPatch(input: Record<string, unknown>): UserPreferencesPatch {
 
     if (size === undefined) throw new PreferencesError("markdownSize 取值不合法")
     patch.markdownSize = size
-  }
-
-  if (patchEntry(input, "markdownLineHeight")) {
-    const lineHeight = normalizeLineHeight(input.markdownLineHeight)
-
-    if (lineHeight === undefined) throw new PreferencesError("markdownLineHeight 取值不合法")
-    patch.markdownLineHeight = lineHeight
   }
 
   if (patchEntry(input, "codeFont")) patch.codeFont = requiredText("codeFont", input.codeFont)

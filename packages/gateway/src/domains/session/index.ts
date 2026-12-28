@@ -75,7 +75,7 @@ export {
 export { SessionIndex, type SessionIndexOptions } from "./session-index.js"
 export { firstUserMessageText, recentSessionCwd, sessionListName } from "./session-label.js"
 export type { AgentNote } from "./agent-notes.js"
-export { ACCESS_ENTRY, readRecordedLoadout, readSessionAccess } from "./session-access.js"
+export { readRecordedLoadout, readSessionAccess, recordAccess } from "./session-access.js"
 export { PiHostSession } from "./session-runtime.js"
 export { activityTime, indexSessionText, type IndexedSession } from "./session-scan.js"
 export { SessionFileWatcher, type SessionFileWatcherOptions } from "./session-watcher.js"
@@ -106,6 +106,7 @@ export {
   type SubagentTurn,
   type TurnOutcome,
 } from "./subagent-meta.js"
+export { readSidechatSpec } from "./sidechat-meta.js"
 export { TranscriptReader } from "./transcript-reader.js"
 export { TranscriptProjection } from "./transcript.js"
 export { TurnOwnership } from "./turn-ownership.js"

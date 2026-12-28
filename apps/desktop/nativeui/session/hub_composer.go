@@ -144,6 +144,9 @@ func (h *Hub) ActiveModel() (gateway.ModelRef, string, bool) {
 		return gateway.ModelRef{}, "", false
 	}
 	model, thinking := h.defaultOrFallbackModel()
+	if inherited, level, ok := h.parentModel(); ok {
+		model, thinking = inherited, level
+	}
 	if b := h.PeekBucket(h.ActiveSessionID); b != nil {
 		if b.DraftModel.ID != "" {
 			model = b.DraftModel

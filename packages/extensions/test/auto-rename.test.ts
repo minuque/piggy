@@ -2,10 +2,11 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent"
+import { SIDECHAT_ENTRY } from "@piggy/protocol"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { loadAutoRenameConfig } from "../src/auto-rename/config.ts"
-import autoRename, { cleanTitle } from "../src/auto-rename/index.ts"
+import autoRename, { cleanTitle, collectSnippet } from "../src/auto-rename/index.ts"
 
 let root: string
 let agentDir: string
@@ -245,5 +246,40 @@ describe("auto-rename", () => {
 
     await h.runCommand("auto-rename", "自定义名称")
     expect(h.getName()).toBe("自定义名称")
+  })
+
+  it("侧聊只按 SIDECHAT_ENTRY 之后的对话命名，不把父会话历史拿来起名", async () => {
+    const branch: Array<Record<string, unknown>> = [
+      { type: "message", message: { role: "user", content: "父会话首句" } },
+      {
+        type: "message",
+        message: { role: "assistant", content: [{ type: "text", text: "父答" }] },
+      },
+      {
+        type: "custom",
+        customType: SIDECHAT_ENTRY,
+        data: { sessionId: "s1", parentSessionId: "p1" },
+      },
+    ]
+    const h = createHarness({ replyText: "核对分栏动效", branch })
+
+    await h.emit("session_start", {})
+    expect(h.streamSimple).not.toHaveBeenCalled()
+    expect(h.getName()).toBeUndefined()
+
+    branch.push(
+      { type: "message", message: { role: "user", content: "核对分栏动效" } },
+      {
+        type: "message",
+        message: { role: "assistant", content: [{ type: "text", text: "好的" }] },
+      },
+    )
+    const { userCount, snippet } = collectSnippet(h.ctx, { includeAssistant: true })
+    expect(userCount).toBe(1)
+    expect(snippet).toContain("核对分栏动效")
+    expect(snippet).not.toContain("父会话首句")
+
+    await h.emit("agent_settled", { aborted: false })
+    expect(h.getName()).toBe("核对分栏动效")
   })
 })

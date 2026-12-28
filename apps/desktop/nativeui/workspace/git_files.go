@@ -41,8 +41,10 @@ func (s *State) FocusAndExpandGitFile(hub *session.Hub, relPath string) {
 func (s *State) revealGitFile(relPath string) {
 	diff := s.GitDiff.Peek()
 	if s.gitFeedEl == nil || diff == nil {
+		s.pendingReveal = relPath
 		return
 	}
+	s.pendingReveal = ""
 	files := s.gitIndexOf(diff).files(s.GitSearchQuery.Peek())
 	if i := slices.IndexFunc(files, func(f gateway.GitDiffFile) bool { return f.Path == relPath }); i >= 0 {
 		s.gitFeedEl.ScrollTo(i, style.Start, ui.Smooth)

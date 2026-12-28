@@ -32,6 +32,8 @@ const (
 	paneHeadH          float32 = 40
 	minimapW           float32 = 72
 	minimapMinRowW     float32 = 560
+	treeAutoFoldW      float32 = 540
+	treeAutoExpandW    float32 = 700
 	DefaultCommitsH    float32 = 210
 	minCommitsH        float32 = 96
 	minRailTreeH       float32 = 120
@@ -43,6 +45,8 @@ type Actions struct {
 	HeaderLeftPad func(ui.TitleBar) float32
 	ViewSwitch    func()
 	CiteFile      func(relPath string)
+	CiteCode      func(session.CodeQuote, kit.CiteDest)
+	Side          kit.SideCite
 	CopyText      func(text string)
 	OpenExternal  func(url string)
 	OpenPath      func(path string)
@@ -111,6 +115,12 @@ type State struct {
 	SearchTruncated   *ui.Signal[bool]
 	SearchLoading     *ui.Signal[bool]
 
+	commentStore
+	fileSelected     *ui.Signal[fileSelection]
+	treeAutoHidden   bool
+	treePinnedNarrow bool
+	paneWidth        float32
+	pendingReveal    string
 	mu               sync.Mutex
 	gitFiles         map[string]*gitFileEntry
 	dirNodes         map[string][]*FileTreeNode
@@ -243,6 +253,8 @@ func NewState() *State {
 		SearchMatches:     ui.NewSignalFunc([]gateway.ContentSearchMatch(nil), nil),
 		SearchTruncated:   ui.NewSignal(false),
 		SearchLoading:     ui.NewSignal(false),
+		commentStore:      newCommentStore(),
+		fileSelected:      ui.NewSignal(fileSelection{}),
 		gitFiles:          make(map[string]*gitFileEntry),
 		dirNodes:          make(map[string][]*FileTreeNode),
 		dirLoading:        make(map[string]bool),
@@ -257,6 +269,8 @@ func (s *State) SyncWorkspace(hub *session.Hub, cwd string) {
 		return
 	}
 	s.Cwd.Set(cwd)
+	s.resetComments()
+	s.pendingReveal = ""
 	s.GitBase.Set("")
 	s.GitCommit.Set("")
 	s.selectGitFile("")

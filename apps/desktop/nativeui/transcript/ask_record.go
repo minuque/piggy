@@ -55,7 +55,7 @@ func viewAskRecordRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 								answered++
 							}
 						}
-						ui.Textf("%d / %d", answered, len(row.AskLines)).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted), style.NoShrink(true))
+						ui.Textf("%d / %d", answered, len(row.AskLines)).Style(theme.Text(theme.TextSM), style.FontFeatures("tnum"), style.TextColor(style.Palette.TextMuted), style.NoShrink(true))
 					}
 				})
 				for idx, line := range row.AskLines {

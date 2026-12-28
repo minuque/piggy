@@ -51,6 +51,7 @@ func viewFooter(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, 
 	row := ui.Row().Key("composer-footer")
 	narrow := foldsLabels(row)
 	inSession := func() bool { return !st.HomeMode.Get() }
+	projectShown := func() bool { return !st.Side && inSession() && st.ActiveCwdSig.Get() != "" }
 	row.Style(
 		s.Width(s.Fill),
 		s.Height(theme.ControlSM),
@@ -59,10 +60,10 @@ func viewFooter(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, 
 		s.Gap(theme.Space1),
 		s.Align(s.Center),
 	).Children(func() {
-		ui.Show(func() bool { return inSession() && st.ActiveCwdSig.Get() != "" }, func() {
+		ui.Show(projectShown, func() {
 			viewFooterProject(st, act, narrow)
 		})
-		ui.Show(func() bool { return inSession() && st.ActiveCwdSig.Get() != "" && st.HasWorkspaceGitSig.Get() }, func() {
+		ui.Show(func() bool { return projectShown() && st.HasWorkspaceGitSig.Get() }, func() {
 			viewFooterBranch(ts, st, hub, act, narrow)
 		})
 		ui.Spacer()
@@ -70,7 +71,9 @@ func viewFooter(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, 
 			viewShellFooterHints(ts, st, hub)
 		})
 		ui.Show(func() bool { return inSession() && !st.ShellMode() }, func() {
-			viewStashFooterButton(ts, st, hub, cardAnchor)
+			if !st.Side {
+				viewStashFooterButton(ts, st, hub, cardAnchor)
+			}
 			viewModelPicker(ts, st, hub, act.OpenProviders, act.QuotaWarning, narrow)
 			if act.RenderContextRing != nil {
 				ui.Box().Style(s.Width(theme.ControlSM), s.Height(theme.ControlSM), s.Justify(s.Center), s.Align(s.Center), s.NoShrink(true)).Children(func() {
@@ -171,24 +174,10 @@ func viewFooterBranch(ts *theme.ThemeState, st *State, hub *session.Hub, act Act
 			}),
 		)
 		ui.Show(func() bool { return st.WorkspaceGitSig.Get().Worktree }, func() {
-			ui.Box().Style(
-				s.Padding(0, theme.Space1),
-				s.Radius(theme.RadiusXS),
-				s.Background(theme.HoverBg),
-				s.NoShrink(true),
-			).Children(func() {
-				ui.Text(locales.ComposerBranchWorktree()).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
-			})
+			kit.Tag(locales.ComposerBranchWorktree(), s.Palette.TextMuted, theme.HoverBg)
 		})
 		ui.Show(func() bool { return st.WorkspaceGitSig.Get().Detached }, func() {
-			ui.Box().Style(
-				s.Padding(0, theme.Space1),
-				s.Radius(theme.RadiusXS),
-				s.Background(theme.HoverBg),
-				s.NoShrink(true),
-			).Children(func() {
-				ui.Text(locales.ComposerBranchDetached()).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
-			})
+			kit.Tag(locales.ComposerBranchDetached(), s.Palette.TextMuted, theme.HoverBg)
 		})
 	})
 
@@ -211,7 +200,7 @@ func viewFooterBranch(ts *theme.ThemeState, st *State, hub *session.Hub, act Act
 					if totals.Files == 0 {
 						ui.Text(locales.ComposerGitNoChanges()).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.NoShrink(true))
 					} else {
-						ui.Text(locales.ComposerGitDiffFiles(totals.Files)).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.Text), s.SingleLine(true), s.NoShrink(true))
+						ui.Text(locales.ComposerGitDiffFiles(totals.Files)).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.Text), s.SingleLine(true), s.NoShrink(true), s.FontFeatures("tnum"))
 						if totals.Added > 0 || totals.Deleted > 0 {
 							kit.DiffPair(ts, func() int { return totals.Added }, func() int { return totals.Deleted })
 						}
@@ -219,12 +208,12 @@ func viewFooterBranch(ts *theme.ThemeState, st *State, hub *session.Hub, act Act
 					if diff.Ahead > 0 {
 						ui.Text(fmt.Sprintf("↑%d", diff.Ahead)).
 							Label(locales.ComposerGitAhead(diff.Ahead)).
-							Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.NoShrink(true))
+							Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.NoShrink(true), s.FontFeatures("tnum"))
 					}
 					if diff.Behind > 0 {
 						ui.Text(fmt.Sprintf("↓%d", diff.Behind)).
 							Label(locales.ComposerGitBehind(diff.Behind)).
-							Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.NoShrink(true))
+							Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.NoShrink(true), s.FontFeatures("tnum"))
 					}
 				})
 			})

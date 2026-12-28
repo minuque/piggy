@@ -279,7 +279,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 							Key("session-list").
 							OnChange(func() {
 								id := st.SelectedKey.Peek()
-								if kind, childID, ok := strings.Cut(id, ":"); ok && (kind == ChildTerminal || kind == ChildBrowser) {
+								if kind, childID, ok := strings.Cut(id, ":"); ok && (kind == ChildTerminal || kind == ChildBrowser || kind == ChildSideChat) {
 									for _, r := range st.Rows {
 										if r.Kind == "child" && r.ChildKind == kind && r.ChildID == childID {
 											if act.OpenChild != nil {
@@ -397,7 +397,7 @@ func viewScopeMenu(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 					})
 					pick.Children(func() {
 						theme.ProjectIcon(ProjectIconSpec(hub, p.Cwd), false, theme.InlineIconSize(dirSz))
-						ui.Text(p.Name).Style(style.FontSize(dirSz), style.MaxLines(1), style.Grow(1), style.MinWidth(0))
+						kit.CutTip(ui.Text(p.Name).Style(style.FontSize(dirSz), style.MaxLines(1), style.Grow(1), style.MinWidth(0)))
 					})
 					ui.Show(isChecked, func() {
 						theme.StaticIcon("check", theme.InlineIconSize(dirSz), theme.AccentInk)

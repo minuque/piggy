@@ -94,7 +94,7 @@ func (p chartProps) withUnit(number string) string {
 	case p.Unit == "%":
 		return number + p.Unit
 	}
-	return number + " " + p.Unit
+	return theme.FormatUnit(number, p.Unit)
 }
 
 func groupDigits(number string) string {

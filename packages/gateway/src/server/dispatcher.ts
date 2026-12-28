@@ -601,6 +601,7 @@ export class Dispatcher {
     const source = (await service.sessionMetadata()).find((item) => item.id === sessionId)
 
     if (!source?.cwd) throw new GatewayError("not_found", `No such session: ${String(sessionId)}`)
+    if (source.sideChat) throw invalid("A side chat stays read-only in its parent's folder")
     if (source.subagent) throw invalid("A subagent works in its main session's folder")
     if (this.isDispatcher(source.id)) throw invalid("The dispatcher itself cannot move")
     if (service.workspace.worktrees.owns(source.cwd))

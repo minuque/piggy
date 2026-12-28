@@ -233,6 +233,7 @@ func viewCodeCardError(ts *theme.ThemeState, entry *session.ToolCallEntry) {
 		ui.Text(clip(entry.Output, 2000)).Style(
 			style.Font(ts.MonoFont),
 			style.FontSize(ts.CodeSize),
+			style.LineHeight(toolCodeLineHeight),
 			style.TextColor(style.Palette.Danger),
 		).Selectable()
 	})

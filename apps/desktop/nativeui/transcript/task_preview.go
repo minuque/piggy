@@ -183,6 +183,7 @@ func viewTaskPreviewDialog(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			Label(func() string { return st.currentPreviewItem().Title }).
 			Style(
 				theme.PageDialogSurface(),
+				style.Width(ts.PreviewDialogWidth),
 				kit.DialogPanelMotion(),
 				style.Direction(style.Vertical),
 				style.Background(style.Palette.Background),

@@ -1,5 +1,13 @@
 import type { TranscriptItem } from "./transcript.js"
 
+export const SIDECHAT_ENTRY = "piggy.sidechat"
+
+export interface SideChatSpec {
+  sessionId: string
+  parentSessionId: string
+  forkedFromEntryId?: string
+}
+
 /** SessionMetadata 不带消息数/模型；侧栏卡片从 Pi 文件投影。 */
 export interface SessionCard {
   id: string

@@ -42,8 +42,8 @@ func TestDailyPanelTakesTheMainAreaAndGivesItBack(t *testing.T) {
 			}
 			tt.Advance(20 * time.Millisecond)
 		}
-		if wb.currentPanelView() != panelDaily {
-			t.Fatalf("view = %v", wb.currentPanelView())
+		if !wb.daily.Open.Peek() {
+			t.Fatal("the daily note is closed")
 		}
 	}
 	wb.workspace.Open.Set(true)
@@ -55,11 +55,9 @@ func TestDailyPanelTakesTheMainAreaAndGivesItBack(t *testing.T) {
 	if _, ok := tt.Find(locales.DailyDispatch()); !ok {
 		t.Fatal("the note tools are missing")
 	}
-	if err := tt.Click(locales.WorkspaceChat()); err != nil {
-		t.Fatal(err)
-	}
-	if wb.currentPanelView() != panelChat {
-		t.Fatalf("view = %v", wb.currentPanelView())
+	wb.showChat()
+	if wb.daily.Open.Peek() || wb.currentDock() != dockNone {
+		t.Fatal("showing the chat must leave the daily note")
 	}
 	tt.Advance(time.Second)
 	open()
@@ -67,15 +65,15 @@ func TestDailyPanelTakesTheMainAreaAndGivesItBack(t *testing.T) {
 	wb.hub.Client = nil
 	wb.hub.SelectSession("s2")
 	wb.hub.Client = client
-	if wb.currentPanelView() != panelChat {
+	if wb.daily.Open.Peek() {
 		t.Fatal("opening a session must leave the daily note")
 	}
 	tt.Advance(time.Second)
 	open()
 	wb.toggleBrowser()
 	tt.Advance(time.Second)
-	if wb.currentPanelView() != panelBrowser {
-		t.Fatalf("view = %v", wb.currentPanelView())
+	if wb.currentDock() != dockBrowser || wb.daily.Open.Peek() {
+		t.Fatalf("dock = %v", wb.currentDock())
 	}
 	if run := wb.keyActions()["piggy.daily.toggle"].run; !run() || !wb.daily.Open.Peek() || !run() || wb.daily.Open.Peek() {
 		t.Fatal("the shortcut must toggle the daily note")
@@ -99,8 +97,8 @@ func TestDailyToolCardOpensItsDate(t *testing.T) {
 		}
 		tt.Advance(time.Second)
 	}
-	if wb.currentPanelView() != panelDaily || wb.daily.Date() != "2026-03-04" {
-		t.Fatalf("view %v date %q", wb.currentPanelView(), wb.daily.Date())
+	if !wb.daily.Open.Peek() || wb.daily.Date() != "2026-03-04" {
+		t.Fatalf("open %v date %q", wb.daily.Open.Peek(), wb.daily.Date())
 	}
 }
 

@@ -14,6 +14,7 @@ type contextRef struct {
 	text      string
 	label     string
 	comment   string
+	code      CodeQuote
 }
 
 const (
@@ -31,8 +32,8 @@ const (
 
 var (
 	reContextID          = regexp.MustCompile(`^[A-Za-z0-9_.:-]{1,128}$`)
-	reContextEntry       = regexp.MustCompile(`<context kind="(session|reply|terminal|browser|board)" id="(ctx-\d+)">\n([\s\S]*?)\n</context>`)
-	reContextMarker      = regexp.MustCompile(`\[(Session|Reply|Terminal|Browser|Board): ([^\[\]\n]*); ref=(ctx-\d+)\]`)
+	reContextEntry       = regexp.MustCompile(`<context kind="(session|reply|terminal|browser|board|code)" id="(ctx-\d+)">\n([\s\S]*?)\n</context>`)
+	reContextMarker      = regexp.MustCompile(`\[(Session|Reply|Terminal|Browser|Board|Code): ([^\[\]\n]*); ref=(ctx-\d+)\]`)
 	reContextLink        = regexp.MustCompile(`\[([^\[\]\n]{0,512})\]\((piggy-context://v1/[^\s)]+)\)`)
 	reContextUnescape    = regexp.MustCompile(`(?i)&lt;(/?(?:piggy_context|context)\b)`)
 	reImageNotesSuffix   = regexp.MustCompile(`(?:\A|\n\n)\[Image[ :][^\n]*\](?:\n\[Image[ :][^\n]*\])*\z`)
@@ -121,6 +122,10 @@ func dedentTwoSpaces(lines []string) string {
 
 func parseEnvelopeEntry(kind, body string) (contextRef, bool) {
 	lines := strings.Split(body, "\n")
+	if kind == "code" {
+		code, ok := parseCodeEnvelope(lines)
+		return codeContextRef(code), ok
+	}
 	if kind == "session" {
 		var titleLine, idLine string
 		for _, line := range lines {
@@ -290,6 +295,10 @@ func parseContextHref(href, label string) (contextRef, bool) {
 	if hasQuery && strings.Contains(query, "?") {
 		return contextRef{}, false
 	}
+	if pathPart == "code" {
+		code, ok := parseCodeQuery(query, label)
+		return codeContextRef(code), ok && hasQuery
+	}
 	segs := strings.Split(pathPart, "/")
 	if len(segs) < 2 || len(segs) > 3 {
 		return contextRef{}, false
@@ -395,6 +404,10 @@ func parseContextHref(href, label string) (contextRef, bool) {
 	}, true
 }
 
+func codeContextRef(code CodeQuote) contextRef {
+	return contextRef{kind: "code", text: code.Text, label: code.Label, comment: code.Comment, code: code}
+}
+
 func boardContextRef(sessionID, label, text string) (contextRef, bool) {
 	if !reContextID.MatchString(sessionID) || strings.TrimSpace(text) == "" || utf8.RuneCountInString(text) > boardQuoteMax {
 		return contextRef{}, false
@@ -403,6 +416,9 @@ func boardContextRef(sessionID, label, text string) (contextRef, bool) {
 }
 
 func contextRefToPart(ref contextRef) UserPart {
+	if ref.kind == "code" {
+		return UserPart{Kind: UserPartCodeRef, Label: ref.label, Quote: ref.text, Comment: ref.comment, URL: ref.code.Href()}
+	}
 	if ref.kind == "session" {
 		return UserPart{
 			Kind:      UserPartSessionRef,
@@ -520,6 +536,8 @@ func splitContextSegments(body string, refs map[string]contextRef) []UserPart {
 			expected = "browser"
 		} else if kindWord == "Board" {
 			expected = "board"
+		} else if kindWord == "Code" {
+			expected = "code"
 		}
 		ref, ok := refs[refID]
 		if !ok || ref.kind != expected {
@@ -562,6 +580,10 @@ func formatContextDisplayText(clean string, refs map[string]contextRef, stripDan
 			b.WriteByte(']')
 		case UserPartBoardRef:
 			b.WriteString("[Board: ")
+			b.WriteString(markerLabel(seg.Label))
+			b.WriteByte(']')
+		case UserPartCodeRef:
+			b.WriteString("[Code: ")
 			b.WriteString(markerLabel(seg.Label))
 			b.WriteByte(']')
 		case UserPartBrowserRef:

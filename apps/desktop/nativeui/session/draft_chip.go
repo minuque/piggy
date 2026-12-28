@@ -37,6 +37,8 @@ func ParseDraftChip(href, label string) (DraftChip, bool) {
 		return nil, false
 	}
 	switch ref.kind {
+	case "code":
+		return ref.code, true
 	case "reply":
 		return ReplyQuote{SessionID: ref.sessionID, EntryID: ref.entryID, Quote: ref.text, Comment: ref.comment, Label: ref.label}, true
 	case "board":

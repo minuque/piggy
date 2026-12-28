@@ -153,7 +153,7 @@ func viewTable(c Context, p tableProps) {
 		table := ui.Table(rows, func(row int) int { return row }, columns, func(row, col int) {
 			viewCell(p.cell(row, col), p.align(col))
 		}).RowHeight(0).Sort(order).Columns(widths)
-		table.Key(c.Key("table")).Label(label).Style(style.Width(style.Fill), theme.Text(theme.TextMD))
+		table.Key(c.Key("table")).Label(label).Style(style.Width(style.Fill), theme.Text(theme.TextMD), style.FontFeatures("tnum"))
 		if len(p.Rows) > tableCollapsedRows {
 			kit.SmallGhostButton("").Key(c.Key("rows")).
 				Label(func() string { return tableToggleLabel(expanded.Get(), len(p.Rows)) }).
@@ -176,7 +176,7 @@ func tableToggleLabel(expanded bool, rows int) string {
 func viewCell(v any, align style.Alignment) {
 	switch x := v.(type) {
 	case string:
-		ui.Text(x).Selectable().Style(style.NoWrap(false), style.MinWidth(0), style.TextAlign(align))
+		ui.Text(x).Selectable().Style(style.NoWrap(false), style.LineHeight(theme.LineCompact), style.MinWidth(0), style.TextAlign(align))
 	case json.Number:
 		ui.Text(x.String()).Selectable().Style(style.FontFeatures("tnum"))
 	case bool:

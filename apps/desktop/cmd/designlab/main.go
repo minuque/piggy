@@ -246,6 +246,7 @@ func withRuntime(base nativeui.RuntimeStatus) func(*nativeui.WorkbenchOptions) {
 
 func main() {
 	only := flag.String("scenario", "", "直接打开的场景或页面")
+	renderPlanPath := flag.String("render", "", "使用离屏渲染清单批量直出 PNG")
 	update := flag.String("update", "none", "完整工作台的更新状态：none、available、installed")
 	flag.StringVar(&labTheme, "theme", labTheme, "界面主题：auto、light、dark")
 	flag.StringVar(&startSession, "session", startSession, "完整工作台打开的会话 id")
@@ -255,10 +256,20 @@ func main() {
 	flag.BoolVar(&labHeadless, "headless", false, "离屏渲染，不创建系统窗口；需要 -tags e2e")
 	flag.BoolVar(&labHidden, "hidden", false, "创建窗口但不显示")
 	flag.BoolVar(&labNoState, "no-state", false, "不读写窗口位置与尺寸记录")
+	flag.BoolVar(&labBare, "bare", false, "隐藏顶栏和侧栏，仅渲染内容区")
+	flag.StringVar(&labPartFilter, "part", "", "仅渲染标题包含该关键字的小节")
+	flag.StringVar(&labControl, "control", "", "自动化控制监听地址，如 tcp:127.0.0.1:12345")
 	flag.StringVar(&labLightTheme, "light-theme", theme.DefaultLightScheme, "浅色主题 id")
 	flag.StringVar(&labDarkTheme, "dark-theme", theme.DefaultDarkScheme, "深色主题 id")
 	freeze := flag.Bool("freeze-time", false, "假数据时间固定在 2026-06-15 14:30")
 	flag.Parse()
+	if *renderPlanPath != "" {
+		if err := runRenderPlanFile(*renderPlanPath); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
 	if labHeadless {
 		if err := installHeadless(); err != nil {
 			fmt.Fprintln(os.Stderr, err)
@@ -281,18 +292,41 @@ func main() {
 	mygo.App.WhenReady(func() {
 		if *only != "" {
 			sc, ok := findScenario(*only)
-			if !ok && openPage(*only) {
-				return
-			}
 			if !ok {
+				opened, err := openPageWithError(*only)
+				if err != nil {
+					fmt.Fprintln(os.Stderr, err)
+					os.Exit(1)
+				}
+				if opened {
+					if labControl != "" {
+						if err := startLabControl(labControl); err != nil {
+							fmt.Fprintln(os.Stderr, err)
+							os.Exit(1)
+						}
+					}
+					return
+				}
 				log.Printf("未知场景 %q", *only)
 				mygo.App.Quit()
 				return
 			}
 			openScenario(sc)
+			if labControl != "" {
+				if err := startLabControl(labControl); err != nil {
+					fmt.Fprintln(os.Stderr, err)
+					os.Exit(1)
+				}
+			}
 			return
 		}
 		openPage("scene-workbench")
+		if labControl != "" {
+			if err := startLabControl(labControl); err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				os.Exit(1)
+			}
+		}
 	})
 	if err := mygo.App.Run(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
@@ -310,7 +344,10 @@ func updateLabels() []string {
 
 func openScenario(sc scenario) {
 	if sc.page != "" {
-		openPage(sc.page)
+		if _, err := openPageWithError(sc.page); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
 		return
 	}
 	opts := nativeui.WorkbenchOptions{

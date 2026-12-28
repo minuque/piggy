@@ -5,114 +5,13 @@ import (
 	"strings"
 
 	"github.com/minuque/piggy/apps/desktop/nativeui/browserpanel"
+	"github.com/minuque/piggy/apps/desktop/nativeui/composer"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/sidebar"
 	"github.com/minuque/piggy/apps/desktop/nativeui/terminalpanel"
-	"github.com/minuque/piggy/apps/desktop/nativeui/workspace"
 )
-
-type panelView int
-
-const (
-	panelChat panelView = iota
-	panelFiles
-	panelGit
-	panelTerminal
-	panelBrowser
-	panelBoard
-	panelDaily
-)
-
-var panelCycle = []panelView{panelChat, panelFiles, panelGit, panelTerminal, panelBrowser, panelBoard, panelDaily}
-
-func nextPanelView(cur panelView, step int, available func(panelView) bool) (panelView, bool) {
-	n := len(panelCycle)
-	at := slices.Index(panelCycle, cur)
-	if at < 0 && step < 0 {
-		at = n
-	}
-	for i := 1; i <= n; i++ {
-		idx := ((at+step*i)%n + n) % n
-		if available(panelCycle[idx]) {
-			return panelCycle[idx], true
-		}
-	}
-	return cur, false
-}
-
-func (w *Workbench) currentPanelView() panelView {
-	if w.daily.Open.Peek() {
-		return panelDaily
-	}
-	if w.boardPanel.Open.Peek() {
-		return panelBoard
-	}
-	if w.browser != nil && w.browser.Open.Peek() {
-		return panelBrowser
-	}
-	if w.terminal != nil && w.terminal.Open.Peek() {
-		return panelTerminal
-	}
-	if w.workspace != nil && w.workspace.Open.Peek() {
-		if w.workspace.ActiveTab.Peek() == workspace.TabGit {
-			return panelGit
-		}
-		return panelFiles
-	}
-	return panelChat
-}
-
-func (w *Workbench) panelAvailable(v panelView) bool {
-	switch v {
-	case panelChat, panelBoard, panelDaily:
-		return true
-	case panelTerminal:
-		return w.terminal != nil
-	case panelBrowser:
-		return w.browser != nil
-	case panelGit:
-		return w.workspace != nil && w.header.CwdPath.Peek() != "" && w.workspace.GitRepo.Peek()
-	default:
-		return w.workspace != nil && w.header.CwdPath.Peek() != ""
-	}
-}
-
-func (w *Workbench) activatePanelView(v panelView) {
-	if v != panelDaily {
-		w.daily.Close()
-	}
-	if v != panelBoard {
-		w.boardPanel.Close()
-	}
-	switch v {
-	case panelChat:
-		w.closeBrowserPanel()
-		w.closeTerminalPanel()
-		w.workspace.Close()
-	case panelFiles:
-		w.closeBrowserPanel()
-		w.closeTerminalPanel()
-		w.workspace.ShowTab(w.hub, workspace.TabFiles)
-	case panelGit:
-		w.closeBrowserPanel()
-		w.closeTerminalPanel()
-		w.workspace.ShowTab(w.hub, workspace.TabGit)
-	case panelTerminal:
-		w.closeBrowserPanel()
-		if !w.terminal.Open.Peek() {
-			w.toggleTerminal()
-		}
-	case panelBrowser:
-		if !w.browser.Open.Peek() {
-			w.toggleBrowser()
-		}
-	case panelBoard:
-		w.boardPanel.Show()
-	case panelDaily:
-		w.daily.Show("")
-	}
-}
 
 func (w *Workbench) closeBrowserPanel() {
 	if w.browser != nil {
@@ -130,25 +29,6 @@ func (w *Workbench) terminalOpen() bool {
 	return w.terminal != nil && w.terminal.Open.Get()
 }
 
-func (w *Workbench) toggleTerminal() {
-	if w.terminal == nil {
-		return
-	}
-	sid := w.activeSessionID.Peek()
-	cwd := w.header.CwdPath.Peek()
-	if cwd == "" && w.hub != nil {
-		cwd = w.hub.DefaultCwd
-	}
-	w.terminal.Toggle(sid, cwd)
-}
-
-func (w *Workbench) toggleBrowser() {
-	if w.browser == nil {
-		return
-	}
-	w.browser.Toggle(w.activeSessionID.Peek())
-}
-
 func (w *Workbench) initHostPanels() {
 	sendEvent := func(ev gateway.HostEvent) {
 		if w.hub != nil && w.hub.Client != nil {
@@ -163,15 +43,12 @@ func (w *Workbench) initHostPanels() {
 		IsBusy: func(sessionID string) bool {
 			return w.hub.IsSessionRunning(sessionID)
 		},
-		OnCiteElement: func(sessionID, tabID, pageURL, selector, summary string) {
-			w.browser.Open.Set(false)
-			if w.workspace != nil {
-				w.workspace.Close()
-			}
-			if w.composer != nil {
-				w.composer.AppendBrowserReference(w.hub, sessionID, tabID, pageURL, selector, summary)
-			}
+		OnCiteElement: func(sessionID, tabID, pageURL, selector, summary string, dest kit.CiteDest) {
+			w.citeInto(dest, func(c *composer.State, hub *session.Hub) {
+				c.AppendBrowserReference(hub, sessionID, tabID, pageURL, selector, summary)
+			})
 		},
+		Side: w.sideCite(),
 	}
 
 	w.terminal = terminalpanel.NewState()
@@ -192,15 +69,12 @@ func (w *Workbench) initHostPanels() {
 				w.openExternal(raw)
 			}
 		},
-		OnCiteTerminal: func(sessionID, termID, title, text string) {
-			w.terminal.Open.Set(false)
-			if w.workspace != nil {
-				w.workspace.Close()
-			}
-			if w.composer != nil {
-				w.composer.AppendTerminalReference(w.hub, sessionID, termID, title, text)
-			}
+		OnCiteTerminal: func(sessionID, termID, title, text string, dest kit.CiteDest) {
+			w.citeInto(dest, func(c *composer.State, hub *session.Hub) {
+				c.AppendTerminalReference(hub, sessionID, termID, title, text)
+			})
 		},
+		Side: w.sideCite(),
 	}
 	w.initBoardPanel()
 	w.sidebar.ChildrenOf = w.sessionChildren
@@ -268,6 +142,10 @@ func (w *Workbench) sessionChildrenKey() string {
 
 func (w *Workbench) currentSessionChild() string {
 	active := w.activeSessionID.Get()
+	if w.side.open.Get() {
+		w.sidebar.SessionsRev.Get()
+		return sidebar.ChildSideChat + ":" + w.side.hub.ActiveSessionID
+	}
 	if w.terminal != nil && w.terminal.Open.Get() && w.terminal.ActiveSession.Get() == active {
 		return sidebar.ChildTerminal + ":" + w.terminal.ActivePaneID.Get()
 	}
@@ -280,11 +158,12 @@ func (w *Workbench) currentSessionChild() string {
 func (w *Workbench) openSessionChild(sessionID, kind, id string) {
 	w.hub.SelectSession(sessionID)
 	switch kind {
+	case sidebar.ChildSideChat:
+		w.openSideChat(id)
 	case sidebar.ChildTerminal:
 		if w.terminal == nil {
 			return
 		}
-		w.closeBrowserPanel()
 		w.terminal.SelectTab(sessionID, id)
 		cwd := w.hub.DefaultCwd
 		if sess, ok := w.hub.SessionByID(sessionID); ok && sess.Cwd != "" {

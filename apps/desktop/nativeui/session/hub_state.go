@@ -12,6 +12,7 @@ type CatalogState struct {
 	Sessions           []gateway.SessionMetadata
 	Subagents          []gateway.SessionMetadata
 	Dispatcher         *gateway.SessionMetadata
+	SideChats          []gateway.SessionMetadata
 	Dispatches         []gateway.DispatchRecord
 	dispatchBusy       map[string]bool
 	dispatchRefreshing bool

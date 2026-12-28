@@ -83,12 +83,12 @@ func viewShellRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 						style.NoShrink(true),
 					).Children(func() {
 						if running {
-							theme.StaticIcon("circle-dashed", theme.IconMD, theme.Cyan).Style(theme.TextIcon(theme.TextSM))
+							theme.StaticIcon("circle-dashed", theme.IconMD, theme.Cyan).Style(theme.InlineIcon(ts.ProcessSize))
 						}
 						if it.ExcludeFromContext {
 							ui.Text(locales.ShellExcluded()+" · ").Style(
 								style.Font(ts.BodyFont),
-								theme.Text(theme.TextSM),
+								style.FontSize(ts.ProcessSize),
 								style.TextColor(style.Palette.TextMuted),
 								style.SingleLine(true),
 								style.NoShrink(true),
@@ -96,7 +96,7 @@ func viewShellRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 						}
 						ui.Text(shellStatusLabel(it)).Style(
 							style.Font(ts.BodyFont),
-							theme.Text(theme.TextSM),
+							style.FontSize(ts.ProcessSize),
 							style.SingleLine(true),
 							style.NoShrink(true),
 							style.When(failed, style.TextColor(style.Palette.Danger)),

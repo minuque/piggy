@@ -35,7 +35,17 @@ func (h *Hub) runAttachedSessionCommand(ctx context.Context, sessionID string, f
 }
 
 func (h *Hub) SelectSession(sessionID string) {
-	if sessionID == "" || sessionID == h.ActiveSessionID {
+	if sessionID == "" {
+		return
+	}
+	if meta, ok := h.sideChat(sessionID); ok {
+		if h.Hooks.OpenSideChat != nil {
+			h.ClearFinished(sessionID)
+			h.Hooks.OpenSideChat(meta.SideChatParentID, sessionID)
+		}
+		return
+	}
+	if sessionID == h.ActiveSessionID {
 		return
 	}
 	h.SwitchSeq++

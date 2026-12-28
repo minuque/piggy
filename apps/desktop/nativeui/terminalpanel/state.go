@@ -65,12 +65,12 @@ type Actions struct {
 	OnHostEvent    func(gateway.HostEvent)
 	OnOpenFile     func(path string)
 	OnOpenURL      func(url string)
-	OnCiteTerminal func(sessionID, termID, title, text string)
+	OnCiteTerminal func(sessionID, termID, title, text string, dest kit.CiteDest)
+	Side           kit.SideCite
 }
 
 type State struct {
 	Open          *ui.Signal[bool]
-	CloseConfirm  *ui.Signal[bool]
 	ActiveSession *ui.Signal[string]
 	ActivePaneID  *ui.Signal[string]
 	Rev           *ui.Signal[uint64]
@@ -92,7 +92,6 @@ type State struct {
 func NewState() *State {
 	st := &State{
 		Open:          ui.NewSignal(false),
-		CloseConfirm:  ui.NewSignal(false),
 		ActiveSession: ui.NewSignal(""),
 		ActivePaneID:  ui.NewSignal(""),
 		Rev:           ui.NewSignal(uint64(0)),
@@ -239,7 +238,7 @@ func (s *State) OpenTab(sessionID, cwd, title, command string, byAgent, reveal b
 				return
 			}
 			m.Separator()
-			kit.MenuItem(m, locales.TerminalCite(), "", func() { s.citePane(pane) })
+			kit.MenuItem(m, locales.TerminalCite(), "", func() { s.citePane(pane, kit.CiteDest{}) })
 		},
 		OnExit: func(code int) {
 			s.handlePaneExit(pane, code)
@@ -523,7 +522,7 @@ func (s *State) RunningCount(sessionID string) int {
 	return n
 }
 
-func (s *State) CiteActive() {
+func (s *State) CiteActive(dest kit.CiteDest) {
 	sid := s.ActiveSession.Peek()
 	id := s.ActivePaneID.Peek()
 	s.mu.Lock()
@@ -538,10 +537,10 @@ func (s *State) CiteActive() {
 		target = s.panes[sid][0]
 	}
 	s.mu.Unlock()
-	s.citePane(target)
+	s.citePane(target, dest)
 }
 
-func (s *State) citePane(target *Pane) {
+func (s *State) citePane(target *Pane, dest kit.CiteDest) {
 	if s.Actions.OnCiteTerminal == nil || target == nil {
 		return
 	}
@@ -556,5 +555,5 @@ func (s *State) citePane(target *Pane) {
 	if strings.TrimSpace(text) == "" {
 		return
 	}
-	s.Actions.OnCiteTerminal(target.SessionID, target.ID, title, text)
+	s.Actions.OnCiteTerminal(target.SessionID, target.ID, title, text, dest)
 }

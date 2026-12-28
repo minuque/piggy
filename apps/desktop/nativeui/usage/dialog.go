@@ -302,7 +302,7 @@ func viewKpiCardReactive(label string, value func() string, sub func()) {
 	).Children(func() {
 		ui.Text(label).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
 		kit.NumberText(kit.NumberPushed, value).
-			Style(theme.Text(theme.TextDisplay), s.FontWeight(theme.WeightSemibold), s.MaxLines(1))
+			Style(theme.DisplayText(), theme.OpticalTrim(), s.FontWeight(theme.WeightSemibold), s.MaxLines(1))
 		ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center), s.Wrap(true)).Children(sub)
 	})
 }

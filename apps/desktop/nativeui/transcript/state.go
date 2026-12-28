@@ -122,6 +122,13 @@ type State struct {
 	genui          *genui.Host
 	genuiAnswering *ui.Signal[string]
 	OnNote         func(entryID, quote, comment string, send bool)
+	Side           bool
+	OnAddToChat    func(entryID, text string)
+	OnAskSide      func(entryID, quote, target string)
+	SideTargets    func() []SideTarget
+	OnOpenQuote    func(sessionID, entryID, quote string)
+	OnOpenCode     func(session.CodeQuote)
+	pendingQuote   pendingQuote
 }
 
 func NewState(hub *session.Hub, openExternal func(string)) *State {
@@ -375,7 +382,7 @@ func readMarkdownThemeKey(c *ui.Context, ts *theme.ThemeState) mdThemeKey {
 		dark:       c.Theme().Dark,
 		bodyFont:   ts.BodyFont(),
 		bodySize:   ts.MarkdownSize.Get(),
-		lineHeight: ts.MarkdownLineHeight.Get(),
+		lineHeight: ts.BodyLineHeight(),
 		codeFont:   ts.CodeFont.Get(),
 		codeSize:   ts.CodeSize.Get(),
 	}

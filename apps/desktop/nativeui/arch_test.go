@@ -130,9 +130,11 @@ func TestNativeUILayerBoundaries(t *testing.T) {
 }
 
 var rawTokenPatterns = map[string]*regexp.Regexp{
-	"font size":   regexp.MustCompile(`\b(?:s|style)\.FontSize\(\d`),
-	"font weight": regexp.MustCompile(`\b(?:s|style)\.(?:(?:FontWeight|Weight)\(\d|(?:Thin|Light|Regular|Medium|Semibold|Bold|Black)\b)`),
-	"radius":      regexp.MustCompile(`\b(?:s|style)\.Radius\([1-9]`),
+	"font size":      regexp.MustCompile(`\b(?:s|style)\.FontSize\(\d`),
+	"font weight":    regexp.MustCompile(`\b(?:s|style)\.(?:(?:FontWeight|Weight)\(\d|(?:Thin|Light|Regular|Medium|Semibold|Bold|Black)\b)`),
+	"letter spacing": regexp.MustCompile(`\b(?:s|style)\.LetterSpacing\(-?\d`),
+	"line height":    regexp.MustCompile(`\b(?:s|style)\.LineHeight\(\d`),
+	"radius":         regexp.MustCompile(`\b(?:s|style)\.Radius\([1-9]`),
 	"gap":         regexp.MustCompile(`\b(?:s|style)\.Gap\([1-9]`),
 	"spacing":     regexp.MustCompile(`\b(?:s|style)\.(?:Padding|Margin|Pad)\((?:[^()]*,\s*)?-?[1-9]\d*\s*[,)]`),
 	"color":       regexp.MustCompile(`\b(?:s|style)\.(?:Hex\("|RGBA?\()`),

@@ -91,46 +91,43 @@ func tooltipStyle(fontSize float32) s.Attr {
 }
 
 type FontPrefs struct {
-	UIFont             string
-	UISize             int
-	MarkdownFont       string
-	MarkdownSize       int
-	MarkdownLineHeight float64
-	CodeFont           string
-	CodeSize           int
+	UIFont       string
+	UISize       int
+	MarkdownFont string
+	MarkdownSize int
+	CodeFont     string
+	CodeSize     int
 }
 
 type ThemeState struct {
-	ThemeOverride      *ui.Signal[int]
-	LightScheme        *ui.Signal[string]
-	DarkScheme         *ui.Signal[string]
-	saved              overrideCache
-	UIFont             *ui.Signal[string]
-	UISize             *ui.Signal[float32]
-	MarkdownFont       *ui.Signal[string]
-	MarkdownSize       *ui.Signal[float32]
-	MarkdownLineHeight *ui.Signal[float32]
-	CodeFont           *ui.Signal[string]
-	CodeSize           *ui.Signal[float32]
-	ChatMaxWidth       *ui.Signal[float32]
-	Glass              *ui.Signal[bool]
+	ThemeOverride *ui.Signal[int]
+	LightScheme   *ui.Signal[string]
+	DarkScheme    *ui.Signal[string]
+	saved         overrideCache
+	UIFont        *ui.Signal[string]
+	UISize        *ui.Signal[float32]
+	MarkdownFont  *ui.Signal[string]
+	MarkdownSize  *ui.Signal[float32]
+	CodeFont      *ui.Signal[string]
+	CodeSize      *ui.Signal[float32]
+	ChatMaxWidth  *ui.Signal[float32]
+	Glass         *ui.Signal[bool]
 }
 
 func NewThemeState() *ThemeState {
 	return &ThemeState{
-		saved:              overrideCache{Light: DefaultLightScheme, Dark: DefaultDarkScheme},
-		ThemeOverride:      ui.NewSignal(0),
-		LightScheme:        ui.NewSignal(DefaultLightScheme),
-		DarkScheme:         ui.NewSignal(DefaultDarkScheme),
-		UIFont:             ui.NewSignal(""),
-		UISize:             ui.NewSignal(float32(14)),
-		MarkdownFont:       ui.NewSignal(""),
-		MarkdownSize:       ui.NewSignal(float32(14)),
-		MarkdownLineHeight: ui.NewSignal(float32(1.5)),
-		CodeFont:           ui.NewSignal(""),
-		CodeSize:           ui.NewSignal(float32(13)),
-		ChatMaxWidth:       ui.NewSignal(float32(768)),
-		Glass:              ui.NewSignal(true),
+		saved:         overrideCache{Light: DefaultLightScheme, Dark: DefaultDarkScheme},
+		ThemeOverride: ui.NewSignal(0),
+		LightScheme:   ui.NewSignal(DefaultLightScheme),
+		DarkScheme:    ui.NewSignal(DefaultDarkScheme),
+		UIFont:        ui.NewSignal(""),
+		UISize:        ui.NewSignal(float32(14)),
+		MarkdownFont:  ui.NewSignal(""),
+		MarkdownSize:  ui.NewSignal(float32(14)),
+		CodeFont:      ui.NewSignal(""),
+		CodeSize:      ui.NewSignal(float32(13)),
+		ChatMaxWidth:  ui.NewSignal(float32(800)),
+		Glass:         ui.NewSignal(true),
 	}
 }
 
@@ -143,10 +140,6 @@ func (ts *ThemeState) Sync(override int, fp FontPrefs, chatMaxWidth float32) {
 	if mdSize < 12 || mdSize > 20 {
 		mdSize = 14
 	}
-	mdLH := float32(fp.MarkdownLineHeight)
-	if mdLH < 1.2 || mdLH > 2.0 {
-		mdLH = 1.5
-	}
 	codeSize := float32(fp.CodeSize)
 	if codeSize < 10 || codeSize > 16 {
 		codeSize = 13
@@ -157,7 +150,6 @@ func (ts *ThemeState) Sync(override int, fp FontPrefs, chatMaxWidth float32) {
 	ts.UISize.Set(uiSize)
 	ts.MarkdownFont.Set(fp.MarkdownFont)
 	ts.MarkdownSize.Set(mdSize)
-	ts.MarkdownLineHeight.Set(mdLH)
 	ts.CodeFont.Set(fp.CodeFont)
 	ts.CodeSize.Set(codeSize)
 	ts.ChatMaxWidth.Set(chatMaxWidth)
@@ -168,6 +160,13 @@ func (ts *ThemeState) ChatWidthLength() s.Length {
 		return s.Px(w)
 	}
 	return s.Percent(100)
+}
+
+func (ts *ThemeState) PreviewDialogWidth() s.Length {
+	if w := ts.ChatMaxWidth.Get(); w > 0 {
+		return s.Px(w + 2*Space6)
+	}
+	return s.Px(1200)
 }
 
 func (ts *ThemeState) BodyFont() string {
@@ -186,6 +185,13 @@ func (ts *ThemeState) MonoFont() string {
 
 func (ts *ThemeState) ProcessSize() float32 {
 	return max(10, ts.MarkdownSize.Get()-1)
+}
+
+func (ts *ThemeState) BodyLineHeight() float32 {
+	if ts.ChatMaxWidth.Get() == 0 {
+		return LineBodyWide
+	}
+	return LineBody
 }
 
 func (ts *ThemeState) FontPx(base float32) float32 {

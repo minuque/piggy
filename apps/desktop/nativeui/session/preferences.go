@@ -1,7 +1,6 @@
 package session
 
 import (
-	"math"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -22,11 +21,10 @@ func DefaultPreferences() gateway.UserPreferences {
 		UISize:                14,
 		MarkdownFont:          theme.DefaultUIFont,
 		MarkdownSize:          14,
-		MarkdownLineHeight:    1.7,
 		CodeFont:              theme.DefaultCodeFont,
 		CodeSize:              13,
 		Locale:                "zh-CN",
-		ChatMaxWidth:          768,
+		ChatMaxWidth:          800,
 		Notify:                true,
 		NotifyComplete:        true,
 		NotifyInput:           true,
@@ -58,7 +56,6 @@ func NormalizePreferences(p gateway.UserPreferences) gateway.UserPreferences {
 	if p.MarkdownSize < 12 || p.MarkdownSize > 20 {
 		p.MarkdownSize = d.MarkdownSize
 	}
-	p.MarkdownLineHeight = NormalizeMarkdownLineHeight(p.MarkdownLineHeight)
 	if p.CodeSize < 10 || p.CodeSize > 16 {
 		p.CodeSize = d.CodeSize
 	}
@@ -141,17 +138,10 @@ func ResolveNotifyPositions(sessionPos, toastPos string) (string, string) {
 	return sp, tp
 }
 
-func NormalizeMarkdownLineHeight(v float64) float64 {
-	if math.IsNaN(v) || math.IsInf(v, 0) || v < 1.2 || v > 2.0 {
-		return DefaultPreferences().MarkdownLineHeight
-	}
-	return math.Round(v*10) / 10
-}
-
 const (
 	ChatMaxWidthMin  = 640
 	ChatMaxWidthMax  = 1280
-	ChatMaxWidthStep = 64
+	ChatMaxWidthStep = 40
 )
 
 func NormalizeChatMaxWidth(v int) int {

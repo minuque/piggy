@@ -6,14 +6,12 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
-	"github.com/minuque/piggy/apps/desktop/nativeui/workspace"
 )
 
 type keyScope int
 
 const (
 	scopeAnywhere keyScope = iota
-	scopeEmptyInput
 	scopeInput
 )
 
@@ -38,39 +36,19 @@ func (w *Workbench) keyActions() map[string]keyAction {
 	hasView := func() bool {
 		return canAct() && w.workspace != nil && w.header.CwdPath.Peek() != ""
 	}
-	showView := func(tab workspace.Tab) func() bool {
+	showDock := func(v dockView) func() bool {
 		return func() bool {
 			if !hasView() {
 				return false
 			}
-			w.daily.Close()
-			w.closeBrowserPanel()
-			w.boardPanel.Close()
-			if tab == "" {
-				w.workspace.Close()
-			} else {
-				w.workspace.ShowTab(w.hub, tab)
-			}
-			return true
-		}
-	}
-	stepView := func(step int) func() bool {
-		return func() bool {
-			if !canAct() {
-				return false
-			}
-			next, ok := nextPanelView(w.currentPanelView(), step, w.panelAvailable)
-			if !ok {
-				return false
-			}
-			w.activatePanelView(next)
+			w.toggleDock(v)
 			return true
 		}
 	}
 	return map[string]keyAction{
 		"piggy.search":         {run: act(w.sidebar.OpenSearch)},
 		"piggy.session.new":    {run: act(func() { w.hub.OpenDraftSession("") })},
-		"piggy.sidebar.toggle": {run: act(func() { w.sidebar.Open.Set(!w.sidebar.Open.Peek()) })},
+		"piggy.sidebar.toggle": {run: act(w.toggleSidebar)},
 		"piggy.settings.toggle": {run: func() bool {
 			if w.onboarding.Active.Peek() {
 				return false
@@ -95,15 +73,19 @@ func (w *Workbench) keyActions() map[string]keyAction {
 			}
 			return true
 		}},
-		"piggy.view.chat":              {run: showView("")},
-		"piggy.view.files":             {run: showView(workspace.TabFiles)},
-		"piggy.view.git":               {run: showView(workspace.TabGit)},
+		"piggy.view.files":             {run: showDock(dockFiles)},
+		"piggy.view.git":               {run: showDock(dockGit)},
 		"piggy.terminal.toggle":        {run: act(w.toggleTerminal)},
 		"piggy.browser.toggle":         {run: act(w.toggleBrowser)},
-		"piggy.board.toggle":           {run: act(w.boardPanel.Toggle)},
+		"piggy.board.toggle":           {run: act(func() { w.toggleDock(dockBoard) })},
+		"piggy.sidechat.toggle": {run: func() bool {
+			if !canAct() || !w.hub.CanSideChat(w.hub.ActiveSessionID) {
+				return false
+			}
+			w.toggleDock(dockSideChat)
+			return true
+		}},
 		"piggy.daily.toggle":           {run: act(w.daily.Toggle)},
-		"piggy.view.previous":          {scope: scopeEmptyInput, run: stepView(-1)},
-		"piggy.view.next":              {scope: scopeEmptyInput, run: stepView(1)},
 		"piggy.session.previousActive": {run: act(func() { w.hub.StepActiveSession(-1) })},
 		"piggy.session.nextActive":     {run: act(func() { w.hub.StepActiveSession(1) })},
 		"piggy.interrupt": {run: func() bool {
@@ -169,11 +151,38 @@ func (w *Workbench) handleGlobalShortcuts() {
 		}
 		return took
 	}
-	w.composer.OnShortcut = func(key ui.Key, mods ui.Modifiers, empty bool) bool {
-		runs := matching(func(a keyAction, k ui.KeyShortcut) bool {
-			return k.Key == key && k.Mods == mods && (empty || a.scope != scopeEmptyInput)
+	w.composer.OnShortcut = func(key ui.Key, mods ui.Modifiers, _ bool) bool {
+		runs := matching(func(_ keyAction, k ui.KeyShortcut) bool {
+			return k.Key == key && k.Mods == mods
 		})
 		return runAll(runs[ui.KeyShortcut{Mods: mods, Key: key}])
+	}
+	w.side.composer.OnShortcut = func(key ui.Key, mods ui.Modifiers, empty bool) bool {
+		for _, kb := range w.hub.Keybindings.Bindings {
+			k, ok := kit.ParseKeybinding(kb.Key)
+			if !ok || k.Key != key || k.Mods != mods {
+				continue
+			}
+			switch kb.ID {
+			case "piggy.composer.stash":
+				return false
+			case "piggy.model.next":
+				w.side.hub.StepModel(1)
+			case "piggy.model.previous":
+				w.side.hub.StepModel(-1)
+			case "piggy.thinking.cycle":
+				w.side.hub.StepThinkingLevel()
+			case "piggy.interrupt":
+				if w.side.hub.CurrentPhase() == "idle" {
+					return false
+				}
+				w.side.composer.RequestStop(w.side.hub)
+			default:
+				return w.composer.OnShortcut(key, mods, empty)
+			}
+			return true
+		}
+		return false
 	}
 	ui.Shortcut(0, ui.KeyEscape, func() {
 		if w.contextView.HasOpenPopover() {

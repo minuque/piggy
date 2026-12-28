@@ -69,6 +69,7 @@ export async function runWorkspaceScenario(binPath) {
         PIGGY_SESSION_DIR: sandbox.sessionDir,
         PIGGY_HOME: sandbox.piggyHome,
         PIGGY_CWD: sandbox.cwd,
+        WEBVIEW2_USER_DATA_FOLDER: join(sandbox.dir, "webview"),
       },
       async (app) => {
         await app.clickText("工作区面板验证")
@@ -76,13 +77,16 @@ export async function runWorkspaceScenario(binPath) {
 
         await app.pressKey("view-git")
         await app.waitForKey("workspace-panel")
-        await app.waitForText("提交记录")
-        await app.waitForText("chore: initial commit")
+        await app.waitForKey("transcript-list")
+        await app.waitForNoKey("ws-git-search")
         await app.waitForText("app.go")
 
         await app.pressKey("ws-tree-toggle")
+        await app.waitForKey("ws-git-search")
+        await app.waitForText("提交记录")
+        await app.waitForText("chore: initial commit")
+        await app.pressKey("ws-tree-toggle")
         await app.waitForNoKey("ws-git-search")
-        await app.waitForText("app.go")
         await app.pressKey("ws-tree-toggle")
         await app.waitForKey("ws-git-search")
 
@@ -104,27 +108,56 @@ export async function runWorkspaceScenario(binPath) {
         await app.waitForKey("ws-md-toggle")
         await app.waitForText("Workspace Fixture")
 
-        await app.pressKey("ws-cite-file")
-        await app.waitForText("@README.md")
+        await app.pressKey("dock-expand")
+        await app.waitForNoKey("transcript-list")
+        await app.pressKey("dock-restore")
+        await app.waitForKey("transcript-list")
 
+        await app.pressKey("dock-expand")
+        await app.waitForNoKey("transcript-list")
+        await app.pressKey("ws-cite-file")
+        await app.waitForText("已添加到聊天")
+        await app.waitForNoKey("transcript-list")
+        await app.waitForKey("workspace-panel")
+        await app.pressKey("dock-restore")
+        await app.waitForKey("transcript-list")
+        await app.waitForText("@README.md")
+        await app.waitForKey("dock-expand")
+
+        await app.pressKey("view-board")
+        await app.waitForKey("board-panel")
+        await app.waitForNoKey("workspace-panel")
+        await app.waitForKey("transcript-list")
         await app.pressKey("view-files")
+        await app.waitForKey("workspace-panel")
+        await app.waitForNoKey("board-panel")
+        await app.waitForNoKey("ws-file-filter")
+
+        await app.pressKey("ws-tree-toggle")
+        await app.waitForKey("ws-file-filter")
         await app.focusKey("ws-file-filter")
         await app.type("? workspace_sentinel_token")
         await app.waitForText("L4", 10_000)
         await app.clickLastText("L4")
         await app.waitForText("src/app.go")
+        await app.pressKey("ws-tree-toggle")
 
         const readmeTab = "ws-file-tab:README.md"
         const appTab = "ws-file-tab:src/app.go"
         await waitForFileTabs(app, [readmeTab, appTab])
         await app.waitForNoText("改动文件较多时默认折叠")
+        await app.idle()
         await app.dragKey(appTab, readmeTab)
         await waitForFileTabs(app, [appTab, readmeTab])
         await app.focusKey(readmeTab)
         await app.key("Delete")
         await waitForFileTabs(app, [appTab])
 
-        await app.pressKey("view-chat")
+        await app.pressKey("dock-close")
+        await app.waitForNoKey("workspace-panel")
+        await app.pressKey("view-files")
+        await app.waitForKey("workspace-panel")
+        await app.pressKey("view-files")
         await app.waitForNoKey("workspace-panel")
       },
     )

@@ -49,9 +49,9 @@ func optionLabelStyle(picked func() bool) s.Attr {
 		s.TextColor(s.Palette.Text),
 		s.FontWeight(func() s.Weight {
 			if picked() {
-				return 500
+				return theme.WeightMedium
 			}
-			return 400
+			return theme.WeightRegular
 		}),
 	)
 }
@@ -66,18 +66,9 @@ func viewOptionKey(idx int, picked func() bool) {
 func viewQuestionTitle(question string, multiple bool) {
 	ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space2), s.Align(s.Start), s.Padding(theme.SpaceHalf, 0, 0, 0)).Children(func() {
 		theme.StaticIcon("message-circle-question", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextLG), s.Margin(theme.SpaceHalf, 0, 0, 0))
-		ui.Text(question).Style(s.FontWeight(theme.WeightMedium), theme.Text(theme.TextLG), s.TextColor(s.Palette.Text), s.MinWidth(0))
+		ui.Text(question).Style(s.FontWeight(theme.WeightMedium), theme.Text(theme.TextLG), s.LineHeight(theme.LineCompact), s.TextColor(s.Palette.Text), s.MinWidth(0))
 		if multiple {
-			ui.Text(locales.BoardMultiple()).Style(
-				theme.Text(theme.TextXS),
-				s.FontWeight(theme.WeightMedium),
-				s.Padding(theme.SpaceHalf, theme.Space2),
-				s.Margin(theme.SpaceHalf, 0, 0, 0),
-				s.Radius(theme.RadiusMD),
-				s.NoShrink(true),
-				s.TextColor(s.Palette.TextMuted),
-				s.Background(s.Palette.SurfaceHover),
-			)
+			kit.Tag(locales.BoardMultiple(), s.Palette.TextMuted, s.Palette.SurfaceHover, s.FontWeight(theme.WeightMedium)).Style(s.Margin(theme.SpaceHalf, 0, 0, 0))
 		}
 	})
 }
