@@ -24,21 +24,26 @@ const (
 )
 
 type Pane struct {
-	ID         string
-	SessionID  string
-	Title      string
-	Cwd        string
-	Command    string
-	ByAgent    bool
-	Term       *terminal.Terminal
-	WantFocus  bool
-	Status     string
-	ExitCode   *int
-	Ports      []int
-	LastCopied string
-	cursor     readCursor
-	closed     bool
-	stopScan   chan struct{}
+	ID          string
+	SessionID   string
+	Title       string
+	ProgramPath string
+	Cwd         string
+	Command     string
+	ByAgent     bool
+	Term        *terminal.Terminal
+	WantFocus   bool
+	Status      string
+	ExitCode    *int
+	Ports       []int
+	LastCopied  string
+	cursor      readCursor
+	autoTitle   string
+	program     string
+	numbered    string
+	renamed     bool
+	closed      bool
+	stopScan    chan struct{}
 }
 
 func (p *Pane) summaryLocked() gateway.TerminalSummary {
@@ -77,6 +82,8 @@ type State struct {
 	Synced        *ui.Signal[uint64]
 	Actions       Actions
 
+	renamingID  *ui.Signal[string]
+	renameDraft *ui.Signal[string]
 	openMu      sync.Mutex
 	mu          sync.Mutex
 	panes       map[string][]*Pane
@@ -96,6 +103,8 @@ func NewState() *State {
 		ActivePaneID:  ui.NewSignal(""),
 		Rev:           ui.NewSignal(uint64(0)),
 		Synced:        ui.NewSignal(uint64(0)),
+		renamingID:    ui.NewSignal(""),
+		renameDraft:   ui.NewSignal(""),
 		panes:         make(map[string][]*Pane),
 		activeBySes:   make(map[string]string),
 		runID:         strconv.FormatInt(time.Now().Unix(), 36),
@@ -193,6 +202,7 @@ func (s *State) OpenTab(sessionID, cwd, title, command string, byAgent, reveal b
 		ID:        id,
 		SessionID: sessionID,
 		Title:     title,
+		autoTitle: title,
 		Cwd:       cwd,
 		Command:   strings.TrimSpace(command),
 		ByAgent:   byAgent,
@@ -208,20 +218,7 @@ func (s *State) OpenTab(sessionID, cwd, title, command string, byAgent, reveal b
 		DarkTheme:        dark,
 		Padding:          terminal.Padding{X: 10, Y: 6},
 		PaddingColor:     terminal.PaddingBackground,
-		OnTitle: func(next string) {
-			trimmed := strings.TrimSpace(next)
-			if trimmed == "" || pane.ByAgent {
-				return
-			}
-			s.mu.Lock()
-			if pane.Title == trimmed {
-				s.mu.Unlock()
-				return
-			}
-			pane.Title = trimmed
-			s.mu.Unlock()
-			s.bump()
-		},
+		OnTitle:          func(next string) { s.setProgramTitle(pane, next) },
 		OnCopy: func(copied string, _ terminal.CopySource) {
 			if strings.TrimSpace(copied) == "" {
 				return

@@ -15,6 +15,7 @@ type PanelTabsSpec[T any] struct {
 	Items    func() []T
 	ID       func(T) string
 	Title    func(T) string
+	Tip      func(T) string
 	Active   func() string
 	OnSelect func(T)
 	OnClose  func(T)
@@ -161,6 +162,11 @@ func panelTabList[T any](sp PanelTabsSpec[T], view ui.Element, off, contentW *ui
 					theme.RaisedHover(func() bool { return active }),
 					theme.RaisedLift(func() bool { return active }),
 				)
+				if sp.Tip != nil {
+					if tip := sp.Tip(item); tip != "" {
+						tab.Tooltip(tip)
+					}
+				}
 				if sp.OnMove != nil {
 					theme.DragLift(tab, theme.RadiusSM)
 				}

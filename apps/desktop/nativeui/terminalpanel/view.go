@@ -35,14 +35,18 @@ func HeaderTabs(ts *theme.ThemeState, st *State, sessionID, cwd func() string) {
 		kit.PanelTabs(kit.PanelTabsSpec[*Pane]{
 			Key:      "term-tab",
 			Label:    locales.TerminalToggle(),
-			Items:    st.ActivePanes,
+			Items:    st.tabItems,
 			ID:       func(p *Pane) string { return p.ID },
 			Title:    func(p *Pane) string { return p.Title },
+			Tip:      func(p *Pane) string { return p.ProgramPath },
 			Active:   st.ActivePaneID.Get,
 			OnSelect: func(p *Pane) { st.SelectTab(p.SessionID, p.ID) },
 			OnClose:  func(p *Pane) { st.CloseTab(p.SessionID, p.ID) },
 			OnMove:   func(from, to int) { st.MoveTab(st.ActiveSession.Peek(), from, to) },
-			Content:  func(p *Pane, active bool) { viewTabContent(ts, p, active) },
+			Content:  func(p *Pane, active bool) { viewTabContent(ts, st, p, active) },
+			Menu: func(p *Pane, m *ui.Menu) {
+				kit.MenuItem(m, locales.CommonRename(), "pencil", func() { st.startRename(p) })
+			},
 		})
 
 		ui.Dynamic(func() {
@@ -90,7 +94,7 @@ func HeaderTabs(ts *theme.ThemeState, st *State, sessionID, cwd func() string) {
 	})
 }
 
-func viewTabContent(ts *theme.ThemeState, pane *Pane, active bool) {
+func viewTabContent(ts *theme.ThemeState, st *State, pane *Pane, active bool) {
 	dotCol := theme.Cyan
 	if pane.Status == "exited" {
 		if pane.ExitCode != nil && *pane.ExitCode != 0 {
@@ -103,7 +107,11 @@ func viewTabContent(ts *theme.ThemeState, pane *Pane, active bool) {
 	if pane.ByAgent {
 		theme.StaticIcon("sparkles", theme.IconMD, theme.AccentInk).Style(theme.TextIcon(theme.TextSM))
 	}
-	kit.PanelTabTitle(pane.Title, active, 150, s.Font(ts.MonoFont))
+	if st.renamingID.Get() == pane.ID {
+		viewRenameInput(ts, st, pane)
+		return
+	}
+	kit.PanelTabTitle(pane.Title, active, tabTitleWidth, s.Font(ts.MonoFont))
 }
 
 func viewBody(ts *theme.ThemeState, st *State, sessionID, cwd func() string) {
