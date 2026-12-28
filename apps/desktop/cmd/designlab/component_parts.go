@@ -334,7 +334,7 @@ func toastParts() []labPart {
 }
 
 func dialogParts() []labPart {
-	info, danger, choice, custom, long := ui.NewSignal(false), ui.NewSignal(false), ui.NewSignal(false), ui.NewSignal(false), ui.NewSignal(false)
+	info, danger, choice, custom, long, longPath := ui.NewSignal(false), ui.NewSignal(false), ui.NewSignal(false), ui.NewSignal(false), ui.NewSignal(false), ui.NewSignal(false)
 	result, name := ui.NewSignal(""), ui.NewSignal("")
 	done := func(v string) func() { return func() { result.Set("结果：" + v) } }
 	return []labPart{{"各种弹框（kit.Confirm）", func() {
@@ -342,7 +342,7 @@ func dialogParts() []labPart {
 			for _, it := range []struct {
 				label string
 				open  *ui.Signal[bool]
-			}{{"普通确认", info}, {"危险确认", danger}, {"多个选择", choice}, {"带输入内容", custom}, {"超长说明", long}} {
+			}{{"普通确认", info}, {"危险确认", danger}, {"多个选择", choice}, {"带输入内容", custom}, {"超长说明", long}, {"超长路径", longPath}} {
 				kit.SecondaryButton(it.label).Key("dialog:" + it.label).OnClick(func() { it.open.Set(true) })
 			}
 		})
@@ -356,6 +356,7 @@ func dialogParts() []labPart {
 			kit.TextInput(name).Placeholder("会话名称").Label("会话名称").Style(s.Width(s.Fill))
 		}, "取消", "保存", done("已保存"))
 		kit.Confirm(long, "这个标题特别长，用来检查窄弹框里标题换行以后图标和按钮的位置是否还正常", strings.Repeat("说明文字会自动换行。", 20), "取消", "确认并继续执行后面的全部步骤", done("已确认"))
+		kit.DangerConfirm(longPath, `停止「C:\Program Files\WindowsApps\Microsoft.PowerShell_7.7.1.0_x64__8wekyb3d8b\pwsh.exe」？`, "终端会关闭，里面运行的命令会结束。", "取消", done("已取消"), "停止", done("已停止"))
 	}}}
 }
 
