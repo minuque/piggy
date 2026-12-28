@@ -18,7 +18,6 @@ func View(ts *theme.ThemeState, st *State, sessionID func() string) {
 		s.MinHeight(0),
 		s.Background(s.Palette.Background),
 	).Children(func() {
-		viewTabBar(ts, st, sessionID)
 		viewNavBar(ts, st)
 		viewWebBody(st, sessionID)
 	})
@@ -42,17 +41,13 @@ func ViewStaged(st *State) {
 	})
 }
 
-func viewTabBar(ts *theme.ThemeState, st *State, sessionID func() string) {
+func HeaderTabs(ts *theme.ThemeState, st *State, sessionID func() string) {
 	ui.Row().Key("browser-tabs").Style(
-		s.Width(s.Fill),
-		s.Height(theme.ControlLG),
-		s.NoShrink(true),
-		s.Padding(0, theme.Space2),
+		s.Grow(1),
+		s.MinWidth(0),
+		s.Height(s.Fill),
 		s.Gap(theme.Space1),
 		s.Align(s.Center),
-		s.Background(theme.SubtleBg),
-		s.BorderColor(s.Palette.Border),
-		s.BorderWidth(0, 0, 1, 0),
 	).Children(func() {
 		kit.PanelTabs(kit.PanelTabsSpec[*Tab]{
 			Key:      "browser-tab",
@@ -138,20 +133,22 @@ func viewNavBar(ts *theme.ThemeState, st *State) {
 		s.BorderColor(s.Palette.Border),
 		s.BorderWidth(0, 0, 1, 0),
 	).Children(func() {
-		theme.SmallIconButton("chevron-left", locales.BrowserBack()).Key("browser-back").OnClick(func() {
-			if tab := st.ActiveTab(); tab != nil && tab.View != nil && tab.View.Page().CanGoBack() {
-				tab.View.Page().GoBack()
-			}
-		})
-		theme.SmallIconButton("chevron-right", locales.BrowserForward()).Key("browser-forward").OnClick(func() {
-			if tab := st.ActiveTab(); tab != nil && tab.View != nil && tab.View.Page().CanGoForward() {
-				tab.View.Page().GoForward()
-			}
-		})
-		theme.SmallIconButton("rotate-cw", locales.BrowserReload()).Key("browser-reload").OnClick(func() {
-			if tab := st.ActiveTab(); tab != nil && tab.View != nil {
-				tab.View.Page().Reload()
-			}
+		navGroup(func() {
+			theme.SmallIconButton("chevron-left", locales.BrowserBack()).Key("browser-back").OnClick(func() {
+				if tab := st.ActiveTab(); tab != nil && tab.View != nil && tab.View.Page().CanGoBack() {
+					tab.View.Page().GoBack()
+				}
+			})
+			theme.SmallIconButton("chevron-right", locales.BrowserForward()).Key("browser-forward").OnClick(func() {
+				if tab := st.ActiveTab(); tab != nil && tab.View != nil && tab.View.Page().CanGoForward() {
+					tab.View.Page().GoForward()
+				}
+			})
+			theme.SmallIconButton("rotate-cw", locales.BrowserReload()).Key("browser-reload").OnClick(func() {
+				if tab := st.ActiveTab(); tab != nil && tab.View != nil {
+					tab.View.Page().Reload()
+				}
+			})
 		})
 
 		kit.TextInput(st.AddressDraft).
@@ -176,52 +173,34 @@ func viewNavBar(ts *theme.ThemeState, st *State) {
 				s.BorderColor(s.Palette.Border),
 			)
 
-		pickBtn := ui.ButtonBase().Key("browser-pick").Label(locales.BrowserPick()).Tooltip(locales.BrowserPick()).Style(
-			s.Height(theme.ControlSM),
-			s.Padding(0, theme.Space2),
-			s.Radius(theme.RadiusSM),
-			s.Gap(theme.Space1),
-			s.Align(s.Center),
-			s.Cursor(s.CursorPointer),
-			s.Background(func() s.Color {
+		navGroup(func() {
+			theme.SmallStaticIconButton("crosshair", locales.BrowserPick()).Key("browser-pick").Style(s.Background(func() s.Color {
 				if st.Picking.Get() {
 					return theme.SelectedBg
 				}
 				return s.Transparent
-			}),
-			s.Hover(s.Background(theme.HoverBg)),
-		).OnClick(func() {
-			st.StartPick(kit.CiteDest{})
-		})
-		pickBtn.Children(func() {
-			ui.Dynamic(func() {
-				col := s.Palette.TextMuted
-				if st.Picking.Get() {
-					col = theme.AccentInk
+			})).OnClick(func() {
+				st.StartPick(kit.CiteDest{})
+			})
+			kit.SideCiteIconButton("browser-pick-side", locales.BrowserPickSide(), st.Actions.Side, func(target string) {
+				st.StartPick(kit.CiteDest{Side: true, Target: target})
+			})
+			theme.SmallStaticIconButton("code", locales.BrowserDevTools()).Key("browser-devtools").OnClick(func() {
+				if tab := st.ActiveTab(); tab != nil && tab.View != nil {
+					tab.View.Page().ToggleDevTools()
 				}
-				theme.StaticIcon("crosshair", theme.IconMD, col)
+			})
+			theme.SmallStaticIconButton("external-link", locales.BrowserOpenExternal()).Key("browser-external").OnClick(func() {
+				if tab := st.ActiveTab(); tab != nil && tab.URL != "" && tab.URL != BlankURL && st.Actions.OnOpenExternal != nil {
+					st.Actions.OnOpenExternal(tab.URL)
+				}
 			})
 		})
-
-		kit.SideCiteButton("browser-pick-side", locales.SideChat(), st.Actions.Side, func(target string) {
-			st.StartPick(kit.CiteDest{Side: true, Target: target})
-		})
-
-		theme.SmallIconButton("code", locales.BrowserDevTools()).Key("browser-devtools").OnClick(func() {
-			if tab := st.ActiveTab(); tab != nil && tab.View != nil {
-				tab.View.Page().ToggleDevTools()
-			}
-		})
-
-		extBtn := kit.SquareButton(locales.BrowserOpenExternal(), theme.ControlSM).Key("browser-external").OnClick(func() {
-			if tab := st.ActiveTab(); tab != nil && tab.URL != "" && tab.URL != BlankURL && st.Actions.OnOpenExternal != nil {
-				st.Actions.OnOpenExternal(tab.URL)
-			}
-		})
-		extBtn.Children(func() {
-			theme.StaticIcon("external-link", theme.IconMD, s.Palette.TextMuted)
-		})
 	})
+}
+
+func navGroup(buttons func()) {
+	ui.Row().Style(s.Gap(theme.SpaceHalf), s.Align(s.Center), s.NoShrink(true)).Children(buttons)
 }
 
 func viewWebBody(st *State, sessionID func() string) {

@@ -1332,6 +1332,7 @@
   "browserAddress": "地址栏",
   "browserAddressPlaceholder": "输入网址或 localhost:端口…",
   "browserPick": "拾取元素引用到对话",
+  "browserPickSide": "拾取元素引用到侧聊",
   "browserDevTools": "开发者工具",
   "browserOpenExternal": "在外部浏览器打开",
   "browserTakeControl": "接管",

@@ -53,13 +53,25 @@ func SideCiteButton(key, label string, host SideCite, pick func(target string)) 
 	sideCiteButton(key, label, host, 0, pick)
 }
 
+func SideCiteIconButton(key, label string, host SideCite, pick func(target string)) {
+	sideCiteGroup(key, host, 0, pick, func() {
+		theme.SmallStaticIconButton("messages-square", label).Key(key).OnClick(func() { pick("") })
+	})
+}
+
 func sideCiteButton(key, label string, host SideCite, height float32, pick func(target string)) {
+	sideCiteGroup(key, host, height, pick, func() {
+		citeButton(key, "messages-square", label, label, height, func() { pick("") })
+	})
+}
+
+func sideCiteGroup(key string, host SideCite, height float32, pick func(target string), primary func()) {
 	ui.Dynamic(func() {
 		if !host.ready() {
 			return
 		}
 		ui.Row().Style(style.Gap(theme.SpaceHalf), style.Align(style.Center), style.NoShrink(true)).Children(func() {
-			citeButton(key, "messages-square", label, label, height, func() { pick("") })
+			primary()
 			var targets []SideTarget
 			if host.Targets != nil {
 				targets = host.Targets()

@@ -15682,6 +15682,18 @@ func (msgs Messages) BrowserPick() string {
 	return Catalog.Format(msgs.locale, "browserPick", nil)
 }
 
+// BrowserPickSide says "Pick element to cite in side chat"
+// in the language the app shows.
+func BrowserPickSide() string {
+	return Catalog.Say("browserPickSide", nil)
+}
+
+// BrowserPickSide says "Pick element to cite in side chat"
+// in the language of msgs.
+func (msgs Messages) BrowserPickSide() string {
+	return Catalog.Format(msgs.locale, "browserPickSide", nil)
+}
+
 // BrowserDevTools says "Toggle DevTools"
 // in the language the app shows.
 func BrowserDevTools() string {

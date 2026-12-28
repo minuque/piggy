@@ -496,7 +496,8 @@ func (w *Workbench) viewDockHeader(actions workspace.Actions) {
 			case dockTerminal:
 				title(locales.TerminalToggle)
 			case dockBrowser:
-				title(locales.BrowserToggle)
+				browserpanel.HeaderTabs(w.themeState, w.browser, func() string { return w.activeSessionID.Peek() })
+				dockHeaderDivider()
 			case dockBoard:
 				title(locales.BoardTitle)
 			case dockSideChat:
@@ -509,7 +510,9 @@ func (w *Workbench) viewDockHeader(actions workspace.Actions) {
 				)
 			}
 		})
-		ui.Box().Style(style.Grow(1), style.MinWidth(0))
+		ui.Show(func() bool { return w.currentDock() != dockBrowser }, func() {
+			ui.Box().Style(style.Grow(1), style.MinWidth(0))
+		})
 		ui.Show(w.side.open, func() {
 			w.viewSideChatActions()
 			dockHeaderDivider()

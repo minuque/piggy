@@ -1866,6 +1866,7 @@
   "browserAddress": "Address",
   "browserAddressPlaceholder": "Enter URL or localhost:port…",
   "browserPick": "Pick element to cite",
+  "browserPickSide": "Pick element to cite in side chat",
   "browserDevTools": "Toggle DevTools",
   "browserOpenExternal": "Open in external browser",
   "browserTakeControl": "Take control",
