@@ -798,7 +798,7 @@
   "thinkingNow": "正在思考",
   "processing": "正在处理",
   "stepsDone": "已完成步骤",
-  "stepsFailed": "{count} 个失败",
+  "stepsFailed": "失败 {count} 次",
   "timeJustNow": "刚刚",
   "minutesAgo": "{count} 分钟前",
   "hoursAgo": "{count} 小时前",
