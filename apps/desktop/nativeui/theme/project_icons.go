@@ -113,6 +113,8 @@ func ProjectGlyph(name string, size float32, col style.Color) ui.Element {
 
 func ProjectIcon(spec ProjectIconSpec, expanded bool, size float32) ui.Element {
 	switch spec.Kind {
+	case "none":
+		return StaticIcon("message-square-dashed", size, style.Palette.TextMuted)
 	case "glyph":
 		if svg := lookupProjectGlyph(spec.Glyph); svg != nil {
 			col := AccentInk

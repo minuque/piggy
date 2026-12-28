@@ -77,6 +77,9 @@ type attachClient struct {
 
 func (c *attachClient) OnEvent(func(gateway.ServerEvent)) {}
 func (c *attachClient) OnDisconnect(func(error))          {}
+func (c *attachClient) WorkspaceCommands(context.Context, string, string) (*gateway.WorkspaceCommandsResponse, error) {
+	return nil, nil
+}
 func (c *attachClient) TranscriptPage(context.Context, string, string, string) (*gateway.TranscriptPageResponse, error) {
 	return &gateway.TranscriptPageResponse{}, nil
 }

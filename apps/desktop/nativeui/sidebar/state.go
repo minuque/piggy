@@ -70,6 +70,7 @@ type State struct {
 	ArchivedLimit     *ui.Signal[int]
 	ClockSig          *ui.Signal[int64]
 	PendingDeleteID   *ui.Signal[string]
+	PendingRemoval    *ui.Signal[gateway.SessionRemoval]
 	DeleteConfirmOpen *ui.Signal[bool]
 	RenamingSessionID *ui.Signal[string]
 	RenameDraft       *ui.Signal[string]
@@ -136,6 +137,7 @@ func NewState() *State {
 		ArchivedLimit:     ui.NewSignal(archivedInitLimit),
 		ClockSig:          ui.NewSignal(time.Now().UnixMilli()),
 		PendingDeleteID:   ui.NewSignal(""),
+		PendingRemoval:    ui.NewSignal(gateway.SessionRemoval{}),
 		DeleteConfirmOpen: ui.NewSignal(false),
 		RenamingSessionID: ui.NewSignal(""),
 		RenameDraft:       ui.NewSignal(""),
@@ -402,9 +404,18 @@ func (s *State) StartRename(id, title string) {
 	s.RenameDraft.Set(title)
 }
 
-func (s *State) RequestDeleteSession(id string) {
+func (s *State) RequestDeleteSession(hub *session.Hub, id string) {
 	s.PendingDeleteID.Set(id)
+	s.PendingRemoval.Set(gateway.SessionRemoval{})
 	s.DeleteConfirmOpen.Set(true)
+	if session.IsDraftSessionID(id) {
+		return
+	}
+	hub.SessionRemoval([]string{id}, func(removal gateway.SessionRemoval) {
+		if s.PendingDeleteID.Peek() == id {
+			s.PendingRemoval.Set(removal)
+		}
+	})
 }
 
 func (s *State) scopeKey(cwd string) string {

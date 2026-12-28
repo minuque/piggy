@@ -4294,6 +4294,42 @@ func (msgs Messages) SidebarConfirmDelete() string {
 	return Catalog.Format(msgs.locale, "sidebarConfirmDelete", nil)
 }
 
+// DeleteSessionFiles says "{count, plural, one {# file} other {# files}} in the session folder will be deleted too. This cannot be undone."
+// in the language the app shows.
+func DeleteSessionFiles(count int) string {
+	return Catalog.Say("deleteSessionFiles", map[string]any{"count": count})
+}
+
+// DeleteSessionFiles says "{count, plural, one {# file} other {# files}} in the session folder will be deleted too. This cannot be undone."
+// in the language of msgs.
+func (msgs Messages) DeleteSessionFiles(count int) string {
+	return Catalog.Format(msgs.locale, "deleteSessionFiles", map[string]any{"count": count})
+}
+
+// DeleteSubagents says "Includes {count, plural, one {# subagent session} other {# subagent sessions}}."
+// in the language the app shows.
+func DeleteSubagents(count int) string {
+	return Catalog.Say("deleteSubagents", map[string]any{"count": count})
+}
+
+// DeleteSubagents says "Includes {count, plural, one {# subagent session} other {# subagent sessions}}."
+// in the language of msgs.
+func (msgs Messages) DeleteSubagents(count int) string {
+	return Catalog.Format(msgs.locale, "deleteSubagents", map[string]any{"count": count})
+}
+
+// DeleteOpenFolder says "Open folder"
+// in the language the app shows.
+func DeleteOpenFolder() string {
+	return Catalog.Say("deleteOpenFolder", nil)
+}
+
+// DeleteOpenFolder says "Open folder"
+// in the language of msgs.
+func (msgs Messages) DeleteOpenFolder() string {
+	return Catalog.Format(msgs.locale, "deleteOpenFolder", nil)
+}
+
 // CommonDelete says "Delete"
 // in the language the app shows.
 func CommonDelete() string {
@@ -4918,13 +4954,13 @@ func (msgs Messages) SessionFallbackTitle(id string) string {
 	return Catalog.Format(msgs.locale, "sessionFallbackTitle", map[string]any{"id": id})
 }
 
-// NoFolder says "No folder"
+// NoFolder says "No project"
 // in the language the app shows.
 func NoFolder() string {
 	return Catalog.Say("noFolder", nil)
 }
 
-// NoFolder says "No folder"
+// NoFolder says "No project"
 // in the language of msgs.
 func (msgs Messages) NoFolder() string {
 	return Catalog.Format(msgs.locale, "noFolder", nil)
@@ -18872,6 +18908,18 @@ func HomeSwitchProject() string {
 // in the language of msgs.
 func (msgs Messages) HomeSwitchProject() string {
 	return Catalog.Format(msgs.locale, "homeSwitchProject", nil)
+}
+
+// HomeNoProject says "No project, just chat"
+// in the language the app shows.
+func HomeNoProject() string {
+	return Catalog.Say("homeNoProject", nil)
+}
+
+// HomeNoProject says "No project, just chat"
+// in the language of msgs.
+func (msgs Messages) HomeNoProject() string {
+	return Catalog.Format(msgs.locale, "homeNoProject", nil)
 }
 
 // HomePickProject says "Choose a project folder"

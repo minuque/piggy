@@ -162,6 +162,10 @@ func (h *Hub) CreateSession(cwd string) {
 	if h.Client == nil {
 		return
 	}
+	if cwd == "" && h.ActiveNoProject() {
+		h.OpenProjectDraft("")
+		return
+	}
 	if cwd == "" {
 		cwd = cmp.Or(h.ActiveCwd(), h.HomeTargetCwd())
 	}

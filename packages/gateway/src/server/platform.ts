@@ -59,6 +59,55 @@ function attachmentStatus(code: AttachmentErrorCode): number {
 
 const fileListings = new FileListings(localEnvironment)
 
+function sessionIds({ ids }: Record<string, unknown>): string[] {
+  if (!Array.isArray(ids) || ids.length === 0) throw new HttpError(400, "INVALID_REQUEST")
+  return ids.map((id) => {
+    if (typeof id !== "string" || !id) throw new HttpError(400, "INVALID_REQUEST")
+    return id
+  })
+}
+
+async function removeSessions(
+  deps: PlatformRequestDeps,
+  ids: readonly string[],
+  discardFiles: boolean,
+): Promise<{ deleted: string[]; failed: { id: string; message: string }[] }> {
+  const plan = await deps.hostService.removalPlan(ids)
+
+  if (plan.files > 0 && !discardFiles)
+    throw new HttpError(409, "SESSION_FILES", `会话目录里还有 ${plan.files} 个文件`)
+  const failed = new Map<string, string>()
+  const ready: string[] = []
+
+  for (const id of plan.ids) {
+    const parent = plan.parentOf.get(id)
+
+    try {
+      if (!failed.has(id)) {
+        await deps.sessions.evictSession(id)
+        ready.push(id)
+      }
+    } catch (error) {
+      if (!(error instanceof GatewayError)) throw error
+      failed.set(id, error.message)
+    }
+
+    const message = failed.get(id)
+    if (parent !== undefined && message !== undefined) failed.set(parent, message)
+  }
+
+  if (ready.length > 0) await deps.hostService.deleteSessions(ready, { discardFiles })
+  await deps.sessionArchives.remove(ready)
+
+  for (const id of ready) {
+    await deps.a2a.forget(id)
+    await deps.dispatcher.forget(id)
+    await deps.boards.forget(id)
+  }
+
+  return { deleted: ready, failed: [...failed].map(([id, message]) => ({ id, message })) }
+}
+
 const platformRoutes = {
   "POST /api/v1/platform/authorize-workspace": async (ctx) => {
     const { hostService, platformPort } = ctx.deps
@@ -180,18 +229,16 @@ const platformRoutes = {
     return { ok: true }
   },
 
-  "POST /api/v1/platform/delete-session": async (ctx) => {
-    const payload = await ctx.json()
-    const id = typeof payload.id === "string" ? payload.id : ""
+  "POST /api/v1/platform/session-removal": async (ctx) => {
+    const { files, subagents } = await ctx.deps.hostService.removalPlan(
+      sessionIds(await ctx.json()),
+    )
+    return { files, subagents }
+  },
 
-    if (!id) throw new HttpError(400, "INVALID_REQUEST")
-    await ctx.deps.sessions.evictSession(id)
-    await ctx.deps.hostService.deleteSession(id)
-    await ctx.deps.sessionArchives.remove(id)
-    await ctx.deps.a2a.forget(id)
-    await ctx.deps.dispatcher.forget(id)
-    await ctx.deps.boards.forget(id)
-    return { ok: true }
+  "POST /api/v1/platform/delete-sessions": async (ctx) => {
+    const payload = await ctx.json()
+    return removeSessions(ctx.deps, sessionIds(payload), payload.discardFiles === true)
   },
 
   "GET /api/v1/platform/files": async ({ url, deps }) => {
@@ -207,9 +254,9 @@ const platformRoutes = {
     const cwd = url.searchParams.get("cwd")?.trim() ?? ""
     const sessionId = url.searchParams.get("sessionId")?.trim() || undefined
 
-    if (!cwd || !(await deps.hostService.isKnownWorkspace(cwd)))
+    if (cwd && !(await deps.hostService.isKnownWorkspace(cwd)))
       throw new HttpError(403, "FORBIDDEN")
-    return deps.hostService.workspaceCommands(cwd, sessionId)
+    return deps.hostService.workspaceCommands(cwd || undefined, sessionId)
   },
 
   "GET /api/v1/platform/git/diff": async ({ url, deps }) => {
@@ -220,6 +267,7 @@ const platformRoutes = {
     const base = url.searchParams.get("base")?.trim() || undefined
     const commit = url.searchParams.get("commit")?.trim() || undefined
     const ignoreWhitespace = url.searchParams.get("ignoreWhitespace") === "1"
+    if (!deps.hostService.workspace.showsGit(cwd)) return { diff: null }
     return { diff: await readGitDiff(cwd, { base, commit, ignoreWhitespace }) }
   },
 

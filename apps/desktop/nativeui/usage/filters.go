@@ -12,9 +12,14 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
+const noProjectKey = "unknown"
+
 func projectIconSpec(hub *session.Hub, cwd string) theme.ProjectIconSpec {
 	if hub == nil {
 		return theme.ProjectIconSpec{}
+	}
+	if cwd == noProjectKey {
+		cwd = ""
 	}
 	ic, ok := session.ProjectIconFor(hub.Prefs, cwd)
 	if !ok {

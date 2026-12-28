@@ -13,7 +13,7 @@ import (
 )
 
 func (h *Hub) RefreshWorkspaceCommands(cwd, sessionID string) {
-	if h.Client == nil || strings.TrimSpace(cwd) == "" {
+	if h.Client == nil {
 		return
 	}
 	go func() {
@@ -137,7 +137,7 @@ func (h *Hub) ActiveModel() (gateway.ModelRef, string, bool) {
 		return h.Transcript.Snapshot.Model, h.Transcript.Snapshot.ThinkingLevel, true
 	}
 	if !IsDraftSessionID(h.ActiveSessionID) {
-		if h.ActiveSessionID == "" && h.HomeTargetCwd() != "" {
+		if h.ActiveSessionID == "" {
 			model, thinking := h.defaultOrFallbackModel()
 			return model, thinking, model.ID != ""
 		}

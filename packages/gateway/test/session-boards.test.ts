@@ -516,8 +516,13 @@ describe("画板接入网关", () => {
     await gw.request({ command: "prompt", sessionId: id, message: "留个底" })
     await gw.request({ command: "detach_session", sessionId: id })
     await expect
-      .poll(async () => (await http("POST", "delete-session", { id })).status, { timeout: 10_000 })
-      .toBe(200)
+      .poll(
+        async () =>
+          ((await http("POST", "delete-sessions", { ids: [id] })).body as { deleted: string[] })
+            .deleted,
+        { timeout: 10_000 },
+      )
+      .toEqual([id])
     expect(existsSync(path)).toBe(false)
     expect(existsSync(image)).toBe(true)
   })

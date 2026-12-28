@@ -135,10 +135,10 @@ func viewGroupHeader(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 			})
 			hdr.ContextMenu(func(m *ui.Menu) {
 				kit.StyleMenu(m)
+				kit.MenuItem(m, locales.CreateSession(), "square-pen", func() {
+					hub.OpenProjectDraft(row.Cwd)
+				})
 				if row.Cwd != "" {
-					kit.MenuItem(m, locales.CreateSession(), "square-pen", func() {
-						hub.OpenDraftSession(row.Cwd)
-					})
 					if act.TogglePinnedProject != nil {
 						pinLbl, pinIcon := locales.ProjectPin(), "pin"
 						if row.Pinned {
@@ -207,15 +207,13 @@ func viewGroupHeader(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 					theme.StaticIcon(ic, theme.IconMD, col).Style(theme.InlineIcon(func() float32 { return dirFontSize(ts) }))
 				}
 			})
-			if row.Cwd != "" {
-				ui.Show(hovered.Get, func() {
-					ui.Toolbar(func() {
-						rowAction("plus", locales.SidebarNewSessionIn(row.Label)).Key("new-in:" + row.Cwd).OnClick(func() {
-							hub.OpenDraftSession(row.Cwd)
-						})
-					}).Label(locales.SidebarProjectActions()).Style(style.Padding(0), style.NoShrink(true))
-				})
-			}
+			ui.Show(hovered.Get, func() {
+				ui.Toolbar(func() {
+					rowAction("plus", locales.SidebarNewSessionIn(row.Label)).Key("new-in:" + row.Cwd).OnClick(func() {
+						hub.OpenProjectDraft(row.Cwd)
+					})
+				}).Label(locales.SidebarProjectActions()).Style(style.Padding(0), style.NoShrink(true))
+			})
 			theme.StaticIcon("chevron-right", theme.IconMD, style.Palette.TextMuted).Style(
 				theme.InlineIcon(func() float32 { return dirFontSize(ts) }),
 				ui.Animate(shelfChevronTx),

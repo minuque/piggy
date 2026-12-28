@@ -598,6 +598,23 @@ func longSession() *labSession {
 	return &labSession{meta: meta("s-long", "长会话（160 条消息）", labCwdOther, 90), history: items}
 }
 
+func labScratchDir(id string) string {
+	return `C:\Users\lab\.piggy\scratch\` + id
+}
+
+func noProjectSession() *labSession {
+	s := &labSession{
+		meta: meta("s-no-project", "周末徒步装备怎么选", labScratchDir("s-no-project"), 12),
+		history: []gateway.TranscriptItem{
+			userAt("np-u1", ts(40), "周末两天徒步，装备怎么选？整理成清单"),
+			assistantAt("np-a1", ts(41), text("清单写进 `packing-list.md` 了，重量控制在 9 公斤以内。")),
+		},
+		folderFiles: 3,
+	}
+	s.meta.Ephemeral = true
+	return s
+}
+
 func emptySession() *labSession {
 	return &labSession{meta: meta("s-empty", "", labCwdOther, 120)}
 }
@@ -638,6 +655,7 @@ func fullWorld() labWorld {
 			contextFreedSession(),
 			tasksSession(),
 			forkSession(),
+			noProjectSession(),
 			extensionSession(),
 			errorSession(),
 			historyFailedSession(),

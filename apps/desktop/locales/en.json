@@ -546,6 +546,23 @@
   "renamePlaceholder": "Enter a new name…",
   "commonSave": "Save",
   "sidebarConfirmDelete": "Delete this session?",
+  "deleteSessionFiles": "{count, plural, one {# file} other {# files}} in the session folder will be deleted too. This cannot be undone.",
+  "@deleteSessionFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deleteSubagents": "Includes {count, plural, one {# subagent session} other {# subagent sessions}}.",
+  "@deleteSubagents": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deleteOpenFolder": "Open folder",
   "commonDelete": "Delete",
   "sidebarConnectingGateway": "Connecting to the gateway…",
   "sidebarAllSettled": "All caught up",
@@ -633,7 +650,7 @@
   "gatewayDisconnected": "Disconnected from the local gateway: {error}",
   "gatewayConnectFailed": "Cannot connect to the gateway: {error}",
   "sessionFallbackTitle": "Session {id}",
-  "noFolder": "No folder",
+  "noFolder": "No project",
   "errOpenSession": "Cannot open the session: {error}",
   "externalTurnNotice": "Pi may still be running this session elsewhere. View only.",
   "externalTurnFork": "Fork a copy",
@@ -2089,6 +2106,7 @@
   "homeGreetNightEmpty1": "Late night — what's on your mind?",
   "homeGreetNightEmpty2": "Still up — how can I help?",
   "homeSwitchProject": "Switch project",
+  "homeNoProject": "No project, just chat",
   "homePickProject": "Choose a project folder",
   "keybindingToggleUsage": "Open or close usage stats",
   "usageTitle": "Usage",

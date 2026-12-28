@@ -1,4 +1,5 @@
 import { canonicalizeWorkspacePath, type UsageCostSource, type UsageOutcome } from "@piggy/protocol"
+import { canonicalizePath, isPathWithin } from "../../infra/directory.js"
 import { ColumnTable } from "./column-table.js"
 import { dateNumber } from "./date-keys.js"
 import type { FileRoot, ScannedFileRow, SessionActivityRow, UsageEventRow } from "./types.js"
@@ -112,6 +113,8 @@ export class UsageIndex {
   private lastDateKey = ""
   private lastDate = 0
 
+  constructor(private readonly scratchDir?: string) {}
+
   addEvent(event: IndexedEvent): void {
     const row = this.events.push()
     const columns = this.events.columns
@@ -184,9 +187,21 @@ export class UsageIndex {
     }
   }
 
+  projectCwd(cwd: string): string {
+    return this.inScratch(cwd) ? "" : cwd
+  }
+
+  private inScratch(cwd: string): boolean {
+    return (
+      cwd !== "" &&
+      this.scratchDir !== undefined &&
+      isPathWithin(this.scratchDir, canonicalizePath(cwd))
+    )
+  }
+
   projectId(cwd: string): number {
     return this.projects.add(cwd, () => {
-      const key = canonicalProjectKey(cwd)
+      const key = this.inScratch(cwd) ? "" : canonicalProjectKey(cwd)
       return { cwd, key: this.projectKeys.add(key, () => key), events: 0 }
     })
   }

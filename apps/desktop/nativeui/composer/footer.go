@@ -82,7 +82,12 @@ func viewFooter(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, 
 }
 
 func viewFooterProject(st *State, act Actions, narrow func() bool) {
-	projectName := func() string { return session.ProjectName(st.ActiveCwdSig.Get()) }
+	projectName := func() string {
+		if st.NoProjectSig.Get() {
+			return session.ProjectName("")
+		}
+		return session.ProjectName(st.ActiveCwdSig.Get())
+	}
 	btn := ui.ButtonBase().Key("composer-footer-project").
 		Label(func() string { return projectName() + " · " + locales.ComposerOpenFiles() }).
 		Tooltip(func() string { return st.ActiveCwdSig.Get() }).
@@ -101,7 +106,11 @@ func viewFooterProject(st *State, act Actions, narrow func() bool) {
 		}
 	})
 	btn.Children(func() {
-		theme.StaticIconFor(btn, "folder", theme.IconMD, s.Palette.TextMuted, s.Palette.Text).Style(theme.TextIcon(theme.TextMD))
+		ui.Show(st.NoProjectSig.Get, func() {
+			theme.StaticIconFor(btn, "message-square-dashed", theme.IconMD, s.Palette.TextMuted, s.Palette.Text).Style(theme.TextIcon(theme.TextMD))
+		}, func() {
+			theme.StaticIconFor(btn, "folder", theme.IconMD, s.Palette.TextMuted, s.Palette.Text).Style(theme.TextIcon(theme.TextMD))
+		})
 		ui.Show(func() bool { return !narrow() }, func() {
 			ui.Text(projectName).Style(
 				theme.Text(theme.TextMD),

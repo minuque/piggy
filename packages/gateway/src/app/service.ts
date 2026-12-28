@@ -106,6 +106,17 @@ export interface PiHostServiceOptions {
   worktreeBase?: string
 }
 
+export interface SessionRemovalPlan {
+  ids: string[]
+  parentOf: ReadonlyMap<string, string>
+  files: number
+  subagents: number
+}
+
+function usesFolder(sessions: readonly SessionMetadata[], root: string): boolean {
+  return sessions.some(({ cwd }) => cwd !== undefined && isPathWithin(root, cwd))
+}
+
 export interface SubagentOptions extends Omit<SubagentSpec, "sessionId" | "parentSessionId"> {
   cwd: string
   model: ModelRef
@@ -382,7 +393,7 @@ export class PiHostService implements SessionService {
   }
 
   async workspaceCommands(
-    cwd: string,
+    cwd: string | undefined,
     sessionId?: string,
   ): Promise<{
     ready: boolean
@@ -391,7 +402,7 @@ export class PiHostService implements SessionService {
     extensions: ComposerCommand[]
   }> {
     if (this.options.createSession) return { ready: true, skills: [], prompts: [], extensions: [] }
-    const key = canonicalizePath(cwd)
+    const key = cwd ? canonicalizePath(cwd) : this.workspace.scratchRoot
     const live = sessionId ? this.activeSessions.get(sessionId) : undefined
     const slot = live?.cwd === key ? { loader: live.loader } : await this.resources.load(key)
 
@@ -667,37 +678,81 @@ export class PiHostService implements SessionService {
     this.catalogChanged()
   }
 
-  async deleteSession(sessionId: string): Promise<void> {
-    if (this.activeSessions.has(sessionId)) throw new SessionBusyError("会话仍在打开中，无法删除")
-    const path = await this.findSessionPath(sessionId)
+  async removalPlan(sessionIds: readonly string[]): Promise<SessionRemovalPlan> {
+    const sessions = await this.sessionMetadata()
+    const children = new Map<string, string[]>()
 
-    if (!path) throw new SessionNotFoundError(`Session ${sessionId} not found`)
-    const cwd = (await this.sessionMetadata()).find((item) => item.id === sessionId)?.cwd
+    for (const { id, subagent, parentSessionId } of sessions)
+      if (subagent && parentSessionId)
+        children.set(parentSessionId, [...(children.get(parentSessionId) ?? []), id])
+    const order = new Set<string>()
+    const visit = (id: string) => {
+      if (order.has(id)) return
+      for (const child of children.get(id) ?? []) visit(child)
+      order.add(id)
+    }
 
-    await rm(path, { force: true })
-    await rm(join(defaultTaskLogRoot(), sessionId), {
-      recursive: true,
-      force: true,
-    })
-    this.turns.record(sessionId, undefined)
-    this.sessionPaths.delete(sessionId)
-    this.sessionsCache = undefined
-    if (cwd) await this.reclaimWorkspace(cwd)
+    for (const id of sessionIds) visit(id)
+    const requested = new Set(sessionIds)
+    const doomed = sessions.filter(({ id }) => order.has(id))
+    const kept = sessions.filter(({ id }) => !order.has(id))
+    const folders = new Set(
+      doomed.flatMap(({ cwd }) => (cwd && this.workspace.isScratch(cwd) ? [cwd] : [])),
+    )
+    let files = 0
+
+    for (const folder of folders)
+      if (!usesFolder(kept, folder)) files += await this.workspace.scratchFiles(folder)
+    return {
+      ids: [...order],
+      parentOf: new Map(
+        doomed.flatMap(({ id, subagent, parentSessionId }) =>
+          subagent && parentSessionId ? [[id, parentSessionId] as const] : [],
+        ),
+      ),
+      files,
+      subagents: [...order].filter((id) => !requested.has(id)).length,
+    }
+  }
+
+  async deleteSessions(
+    sessionIds: readonly string[],
+    options: { discardFiles?: boolean } = {},
+  ): Promise<void> {
+    for (const id of sessionIds)
+      if (this.activeSessions.has(id)) throw new SessionBusyError("会话仍在打开中，无法删除")
+    const sessions = new Map((await this.sessionMetadata()).map((item) => [item.id, item]))
+
+    for (const id of sessionIds) {
+      const path = this.sessionPaths.get(id)
+
+      if (path) await rm(path, { force: true })
+      await rm(join(defaultTaskLogRoot(), id), { recursive: true, force: true })
+      this.turns.record(id, undefined)
+      this.sessionPaths.delete(id)
+    }
+
+    await this.reclaimWorkspaces(
+      new Set(sessionIds.flatMap((id) => sessions.get(id)?.cwd ?? [])),
+      options,
+    )
     this.catalogChanged()
   }
 
-  private async reclaimWorkspace(cwd: string): Promise<void> {
-    try {
-      const root = await this.workspace.reclaimable(cwd)
-      const shared =
-        root !== undefined &&
-        (await this.sessionMetadata()).some(
-          (item) => item.cwd !== undefined && isPathWithin(root, item.cwd),
-        )
+  private async reclaimWorkspaces(
+    folders: ReadonlySet<string>,
+    options: { discardFiles?: boolean },
+  ): Promise<void> {
+    const kept = await this.sessionMetadata()
 
-      if (root && !shared) await this.workspace.reclaim(root)
-    } catch (error) {
-      if (!(error instanceof GatewayError)) console.error("workspace reclaim failed:", error)
+    for (const cwd of folders) {
+      try {
+        const root = await this.workspace.reclaimable(cwd)
+
+        if (root && !usesFolder(kept, root)) await this.workspace.reclaim(root, options)
+      } catch (error) {
+        if (!(error instanceof GatewayError)) console.error("workspace reclaim failed:", error)
+      }
     }
   }
 
@@ -849,9 +904,9 @@ export class PiHostService implements SessionService {
 
     for (const info of infos) this.sessionPaths.set(info.id, info.path)
     this.sessionsCache = { expiresAt: now + 2_000, infos }
-    void this.workspaceGit.track([
-      ...new Set(infos.flatMap((info) => this.listedSession(info).base.cwd ?? [])),
-    ])
+    const folders = new Set(infos.flatMap((info) => this.listedSession(info).base.cwd ?? []))
+
+    void this.workspaceGit.track([...folders].filter((cwd) => this.workspace.showsGit(cwd)))
     return infos
   }
 

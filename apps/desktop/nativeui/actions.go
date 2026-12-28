@@ -29,6 +29,7 @@ func (w *Workbench) sidebarActions() sidebar.Actions {
 		TogglePinnedProject: w.togglePinnedProject,
 		SetPinnedProjects:   w.setPinnedProjects,
 		DeleteSession:       w.deleteSession,
+		OpenPath:            w.openPath,
 		ExportSession:       w.hub.ExportSession,
 		Update:              w.sidebarUpdate,
 		ApplyUpdate:         w.applyUpdate,
@@ -202,10 +203,19 @@ func (w *Workbench) deleteProject(cwd string) {
 	})
 }
 
-func (w *Workbench) deleteSession(id string) {
+func (w *Workbench) deleteSession(id string, discardFiles bool) {
 	parent, _ := w.hub.ParentOf(id)
-	w.hub.DeleteSession(id, func(deletedID string) {
-		w.sidebar.RemovePinned(deletedID)
+	w.hub.DeleteSessions([]string{id}, discardFiles, func(out session.DeleteOutcome) {
+		if out.FilesRefused {
+			w.sidebar.RequestDeleteSession(w.hub, id)
+			return
+		}
+		if out.Failed > 0 {
+			w.hub.Notify("error", locales.ErrDeleteSession(out.Reason))
+		}
+		for _, deletedID := range out.Deleted {
+			w.sidebar.RemovePinned(deletedID)
+		}
 		w.sidebar.Rebuild(w.hub)
 		if next := cmp.Or(parent.ID, w.sidebar.FirstID); w.hub.ActiveSessionID == "" && next != "" {
 			w.hub.SelectSession(next)

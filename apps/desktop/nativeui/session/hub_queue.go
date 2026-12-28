@@ -259,9 +259,7 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 		return
 	}
 	if h.ActiveSessionID == "" {
-		if h.EnsureHomeDraftSilent() == "" {
-			return
-		}
+		h.EnsureHomeDraftSilent()
 	}
 	if h.HasFailedAttachments() {
 		return
@@ -499,6 +497,13 @@ func (h *Hub) adoptCreatedDraft(draftID string, created *gateway.SessionSnapshot
 	delete(h.Buckets, draftID)
 	h.scheduleComposerPersist()
 	h.upsertSessionFromSnapshot(*created)
+	if IsNoProjectDraft(draftID) {
+		for i := range h.Sessions {
+			if h.Sessions[i].ID == realID {
+				h.Sessions[i].Ephemeral = true
+			}
+		}
+	}
 	nb := h.Bucket(realID)
 	nb.Attached = true
 	nb.HistoryReady = true

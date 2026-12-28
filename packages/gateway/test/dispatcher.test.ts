@@ -553,7 +553,10 @@ describe("合入与清理", { timeout: 20_000 }, () => {
   it("临时目录可清理；共享目录没东西可清；运行中的任务不能清也不能消掉", async () => {
     const scratch = await finished({ title: "临时", prompt: "临时活" })
 
-    await cleanup(scratch.taskId)
+    await writeFile(join(scratch.cwd, "草稿.txt"), "x\n")
+    await expect(cleanup(scratch.taskId)).rejects.toThrow(/still holds 1 file/)
+    expect(existsSync(join(scratch.cwd, "草稿.txt"))).toBe(true)
+    await run({ command: "dispatch_cleanup", taskId: scratch.taskId, force: true })
     expect(existsSync(scratch.cwd)).toBe(false)
     const folder = join(gw.root, "shared")
 
@@ -622,7 +625,7 @@ describe("迁出与删除", { timeout: 20_000 }, () => {
       ).protocol
 
       await sessions.evictSession(sessionId)
-      await gw.service.deleteSession(sessionId)
+      await gw.service.deleteSessions([sessionId])
       await dispatcherOf(gw).forget(sessionId)
     }
     const scratch = await finished({ title: "删临时", prompt: "删临时" })

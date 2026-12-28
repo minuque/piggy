@@ -169,6 +169,7 @@ func (w *Workbench) syncHeader() {
 	w.activeSessionID.Set(w.hub.ActiveSessionID)
 	cwd := w.hub.ActiveCwd()
 	w.header.CwdPath.Set(cwd)
+	w.header.NoProject.Set(w.hub.ActiveNoProject())
 	project := session.ProjectName(cwd)
 	if s, ok := w.hub.SessionByID(w.hub.ActiveSessionID); ok && s.Dispatcher {
 		project = ""

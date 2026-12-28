@@ -202,7 +202,10 @@ func CanonicalProjectKey(cwd string) string {
 
 func ProjectIconFor(prefs gateway.UserPreferences, cwd string) (gateway.ProjectIcon, bool) {
 	key := CanonicalProjectKey(cwd)
-	if key == "" || len(prefs.ProjectIcons) == 0 {
+	if key == "" {
+		return gateway.ProjectIcon{Kind: "none"}, true
+	}
+	if len(prefs.ProjectIcons) == 0 {
 		return gateway.ProjectIcon{}, false
 	}
 	if ic, ok := prefs.ProjectIcons[cwd]; ok {
@@ -338,9 +341,6 @@ func KnownProjects(hub *Hub, workspaces []string) []ProjectItem {
 	}
 	for _, ws := range workspaces {
 		add(ws)
-	}
-	if hub != nil && len(out) == 0 && strings.TrimSpace(hub.DefaultCwd) != "" {
-		add(hub.DefaultCwd)
 	}
 	var prefs gateway.UserPreferences
 	if hub != nil {

@@ -113,6 +113,7 @@ type State struct {
 	ThinkingLevelsSig    *ui.Signal[[]string]
 	ModelRev             *ui.Signal[uint64]
 	ActiveCwdSig         *ui.Signal[string]
+	NoProjectSig         *ui.Signal[bool]
 	HasWorkspaceGitSig   *ui.Signal[bool]
 	WorkspaceGitSig      *ui.Signal[gateway.WorkspaceGit]
 	GitDiffSig           *ui.Signal[*gateway.GitDiff]
@@ -180,6 +181,7 @@ func NewState() *State {
 		ThinkingLevelsSig:    ui.NewSignalFunc([]string(nil), slices.Equal),
 		ModelRev:             ui.NewSignal(uint64(0)),
 		ActiveCwdSig:         ui.NewSignal(""),
+		NoProjectSig:         ui.NewSignal(false),
 		HasWorkspaceGitSig:   ui.NewSignal(false),
 		WorkspaceGitSig:      ui.NewSignal(gateway.WorkspaceGit{}),
 		GitDiffSig:           ui.NewSignalFunc((*gateway.GitDiff)(nil), nil),
@@ -432,8 +434,7 @@ func (s *State) SyncHub(ts *theme.ThemeState, hub *session.Hub) {
 		s.clearStopping()
 	}
 	unfinished := hub.ActiveExternalTurn()
-	hasTarget := hub.ActiveSessionID != "" || hub.HomeTargetCwd() != ""
-	disabled := !hasTarget || !hub.Connected || unfinished
+	disabled := !hub.Connected || unfinished
 	readonly := hub.ActiveReadonly()
 	prevReadonly := s.ReadonlySig.Peek()
 	name, archived, _ := hub.ActiveSubagent()
@@ -471,6 +472,7 @@ func (s *State) SyncHub(ts *theme.ThemeState, hub *session.Hub) {
 	s.syncSuggestion(hub)
 
 	cwd := hub.ActiveCwd()
+	s.NoProjectSig.Set(hub.ActiveNoProject())
 	if cwd != s.ActiveCwdSig.Peek() {
 		s.ActiveCwdSig.Set(cwd)
 		s.GitDiffOpen.Set(false)
@@ -489,7 +491,7 @@ func (s *State) SyncHub(ts *theme.ThemeState, hub *session.Hub) {
 	}
 
 	model, curLevel, hasModel := hub.ActiveModel()
-	s.HasModelPicker.Set(hasTarget)
+	s.HasModelPicker.Set(true)
 	s.CurrentModelSig.Set(model)
 	if hasModel && findModelMeta(hub.Models, model) != nil {
 		levels := hub.ThinkingOptionsForActive()

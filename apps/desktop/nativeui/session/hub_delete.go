@@ -4,12 +4,14 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net/http"
 	"slices"
 	"time"
 
-	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 )
+
+const deleteTimeout = 2 * time.Minute
 
 func sessionDeleteError(err error) string {
 	var httpErr *gateway.HTTPError
@@ -25,76 +27,134 @@ func sessionDeleteError(err error) string {
 	return err.Error()
 }
 
-func (h *Hub) DeleteSession(id string, onDeleted func(id string)) {
-	if id == "" {
-		return
+func sessionFilesRefused(err error) bool {
+	var httpErr *gateway.HTTPError
+	if !errors.As(err, &httpErr) || httpErr.Status != http.StatusConflict {
+		return false
 	}
-	if IsDraftSessionID(id) {
-		h.DiscardDraft(id)
-		if onDeleted != nil {
-			onDeleted(id)
-		}
-		return
+	var body struct {
+		Code string `json:"code"`
 	}
-	if h.Client == nil {
+	return json.Unmarshal([]byte(httpErr.Body), &body) == nil && body.Code == "SESSION_FILES"
+}
+
+type DeleteOutcome struct {
+	Deleted      []string
+	Failed       int
+	Reason       string
+	FilesRefused bool
+}
+
+func (h *Hub) SessionRemoval(ids []string, done func(gateway.SessionRemoval)) {
+	if h.Client == nil || len(ids) == 0 {
 		return
-	}
-	detach := false
-	after := ""
-	if b := h.PeekBucket(id); b != nil && b.Attached {
-		b.Attached = false
-		detach = true
-		after = b.historyAnchor()
 	}
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
-		if detach {
-			if err := h.Client.DetachSession(ctx, id); err != nil && !isNotAttachedError(err) {
-				h.RunUI(func() {
-					h.Notify("error", locales.ErrDeleteSession(sessionDeleteError(err)))
-				})
-				return
-			}
+		removal, err := h.Client.SessionRemoval(ctx, ids)
+		if err != nil {
+			return
 		}
-		if err := h.Client.DeleteSession(ctx, id); err != nil {
-			if detach {
+		h.RunUI(func() { done(removal) })
+	}()
+}
+
+func (h *Hub) DeleteSessions(ids []string, discardFiles bool, done func(DeleteOutcome)) {
+	var drafts, saved []string
+	for _, id := range ids {
+		switch {
+		case id == "":
+		case IsDraftSessionID(id):
+			drafts = append(drafts, id)
+		default:
+			saved = append(saved, id)
+		}
+	}
+	for _, id := range drafts {
+		h.DiscardDraft(id)
+	}
+	finish := func(out DeleteOutcome) {
+		out.Deleted = append(drafts, out.Deleted...)
+		if done != nil {
+			done(out)
+		}
+	}
+	if len(saved) == 0 || h.Client == nil {
+		finish(DeleteOutcome{Failed: len(saved)})
+		return
+	}
+	attached := make(map[string]string)
+	for _, id := range saved {
+		if b := h.PeekBucket(id); b != nil && b.Attached {
+			b.Attached = false
+			attached[id] = b.historyAnchor()
+		}
+	}
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), deleteTimeout)
+		defer cancel()
+		resp, err := h.deleteOnGateway(ctx, saved, attached, discardFiles)
+		if err != nil {
+			for id, after := range attached {
 				h.restoreAttachment(id, after)
 			}
 			h.RunUI(func() {
-				h.Notify("error", locales.ErrDeleteSession(sessionDeleteError(err)))
+				finish(DeleteOutcome{Failed: len(saved), Reason: sessionDeleteError(err), FilesRefused: sessionFilesRefused(err)})
 			})
 			return
 		}
+		out := DeleteOutcome{Deleted: resp.Deleted}
+		for _, failure := range resp.Failed {
+			out.Failed++
+			out.Reason = failure.Message
+			if after, ok := attached[failure.ID]; ok {
+				h.restoreAttachment(failure.ID, after)
+			}
+		}
 		h.RunUI(func() {
-			delete(h.Archives, id)
-			delete(h.Cards, id)
-			delete(h.Buckets, id)
-			delete(h.savedDrafts, id)
-			delete(h.Finished, id)
-			h.scheduleComposerPersist()
-			next := h.Sessions[:0]
-			for _, s := range h.Sessions {
-				if s.ID != id {
-					next = append(next, s)
-				}
-			}
-			h.Sessions = next
-			h.Subagents = slices.DeleteFunc(h.Subagents, func(s gateway.SessionMetadata) bool { return s.ID == id })
-			if h.ActiveSessionID == id {
-				h.ActiveSessionID = ""
-				h.SyncActiveFromBucket()
-				h.SyncWatchedSession()
-				h.emitTimelineChanged()
-				h.emitStateChanged()
-			}
-			h.SyncCloseGuard()
-			if onDeleted != nil {
-				onDeleted(id)
-			}
+			h.forgetSessions(resp.Deleted)
+			finish(out)
 			h.emitSessionsChanged()
 		})
 	}()
+}
+
+func (h *Hub) deleteOnGateway(ctx context.Context, ids []string, attached map[string]string, discardFiles bool) (*gateway.DeleteSessionsResponse, error) {
+	for id := range attached {
+		if err := h.Client.DetachSession(ctx, id); err != nil && !isNotAttachedError(err) {
+			return nil, err
+		}
+	}
+	return h.Client.DeleteSessions(ctx, ids, discardFiles)
+}
+
+func (h *Hub) forgetSessions(ids []string) {
+	gone := make(map[string]struct{}, len(ids))
+	for _, id := range ids {
+		gone[id] = struct{}{}
+		delete(h.Archives, id)
+		delete(h.Cards, id)
+		delete(h.Buckets, id)
+		delete(h.savedDrafts, id)
+		delete(h.Finished, id)
+	}
+	deleted := func(s gateway.SessionMetadata) bool {
+		_, ok := gone[s.ID]
+		return ok
+	}
+	h.Sessions = slices.DeleteFunc(h.Sessions, deleted)
+	h.Subagents = slices.DeleteFunc(h.Subagents, deleted)
+	h.scheduleComposerPersist()
+	if _, ok := gone[h.ActiveSessionID]; ok {
+		h.ActiveSessionID = ""
+		h.SyncActiveFromBucket()
+		h.SyncWatchedSession()
+		h.emitComposerReset()
+		h.emitTimelineChanged()
+		h.emitStateChanged()
+	}
+	h.SyncCloseGuard()
 }
 
 func (h *Hub) ProjectSessionCount(cwd string) int {
@@ -118,134 +178,24 @@ func (h *Hub) ProjectSessionCount(cwd string) int {
 
 func (h *Hub) DeleteProjectSessions(cwd string, onDone func(deletedIDs []string, failed int)) {
 	key := CanonicalProjectKey(cwd)
-	if key == "" {
-		if onDone != nil {
-			onDone(nil, 0)
-		}
-		return
-	}
-	var draftIDs, persistedIDs []string
-	for id, d := range h.Drafts {
-		if CanonicalProjectKey(d.Cwd) == key {
-			draftIDs = append(draftIDs, id)
-		}
-	}
+	var ids []string
 	skipped := 0
-	for _, s := range h.Sessions {
-		if CanonicalProjectKey(s.ProjectDir()) != key {
-			continue
-		}
-		if !h.CanDeleteSession(s.ID) {
-			skipped++
-			continue
-		}
-		persistedIDs = append(persistedIDs, s.ID)
-	}
-	attached := make(map[string]string)
-	for _, id := range persistedIDs {
-		if b := h.PeekBucket(id); b != nil && b.Attached {
-			b.Attached = false
-			attached[id] = b.historyAnchor()
+	if key != "" {
+		for _, s := range h.AllSessions() {
+			switch {
+			case CanonicalProjectKey(s.ProjectDir()) != key:
+			case h.CanDeleteSession(s.ID):
+				ids = append(ids, s.ID)
+			default:
+				skipped++
+			}
 		}
 	}
-
-	activeCleared := false
-	for _, id := range draftIDs {
-		delete(h.Drafts, id)
-		delete(h.Buckets, id)
-		delete(h.savedDrafts, id)
-		if h.ActiveSessionID == id {
-			h.ActiveSessionID = ""
-			activeCleared = true
-		}
-	}
-	if len(draftIDs) > 0 {
-		h.scheduleComposerPersist()
-	}
-
-	if len(persistedIDs) == 0 || h.Client == nil {
-		if activeCleared {
-			h.SyncActiveFromBucket()
-			h.SyncWatchedSession()
-			h.emitComposerReset()
-			h.emitTimelineChanged()
-			h.emitStateChanged()
-		}
+	h.DeleteSessions(ids, false, func(out DeleteOutcome) {
 		if onDone != nil {
-			onDone(draftIDs, skipped)
+			onDone(out.Deleted, out.Failed+skipped)
 		}
-		h.emitSessionsChanged()
-		return
-	}
-
-	go func() {
-		deleted := make([]string, 0, len(persistedIDs))
-		failed := 0
-		for _, id := range persistedIDs {
-			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-			after, wasAttached := attached[id]
-			detached := false
-			var err error
-			if wasAttached {
-				if err = h.Client.DetachSession(ctx, id); isNotAttachedError(err) {
-					err = nil
-				}
-				detached = err == nil
-			}
-			if err == nil {
-				err = h.Client.DeleteSession(ctx, id)
-			}
-			cancel()
-			if err != nil {
-				failed++
-				if detached {
-					h.restoreAttachment(id, after)
-				}
-				continue
-			}
-			deleted = append(deleted, id)
-		}
-		h.RunUI(func() {
-			deletedSet := make(map[string]struct{}, len(deleted))
-			for _, id := range deleted {
-				deletedSet[id] = struct{}{}
-				delete(h.Archives, id)
-				delete(h.Cards, id)
-				delete(h.Buckets, id)
-				delete(h.savedDrafts, id)
-				delete(h.Finished, id)
-				if h.ActiveSessionID == id {
-					h.ActiveSessionID = ""
-					activeCleared = true
-				}
-			}
-			if len(deletedSet) > 0 {
-				next := h.Sessions[:0]
-				for _, s := range h.Sessions {
-					if _, removed := deletedSet[s.ID]; !removed {
-						next = append(next, s)
-					}
-				}
-				h.Sessions = next
-			}
-			if activeCleared {
-				h.SyncActiveFromBucket()
-				h.SyncWatchedSession()
-				h.emitComposerReset()
-				h.emitTimelineChanged()
-				h.emitStateChanged()
-			}
-			if len(deleted) > 0 {
-				h.scheduleComposerPersist()
-			}
-			h.SyncCloseGuard()
-			allDeleted := append(draftIDs, deleted...)
-			if onDone != nil {
-				onDone(allDeleted, failed+skipped)
-			}
-			h.emitSessionsChanged()
-		})
-	}()
+	})
 }
 
 func (h *Hub) restoreAttachment(sessionID, after string) {

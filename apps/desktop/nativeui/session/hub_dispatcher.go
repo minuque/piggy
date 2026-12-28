@@ -318,7 +318,7 @@ func (h *Hub) leaveCleanedSession(taskID string) {
 			project = h.projectPath(r.ProjectCwd)
 		}
 	}
-	h.OpenDraftSession(cmp.Or(project, h.DefaultCwd))
+	h.OpenProjectDraft(project)
 }
 
 func (h *Hub) ActiveReadonly() bool {

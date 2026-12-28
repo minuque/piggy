@@ -18,6 +18,7 @@ import (
 
 type labSession struct {
 	meta               gateway.SessionMetadata
+	folderFiles        int
 	startedAt          int64
 	history            []gateway.TranscriptItem
 	live               []gateway.TranscriptItem
@@ -271,14 +272,6 @@ func (c *labClient) RenameSession(_ context.Context, id, name string) error {
 	return nil
 }
 
-func (c *labClient) DeleteSession(_ context.Context, id string) error {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	delete(c.byID, id)
-	c.world.sessions = slices.DeleteFunc(c.world.sessions, func(s *labSession) bool { return s.meta.ID == id })
-	return nil
-}
-
 func (c *labClient) TranscriptPage(_ context.Context, sessionID, _, _ string) (*gateway.TranscriptPageResponse, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -435,11 +428,11 @@ func (c *labClient) GitDiff(ctx context.Context, cwd string) (*gateway.GitDiff, 
 	return c.GitDiffWithOptions(ctx, cwd, "", "", false)
 }
 
-func (c *labClient) GitDiffWithOptions(_ context.Context, _, base, commit string, _ bool) (*gateway.GitDiff, error) {
+func (c *labClient) GitDiffWithOptions(_ context.Context, cwd, base, commit string, _ bool) (*gateway.GitDiff, error) {
 	switch {
 	case c.world.failReads:
 		return nil, errLabGit
-	case c.world.blank:
+	case c.world.blank, strings.HasPrefix(cwd, labScratchDir("")):
 		return nil, nil
 	}
 	ref := "origin/main"
@@ -522,12 +515,14 @@ func (c *labClient) SearchContent(_ context.Context, _, query string) (*gateway.
 
 func (c *labClient) CreateSession(_ context.Context, cwd string) (*gateway.SessionSnapshot, error) {
 	c.mu.Lock()
-	if cwd == "" {
-		cwd = labCwdMain
-	}
 	now := labNow().UnixMilli()
+	id := c.nextID("new")
+	noProject := cwd == ""
+	if noProject {
+		cwd = labScratchDir(id)
+	}
 	s := &labSession{
-		meta:     gateway.SessionMetadata{ID: c.nextID("new"), CreatedAt: now, UpdatedAt: now, Cwd: cwd},
+		meta:     gateway.SessionMetadata{ID: id, CreatedAt: now, UpdatedAt: now, Cwd: cwd, Ephemeral: noProject},
 		phase:    "idle",
 		model:    labModels[0].ref(),
 		thinking: "medium",

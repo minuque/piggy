@@ -295,8 +295,8 @@ export function aggregateUsage(input: {
   const groupOfProject = (projectId: number) => {
     const known = projectGroups[projectId]
     if (known) return known
-    const { key, cwd } = index.projects.values[projectId]!
-    const display = displays.get(key) ?? cwd
+    const { key } = index.projects.values[projectId]!
+    const display = displays.get(key) ?? ""
     const group = byProject.of(index.projectKeys.values[key]! || UNKNOWN_PROJECT, {
       label: projectName(display),
       ...(display ? { sublabel: display } : {}),
@@ -381,7 +381,9 @@ export function aggregateUsage(input: {
 
     if (!session) {
       const id = index.roots.values[root]!
-      session = new Session(id, files.get(id), root, index.projects.values[cell.project]!.cwd)
+      const file = files.get(id)
+      const cwd = file?.projectCwd || index.projects.values[cell.project]!.cwd
+      session = new Session(id, file, root, index.projectCwd(cwd))
       sessions.set(root, session)
     }
 

@@ -23,8 +23,11 @@ func (c *stubDeleteClient) DetachSession(context.Context, string) error {
 	return nil
 }
 
-func (c *stubDeleteClient) DeleteSession(context.Context, string) error {
-	return <-c.deleted
+func (c *stubDeleteClient) DeleteSessions(_ context.Context, ids []string, _ bool) (*gateway.DeleteSessionsResponse, error) {
+	if err := <-c.deleted; err != nil {
+		return nil, err
+	}
+	return &gateway.DeleteSessionsResponse{Deleted: ids[1:], Failed: []gateway.SessionFailure{{ID: ids[0], Message: "busy"}}}, nil
 }
 
 func (c *stubDeleteClient) AttachSession(_ context.Context, id, _ string) (*gateway.SessionSnapshot, error) {
@@ -42,7 +45,7 @@ func TestDeleteFailureReattachesSession(t *testing.T) {
 	b.Attached = true
 	b.HistoryReady = true
 
-	h.DeleteSession("s1", nil)
+	h.DeleteSessions([]string{"s1"}, false, nil)
 	if b.Attached {
 		t.Fatal("delete should detach before asking the gateway")
 	}
@@ -60,5 +63,33 @@ func TestDeleteFailureReattachesSession(t *testing.T) {
 		case <-deadline:
 			t.Fatal("attach state must be restored after delete failure")
 		}
+	}
+}
+
+func TestDeleteReportsWhyFilesBlockedIt(t *testing.T) {
+	client := &stubDeleteClient{deleted: make(chan error, 1)}
+	client.deleted <- &gateway.HTTPError{Status: 409, Body: `{"code":"SESSION_FILES","error":"3 files"}`}
+	ui := make(chan func(), 8)
+	h := NewHub(client, "", HubHooks{RunUI: func(fn func()) { ui <- fn }})
+	h.Sessions = []gateway.SessionMetadata{{ID: "s1"}}
+	out := DeleteOutcome{}
+	h.DeleteSessions([]string{"s1"}, false, func(o DeleteOutcome) { out = o })
+	(<-ui)()
+	if !out.FilesRefused || len(h.Sessions) != 1 {
+		t.Fatalf("outcome = %+v sessions = %d, a folder with files must ask before anything is deleted", out, len(h.Sessions))
+	}
+}
+
+func TestPartialDeleteKeepsFailedSession(t *testing.T) {
+	client := &stubDeleteClient{deleted: make(chan error, 1)}
+	client.deleted <- nil
+	ui := make(chan func(), 8)
+	h := NewHub(client, "", HubHooks{RunUI: func(fn func()) { ui <- fn }})
+	h.Sessions = []gateway.SessionMetadata{{ID: "s1"}, {ID: "s2"}}
+	out := DeleteOutcome{}
+	h.DeleteSessions([]string{"s1", "s2"}, false, func(o DeleteOutcome) { out = o })
+	(<-ui)()
+	if out.Failed != 1 || out.Reason != "busy" || len(h.Sessions) != 1 || h.Sessions[0].ID != "s1" {
+		t.Fatalf("outcome = %+v sessions = %+v, only confirmed deletions may leave the list", out, h.Sessions)
 	}
 }

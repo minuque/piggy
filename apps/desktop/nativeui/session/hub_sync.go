@@ -96,9 +96,7 @@ func (h *Hub) ApplyServerSnapshot(snap gateway.ServerSnapshot) {
 		h.WorkspaceGit = snap.WorkspaceGit
 	}
 	if h.ActiveSessionID == "" {
-		if cwd := h.HomeTargetCwd(); cwd != "" {
-			h.RefreshWorkspaceCommands(cwd, "")
-		}
+		h.RefreshWorkspaceCommands(h.HomeTargetCwd(), "")
 	}
 	h.emitSessionsChanged()
 	h.emitStateChanged()

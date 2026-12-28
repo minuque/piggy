@@ -21,12 +21,13 @@ const (
 )
 
 type State struct {
-	Title   *ui.Signal[string]
-	Flash   *ui.Signal[bool]
-	Cwd     *ui.Signal[string]
-	CwdPath *ui.Signal[string]
-	Parent  *ui.Signal[Parent]
-	Access  *ui.Signal[Access]
+	Title     *ui.Signal[string]
+	Flash     *ui.Signal[bool]
+	Cwd       *ui.Signal[string]
+	CwdPath   *ui.Signal[string]
+	NoProject *ui.Signal[bool]
+	Parent    *ui.Signal[Parent]
+	Access    *ui.Signal[Access]
 
 	name    string
 	session string
@@ -51,12 +52,13 @@ type Actions struct {
 
 func NewState() *State {
 	return &State{
-		Title:   ui.NewSignal(locales.NewSession()),
-		Flash:   ui.NewSignal(false),
-		Cwd:     ui.NewSignal(""),
-		CwdPath: ui.NewSignal(""),
-		Parent:  ui.NewSignal(Parent{}),
-		Access:  ui.NewSignal(Access{}),
+		Title:     ui.NewSignal(locales.NewSession()),
+		Flash:     ui.NewSignal(false),
+		Cwd:       ui.NewSignal(""),
+		CwdPath:   ui.NewSignal(""),
+		NoProject: ui.NewSignal(false),
+		Parent:    ui.NewSignal(Parent{}),
+		Access:    ui.NewSignal(Access{}),
 	}
 }
 
@@ -131,7 +133,9 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 						return ""
 					}).
 					OnClick(func() {
-						if cwd := st.CwdPath.Peek(); cwd != "" {
+						if st.NoProject.Peek() {
+							hub.OpenProjectDraft("")
+						} else if cwd := st.CwdPath.Peek(); cwd != "" {
 							hub.OpenDraftSession(cwd)
 						}
 					})
@@ -139,6 +143,9 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 					ui.Dynamic(func() {
 						act.IconsRev()
 						cwd := st.CwdPath.Get()
+						if st.NoProject.Get() {
+							cwd = ""
+						}
 						theme.ProjectIcon(projectIconSpec(hub, cwd), false, theme.InlineIconSize(ts.UISize.Get()))
 					})
 					ui.Show(func() bool { return !cwdFolded() }, func() {

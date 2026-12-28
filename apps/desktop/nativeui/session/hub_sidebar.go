@@ -15,7 +15,19 @@ import (
 const DraftSessionPrefix = "draft:"
 
 func DraftSessionID(cwd string) string {
-	return DraftSessionPrefix + filepath.Clean(strings.TrimSpace(cwd))
+	return DraftSessionPrefix + cleanDir(cwd)
+}
+
+func cleanDir(cwd string) string {
+	trimmed := strings.TrimSpace(cwd)
+	if trimmed == "" {
+		return ""
+	}
+	return filepath.Clean(trimmed)
+}
+
+func IsNoProjectDraft(id string) bool {
+	return id == DraftSessionPrefix
 }
 
 func IsDraftSessionID(id string) bool {
@@ -45,26 +57,8 @@ func (h *Hub) EnsureHomeDraftSilent() string {
 	if h.ActiveSessionID != "" {
 		return h.ActiveSessionID
 	}
-	targetCwd := strings.TrimSpace(h.HomeTargetCwd())
-	if targetCwd == "" {
-		return ""
-	}
-	targetCwd = filepath.Clean(targetCwd)
-	id := DraftSessionID(targetCwd)
-	if h.Drafts == nil {
-		h.Drafts = make(map[string]gateway.SessionMetadata)
-	}
-	now := time.Now().UnixMilli()
-	if _, exists := h.Drafts[id]; !exists {
-		h.Drafts[id] = gateway.SessionMetadata{
-			ID:        id,
-			CreatedAt: now,
-			UpdatedAt: now,
-			Cwd:       targetCwd,
-		}
-	}
+	id := h.ensureDraft(h.HomeTargetCwd())
 	b := h.Bucket(id)
-	b.HistoryReady = true
 	b.Draft = h.Draft
 	b.Pasted = slices.Clone(h.Pasted)
 	b.Attachments = slices.Clone(h.Attachments)
@@ -74,36 +68,35 @@ func (h *Hub) EnsureHomeDraftSilent() string {
 	h.Attaching = false
 	h.emitActiveChanged()
 	h.SyncWatchedSession()
-	h.RefreshWorkspaceCommands(targetCwd, "")
+	h.RefreshWorkspaceCommands(DraftSessionCwd(id), "")
 	h.emitSessionsChanged()
 	h.emitStateChanged()
 	return id
 }
 
-func (h *Hub) OpenDraftSession(cwd string) string {
-	targetCwd := strings.TrimSpace(cwd)
-	if targetCwd == "" {
-		targetCwd = strings.TrimSpace(h.ActiveCwd())
-	}
-	if targetCwd == "" {
-		targetCwd = strings.TrimSpace(cmp.Or(h.HomeTargetCwd(), h.DefaultCwd))
-	}
-	targetCwd = filepath.Clean(targetCwd)
-	id := DraftSessionID(targetCwd)
+func (h *Hub) ensureDraft(projectDir string) string {
+	dir := cleanDir(projectDir)
+	id := DraftSessionID(dir)
 	if h.Drafts == nil {
 		h.Drafts = make(map[string]gateway.SessionMetadata)
 	}
-	now := time.Now().UnixMilli()
 	if _, exists := h.Drafts[id]; !exists {
-		h.Drafts[id] = gateway.SessionMetadata{
-			ID:        id,
-			CreatedAt: now,
-			UpdatedAt: now,
-			Cwd:       targetCwd,
-		}
+		now := time.Now().UnixMilli()
+		h.Drafts[id] = gateway.SessionMetadata{ID: id, CreatedAt: now, UpdatedAt: now, Cwd: dir}
 	}
-	b := h.Bucket(id)
-	b.HistoryReady = true
+	h.Bucket(id).HistoryReady = true
+	return id
+}
+
+func (h *Hub) OpenDraftSession(cwd string) string {
+	if strings.TrimSpace(cwd) == "" && !h.ActiveNoProject() {
+		cwd = cmp.Or(strings.TrimSpace(h.ActiveCwd()), h.HomeTargetCwd())
+	}
+	return h.OpenProjectDraft(cwd)
+}
+
+func (h *Hub) OpenProjectDraft(projectDir string) string {
+	id := h.ensureDraft(projectDir)
 	if h.ActiveSessionID == id {
 		h.emitSessionsChanged()
 		h.emitStateChanged()

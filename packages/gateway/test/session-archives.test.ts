@@ -219,11 +219,11 @@ describe("session-archives 接口", () => {
     const file = join(root, "session-archives.json")
     const store = new SessionArchivesStore(file)
 
-    await store.remove("missing")
+    await store.remove(["missing"])
     await expect(readFile(file, "utf8")).rejects.toMatchObject({ code: "ENOENT" })
 
     await store.patch({ archive: ["s1", "s2"] })
-    await store.remove("s1")
+    await store.remove(["s1"])
     const after = await store.read()
 
     expect(after.exists).toBe(true)

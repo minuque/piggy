@@ -1,0 +1,123 @@
+import { existsSync } from "node:fs"
+import { mkdir, writeFile } from "node:fs/promises"
+import { join } from "node:path"
+import type { SessionSnapshot } from "@piggy/protocol"
+import { afterAll, beforeAll, expect, it, vi } from "vitest"
+import { canonicalizePath } from "../src/infra/directory.js"
+import { startFauxGateway, type FauxGateway } from "./faux-gateway.js"
+
+let gw: FauxGateway
+let origin: string
+
+beforeAll(async () => {
+  gw = await startFauxGateway("no-project")
+  const { server } = gw.gateway as unknown as { server: { address(): { port: number } } }
+
+  origin = `http://127.0.0.1:${server.address().port}`
+})
+
+afterAll(() => gw.stop())
+
+async function open(): Promise<SessionSnapshot> {
+  const reply = await gw.request({ command: "create_session", workspace: { access: "write" } })
+
+  if (!reply.ok || !("session" in reply.result)) throw new Error("没有会话")
+  return reply.result.session
+}
+
+async function post(path: string, body: object) {
+  const response = await fetch(`${origin}/api/v1/platform/${path}`, {
+    method: "POST",
+    headers: {
+      authorization: gw.gateway.authorizationHeader(),
+      "content-type": "application/json",
+    },
+    body: JSON.stringify(body),
+  })
+
+  return { status: response.status, body: (await response.json()) as Record<string, unknown> }
+}
+
+const detach = (sessionId: string) => gw.request({ command: "detach_session", sessionId })
+const known = async () => (await gw.service.sessionMetadata()).map(({ id }) => id)
+
+it("无项目会话各用各的目录，不算进任何项目，也能正常发消息", async () => {
+  const [first, second] = [await open(), await open()]
+
+  expect(first.cwd).toBe(canonicalizePath(join(gw.root, "home", "scratch", first.id)))
+  expect(second.cwd).not.toBe(first.cwd)
+  const meta = (await gw.service.sessionMetadata()).find(({ id }) => id === first.id)
+  expect(meta).toMatchObject({ ephemeral: true })
+  expect(meta).not.toHaveProperty("projectCwd")
+  gw.on("随便聊聊", "好")
+  await expect(
+    gw.request({ command: "prompt", sessionId: first.id, message: "随便聊聊" }),
+  ).resolves.toMatchObject({ ok: true })
+})
+
+it("目录里有文件时没确认就整批拒删，确认后连目录一起删", async () => {
+  const [empty, full] = [await open(), await open()]
+  const ids = [empty.id, full.id]
+
+  await mkdir(join(full.cwd, "src"))
+  await writeFile(join(full.cwd, "src", "a.txt"), "x")
+  await writeFile(join(full.cwd, "b.txt"), "x")
+  await Promise.all(ids.map(detach))
+  expect((await post("session-removal", { ids })).body).toEqual({ files: 2, subagents: 0 })
+  const refused = await post("delete-sessions", { ids })
+  expect(refused).toMatchObject({ status: 409, body: { code: "SESSION_FILES" } })
+  expect(await known()).toEqual(expect.arrayContaining(ids))
+  expect(existsSync(join(full.cwd, "b.txt"))).toBe(true)
+
+  await vi.waitFor(async () => {
+    const done = await post("delete-sessions", { ids, discardFiles: true })
+    expect(done.body.failed).toEqual([])
+  })
+  expect(await known()).not.toEqual(expect.arrayContaining([full.id]))
+  expect(existsSync(empty.cwd)).toBe(false)
+  expect(existsSync(full.cwd)).toBe(false)
+})
+
+it("分叉还在用同一个目录时保留文件，也不要求确认", async () => {
+  const source = await open()
+
+  gw.on("起个头", "好")
+  gw.on("继续", "好")
+  await gw.request({ command: "prompt", sessionId: source.id, message: "起个头" })
+  await vi.waitFor(async () =>
+    expect((await gw.service.sessionBranch(source.id)).length).toBeGreaterThan(1),
+  )
+  await writeFile(join(source.cwd, "a.txt"), "x")
+  const fork = await gw.request({ command: "fork_session", sessionId: source.id })
+  if (!fork.ok) throw new Error(fork.error.message)
+  await detach(source.id)
+  expect((await post("session-removal", { ids: [source.id] })).body).toMatchObject({ files: 0 })
+  await vi.waitFor(async () =>
+    expect((await post("delete-sessions", { ids: [source.id] })).body.failed).toEqual([]),
+  )
+  expect(existsSync(join(source.cwd, "a.txt"))).toBe(true)
+})
+
+it("批量删除时正在用的会话留下并说明原因，其余照删", async () => {
+  const [busy, idle] = [await open(), await open()]
+
+  await detach(idle.id)
+  const { body } = await post("delete-sessions", { ids: [busy.id, idle.id] })
+  expect(body.failed).toEqual([{ id: busy.id, message: expect.any(String) as string }])
+  expect(body.deleted).toEqual([idle.id])
+  expect(await known()).toContain(busy.id)
+})
+
+it("home 在 Git 仓库里时不显示外层仓库，会话目录自己建的仓库照常显示", async () => {
+  const { cwd } = await open()
+
+  await mkdir(join(gw.root, ".git"), { recursive: true })
+  expect(gw.service.workspace.showsGit(cwd)).toBe(false)
+  await mkdir(join(cwd, ".git"))
+  expect(gw.service.workspace.showsGit(cwd)).toBe(true)
+  expect(gw.service.workspace.showsGit(gw.workspace)).toBe(true)
+})
+
+it("还没有目录的草稿也能拿到技能与提示词", async () => {
+  await expect(gw.service.workspaceCommands(undefined)).resolves.toMatchObject({ ready: true })
+})

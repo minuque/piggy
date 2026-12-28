@@ -339,10 +339,11 @@ func projectStep(st *State, act Actions) {
 	if msg := st.LaunchErr.Get(); msg != "" {
 		errorText(msg)
 	}
-	if len(rows) == 0 {
-		return
-	}
 	stepFooter(func() {
+		if len(rows) == 0 {
+			kit.SecondaryButton(locales.HomeNoProject()).Key("ob-enter").OnClick(func() { finish(st, act, "", "") })
+			return
+		}
 		kit.SecondaryButton(locales.OnboardingOpenOther()).Key("ob-open-other").OnClick(func() { pickFolder(st, act) })
 		kit.PrimaryButton(locales.OnboardingEnter()).Key("ob-enter").OnClick(func() {
 			cwd := st.selectedProject.Peek()

@@ -22,7 +22,11 @@ func (s *State) OpenSearch() {
 
 func (s *State) OpenProjectPicker(hub *session.Hub) {
 	s.PalettePicking.Set(true)
-	s.Palette.Chosen.Set(projectItemPrefix + strings.TrimSpace(hub.ActiveCwd()))
+	cwd := strings.TrimSpace(hub.ActiveCwd())
+	if hub.ActiveNoProject() {
+		cwd = ""
+	}
+	s.Palette.Chosen.Set(projectItemPrefix + cwd)
 	s.Palette.Open.Set(true)
 }
 
@@ -86,7 +90,7 @@ func ViewCommandPalette(ts *theme.ThemeState, st *State, hub *session.Hub, act A
 		return matchSessions(sessions.Get(), q)
 	}, func(id string) {
 		if cwd, ok := strings.CutPrefix(id, projectItemPrefix); ok {
-			hub.OpenDraftSession(cwd)
+			hub.OpenProjectDraft(cwd)
 			return
 		}
 		st.OpenFromSearch(id, hub)
@@ -166,7 +170,14 @@ func sessionEntries(st *State, hub *session.Hub, detailSize func() float32) []se
 func projectPaletteItems(st *State, hub *session.Hub, act Actions, query string, textSize, detailSize func() float32) []kit.PaletteItem {
 	q := strings.ToLower(strings.TrimSpace(query))
 	projects := session.KnownProjects(hub, st.Workspaces)
-	out := make([]kit.PaletteItem, 0, len(projects))
+	out := make([]kit.PaletteItem, 0, len(projects)+1)
+	if name := session.ProjectName(""); strings.Contains(strings.ToLower(name), q) {
+		out = append(out, kit.PaletteItem{
+			ID:    projectItemPrefix,
+			Title: name,
+			Icon:  func() { projectIconView(st, hub, "", nil, textSize) },
+		})
+	}
 	for _, proj := range projects {
 		p := proj
 		if q != "" && !strings.Contains(strings.ToLower(p.Name), q) && !strings.Contains(strings.ToLower(p.Cwd), q) {

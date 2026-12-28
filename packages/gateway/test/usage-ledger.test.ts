@@ -184,3 +184,17 @@ it("remembers a rewritten price file even when its size is unchanged", async () 
     expect(service.getSettings().models["openai/gpt-5"]?.input).toBe(next)
   }
 })
+
+it("无项目会话的用量合成一项，不按各自的目录拆成很多项目", async () => {
+  const { root, sessionDir, open } = await setup()
+
+  for (const id of ["a", "b"])
+    writeFileSync(
+      join(sessionDir, `${id}.jsonl`),
+      lines([{ ...header(id), cwd: join(root, "home", "scratch", id) }, reply(`${id}1`, 0)]),
+    )
+  const { byProject, topSessions } = await open().query({ range: "all" })
+
+  expect(byProject.map(({ key, requests }) => [key, requests])).toEqual([["unknown", 2]])
+  expect(topSessions.map(({ projectCwd }) => projectCwd)).toEqual(["", ""])
+})

@@ -134,8 +134,7 @@ export class SessionArchivesStore {
     })
   }
 
-  remove(id: string): Promise<void> {
-    if (!id) return Promise.resolve()
+  remove(ids: readonly string[]): Promise<void> {
     return this.enqueue(async () => {
       let loaded: Loaded
 
@@ -145,10 +144,14 @@ export class SessionArchivesStore {
         return
       }
 
-      if (loaded.state === "missing" || loaded.archives[id] === undefined) return
-      const next: SessionArchives = { ...loaded.archives }
+      if (loaded.state === "missing") return
+      const { archives } = loaded
+      const removed = ids.filter((id) => archives[id] !== undefined)
 
-      delete next[id]
+      if (removed.length === 0) return
+      const next: SessionArchives = { ...archives }
+
+      for (const id of removed) delete next[id]
       const sorted = sortArchives(next)
 
       await writeJsonAtomic(this.path, { version: 1, archives: sorted })

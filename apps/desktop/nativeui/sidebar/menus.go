@@ -84,6 +84,6 @@ func sessionFileItems(m *ui.Menu, st *State, hub *session.Hub, act Actions, id s
 		kit.MenuItem(m, locales.SidebarExportJSONL(), "download", func() { act.ExportSession(id, "jsonl") })
 	}
 	m.Separator()
-	kit.DangerItem(m, locales.SidebarDeleteSession(), "trash", func() { st.RequestDeleteSession(id) }).
+	kit.DangerItem(m, locales.SidebarDeleteSession(), "trash", func() { st.RequestDeleteSession(hub, id) }).
 		Disabled(sessionDeleteDisabled(hub, id))
 }

@@ -21,7 +21,8 @@ type Actions struct {
 	OpenProjectSettings func(cwd string)
 	TogglePinnedProject func(cwd string)
 	SetPinnedProjects   func(next []string)
-	DeleteSession       func(id string)
+	DeleteSession       func(id string, discardFiles bool)
+	OpenPath            func(path string)
 	ExportSession       func(id, format string)
 	Update              func() UpdateInfo
 	ApplyUpdate         func()
@@ -461,33 +462,41 @@ func viewScopeMenu(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 }
 
 func viewSessionDeleteConfirm(st *State, hub *session.Hub, act Actions) {
-	kit.DangerConfirm(
-		st.DeleteConfirmOpen,
-		locales.SidebarConfirmDelete(),
-		func() string {
-			if hub == nil {
-				return ""
+	pending := func() (gateway.SessionMetadata, bool) {
+		if hub == nil {
+			return gateway.SessionMetadata{}, false
+		}
+		return hub.SessionByID(st.PendingDeleteID.Get())
+	}
+	kit.DangerConfirmWith(st.DeleteConfirmOpen, locales.SidebarConfirmDelete(), func() {
+		ui.Dynamic(func() {
+			sess, ok := pending()
+			if !ok {
+				return
 			}
-			id := st.PendingDeleteID.Get()
-			for _, s := range hub.AllSessions() {
-				if s.ID == id {
-					return hub.SessionTitle(s)
+			ui.Text(hub.SessionTitle(sess)).Style(style.TextColor(style.Palette.TextMuted))
+			removal := st.PendingRemoval.Get()
+			if removal.Subagents > 0 {
+				ui.Text(locales.DeleteSubagents(removal.Subagents)).Style(style.TextColor(style.Palette.TextMuted))
+			}
+			if removal.Files > 0 {
+				ui.Text(locales.DeleteSessionFiles(removal.Files)).Style(style.FontWeight(theme.WeightMedium))
+				if act.OpenPath != nil {
+					kit.SmallButton(kit.ButtonSecondary, locales.DeleteOpenFolder()).Key("delete-open-folder").
+						Style(style.AlignSelf(style.Start)).
+						OnClick(func() { act.OpenPath(sess.Cwd) })
 				}
 			}
-			return ""
-		},
-		locales.CommonCancel(), func() {
-			st.PendingDeleteID.Set("")
-		},
-		locales.CommonDelete(),
-		func() {
-			id := st.PendingDeleteID.Peek()
-			st.PendingDeleteID.Set("")
-			if id != "" && act.DeleteSession != nil {
-				act.DeleteSession(id)
-			}
-		},
-	)
+		})
+	}, locales.CommonCancel(), func() {
+		st.PendingDeleteID.Set("")
+	}, locales.CommonDelete(), func() {
+		id := st.PendingDeleteID.Peek()
+		st.PendingDeleteID.Set("")
+		if id != "" && act.DeleteSession != nil {
+			act.DeleteSession(id, st.PendingRemoval.Peek().Files > 0)
+		}
+	})
 }
 
 func headerLabel(row RowItem) string {

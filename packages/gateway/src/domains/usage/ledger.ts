@@ -15,7 +15,7 @@ interface PricedRates {
 }
 
 export class UsageLedger {
-  readonly index = new UsageIndex()
+  readonly index: UsageIndex
   private readonly db: UsageDb
   private readonly closing = new AbortController()
   private loaded = false
@@ -24,7 +24,9 @@ export class UsageLedger {
   constructor(
     path: string,
     private readonly source: { sessionDir?: string | undefined; agentDir?: string | undefined },
+    scratchDir?: string,
   ) {
+    this.index = new UsageIndex(scratchDir)
     this.db = new UsageDb(path)
   }
 

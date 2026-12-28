@@ -47,7 +47,7 @@ export function recentSessionCwd(sessions: readonly SessionMetadata[]): string |
   let latest: SessionMetadata | undefined
 
   for (const session of sessions) {
-    if (!session.cwd) continue
+    if (!session.cwd || (session.ephemeral && !session.projectCwd)) continue
 
     if (!latest || usedAt(session) > usedAt(latest)) latest = session
   }

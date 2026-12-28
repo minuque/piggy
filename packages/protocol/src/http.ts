@@ -109,9 +109,14 @@ export interface PlatformHttpRoutes {
     body: { id: string; name: string }
     response: { ok: true }
   }
-  "POST /api/v1/platform/delete-session": {
-    body: { id: string }
-    response: { ok: true }
+  "POST /api/v1/platform/session-removal": {
+    body: { ids: string[] }
+    response: { files: number; subagents: number }
+  }
+  /** 会话目录里有文件而没带 discardFiles 时整批拒绝（409 SESSION_FILES），一个都不删。 */
+  "POST /api/v1/platform/delete-sessions": {
+    body: { ids: string[]; discardFiles?: boolean }
+    response: { deleted: string[]; failed: { id: string; message: string }[] }
   }
   "GET /api/v1/platform/files": {
     query: { cwd: string; q: string }

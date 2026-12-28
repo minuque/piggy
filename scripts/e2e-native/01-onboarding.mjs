@@ -45,7 +45,7 @@ async function runExistingFirstRun(binPath) {
       await app.waitForText("已检测到 Pi", 20_000)
       await app.waitForText("你的 Pi 都接上了")
       await app.waitForNoKey("ob-back")
-      await app.waitForKey("ob-open-other")
+      await app.waitForKey("ob-pick-folder")
       await app.pressKey("ob-enter")
       await app.waitForNoKey("ob-enter")
       await app.waitForKey("new-session", 15_000)

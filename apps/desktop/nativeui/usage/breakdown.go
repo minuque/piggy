@@ -97,13 +97,20 @@ func viewTableHeader(tab int) {
 	})
 }
 
+func groupTitle(kind string, row gateway.UsageGroupRow) string {
+	if kind == "project" && row.Key == noProjectKey {
+		return session.ProjectName("")
+	}
+	return row.Label
+}
+
 func filterGroupRows(kind string, rows []gateway.UsageGroupRow, q string) []gateway.UsageGroupRow {
 	if q == "" {
 		return rows
 	}
 	var out []gateway.UsageGroupRow
 	for _, r := range rows {
-		title := r.Label
+		title := groupTitle(kind, r)
 		if kind == "provider" {
 			if name := theme.VendorDisplayName(r.Key); name != "" {
 				title = name
@@ -177,7 +184,7 @@ func viewGroupTable(hub *session.Hub, kind string, rows []gateway.UsageGroupRow,
 		pctShare := shareRatio(row.TotalTokens, denom)
 		barFill := shareRatio(row.TotalTokens, topTok)
 		detail := groupRowDetail(kind, row)
-		title := row.Label
+		title := groupTitle(kind, row)
 		sub := row.Sublabel
 		if kind == "provider" {
 			if name := theme.VendorDisplayName(row.Key); name != "" {
@@ -237,6 +244,9 @@ func viewSessionsTable(st *State, hub *session.Hub, rows []gateway.UsageSessionR
 			title = r.SessionID
 		}
 		sub := r.ProjectName
+		if r.ProjectCwd == "" {
+			sub = session.ProjectName("")
+		}
 		if r.PrimaryModel != "" {
 			if sub != "" {
 				sub += " · " + r.PrimaryModel

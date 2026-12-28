@@ -81,13 +81,10 @@ func homeGreetingLine(now time.Time, seed int, hasProject bool) string {
 func (w *Workbench) switchHomeProject(cwd string) {
 	w.homeProjectPopOpen.Set(false)
 	w.homeProjectQuery.Set("")
-	if strings.TrimSpace(cwd) == "" {
-		return
-	}
-	if session.IsDraftSessionID(w.hub.ActiveSessionID) {
+	if cwd == "" || session.IsDraftSessionID(w.hub.ActiveSessionID) {
 		draft := w.composer.Draft()
 		w.hub.SetHomeCwd(cwd)
-		w.hub.OpenDraftSession(cwd)
+		w.hub.OpenProjectDraft(cwd)
 		if draft != "" {
 			w.hub.Draft = draft
 			w.composer.Reset(draft)
@@ -124,18 +121,7 @@ func (w *Workbench) viewHomeGreeting(bottom func() float32) {
 					style.TextColor(style.Palette.Text),
 					style.TextAlign(style.Center),
 				)
-				if w.pickDirectory != nil {
-					btn := ui.ButtonBase().Key("home-pick-folder").Label(locales.HomePickProject()).Style(
-						style.Padding(theme.Space1, theme.Space2),
-						style.Radius(theme.RadiusSM),
-						style.Cursor(style.CursorPointer),
-						style.TextColor(style.Palette.TextMuted),
-						style.Hover(style.TextColor(style.Palette.Text), style.Background(theme.HoverBg)),
-					).OnClick(w.pickAndAddWorkspace)
-					btn.Children(func() {
-						ui.Text(locales.HomePickProject()).Style(theme.Text(theme.TextMD))
-					})
-				}
+				w.viewHomeNoProjectTrigger()
 				return
 			}
 
@@ -162,8 +148,41 @@ func (w *Workbench) viewHomeGreeting(bottom func() float32) {
 					)
 				}
 			})
+			homeQuietButton("home-no-project", locales.HomeNoProject(), func() {
+				theme.StaticIcon("message-square-dashed", theme.IconMD, style.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
+				ui.Text(locales.HomeNoProject()).Style(theme.Text(theme.TextMD))
+			}).OnClick(func() { w.switchHomeProject("") })
 		})
 	})
+}
+
+func homeQuietButton(key, label string, children func()) ui.Element {
+	btn := ui.ButtonBase().Key(key).Label(label).Style(
+		style.Padding(theme.Space1, theme.Space2),
+		style.Gap(theme.Space1),
+		style.Align(style.Center),
+		style.Radius(theme.RadiusSM),
+		style.Cursor(style.CursorPointer),
+		style.TextColor(style.Palette.TextMuted),
+		style.Hover(style.TextColor(style.Palette.Text), style.Background(theme.HoverBg)),
+	)
+	btn.Children(children)
+	return btn
+}
+
+func (w *Workbench) toggleHomeProjects() {
+	next := !w.homeProjectPopOpen.Peek()
+	w.homeProjectQuery.Set("")
+	w.homeProjectPopOpen.Set(next)
+}
+
+func (w *Workbench) viewHomeNoProjectTrigger() {
+	trigger := homeQuietButton("home-project-picker", locales.HomeSwitchProject(), func() {
+		theme.StaticIcon("message-square-dashed", theme.IconMD, style.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
+		ui.Text(session.ProjectName("")).Style(theme.Text(theme.TextMD))
+		theme.StaticIcon("chevron-down", theme.IconMD, style.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
+	}).OnClick(w.toggleHomeProjects)
+	w.viewHomeProjectPopover(trigger, "")
 }
 
 func (w *Workbench) viewHomeProjectTrigger(name, activeCwd string) {
@@ -180,11 +199,7 @@ func (w *Workbench) viewHomeProjectTrigger(name, activeCwd string) {
 			}
 			return style.Background(style.Transparent)
 		}),
-	).OnClick(func() {
-		next := !w.homeProjectPopOpen.Peek()
-		w.homeProjectQuery.Set("")
-		w.homeProjectPopOpen.Set(next)
-	})
+	).OnClick(w.toggleHomeProjects)
 	trigger.Children(func() {
 		ui.Box().Style(
 			style.Padding(0, 0, theme.SpaceHalf, 0),
@@ -199,6 +214,10 @@ func (w *Workbench) viewHomeProjectTrigger(name, activeCwd string) {
 		})
 	})
 
+	w.viewHomeProjectPopover(trigger, activeCwd)
+}
+
+func (w *Workbench) viewHomeProjectPopover(trigger ui.Element, activeCwd string) {
 	ui.PopoverBase(trigger, w.homeProjectPopOpen, func(panel ui.Element) {
 		panel.Key("home-project-popover").Style(
 			style.Width(260),
@@ -213,7 +232,7 @@ func (w *Workbench) viewHomeProjectTrigger(name, activeCwd string) {
 			kit.PopoverList(240, func() {
 				w.sidebar.IconsRev.Get()
 				query := strings.ToLower(strings.TrimSpace(w.homeProjectQuery.Get()))
-				projects := session.KnownProjects(w.hub, w.sidebar.Workspaces)
+				projects := append([]session.ProjectItem{{Name: session.ProjectName("")}}, session.KnownProjects(w.hub, w.sidebar.Workspaces)...)
 				activeKey := session.CanonicalProjectKey(activeCwd)
 				shown := 0
 				for _, p := range projects {

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto"
 import { mkdir, rename, rm, writeFile } from "node:fs/promises"
 import { dirname, join } from "node:path"
 import { defaultPiggyHome } from "@piggy/environment"
+import { canonicalizePath } from "./directory.js"
 
 const RENAME_ATTEMPTS = 4
 
@@ -10,6 +11,10 @@ export function piggyHomeFile(filename: string, sessionDir?: string, piggyHome?:
 
   if (sessionDir) return join(sessionDir, filename)
   return join(defaultPiggyHome(), filename)
+}
+
+export function scratchDir(sessionDir?: string, piggyHome?: string): string {
+  return canonicalizePath(piggyHomeFile("scratch", sessionDir, piggyHome))
 }
 
 async function renameAside(from: string, to: string): Promise<void> {

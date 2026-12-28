@@ -268,7 +268,6 @@ export interface SessionShare {
 
 export class Session {
   readonly sums = new TokenSums()
-  readonly projectCwd: string
   subagentRequests = 0
   lastActivityAt = 0
   private readonly models = new Map<Group, Tally>()
@@ -277,10 +276,8 @@ export class Session {
     readonly id: string,
     private readonly file: ScannedFileRow | undefined,
     readonly root: number,
-    projectCwd: string,
-  ) {
-    this.projectCwd = file?.projectCwd || projectCwd
-  }
+    readonly projectCwd: string,
+  ) {}
 
   add(share: SessionShare): void {
     const model = share.groups[0]

@@ -137,7 +137,7 @@ describe("HTTP 写操作广播服务快照", () => {
     const renamed = await snapshot((item) => item.sessions[0]?.sessionName === "新名字")
     expect(renamed.sessions.map((session) => session.id)).toEqual(["s-1"])
 
-    await write("/api/v1/platform/delete-session", { id: "s-1" })
+    await write("/api/v1/platform/delete-sessions", { ids: ["s-1"] })
     const deleted = await snapshot((item) => item.sessions.length === 0)
     expect(deleted.sessions).toEqual([])
 

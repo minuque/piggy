@@ -585,7 +585,7 @@ export class Dispatcher {
       throw invalid(`Task ${record.id} worked in the project folder; there is nothing to clean up`)
     await this.options.sessions().evict(record.childSessionId)
     if (record.worktreePath) await workspace.removeWorktree(record.worktreePath, { force })
-    else await workspace.removeScratch(record.cwd)
+    else await workspace.removeScratch(record.cwd, { force })
     await this.options.ledger.update(record.id, ({ diffStats: _diffStats, ...item }) => ({
       ...item,
       cleaned: true,

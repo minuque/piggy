@@ -10,6 +10,8 @@ func (c *WSGatewayClient) CreateSession(ctx context.Context, cwd string) (*Sessi
 	cmd := map[string]any{"command": "create_session"}
 	if cwd != "" {
 		cmd["cwd"] = cwd
+	} else {
+		cmd["workspace"] = map[string]any{"access": "write"}
 	}
 	res, err := c.request(ctx, cmd)
 	if err != nil {

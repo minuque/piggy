@@ -1,0 +1,16 @@
+package gateway
+
+type SessionRemoval struct {
+	Files     int `json:"files"`
+	Subagents int `json:"subagents"`
+}
+
+type SessionFailure struct {
+	ID      string `json:"id"`
+	Message string `json:"message"`
+}
+
+type DeleteSessionsResponse struct {
+	Deleted []string         `json:"deleted"`
+	Failed  []SessionFailure `json:"failed"`
+}

@@ -5,6 +5,7 @@ import type {
   UsageSettingsView,
   UsageSummaryResponse,
 } from "@piggy/protocol"
+import { scratchDir } from "../../infra/piggy-file.js"
 import { aggregateUsage, parseUsageCostMode, parseUsageRange } from "./aggregate.js"
 import { usageDbFile } from "./db.js"
 import { UsageLedger } from "./ledger.js"
@@ -41,12 +42,14 @@ export class UsageService {
   private closed = false
   private readonly agentDir: string
   private readonly sessionDir: string | undefined
+  private readonly scratchDir: string
   private readonly fetchImpl: typeof fetch
   private readonly nowFn: () => number
   private readonly summaryCache = new Map<string, UsageSummaryResponse>()
 
   constructor(options: UsageServiceOptions = {}) {
     this.sessionDir = options.sessionDir
+    this.scratchDir = scratchDir(options.sessionDir, options.piggyHome)
     this.agentDir = options.agentDir ?? getAgentDir()
     this.fetchImpl = options.fetchImpl ?? fetch
     this.nowFn = options.now ?? (() => Date.now())
@@ -139,10 +142,11 @@ export class UsageService {
   private async summarize(options: UsageQueryOptions): Promise<UsageSummaryResponse> {
     if (this.closed) throw new Error("Usage service is closed")
     clearTimeout(this.idleTimer)
-    const ledger = (this.ledger ??= new UsageLedger(this.dbPath, {
-      sessionDir: this.sessionDir,
-      agentDir: this.agentDir,
-    }))
+    const ledger = (this.ledger ??= new UsageLedger(
+      this.dbPath,
+      { sessionDir: this.sessionDir, agentDir: this.agentDir },
+      this.scratchDir,
+    ))
     const catalog = loadPricingCatalog(this.agentDir, {
       pricingStore: this.pricing,
       modelsDevCachePath: this.modelsDevCachePath,

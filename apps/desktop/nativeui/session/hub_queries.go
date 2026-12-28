@@ -73,7 +73,18 @@ func (h *Hub) SetHomeCwd(cwd string) {
 	h.emitStateChanged()
 }
 
+func (h *Hub) ActiveNoProject() bool {
+	if IsNoProjectDraft(h.ActiveSessionID) {
+		return true
+	}
+	s, ok := h.SessionByID(h.ActiveSessionID)
+	return ok && s.Ephemeral && s.ProjectCwd == "" && !s.Dispatcher
+}
+
 func (h *Hub) HomeTargetCwd() string {
+	if IsNoProjectDraft(h.ActiveSessionID) {
+		return ""
+	}
 	if IsDraftSessionID(h.ActiveSessionID) {
 		if cwd := DraftSessionCwd(h.ActiveSessionID); cwd != "" {
 			return cwd
@@ -109,7 +120,7 @@ func (h *Hub) HomeTargetCwd() string {
 }
 
 func (h *Hub) ActiveCwd() string {
-	if h.IsDispatcher(h.ActiveSessionID) {
+	if h.IsDispatcher(h.ActiveSessionID) || IsNoProjectDraft(h.ActiveSessionID) {
 		return ""
 	}
 	if IsDraftSessionID(h.ActiveSessionID) {

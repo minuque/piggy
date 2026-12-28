@@ -241,7 +241,7 @@ func viewArchivedShelfRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 		}
 		m.Separator()
 		kit.DangerItem(m, locales.SidebarDeleteSession(), "trash", func() {
-			st.RequestDeleteSession(s.ID)
+			st.RequestDeleteSession(hub, s.ID)
 		}).Disabled(sessionDeleteDisabled(hub, s.ID))
 	})
 

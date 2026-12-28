@@ -1,4 +1,5 @@
-import { mkdir, rm } from "node:fs/promises"
+import { existsSync } from "node:fs"
+import { mkdir, readdir, rm } from "node:fs/promises"
 import { dirname, join } from "node:path"
 import type {
   ManagedWorktree,
@@ -17,7 +18,7 @@ import {
   type WorktreeHandoff,
 } from "../domains/workspace/index.js"
 import { canonicalizePath, isPathWithin } from "../infra/directory.js"
-import { piggyHomeFile } from "../infra/piggy-file.js"
+import { piggyHomeFile, scratchDir } from "../infra/piggy-file.js"
 
 export interface WorkspaceServiceOptions {
   sessionDir?: string | undefined
@@ -49,11 +50,11 @@ export class WorkspaceService {
   readonly occupancy = new WorkspaceOccupancy()
   readonly worktrees: WorktreeManager
   readonly dispatcherDir: string
-  private readonly scratchRoot: string
+  readonly scratchRoot: string
 
   constructor({ sessionDir, piggyHome, worktreeBase }: WorkspaceServiceOptions) {
     this.dispatcherDir = canonicalizePath(piggyHomeFile("dispatcher", sessionDir, piggyHome))
-    this.scratchRoot = canonicalizePath(piggyHomeFile("scratch", sessionDir, piggyHome))
+    this.scratchRoot = scratchDir(sessionDir, piggyHome)
     this.worktrees = new WorktreeManager({
       file: managedWorktreesFile(sessionDir, piggyHome),
       ...(worktreeBase ? { base: worktreeBase } : {}),
@@ -133,27 +134,55 @@ export class WorkspaceService {
     await this.worktrees.removeWorktree(path, options)
   }
 
-  async removeScratch(path: string): Promise<void> {
+  isScratch(cwd: string): boolean {
+    return canonicalizePath(dirname(cwd)) === this.scratchRoot
+  }
+
+  showsGit(cwd: string): boolean {
+    return !isPathWithin(this.scratchRoot, canonicalizePath(cwd)) || existsSync(join(cwd, ".git"))
+  }
+
+  async scratchFiles(path: string): Promise<number> {
+    const entries = await readdir(path, { recursive: true, withFileTypes: true }).catch(
+      (error: NodeJS.ErrnoException) => {
+        if (error.code === "ENOENT") return []
+        throw error
+      },
+    )
+
+    return entries.filter((entry) => !entry.isDirectory()).length
+  }
+
+  async removeScratch(path: string, options: { force?: boolean } = {}): Promise<void> {
     const key = canonicalizePath(path)
 
-    if (canonicalizePath(dirname(key)) !== this.scratchRoot)
+    if (!this.isScratch(key))
       throw new GatewayError("invalid_request", `Not a scratch folder: ${path}`)
     const [occupant] = this.occupancy.overlapping(key)
 
     if (occupant)
       throw new SessionBusyError(`Session ${occupant.sessionId} is still open in ${path}`)
+    const files = options.force ? 0 : await this.scratchFiles(key)
+
+    if (files > 0)
+      throw new GatewayError(
+        "invalid_request",
+        `${path} still holds ${files} file(s); force discards them`,
+      )
     await rm(key, { recursive: true, force: true, maxRetries: 5 })
   }
 
   async reclaimable(cwd: string): Promise<string | undefined> {
-    if (canonicalizePath(dirname(cwd)) === this.scratchRoot) return cwd
+    if (this.isScratch(cwd)) return cwd
     if (!this.worktrees.owns(cwd)) return undefined
     return (await this.worktrees.list()).find((item) => isPathWithin(item.worktreePath, cwd))
       ?.worktreePath
   }
 
-  reclaim(root: string): Promise<void> {
-    return this.worktrees.owns(root) ? this.removeWorktree(root) : this.removeScratch(root)
+  reclaim(root: string, options: { discardFiles?: boolean } = {}): Promise<void> {
+    return this.worktrees.owns(root)
+      ? this.removeWorktree(root)
+      : this.removeScratch(root, { force: options.discardFiles === true })
   }
 
   handoff(

@@ -160,10 +160,21 @@ func (c *WSGatewayClient) RenameSession(ctx context.Context, id, name string) er
 	}, nil)
 }
 
-func (c *WSGatewayClient) DeleteSession(ctx context.Context, id string) error {
-	return c.DoJSON(ctx, http.MethodPost, "/api/v1/platform/delete-session", map[string]string{
-		"id": id,
-	}, nil)
+func (c *WSGatewayClient) SessionRemoval(ctx context.Context, ids []string) (SessionRemoval, error) {
+	var resp SessionRemoval
+	err := c.DoJSON(ctx, http.MethodPost, "/api/v1/platform/session-removal", map[string]any{"ids": ids}, &resp)
+	return resp, err
+}
+
+func (c *WSGatewayClient) DeleteSessions(ctx context.Context, ids []string, discardFiles bool) (*DeleteSessionsResponse, error) {
+	var resp DeleteSessionsResponse
+	if err := c.DoJSON(ctx, http.MethodPost, "/api/v1/platform/delete-sessions", map[string]any{
+		"ids":          ids,
+		"discardFiles": discardFiles,
+	}, &resp); err != nil {
+		return nil, err
+	}
+	return &resp, nil
 }
 
 func (c *WSGatewayClient) ExportSession(ctx context.Context, id, format string) ([]byte, error) {
