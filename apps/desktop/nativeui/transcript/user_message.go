@@ -262,7 +262,9 @@ func viewUserReplyCard(ts *theme.ThemeState, st *State, key string, part session
 				style.NoShrink(true),
 			)
 			ui.Text(excerpt).Style(
-				theme.Text(theme.TextMD),
+				style.Font(ts.BodyFont),
+				style.FontSize(ts.MarkdownSize),
+				style.LineHeight(ts.BodyLineHeight),
 				style.MaxLines(2),
 				style.Grow(1),
 				style.MinWidth(0),
