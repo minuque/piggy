@@ -484,7 +484,9 @@ func fileIconParts() []labPart {
 	same := func(n string) string { return n }
 	return []labPart{
 		{"文件图标（theme.FileIcon）", func() {
-			iconGrid([]string{"main.go", "app.tsx", "index.js", "style.css", "index.html", "data.json", "README.md", "config.yaml", "script.py", "lib.rs", "photo.png", "logo.svg", "archive.zip", "report.pdf", "Dockerfile", ".gitignore", "unknown.xyz"},
+			iconGrid([]string{"main.go", "app.tsx", "index.js", "style.css", "index.html", "data.json", "README.md", "config.yaml", "script.py", "lib.rs", "photo.png", "logo.svg", "archive.zip", "report.pdf", "Dockerfile", ".gitignore", "unknown.xyz",
+				"go.mod", "package.json", "pnpm-lock.yaml", "Cargo.toml", "Makefile", ".env.local", "LICENSE", "main.zig", "App.java", "schema.sql", "song.mp3", "clip.mp4",
+				"util.c", "util.cpp", "Program.cs", "main.kt", "app.rb", "App.swift", "paper.tex", "page.ets", "lib.c3", "notes.txt", "sheet.csv", "font.ttf", "app.exe", "cert.pem", "app.code-workspace"},
 				func(n string) { theme.FileIcon(n, false, theme.IconLG) }, same)
 		}},
 		{"文件夹（theme.FolderIcon）", func() {
