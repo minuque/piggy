@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.6.2
+
+### Added
+
+- Reworked the task preview dialog: the title fits on one line, the task description comes first in the body and the model moves to the footer; opening it from the subagent panel or report row also shows the task description
+
+### Improved
+
+- Changelog, doc reader, file preview and user messages all follow the transcript typography settings
+- Task descriptions and user messages share the same expand and collapse button
+- Expanding and collapsing the background bar and archived list uses the collapse animation, and terminal exits sync right away
+- Stopping from the background bar, task cards, preview dialog or sidebar asks for confirmation first
+- Subagent guide lines in the sidebar no longer flicker; subagent rows support stop, archive, session tree, export and delete, and deleting returns to the parent session
+- Subagent panel group headers align with row icons, with hover backgrounds spanning the full row
+- The project context menu no longer repeats the project name
+- Menus size to their longest item instead of a fixed minimum; menu hover uses the native highlight and danger items keep a light red background
+- Text stop buttons turn danger-colored on hover
+
 ## 0.6.1
 
 ### Added
