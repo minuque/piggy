@@ -7,10 +7,33 @@ const RENDER_IDLE_MS = 600
 const POINTER_IDLE_MS = 150
 const SETTLE_MS = 120
 const STEP_TIMEOUT_MS = 10_000
+const CONNECT_POLL_MS = 15
+const TREE_POLL_MS = 20
+const GRACEFUL_QUIT_MS = 350
 const running = new Set()
 const claimedPorts = new Set()
 
-const sleep = (ms) => new Promise((done) => setTimeout(done, ms))
+const sleep = (ms) =>
+  new Promise((done) => {
+    const timer = setTimeout(done, ms)
+    timer.unref?.()
+  })
+
+function waitExit(child, ms) {
+  if (!running.has(child)) return Promise.resolve(true)
+  return new Promise((done) => {
+    const onExit = () => {
+      clearTimeout(timer)
+      done(true)
+    }
+    const timer = setTimeout(() => {
+      child.off("exit", onExit)
+      done(false)
+    }, ms)
+    timer.unref?.()
+    child.once("exit", onExit)
+  })
+}
 
 async function getFreePort() {
   const port = await new Promise((done, reject) => {
@@ -42,14 +65,18 @@ export function killAllApps() {
   for (const child of running) killTree(child)
 }
 
-async function stop(child) {
+async function stop(child, quitGracefully) {
   if (!running.has(child)) return
-  const exited = new Promise((done) => child.once("exit", () => done(true)))
+  if (quitGracefully) {
+    try {
+      await quitGracefully()
+    } catch {}
+    if (await waitExit(child, GRACEFUL_QUIT_MS)) return
+  }
   killTree(child)
-  if (await Promise.race([exited, sleep(5000)])) return
+  if (await waitExit(child, 5000)) return
   child.kill("SIGKILL")
-  if (!(await Promise.race([exited, sleep(5000)])))
-    throw new Error(`designlab 进程 ${child.pid} 没有退出`)
+  if (!(await waitExit(child, 5000))) throw new Error(`designlab 进程 ${child.pid} 没有退出`)
 }
 
 export function createRPC(socket) {
@@ -132,7 +159,7 @@ async function connect(child, port, stderr, label = "自动化端口") {
       candidate.once("error", () => done(null))
     })
     if (socket) return socket
-    await sleep(50)
+    await sleep(CONNECT_POLL_MS)
   }
   throw new Error(`等待 designlab ${label}超时`)
 }
@@ -142,7 +169,7 @@ async function poll(attempt, message) {
   while (performance.now() < deadline) {
     const value = await attempt()
     if (value) return value
-    await sleep(80)
+    await sleep(TREE_POLL_MS)
   }
   throw new Error(message)
 }
@@ -158,13 +185,13 @@ export function findByText(nodes, text) {
   )
 }
 
-async function settle(call, window, timeout = RENDER_IDLE_MS) {
+async function settle(call, window, timeout = RENDER_IDLE_MS, headless = false) {
   try {
     await call("idle", { window, timeout })
   } catch (error) {
     if (error.code !== "timeout") throw error
   }
-  await sleep(SETTLE_MS)
+  if (!headless) await sleep(SETTLE_MS)
 }
 
 export function clickPoint({ x, y, width, height }, scale) {
@@ -233,10 +260,12 @@ export async function openApp({
 
   let socket
   let controlSocket
+  let controlCall = null
   const close = async () => {
+    const quit = controlCall ? () => controlCall({ quit: true }) : null
+    await stop(child, quit)
     controlSocket?.destroy()
     socket?.destroy()
-    await stop(child)
   }
   try {
     socket = await connect(child, port, () => stderr)
@@ -247,15 +276,14 @@ export async function openApp({
     ).catch((error) => {
       throw stderr.trim() ? new Error(`${error.message}: ${stderr.trim()}`) : error
     })
-    let controlCall = null
     if (controlPort) {
       controlSocket = await connect(child, controlPort, () => stderr, "控制端口")
       controlCall = createControlClient(controlSocket)
     }
-    await settle(call, opened.id)
+    await settle(call, opened.id, RENDER_IDLE_MS, headless)
     if (!headless) {
       await call("input", { window: opened.id, events: [{ type: "pointerMove", x: 1, y: 1 }] })
-      await settle(call, opened.id, POINTER_IDLE_MS)
+      await settle(call, opened.id, POINTER_IDLE_MS, false)
     }
     for (const step of steps) await runStep(call, opened.id, step, scale)
     return {
@@ -270,7 +298,7 @@ export async function openApp({
       switchView: async ({ page, theme, part = "", bare, width = 0, height = 0 }) => {
         if (!controlCall) throw new Error("当前 designlab 实例未启用控制通道")
         const resp = await controlCall({ page, theme, part, bare, width, height })
-        await settle(call, opened.id)
+        await settle(call, opened.id, RENDER_IDLE_MS, headless)
         return resp
       },
       capture: async (file) => {

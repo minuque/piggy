@@ -22,6 +22,7 @@ type controlRequest struct {
 	Bare   *bool  `json:"bare"`
 	Width  int    `json:"width"`
 	Height int    `json:"height"`
+	Quit   bool   `json:"quit"`
 }
 
 func installHeadless() error {
@@ -68,6 +69,11 @@ func serveLabControl(conn net.Conn) {
 		if err := json.Unmarshal([]byte(line), &req); err != nil {
 			_ = enc.Encode(controlResponse{Error: err.Error()})
 			continue
+		}
+		if req.Quit {
+			_ = enc.Encode(controlResponse{OK: true})
+			go mygo.RunOnMain(func() { mygo.App.Quit() })
+			return
 		}
 		var resp controlResponse
 		var handleErr error

@@ -35,6 +35,7 @@ const FEATURES = [
   "bare",
   "part",
   "control",
+  "render",
   ...Object.keys(SCHEME_FLAGS),
 ]
 export const LAB_SHELL_PAGES = new Set([
@@ -290,6 +291,7 @@ export function wantedFeatures(options) {
     if (name === "bare") return wantsBare
     if (name === "part") return Boolean(options.part)
     if (name === "control") return !keepOpen && (options.steps?.length ?? 0) === 0
+    if (name === "render") return !visible && !keepOpen && (options.steps?.length ?? 0) === 0
     if (name in SCHEME_FLAGS) return Boolean(options[SCHEME_FLAGS[name]])
     return true
   })
@@ -347,7 +349,7 @@ export function captureKey(options, scenario, features, platform = process.platf
   const fallbackSize = Boolean(options.bare) && !canBare
   const width = options.width > 0 ? options.width : fallbackSize ? DEFAULT_WIDTH : 0
   const height = options.height > 0 ? options.height : fallbackSize ? DEFAULT_HEIGHT : 0
-  const pixelFeatures = features.filter((name) => name !== "control").sort()
+  const pixelFeatures = features.filter((name) => name !== "control" && name !== "render").sort()
 
   return createHash("sha256")
     .update(
@@ -409,9 +411,13 @@ function listChangedFiles() {
 export function desktopFingerprint(repoRoot = root) {
   const list = (...args) =>
     run("git", args, { cwd: repoRoot, capture: true }).split("\0").filter(Boolean)
-  const files = [
+  const treeHash = run("git", ["rev-parse", "HEAD:apps/desktop"], {
+    cwd: repoRoot,
+    capture: true,
+  }).trim()
+  const dirty = [
     ...new Set([
-      ...list("ls-files", "-z", "--", "apps/desktop"),
+      ...list("diff", "-z", "--name-only", "HEAD", "--", "apps/desktop"),
       ...list("ls-files", "-z", "--others", "--exclude-standard", "--", "apps/desktop"),
     ]),
   ]
@@ -421,10 +427,13 @@ export function desktopFingerprint(repoRoot = root) {
     )
     .sort()
   const hash = createHash("sha256")
-  hash.update(`${process.platform}\0${process.arch}\0e2e\0`)
-  for (const file of files) {
+  hash.update(`${process.platform}\0${process.arch}\0e2e\0${treeHash}\0`)
+  for (const file of dirty) {
     const abs = join(repoRoot, file)
-    if (!existsSync(abs)) continue
+    if (!existsSync(abs)) {
+      hash.update(`${file}\0DELETED\0`)
+      continue
+    }
     const data = readFileSync(abs)
     hash.update(`${file}\0${data.length}\0`)
     hash.update(data)
@@ -520,10 +529,69 @@ const complete = (shots) => Object.values(shots).every((file) => existsSync(file
 
 function canReuseSession(target, features) {
   return (
-    features.includes("control") &&
+    (features.includes("render") || features.includes("control")) &&
     isLabShellScenario(target.scenario) &&
     (target.options.steps?.length ?? 0) === 0
   )
+}
+
+function captureDirect({ binPath, tasks, features, workDir }) {
+  const results = new Map()
+  if (tasks.length === 0) return results
+  const firstOptions = tasks[0].target.options
+  const jobs = []
+  const byId = new Map()
+
+  for (const { target, dir } of tasks) {
+    const { id, scenario, options } = target
+    const shots = shotsIn(dir, options.themes)
+    byId.set(id, { shots, title: scenario })
+    const bare = features.includes("bare") && Boolean(options.bare)
+    const part = features.includes("part") ? (options.part ?? "") : ""
+    for (const theme of options.themes) {
+      jobs.push({
+        id,
+        page: scenario,
+        theme,
+        bare,
+        part,
+        width: options.width > 0 ? options.width : 0,
+        height: options.height > 0 ? options.height : 0,
+        out: shots[theme],
+      })
+    }
+  }
+
+  const planPath = join(
+    workDir,
+    `render-${Date.now()}-${Math.random().toString(16).slice(2, 8)}.json`,
+  )
+  writeFileSync(
+    planPath,
+    JSON.stringify({
+      scale: features.includes("scale") ? firstOptions.scale : 1,
+      lightTheme: features.includes("light-theme") ? (firstOptions.lightTheme ?? "") : "",
+      darkTheme: features.includes("dark-theme") ? (firstOptions.darkTheme ?? "") : "",
+      freezeTime: features.includes("freeze-time"),
+      jobs,
+    }),
+  )
+  const raw = run(binPath, ["-render", planPath], {
+    cwd: workDir,
+    capture: true,
+    env: {
+      ...process.env,
+      PIGGY_DISABLE_SOUND: "1",
+      MYGO_LOCALE: "zh-Hans",
+    },
+  }).trim()
+  const rendered = raw ? JSON.parse(raw) : []
+  for (const item of rendered) {
+    const entry = byId.get(item.id)
+    if (entry && item.title) entry.title = item.title
+  }
+  for (const [id, entry] of byId) results.set(id, entry)
+  return results
 }
 
 async function captureScenario({ binPath, options, scenario, features, workDir, dir, warnings }) {
@@ -562,6 +630,9 @@ async function captureBatch({ binPath, tasks, features, workDir, warnings }) {
   const results = new Map()
   if (tasks.length === 0) return results
   const headless = features.includes("headless")
+  if (headless && features.includes("render")) {
+    return captureDirect({ binPath, tasks, features, workDir })
+  }
   const scale = features.includes("scale") ? tasks[0].target.options.scale : 1
   let app = null
   let initialized = false
@@ -621,7 +692,8 @@ function createBefore(options, workDir, warnings) {
     const supported = supportedFeatures(git("show", `${rev}:apps/desktop/cmd/designlab/main.go`))
     const features = wanted.filter((name) => supported.includes(name))
     const missing = wanted.filter(
-      (name) => name !== "headless" && name !== "control" && !features.includes(name),
+      (name) =>
+        name !== "headless" && name !== "control" && name !== "render" && !features.includes(name),
     )
     if (missing.length)
       warnings.push(

@@ -246,6 +246,7 @@ func withRuntime(base nativeui.RuntimeStatus) func(*nativeui.WorkbenchOptions) {
 
 func main() {
 	only := flag.String("scenario", "", "直接打开的场景或页面")
+	renderPlanPath := flag.String("render", "", "使用离屏渲染清单批量直出 PNG")
 	update := flag.String("update", "none", "完整工作台的更新状态：none、available、installed")
 	flag.StringVar(&labTheme, "theme", labTheme, "界面主题：auto、light、dark")
 	flag.StringVar(&startSession, "session", startSession, "完整工作台打开的会话 id")
@@ -262,6 +263,13 @@ func main() {
 	flag.StringVar(&labDarkTheme, "dark-theme", theme.DefaultDarkScheme, "深色主题 id")
 	freeze := flag.Bool("freeze-time", false, "假数据时间固定在 2026-06-15 14:30")
 	flag.Parse()
+	if *renderPlanPath != "" {
+		if err := runRenderPlanFile(*renderPlanPath); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
 	if labHeadless {
 		if err := installHeadless(); err != nil {
 			fmt.Fprintln(os.Stderr, err)
