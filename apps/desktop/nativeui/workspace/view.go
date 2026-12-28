@@ -322,21 +322,29 @@ func viewScopePopover(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	})
 }
 
-func viewGitActions(st *State, hub *session.Hub) {
-	theme.IconButtonFunc(func() string { return "columns-2" }, locales.WorkspaceSplitDiff, st.GitDiffSplit.Get).Key("ws-split-diff").OnClick(func() {
-		st.GitDiffSplit.Set(!st.GitDiffSplit.Peek())
-	})
-	theme.IconButtonFunc(func() string { return "space" }, locales.WorkspaceIgnoreWhitespace, st.GitDiffIgnoreWS.Get).Key("ws-ignore-ws").OnClick(func() {
-		st.GitDiffIgnoreWS.Set(!st.GitDiffIgnoreWS.Peek())
-		st.RefreshGitSummary(hub)
-	})
-	theme.IconButton("chevrons-up-down", locales.WorkspaceExpandAll()).Key("ws-expand-all").OnClick(func() {
-		st.ExpandAllGitFiles(hub)
-	})
-	theme.IconButton("chevrons-down-up", locales.WorkspaceCollapseAll()).Key("ws-collapse-all").OnClick(st.CollapseAllGitFiles)
-	theme.IconButton("rotate-cw", locales.CommonRefresh()).Key("ws-refresh-git").OnClick(func() {
-		st.RefreshGit(hub)
-	})
+func GitHeaderActions(st *State, hub *session.Hub) {
+	ui.Toolbar(func() {
+		theme.SmallIconButtonFunc(func() string { return "search" }, locales.WorkspaceSearch, st.gitSearchShown).Key("ws-git-search-toggle").OnClick(st.toggleGitSearch)
+		theme.SmallIconButtonFunc(func() string { return "columns-2" }, locales.WorkspaceSplitDiff, st.GitDiffSplit.Get).Key("ws-split-diff").OnClick(func() {
+			st.GitDiffSplit.Set(!st.GitDiffSplit.Peek())
+		})
+		theme.SmallIconButtonFunc(func() string {
+			if st.allGitFilesExpanded() {
+				return "chevrons-down-up"
+			}
+			return "chevrons-up-down"
+		}, func() string {
+			if st.allGitFilesExpanded() {
+				return locales.WorkspaceCollapseAll()
+			}
+			return locales.WorkspaceExpandAll()
+		}, nil).Key("ws-toggle-expand-all").OnClick(func() {
+			st.ToggleAllGitFiles(hub)
+		})
+		theme.SmallIconButton("rotate-cw", locales.CommonRefresh()).Key("ws-refresh-git").OnClick(func() {
+			st.RefreshGit(hub)
+		})
+	}).Label(locales.WorkspaceGit()).Style(style.Gap(theme.SpaceHalf), style.Padding(0), style.NoShrink(true))
 }
 
 func viewFilesRefresh(st *State, hub *session.Hub) {
@@ -347,6 +355,7 @@ func viewFilesRefresh(st *State, hub *session.Hub) {
 		st.mu.Unlock()
 		st.FileTreeRev.Set(st.FileTreeRev.Peek() + 1)
 		st.EnsureDirLoaded(hub, ".")
+		st.RefreshGitSummary(hub)
 		if cur := st.FileSelectedPath.Peek(); cur != "" {
 			st.OpenFile(hub, cur, st.FileHighlightLine.Peek())
 		}

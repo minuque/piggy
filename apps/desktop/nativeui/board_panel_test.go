@@ -47,7 +47,25 @@ func TestBoardEventReachesTheHeaderCount(t *testing.T) {
 	}
 	wb.openDock(dockBoard)
 	tt.Advance(time.Second)
-	for _, label := range []string{locales.BoardExportPng(), locales.BoardExportFile(), locales.BoardClear()} {
+	for _, label := range []string{locales.CommonExport(), locales.BoardClear()} {
+		if _, ok := tt.Find(label); !ok {
+			t.Fatalf("missing %q", label)
+		}
+	}
+}
+
+func TestBoardActionsLiveInTheDockHeader(t *testing.T) {
+	wb, tt := newDropWorkbench(t)
+	wb.syncHubState()
+	wb.openDock(dockBoard)
+	tt.Advance(time.Second)
+	if _, ok := tt.Find(locales.CommonExport()); ok || wb.boardPanel.HasActions() {
+		t.Fatal("an empty board offers no actions")
+	}
+	wb.boardPanel.Count.Set(2)
+	wb.boardPanel.Selected.Set(1)
+	tt.Advance(time.Second)
+	for _, label := range []string{locales.BoardCite(1), locales.CommonExport(), locales.BoardClear()} {
 		if _, ok := tt.Find(label); !ok {
 			t.Fatalf("missing %q", label)
 		}

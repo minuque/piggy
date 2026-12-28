@@ -36,10 +36,20 @@ func viewGitLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub, index fu
 	railSize := rail.Size()
 	railH := func() float32 { return railSize.Get().Height }
 	rail.Children(func() {
-		viewRailHead(func() {
-			kit.SearchField(st.GitSearchQuery, locales.WorkspaceDiffSearchPlaceholder(), "ws-git-search").
-				Label(locales.WorkspaceSearch()).
-				Style(style.Grow(1), style.MinWidth(0))
+		ui.Show(st.gitSearchShown, func() {
+			viewRailHead(func() {
+				field := kit.SearchField(st.GitSearchQuery, locales.WorkspaceDiffSearchPlaceholder(), "ws-git-search").
+					Label(locales.WorkspaceSearch()).
+					AutoFocus()
+				field.Style(style.Grow(1), style.MinWidth(0))
+				field.OnKey(func(k ui.KeyEvent) bool {
+					if k.Key != ui.KeyEscape || k.Mods != 0 || st.GitSearchQuery.Peek() != "" {
+						return false
+					}
+					st.closeGitSearch()
+					return true
+				})
+			})
 		})
 		ui.Box().Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0)).Children(func() {
 			ui.DynamicOn(func() shownTree {
@@ -332,20 +342,6 @@ func viewGitRightFeed(ts *theme.ThemeState, st *State, hub *session.Hub, actions
 		style.Height(style.Fill),
 		style.Background(style.Palette.Background),
 	).Children(func() {
-		ui.Row().Style(
-			style.Width(style.Fill),
-			style.Height(paneHeadH),
-			style.Padding(0, theme.Space2, 0, theme.Space3),
-			style.Align(style.Center),
-			style.BorderColor(theme.BorderSubtle),
-			style.BorderWidth(0, 0, 1, 0),
-			style.NoShrink(true),
-		).Children(func() {
-			ui.Box().Style(style.Grow(1))
-			ui.Toolbar(func() {
-				viewGitActions(st, hub)
-			}).Label(locales.WorkspaceGit()).Style(style.Gap(theme.SpaceHalf), style.Padding(0), style.NoShrink(true))
-		})
 		viewGitFeed(ts, st, hub, actions, index)
 	})
 }
@@ -355,7 +351,7 @@ func viewGitFeed(ts *theme.ThemeState, st *State, hub *session.Hub, actions Acti
 	files := ui.NewMemoFunc(func() []gateway.GitDiffFile { return index().files(st.GitSearchQuery.Get()) }, nil).Get
 	diffState := func(entry *gitFileEntry, path string) *editor.DiffState {
 		font := editor.Font{Family: ts.MonoFont(), Size: ts.CodeSize.Get()}
-		return st.diffStateFor(entry, path, st.GitDiffSplit.Get(), st.GitDiffIgnoreWS.Get(), font, theme.CodeEditorTheme(c.Theme()), c.Theme().Dark)
+		return st.diffStateFor(entry, path, st.GitDiffSplit.Get(), font, theme.CodeEditorTheme(c.Theme()), c.Theme().Dark)
 	}
 	ui.Column().Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0)).Children(func() {
 		ui.Watch(func() *gateway.GitDiff {

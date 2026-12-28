@@ -51,17 +51,53 @@ func (s *State) revealGitFile(relPath string) {
 	}
 }
 
-func (s *State) ExpandAllGitFiles(hub *session.Hub) {
-	diff := s.GitDiff.Peek()
-	if diff == nil {
+const expandAllLimit = 30
+
+func (s *State) expandableGitFiles(diff *gateway.GitDiff, query string) []gateway.GitDiffFile {
+	files := s.gitIndexOf(diff).files(query)
+	return files[:min(len(files), expandAllLimit)]
+}
+
+func (s *State) allGitFilesExpanded() bool {
+	files := s.expandableGitFiles(s.GitDiff.Get(), s.GitSearchQuery.Get())
+	exp := s.GitExpanded.Get()
+	return len(files) > 0 && !slices.ContainsFunc(files, func(f gateway.GitDiffFile) bool { return !exp.Has(f.Path) })
+}
+
+func (s *State) ToggleAllGitFiles(hub *session.Hub) {
+	exp := s.GitExpanded.Peek()
+	files := s.expandableGitFiles(s.GitDiff.Peek(), s.GitSearchQuery.Peek())
+	if !slices.ContainsFunc(files, func(f gateway.GitDiffFile) bool { return !exp.PeekHas(f.Path) }) {
+		if len(files) > 0 {
+			s.CollapseAllGitFiles()
+		}
 		return
 	}
-	exp := s.GitExpanded.Peek()
-	limit := min(len(diff.Files), 30)
-	for i := 0; i < limit; i++ {
-		p := diff.Files[i].Path
-		exp.Add(p)
-		s.LoadGitFileDiff(hub, p)
+	for _, f := range files {
+		exp.Add(f.Path)
+		s.LoadGitFileDiff(hub, f.Path)
+	}
+}
+
+func (s *State) gitSearchShown() bool {
+	open := s.GitSearchOpen.Get()
+	return s.GitSearchQuery.Get() != "" || open
+}
+
+func (s *State) closeGitSearch() {
+	s.GitSearchQuery.Set("")
+	s.GitSearchOpen.Set(false)
+}
+
+func (s *State) toggleGitSearch() {
+	shown := s.GitSearchOpen.Peek() || s.GitSearchQuery.Peek() != ""
+	if shown && s.TreeOpen.Peek() {
+		s.closeGitSearch()
+		return
+	}
+	s.GitSearchOpen.Set(true)
+	if !s.TreeOpen.Peek() {
+		s.toggleTree()
 	}
 }
 
@@ -134,7 +170,7 @@ func (s *State) cachedGitDiffEntry(relPath string) *gitFileEntry {
 	return s.gitFiles[key]
 }
 
-func (s *State) diffStateFor(entry *gitFileEntry, relPath string, split, ignoreWS bool, font editor.Font, edTheme *editor.Theme, dark bool) *editor.DiffState {
+func (s *State) diffStateFor(entry *gitFileEntry, relPath string, split bool, font editor.Font, edTheme *editor.Theme, dark bool) *editor.DiffState {
 	if entry == nil || entry.resp == nil || entry.resp.Binary || entry.resp.TooLarge {
 		return nil
 	}
@@ -143,9 +179,6 @@ func (s *State) diffStateFor(entry *gitFileEntry, relPath string, split, ignoreW
 	if split {
 		layout = editor.DiffSplit
 		layoutKey = "S"
-	}
-	if ignoreWS {
-		layoutKey += "W"
 	}
 	darkKey := "0"
 	if dark {
@@ -166,16 +199,15 @@ func (s *State) diffStateFor(entry *gitFileEntry, relPath string, split, ignoreW
 		newBuf.SetLanguage(lang)
 	}
 	d := &editor.DiffState{
-		Old:              oldBuf,
-		New:              newBuf,
-		Layout:           layout,
-		Indicators:       editor.DiffClassic,
-		IgnoreWhitespace: ignoreWS,
-		FitContent:       true,
-		Font:             font,
-		LineHeight:       theme.CodeLineHeight,
-		TabSize:          2,
-		Theme:            edTheme,
+		Old:        oldBuf,
+		New:        newBuf,
+		Layout:     layout,
+		Indicators: editor.DiffClassic,
+		FitContent: true,
+		Font:       font,
+		LineHeight: theme.CodeLineHeight,
+		TabSize:    2,
+		Theme:      edTheme,
 	}
 	entry.diff = d
 	entry.diffSig = sig

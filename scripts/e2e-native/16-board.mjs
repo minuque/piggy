@@ -122,6 +122,8 @@ export async function runBoardScenario(binPath) {
         await app.pressText("打开画板")
         await app.waitForKey("board-webview", 20_000)
         await app.waitForKey("board-clear")
+        await app.waitForKey("board-export")
+        await app.waitForNoKey("board-toolbar")
 
         if (INSPECTABLE) {
           page = await connectWebview(debugPort, "piggy-board")

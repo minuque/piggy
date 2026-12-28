@@ -82,12 +82,20 @@ func SmallCloseButton(label string) ui.Element {
 }
 
 func IconButtonFunc(iconFn, labelFn func() string, accentFn func() bool) ui.Element {
+	return iconButtonFunc(iconFn, labelFn, accentFn, IconXL, IconButtonPad)
+}
+
+func SmallIconButtonFunc(iconFn, labelFn func() string, accentFn func() bool) ui.Element {
+	return iconButtonFunc(iconFn, labelFn, accentFn, IconMD, smallIconButtonPad)
+}
+
+func iconButtonFunc(iconFn, labelFn func() string, accentFn func() bool, size, pad float32) ui.Element {
 	if accentFn == nil {
 		accentFn = func() bool { return false }
 	}
-	b := ui.Button("").Label(labelFn).Tooltip(labelFn).Style(ghostIconStyle(IconButtonPad))
+	b := ui.Button("").Label(labelFn).Tooltip(labelFn).Style(ghostIconStyle(pad))
 	return b.Children(func() {
-		GlyphDynamic(iconFn, IconXL, func() s.Color {
+		GlyphDynamic(iconFn, size, func() s.Color {
 			if accentFn() {
 				return AccentInk
 			}

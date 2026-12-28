@@ -152,6 +152,10 @@ func ViewSwitchMotion() style.Attr {
 	)
 }
 
+func DimChevron(open func() bool, size float32) ui.Element {
+	return turnOnOpen(theme.StaticIcon("chevron-right", size, theme.TextDim), open)
+}
+
 func DisclosureChevron(trigger ui.Element, open func() bool, size float32) ui.Element {
 	var el ui.Element
 	if trigger.Valid() {
@@ -159,6 +163,10 @@ func DisclosureChevron(trigger ui.Element, open func() bool, size float32) ui.El
 	} else {
 		el = theme.StaticIcon("chevron-right", size, style.Palette.TextMuted)
 	}
+	return turnOnOpen(el, open)
+}
+
+func turnOnOpen(el ui.Element, open func() bool) ui.Element {
 	return el.Style(
 		ui.Animate(ChevronTx),
 		style.Dynamic(func() style.Attr {

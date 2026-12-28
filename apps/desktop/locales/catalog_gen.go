@@ -3502,6 +3502,18 @@ func (msgs Messages) CommonCollapse() string {
 	return Catalog.Format(msgs.locale, "commonCollapse", nil)
 }
 
+// CommonExport says "Export"
+// in the language the app shows.
+func CommonExport() string {
+	return Catalog.Say("commonExport", nil)
+}
+
+// CommonExport says "Export"
+// in the language of msgs.
+func (msgs Messages) CommonExport() string {
+	return Catalog.Format(msgs.locale, "commonExport", nil)
+}
+
 // CommonExpand says "Expand"
 // in the language the app shows.
 func CommonExpand() string {
@@ -11996,18 +12008,6 @@ func WorkspaceSplitDiff() string {
 // in the language of msgs.
 func (msgs Messages) WorkspaceSplitDiff() string {
 	return Catalog.Format(msgs.locale, "workspaceSplitDiff", nil)
-}
-
-// WorkspaceIgnoreWhitespace says "Ignore whitespace"
-// in the language the app shows.
-func WorkspaceIgnoreWhitespace() string {
-	return Catalog.Say("workspaceIgnoreWhitespace", nil)
-}
-
-// WorkspaceIgnoreWhitespace says "Ignore whitespace"
-// in the language of msgs.
-func (msgs Messages) WorkspaceIgnoreWhitespace() string {
-	return Catalog.Format(msgs.locale, "workspaceIgnoreWhitespace", nil)
 }
 
 // WorkspaceUnifiedDiff says "Unified diff"

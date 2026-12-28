@@ -518,6 +518,14 @@ func (w *Workbench) viewDockHeader(actions workspace.Actions) {
 			workspace.FileHeaderActions(w.workspace, w.hub, actions)
 			dockHeaderDivider()
 		})
+		ui.Show(func() bool { return w.currentDock() == dockGit && w.workspace != nil && w.workspace.Cwd.Get() != "" }, func() {
+			workspace.GitHeaderActions(w.workspace, w.hub)
+			dockHeaderDivider()
+		})
+		ui.Show(func() bool { return w.currentDock() == dockBoard && w.boardPanel.HasActions() }, func() {
+			boardpanel.HeaderActions(w.boardPanel)
+			dockHeaderDivider()
+		})
 		ui.Show(func() bool { return !w.dockNarrow() }, func() {
 			ui.Show(w.dock.full, func() {
 				dockButton("minimize-2", locales.DockRestore, func() { w.dock.full.Set(false) }).Key("dock-restore")
