@@ -480,7 +480,6 @@ func iconGrid(names []string, icon func(string), label func(string) string) {
 }
 
 func fileIconParts() []labPart {
-	open := ui.NewSignal(false)
 	same := func(n string) string { return n }
 	return []labPart{
 		{"文件图标（theme.FileIcon）", func() {
@@ -490,17 +489,12 @@ func fileIconParts() []labPart {
 				func(n string) { theme.FileIcon(n, false, theme.IconLG) }, same)
 		}},
 		{"文件夹（theme.FolderIcon）", func() {
-			row(func() {
-				btn := kit.SecondaryButton("展开 / 收起").OnClick(func() { open.Set(!open.Peek()) })
-				kit.DisclosureChevron(btn, open.Get, theme.IconMD)
-				theme.FolderIcon(open.Get, theme.IconXL)
-			})
+			iconGrid([]string{"folder", "folder-open"}, func(n string) {
+				isOpen := n == "folder-open"
+				theme.FolderIcon(func() bool { return isOpen }, theme.IconLG)
+			}, same)
 		}},
 		{"项目图标（theme.ProjectIcon）", func() {
-			row(func() {
-				theme.ProjectIcon(theme.ProjectIconSpec{}, false, theme.Icon2XL)
-				theme.ProjectIcon(theme.ProjectIconSpec{Kind: "emoji", Emoji: "🐷"}, false, theme.Icon2XL)
-			})
 			iconGrid(theme.ProjectGlyphOrder, func(n string) { theme.ProjectGlyph(n, theme.IconXL, s.Palette.TextMuted) }, same)
 		}},
 	}
