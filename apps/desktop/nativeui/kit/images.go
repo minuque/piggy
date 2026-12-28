@@ -1,6 +1,7 @@
 package kit
 
 import (
+	"container/list"
 	"context"
 	"os"
 	"path/filepath"
@@ -15,6 +16,9 @@ import (
 
 const (
 	thumbMaxSide      = 512
+	miniMaxSide       = 256
+	thumbBudget       = 24 << 20
+	svgThumbBytes     = 64 << 10
 	imageFileMaxBytes = 32 << 20
 	imageFileMaxSide  = 4096
 )
@@ -52,30 +56,70 @@ type thumb struct {
 	src ui.ImageSource
 }
 
+func (t *thumb) bytes() int {
+	if _, ok := t.src.(*ui.SVG); ok {
+		return svgThumbBytes
+	}
+	w, h := ui.ImageSize(t.src)
+	return int(w) * int(h) * 4
+}
+
+type thumbKey struct {
+	image string
+	side  int
+}
+
+type recentThumb struct {
+	key   thumbKey
+	thumb *thumb
+}
+
 type ImageStore struct {
-	mu      sync.Mutex
-	thumbs  map[string]weak.Pointer[thumb]
-	loading map[string]chan struct{}
-	slots   chan struct{}
+	mu       sync.Mutex
+	thumbs   map[thumbKey]weak.Pointer[thumb]
+	loading  map[thumbKey]chan struct{}
+	slots    chan struct{}
+	recent   *list.List
+	recentAt map[thumbKey]*list.Element
+	held     int
+	budget   int
 }
 
 func NewImageStore() *ImageStore {
 	return &ImageStore{
-		thumbs:  make(map[string]weak.Pointer[thumb]),
-		loading: make(map[string]chan struct{}),
-		slots:   make(chan struct{}, max(1, runtime.NumCPU()/2)),
+		thumbs:   make(map[thumbKey]weak.Pointer[thumb]),
+		loading:  make(map[thumbKey]chan struct{}),
+		slots:    make(chan struct{}, max(1, runtime.NumCPU()/2)),
+		recent:   list.New(),
+		recentAt: make(map[thumbKey]*list.Element),
+		budget:   thumbBudget,
 	}
 }
 
 func (s *ImageStore) Thumb(ref ImageRef) func() ui.ImageSource {
+	return s.view(ref, thumbMaxSide)
+}
+
+func (s *ImageStore) MiniThumb(ref ImageRef) func() ui.ImageSource {
 	s.mu.Lock()
-	hit := s.thumbs[ref.Key].Value()
+	full := s.cached(thumbKey{ref.Key, thumbMaxSide})
+	s.mu.Unlock()
+	if full != nil {
+		return func() ui.ImageSource { return full.src }
+	}
+	return s.view(ref, miniMaxSide)
+}
+
+func (s *ImageStore) view(ref ImageRef, side int) func() ui.ImageSource {
+	key := thumbKey{ref.Key, side}
+	s.mu.Lock()
+	hit := s.cached(key)
 	s.mu.Unlock()
 	if hit != nil {
 		return func() ui.ImageSource { return hit.src }
 	}
 	loaded := ui.NewAsync(nil, func(ctx context.Context, _ struct{}) (*thumb, error) {
-		return s.load(ctx, ref), nil
+		return s.load(ctx, ref, key), nil
 	})
 	return func() ui.ImageSource {
 		if t := loaded.Get(); t != nil {
@@ -85,19 +129,41 @@ func (s *ImageStore) Thumb(ref ImageRef) func() ui.ImageSource {
 	}
 }
 
-func (s *ImageStore) load(ctx context.Context, ref ImageRef) *thumb {
+func (s *ImageStore) cached(key thumbKey) *thumb {
+	t := s.thumbs[key].Value()
+	if t != nil {
+		s.keep(key, t)
+	}
+	return t
+}
+
+func (s *ImageStore) keep(key thumbKey, t *thumb) {
+	if at, ok := s.recentAt[key]; ok {
+		s.recent.MoveToFront(at)
+		return
+	}
+	s.recentAt[key] = s.recent.PushFront(recentThumb{key, t})
+	s.held += t.bytes()
+	for s.held > s.budget {
+		last := s.recent.Remove(s.recent.Back()).(recentThumb)
+		delete(s.recentAt, last.key)
+		s.held -= last.thumb.bytes()
+	}
+}
+
+func (s *ImageStore) load(ctx context.Context, ref ImageRef, key thumbKey) *thumb {
 	for {
 		s.mu.Lock()
-		if t := s.thumbs[ref.Key].Value(); t != nil {
+		if t := s.cached(key); t != nil {
 			s.mu.Unlock()
 			return t
 		}
-		busy := s.loading[ref.Key]
+		busy := s.loading[key]
 		if busy == nil {
 			done := make(chan struct{})
-			s.loading[ref.Key] = done
+			s.loading[key] = done
 			s.mu.Unlock()
-			return s.decodeThumb(ctx, ref, done)
+			return s.decodeThumb(ctx, ref, key, done)
 		}
 		s.mu.Unlock()
 		select {
@@ -108,14 +174,15 @@ func (s *ImageStore) load(ctx context.Context, ref ImageRef) *thumb {
 	}
 }
 
-func (s *ImageStore) decodeThumb(ctx context.Context, ref ImageRef, done chan struct{}) (t *thumb) {
+func (s *ImageStore) decodeThumb(ctx context.Context, ref ImageRef, key thumbKey, done chan struct{}) (t *thumb) {
 	defer func() {
 		s.mu.Lock()
 		if t != nil {
-			s.thumbs[ref.Key] = weak.Make(t)
-			runtime.AddCleanup(t, s.forget, ref.Key)
+			s.thumbs[key] = weak.Make(t)
+			runtime.AddCleanup(t, s.forget, key)
+			s.keep(key, t)
 		}
-		delete(s.loading, ref.Key)
+		delete(s.loading, key)
 		s.mu.Unlock()
 		close(done)
 	}()
@@ -129,14 +196,14 @@ func (s *ImageStore) decodeThumb(ctx context.Context, ref ImageRef, done chan st
 	if err != nil || ctx.Err() != nil {
 		return nil
 	}
-	src, err := enc.decode(thumbMaxSide)
+	src, err := enc.decode(key.side)
 	if err != nil {
 		return nil
 	}
 	return &thumb{src: src}
 }
 
-func (s *ImageStore) forget(key string) {
+func (s *ImageStore) forget(key thumbKey) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.thumbs[key].Value() == nil {

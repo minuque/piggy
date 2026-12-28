@@ -51,8 +51,7 @@ func fitPreviewSize(w, h, maxW, maxH float32) (float32, float32) {
 	return max(48, w*scale), max(36, h*scale)
 }
 
-func viewThumb(st *State, spec ToolThumbSpec, waiting func(), content func(src func() ui.ImageSource)) {
-	src := st.Images.Thumb(st.imageRef(spec))
+func viewThumb(src func() ui.ImageSource, waiting func(), content func(src func() ui.ImageSource)) {
 	ui.Loading(waiting, func() {
 		ui.Show(func() bool { return src() != nil }, func() { content(src) })
 	})
@@ -102,7 +101,11 @@ func viewToolMiniThumbs(ts *theme.ThemeState, st *State, keyPrefix string, specs
 			}
 		}
 		for i, sp := range specs[:shown] {
-			viewThumb(st, sp, func() {
+			load := st.Images.Thumb
+			if !interactive {
+				load = st.Images.MiniThumb
+			}
+			viewThumb(load(st.imageRef(sp)), func() {
 				ui.Box().Key(fmt.Sprintf("mini-load:%s:%d", keyPrefix, i)).Style(frame)
 			}, func(src func() ui.ImageSource) {
 				if !interactive {
@@ -155,7 +158,7 @@ func viewThumbnails(st *State, keyPrefix string, specs []ToolThumbSpec, thumbW, 
 	}
 	row.Children(func() {
 		for idx, sp := range specs {
-			viewThumb(st, sp, func() {
+			viewThumb(st.Images.Thumb(st.imageRef(sp)), func() {
 				w := thumbW
 				if w <= 0 {
 					w = max(float32(96), thumbH)

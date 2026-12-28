@@ -45,14 +45,15 @@ func TestDecodeImageFileRejectsUnsafeFiles(t *testing.T) {
 	}
 }
 
-func TestThumbsLoadOnceAndGoWithTheirViews(t *testing.T) {
+func TestThumbsLoadOnceAndKeepWithinBudget(t *testing.T) {
 	var buf bytes.Buffer
 	if err := png.Encode(&buf, image.NewRGBA(image.Rect(0, 0, 1024, 64))); err != nil {
 		t.Fatal(err)
 	}
-	const images = 200
+	const images, kept = 200, 20
 	var fetches atomic.Int32
 	store := NewImageStore()
+	store.budget = kept * thumbMaxSide * 32 * 4
 	open := ui.NewSignal(true)
 	var srcs []func() ui.ImageSource
 	tt := ui.NewTester(func() {
@@ -96,14 +97,61 @@ func TestThumbsLoadOnceAndGoWithTheirViews(t *testing.T) {
 	open.Set(false)
 	srcs = nil
 	left := images
-	for deadline := time.Now().Add(10 * time.Second); left > 0 && time.Now().Before(deadline); time.Sleep(time.Millisecond) {
+	for deadline := time.Now().Add(10 * time.Second); left > kept && time.Now().Before(deadline); time.Sleep(time.Millisecond) {
 		tt.Frame()
 		runtime.GC()
 		store.mu.Lock()
 		left = len(store.thumbs)
 		store.mu.Unlock()
 	}
-	if left > 0 {
-		t.Fatalf("%d thumbnails outlive their views", left)
+	if left != kept {
+		t.Fatalf("%d thumbnails outlive their views, want the last %d", left, kept)
+	}
+}
+
+func TestReopenedThumbsAreNotDecodedAgain(t *testing.T) {
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, image.NewRGBA(image.Rect(0, 0, 1024, 512))); err != nil {
+		t.Fatal(err)
+	}
+	var fetches atomic.Int32
+	store := NewImageStore()
+	ref := func(key string) ImageRef {
+		return ImageRef{Key: key, Fetch: func(context.Context) (EncodedImage, error) {
+			fetches.Add(1)
+			return EncodedImage{Data: buf.Bytes(), MimeType: "image/png"}, nil
+		}}
+	}
+	show := func(thumb func(ImageRef) func() ui.ImageSource, key string) float32 {
+		var src func() ui.ImageSource
+		tt := ui.NewTester(func() { src = thumb(ref(key)); ui.Image(src) }, 100, 100)
+		defer tt.Close()
+		for deadline := time.Now().Add(10 * time.Second); ui.Untrack(src) == nil; time.Sleep(time.Millisecond) {
+			if time.Now().After(deadline) {
+				t.Fatal("the thumbnail did not load")
+			}
+			tt.Frame()
+		}
+		w, _ := ui.ImageSize(ui.Untrack(src))
+		return w
+	}
+	steps := []struct {
+		thumb   func(ImageRef) func() ui.ImageSource
+		key     string
+		width   float32
+		fetches int32
+	}{
+		{store.MiniThumb, "a", miniMaxSide, 1},
+		{store.MiniThumb, "a", miniMaxSide, 1},
+		{store.Thumb, "a", thumbMaxSide, 2},
+		{store.MiniThumb, "a", thumbMaxSide, 2},
+		{store.Thumb, "b", thumbMaxSide, 3},
+		{store.MiniThumb, "b", thumbMaxSide, 3},
+	}
+	for i, step := range steps {
+		runtime.GC()
+		if w := show(step.thumb, step.key); w != step.width || fetches.Load() != step.fetches {
+			t.Fatalf("step %d: %v wide after %d decodes, want %v after %d", i, w, fetches.Load(), step.width, step.fetches)
+		}
 	}
 }

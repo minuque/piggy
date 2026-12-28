@@ -153,7 +153,7 @@ func viewGeneratedImagesBox(ts *theme.ThemeState, st *State, slot *RowSlot) {
 								)
 							})
 						default:
-							viewThumb(st, it.spec, func() {
+							viewThumb(st.Images.Thumb(st.imageRef(it.spec)), func() {
 								ui.Box().Key(it.key+":wait").Style(
 									style.Width(genImageTileW),
 									style.Height(genImageTileH),
