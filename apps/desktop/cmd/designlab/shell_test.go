@@ -183,12 +183,18 @@ func TestBareModeAndSizing(t *testing.T) {
 		t.Fatalf("non-bare size=%dx%d", w, h)
 	}
 	w, h, _, _ = shellWindowSize(p, true, "")
-	if w != labContentWidth || h != labBareHeight {
-		t.Fatalf("bare size=%dx%d", w, h)
+	if w != labContentWidth || h != estimateBareHeight(p) {
+		t.Fatalf("bare size=%dx%d want=%dx%d", w, h, labContentWidth, estimateBareHeight(p))
 	}
+	singlePart, _ := filterPage(p, "diff")
 	w, h, _, _ = shellWindowSize(p, true, "diff")
-	if w != labContentWidth || h != labBarePartHeight {
-		t.Fatalf("bare single-part size=%dx%d", w, h)
+	if w != labContentWidth || h != estimateBareHeight(singlePart) {
+		t.Fatalf("bare single-part size=%dx%d want=%dx%d", w, h, labContentWidth, estimateBareHeight(singlePart))
+	}
+	btnPage, _ := sh.findPage("buttons")
+	_, btnH, _, _ := shellWindowSize(btnPage, true, "")
+	if btnH <= h || btnH < 720 {
+		t.Fatalf("4-part buttons bare height=%d should grow above single-part %d", btnH, h)
 	}
 
 	tt := ui.NewTester(sh.view, float32(w), float32(h))
@@ -206,7 +212,7 @@ func TestBareModeAndSizing(t *testing.T) {
 	if err != nil {
 		t.Fatalf("applyControl failed: %v", err)
 	}
-	if !resp.OK || resp.Width != labContentWidth || resp.Height != labBareHeight {
+	if !resp.OK || resp.Width != labContentWidth || resp.Height != btnH {
 		t.Fatalf("unexpected control response: %+v", resp)
 	}
 	tt.Frame()

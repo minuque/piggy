@@ -15,13 +15,16 @@ import (
 )
 
 const (
-	labSidebarWidth    = 200
-	labSearchWidth     = 260
-	labContentWidth    = 960
-	labResultGroup     = 120
-	labBareHeight      = 560
-	labBarePartHeight  = 420
-	labBareMinHeight   = 320
+	labSidebarWidth   = 200
+	labSearchWidth    = 260
+	labContentWidth   = 960
+	labResultGroup    = 120
+	labBareMinHeight  = 340
+	labBareMaxHeight  = 900
+	labBareHeaderPad  = 120
+	labBarePartHeight = 160
+	labBareFrameGap   = 56
+	labBareFrameDefH  = 200
 )
 
 type controlResponse struct {
@@ -395,16 +398,38 @@ func filterPage(p labPage, part string) (labPage, int) {
 	return out, len(out.parts) + len(out.frames)
 }
 
+func estimateBareHeight(p labPage) int {
+	total := labBareHeaderPad
+	if len(p.parts) > 0 {
+		total += len(p.parts) * labBarePartHeight
+	}
+	for i := 0; i < len(p.frames); i++ {
+		h := int(p.frames[i].height)
+		if h <= 0 {
+			h = labBareFrameDefH
+		}
+		if p.frames[i].half && i+1 < len(p.frames) && p.frames[i+1].half {
+			nextH := int(p.frames[i+1].height)
+			if nextH <= 0 {
+				nextH = labBareFrameDefH
+			}
+			h = max(h, nextH)
+			i++
+		}
+		total += h + labBareFrameGap
+	}
+	if len(p.parts) == 0 && len(p.frames) == 0 {
+		return 560
+	}
+	return min(labBareMaxHeight, max(labBareMinHeight, total))
+}
+
 func shellWindowSize(p labPage, bare bool, part string) (width, height, minWidth, minHeight int) {
 	if !bare {
 		return 1160, 780, 820, 560
 	}
-	height = labBareHeight
-	if strings.TrimSpace(part) != "" {
-		if _, matched := filterPage(p, part); matched == 1 {
-			height = labBarePartHeight
-		}
-	}
+	filtered, _ := filterPage(p, part)
+	height = estimateBareHeight(filtered)
 	return labContentWidth, height, 820, min(labBareMinHeight, height)
 }
 
