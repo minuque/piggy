@@ -510,9 +510,13 @@ func (w *Workbench) viewDockHeader(actions workspace.Actions) {
 			}
 		})
 		ui.Box().Style(style.Grow(1), style.MinWidth(0))
-		ui.Show(w.side.open, w.viewSideChatActions)
+		ui.Show(w.side.open, func() {
+			w.viewSideChatActions()
+			dockHeaderDivider()
+		})
 		ui.Show(func() bool { return w.currentDock() == dockFiles && w.workspace != nil && w.workspace.Cwd.Get() != "" }, func() {
 			workspace.FileHeaderActions(w.workspace, w.hub, actions)
+			dockHeaderDivider()
 		})
 		ui.Show(func() bool { return !w.dockNarrow() }, func() {
 			ui.Show(w.dock.full, func() {
@@ -523,6 +527,15 @@ func (w *Workbench) viewDockHeader(actions workspace.Actions) {
 		})
 		theme.SmallCloseButton(locales.DockClose()).Key("dock-close").OnClick(w.closeDock)
 	})
+}
+
+func dockHeaderDivider() {
+	ui.Box().Style(
+		style.Width(1),
+		style.Height(theme.IconMD),
+		style.NoShrink(true),
+		style.Background(style.Palette.Border),
+	)
 }
 
 func dockButton(icon string, label func() string, onClick func()) ui.Element {

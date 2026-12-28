@@ -330,27 +330,21 @@ func FileHeaderActions(st *State, hub *session.Hub, actions Actions) {
 				return
 			}
 			if isMarkdownPath(relPath) {
-				theme.IconButtonFunc(func() string {
-					if st.FileMdSource.Get() {
-						return "eye"
-					}
-					return "code"
-				}, func() string {
-					if st.FileMdSource.Get() {
-						return locales.WorkspaceFilePreview()
-					}
-					return locales.WorkspaceFileSource()
-				}, nil).Key("ws-md-toggle").OnClick(func() {
+				icon, label := "code", locales.WorkspaceFileSource()
+				if st.FileMdSource.Get() {
+					icon, label = "eye", locales.WorkspaceFilePreview()
+				}
+				theme.SmallIconButton(icon, label).Key("ws-md-toggle").OnClick(func() {
 					st.FileMdSource.Set(!st.FileMdSource.Peek())
 				})
 			}
 			if actions.CopyText != nil {
-				theme.CopyIconButton(func() {
+				theme.SmallCopyIconButton(func() {
 					actions.CopyText(relPath)
 				}).Key("ws-copy-path")
 			}
 			if actions.CiteFile != nil {
-				theme.IconButton("at-sign", locales.WorkspaceFileCite()).Key("ws-cite-file").OnClick(func() {
+				theme.SmallIconButton("at-sign", locales.WorkspaceFileCite()).Key("ws-cite-file").OnClick(func() {
 					actions.CiteFile(relPath)
 				})
 			}
