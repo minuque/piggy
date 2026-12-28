@@ -31,6 +31,7 @@ const FEATURES = [
   "scale",
   "freeze-time",
   "no-state",
+  "no-notices",
   "headless",
   "bare",
   "part",
@@ -111,12 +112,14 @@ const KIT_SCENARIOS = {
 const DEFAULT_WIDTH = 1440
 const DEFAULT_HEIGHT = 900
 const THEME_CONCURRENCY = 2
+const BATCH_CONCURRENCY = 3
 const CACHE_KEEP = 3
 const STEPS = ["press", "click-text", "wait-text"]
 const GLOBAL_RENDERER = join(homedir(), ".agents/skills/verify-ui/scripts/render-review.mjs")
 const HELP = `用法: pnpm verify:ui [选项]
 
   --scenario <key>      场景，逗号分隔或重复传入，默认 full
+  --batch <plan.json>   按批量清单一次截多组交互状态并汇总为 1 份 review.html
   --changed             按 git 改动自动挑选对应场景
   --session <id>        工作台打开的会话
   --themes <list>       默认 light,dark
@@ -126,6 +129,7 @@ const HELP = `用法: pnpm verify:ui [选项]
   --bare                强制组件页隐藏顶栏和侧栏
   --shell               强制组件页保留顶栏和侧栏
   --part <name>         仅渲染标题包含该关键字的小节
+  --with-notices        保留后台会话启动时弹出的右上角示例通知（默认屏蔽以防遮挡顶栏）
   --scale <n>           截图像素倍率 1 到 4，默认 2；真实窗口按屏幕缩放，不受影响
   --update <state>      none、available、installed
   --press <key>         按下指定 key 的元素
@@ -207,6 +211,7 @@ export function parseOptions(argv) {
     tokens: true,
     options: {
       scenario: many,
+      batch: text,
       changed: flag,
       session: text,
       themes: { type: "string", default: "light,dark" },
@@ -214,6 +219,7 @@ export function parseOptions(argv) {
       bare: flag,
       shell: flag,
       part: text,
+      "with-notices": flag,
       "light-theme": text,
       "dark-theme": text,
       scale: { type: "string", default: "2" },
@@ -235,14 +241,22 @@ export function parseOptions(argv) {
   const scale = Number(choices(values.scale, ["1", "2", "3", "4"], "scale")[0])
   if (values.changed && values.scenario?.length)
     throw new Error("--changed 和 --scenario 不能同时使用")
+  if (values.batch && (values.scenario?.length || values.changed || values["keep-open"]))
+    throw new Error("--batch 不能和 --scenario、--changed 或 --keep-open 同时使用")
   if (values.bare && values.shell) throw new Error("--bare 和 --shell 不能同时使用")
-  const scenarios = values.changed
-    ? []
-    : [...new Set((values.scenario ?? ["full"]).flatMap((item) => item.split(",")).filter(Boolean))]
+  const scenarios =
+    values.changed || values.batch
+      ? []
+      : [
+          ...new Set(
+            (values.scenario ?? ["full"]).flatMap((item) => item.split(",")).filter(Boolean),
+          ),
+        ]
 
-  if (!values.changed && scenarios.length === 0) throw new Error("--scenario 不能为空")
+  if (!values.changed && !values.batch && scenarios.length === 0)
+    throw new Error("--scenario 不能为空")
   if (values.update) choices(values.update, ["none", "available", "installed"], "update")
-  if (values.base && !values.diff) throw new Error("--base 要和 --diff 一起用")
+  if (values.base && !values.diff && !values.batch) throw new Error("--base 要和 --diff 一起用")
   if ([values.baseline, values.diff, values["keep-open"]].filter(Boolean).length > 1)
     throw new Error("--baseline、--diff、--keep-open 只能选一个")
   if (values["keep-open"] && scenarios.length > 1) throw new Error("--keep-open 只能打开一个场景")
@@ -250,6 +264,7 @@ export function parseOptions(argv) {
 
   return {
     scenarios,
+    batch: values.batch,
     changed: values.changed,
     session: values.session,
     themes: choices(values.themes, ["light", "dark"], "themes"),
@@ -259,6 +274,7 @@ export function parseOptions(argv) {
     bare: values.bare,
     shell: values.shell,
     part: values.part?.trim() || undefined,
+    withNotices: values["with-notices"],
     scale,
     lightTheme: values["light-theme"],
     darkTheme: values["dark-theme"],
@@ -269,7 +285,7 @@ export function parseOptions(argv) {
     base: values.base,
     baseline: values.baseline,
     diff: values.diff,
-    review: values.review || values.diff,
+    review: values.review || values.diff || Boolean(values.batch),
     visible: values.visible,
     keepOpen: values["keep-open"],
     help: values.help,
@@ -290,11 +306,113 @@ export function wantedFeatures(options) {
     if (["headless", "scale"].includes(name)) return !(visible || keepOpen)
     if (name === "bare") return wantsBare
     if (name === "part") return Boolean(options.part)
+    if (name === "no-notices") return !keepOpen && !options.withNotices
     if (name === "control") return !keepOpen && (options.steps?.length ?? 0) === 0
     if (name === "render") return !visible && !keepOpen && (options.steps?.length ?? 0) === 0
     if (name in SCHEME_FLAGS) return Boolean(options[SCHEME_FLAGS[name]])
     return true
   })
+}
+
+export function expandBatchPlan(plan, defaults) {
+  if (!plan || !Array.isArray(plan.items) || plan.items.length === 0)
+    throw new Error("batch 清单缺少非空 items 数组")
+  const seen = new Set()
+  const topThemes = plan.themes
+    ? choices(
+        Array.isArray(plan.themes) ? plan.themes.join(",") : String(plan.themes),
+        ["light", "dark"],
+        "themes",
+      )
+    : defaults.themes
+  const topScale =
+    plan.scale !== undefined
+      ? Number(choices(String(plan.scale), ["1", "2", "3", "4"], "scale")[0])
+      : defaults.scale
+  const topBase = plan.base ?? defaults.base
+  const topDiff = Boolean(plan.diff ?? defaults.diff)
+  const topWithNotices = Boolean(plan.withNotices ?? defaults.withNotices)
+  const topConcurrency = Math.min(
+    Math.max(1, Number(plan.concurrency ?? BATCH_CONCURRENCY) || BATCH_CONCURRENCY),
+    3,
+  )
+
+  const targets = []
+  for (const [index, raw] of plan.items.entries()) {
+    const scenario = String(raw.scenario ?? "full").trim()
+    if (!scenario) throw new Error(`batch 第 ${index + 1} 项缺少 scenario`)
+    const baseId = String(raw.id ?? `${scenario}-${index + 1}`).trim()
+    const rawSizes = raw.sizes ?? (raw.size ? [raw.size] : null)
+    const hasExplicitSize = Boolean(rawSizes?.length)
+    const sizes = parseSizes(
+      hasExplicitSize
+        ? (Array.isArray(rawSizes) ? rawSizes : [rawSizes]).map(String)
+        : [`${DEFAULT_WIDTH}x${DEFAULT_HEIGHT}`],
+    )
+    const themes = raw.themes
+      ? choices(
+          Array.isArray(raw.themes) ? raw.themes.join(",") : String(raw.themes),
+          ["light", "dark"],
+          "themes",
+        )
+      : topThemes
+    const scale =
+      raw.scale !== undefined
+        ? Number(choices(String(raw.scale), ["1", "2", "3", "4"], "scale")[0])
+        : topScale
+    const steps = (raw.steps ?? []).map((step) => {
+      if (!STEPS.includes(step?.action))
+        throw new Error(`batch ${baseId} 的步骤只支持 ${STEPS.join("、")}，收到 ${step?.action}`)
+      return { action: step.action, value: String(step.value ?? "") }
+    })
+    const shell = Boolean(raw.shell ?? plan.shell ?? defaults.shell)
+    const isLab = isLabShellScenario(scenario)
+    const bare = Boolean(!shell && isLab && (raw.bare ?? plan.bare ?? !hasExplicitSize))
+    const part = isLab && raw.part ? String(raw.part).trim() : undefined
+    const diff = Boolean(raw.diff ?? topDiff)
+    const base = raw.base ?? topBase
+    const withNotices = Boolean(raw.withNotices ?? topWithNotices)
+
+    for (const { width, height } of sizes) {
+      const id = sizes.length > 1 ? `${baseId}@${width}x${height}` : baseId
+      if (seen.has(id)) throw new Error(`batch 条目 id 重复：${id}`)
+      seen.add(id)
+      const suffix = sizes.length > 1 ? ` (${width}×${height})` : ""
+      const itemOptions = {
+        ...defaults,
+        scenarios: [scenario],
+        session: raw.session ?? plan.session ?? defaults.session,
+        themes,
+        sizes: [{ width, height }],
+        hasExplicitSize,
+        width: bare && !hasExplicitSize ? 0 : width,
+        height: bare && !hasExplicitSize ? 0 : height,
+        bare,
+        shell,
+        part,
+        withNotices,
+        scale,
+        lightTheme: raw.lightTheme ?? plan.lightTheme ?? defaults.lightTheme,
+        darkTheme: raw.darkTheme ?? plan.darkTheme ?? defaults.darkTheme,
+        update: raw.update ?? plan.update ?? defaults.update,
+        steps,
+        diff,
+        base,
+      }
+      targets.push({
+        id,
+        titleOverride: raw.title ? `${raw.title}${suffix}` : undefined,
+        suffix,
+        scenario,
+        options: itemOptions,
+      })
+    }
+  }
+  return {
+    title: String(plan.title ?? "Piggy UI 批量自验"),
+    concurrency: topConcurrency,
+    targets,
+  }
 }
 
 export function expandTargets(options) {
@@ -338,6 +456,7 @@ export function appArgs(options, scenario, theme, features) {
   if (features.includes("scale")) args.push("-scale", String(options.scale))
   if (features.includes("freeze-time")) args.push("-freeze-time")
   if (features.includes("no-state")) args.push("-no-state")
+  if (features.includes("no-notices")) args.push("-no-notices")
   if (features.includes("headless")) args.push("-headless")
   return args
 }
@@ -594,7 +713,29 @@ function captureDirect({ binPath, tasks, features, workDir }) {
   return results
 }
 
-async function captureScenario({ binPath, options, scenario, features, workDir, dir, warnings }) {
+async function runPool(items, concurrency, fn) {
+  if (items.length === 0) return
+  const limit = Math.min(Math.max(1, concurrency), items.length)
+  let next = 0
+  const workers = Array.from({ length: limit }, async () => {
+    while (next < items.length) {
+      const index = next++
+      await fn(items[index], index)
+    }
+  })
+  await Promise.all(workers)
+}
+
+async function captureScenario({
+  binPath,
+  options,
+  scenario,
+  features,
+  workDir,
+  dir,
+  warnings,
+  themeConcurrency,
+}) {
   const shots = shotsIn(dir, options.themes)
   const headless = features.includes("headless")
   const captureTheme = async (theme) => {
@@ -615,7 +756,7 @@ async function captureScenario({ binPath, options, scenario, features, workDir, 
     }
   }
   const titles = []
-  const batchSize = headless ? THEME_CONCURRENCY : 1
+  const batchSize = headless ? (themeConcurrency ?? THEME_CONCURRENCY) : 1
   for (let start = 0; start < options.themes.length; start += batchSize) {
     const batch = options.themes.slice(start, start + batchSize)
     const results = await Promise.allSettled(batch.map(captureTheme))
@@ -681,40 +822,55 @@ export function baselineMatchesHead(meta, head) {
   return Boolean(meta?.head && head && meta.head === head)
 }
 
-function createBefore(options, workDir, warnings) {
-  const wanted = wantedFeatures(options)
-  let base
+function createBefore(warnings) {
+  const bases = new Map()
+  const warned = new Set()
   const currentHead = () => git("rev-parse", "HEAD")
-  const resolveBase = () => {
-    if (base) return base
-    const rev = git("rev-parse", "--verify", `${options.base ?? "HEAD"}^{commit}`)
-    const hash = git("rev-parse", `${rev}:apps/desktop`)
-    const supported = supportedFeatures(git("show", `${rev}:apps/desktop/cmd/designlab/main.go`))
+  const resolveBase = (baseRef, wanted) => {
+    const ref = baseRef ?? "HEAD"
+    let entry = bases.get(ref)
+    if (!entry) {
+      const rev = git("rev-parse", "--verify", `${ref}^{commit}`)
+      const hash = git("rev-parse", `${rev}:apps/desktop`)
+      const supported = supportedFeatures(git("show", `${rev}:apps/desktop/cmd/designlab/main.go`))
+      entry = { rev, hash, supported }
+      bases.set(ref, entry)
+    }
+    const { rev, hash, supported } = entry
     const features = wanted.filter((name) => supported.includes(name))
     const missing = wanted.filter(
       (name) =>
-        name !== "headless" && name !== "control" && name !== "render" && !features.includes(name),
+        name !== "headless" &&
+        name !== "control" &&
+        name !== "render" &&
+        name !== "no-notices" &&
+        !features.includes(name),
     )
-    if (missing.length)
-      warnings.push(
-        `${rev.slice(0, 8)} 的 designlab 没有 ${missing.map((name) => `-${name}`).join("、")}，两侧都不传`,
-      )
-    if (wanted.includes("headless") && !features.includes("headless"))
-      warnings.push(
-        `${rev.slice(0, 8)} 的 designlab 不支持离屏截图，两侧都改用真实窗口，会弹到桌面`,
-      )
-    base = { rev, hash, features }
-    return base
+    if (missing.length) {
+      const msg = `${rev.slice(0, 8)} 的 designlab 没有 ${missing.map((name) => `-${name}`).join("、")}，两侧都不传`
+      if (!warned.has(msg)) {
+        warned.add(msg)
+        warnings.push(msg)
+      }
+    }
+    if (wanted.includes("headless") && !features.includes("headless")) {
+      const msg = `${rev.slice(0, 8)} 的 designlab 不支持离屏截图，两侧都改用真实窗口，会弹到桌面`
+      if (!warned.has(msg)) {
+        warned.add(msg)
+        warnings.push(msg)
+      }
+    }
+    return { rev, hash, features }
   }
 
   return {
-    resolveBase,
     plan(target) {
       const { scenario, options: targetOptions } = target
+      const wanted = wantedFeatures(targetOptions)
       const baselineDir = join(outDir, "baseline", captureKey(targetOptions, scenario, wanted))
       const baseline = shotsIn(baselineDir, targetOptions.themes)
       const metaFile = join(baselineDir, "meta.json")
-      if (!options.base && complete(baseline) && existsSync(metaFile)) {
+      if (!targetOptions.base && complete(baseline) && existsSync(metaFile)) {
         const meta = JSON.parse(readFileSync(metaFile, "utf8"))
         if (baselineMatchesHead(meta, currentHead())) {
           return {
@@ -726,7 +882,7 @@ function createBefore(options, workDir, warnings) {
         }
       }
 
-      const { rev, hash, features } = resolveBase()
+      const { rev, hash, features } = resolveBase(targetOptions.base, wanted)
       const source = `commit ${rev.slice(0, 8)}`
       const dir = join(outDir, "cache/before", hash, captureKey(targetOptions, scenario, features))
       const cached = shotsIn(dir, targetOptions.themes)
@@ -757,73 +913,98 @@ async function keepOpen(options, binPath, workDir) {
   await app.exited
 }
 
-async function verify(options, binPath, workDir) {
+async function verify(options, binPath, workDir, batchPlan = null) {
   const generatedAt = new Date().toISOString()
   const runId = `${generatedAt.replace(/\D/g, "").slice(0, 14)}-${process.pid}`
   const runDir = join(outDir, "runs", runId)
   const warnings = []
-  const targets = expandTargets(options)
-  const wanted = wantedFeatures(options)
-  const before = options.diff ? createBefore(options, workDir, warnings) : null
+  const targets = batchPlan ? batchPlan.targets : expandTargets(options)
+  const concurrency = batchPlan ? batchPlan.concurrency : BATCH_CONCURRENCY
+  const needsBefore = targets.some((target) => target.options.diff)
+  const before = needsBefore ? createBefore(warnings) : null
   const beforePlans = new Map()
   const beforeResults = new Map()
 
   if (before) {
-    const pending = []
+    const pendingByBase = new Map()
     for (const target of targets) {
+      if (!target.options.diff) continue
       const plan = before.plan(target)
       beforePlans.set(target.id, plan)
-      if (plan.pending) pending.push(plan)
+      if (!plan.pending) continue
+      const key = `${plan.rev}:${plan.hash}`
+      if (!pendingByBase.has(key))
+        pendingByBase.set(key, { rev: plan.rev, hash: plan.hash, plans: [] })
+      pendingByBase.get(key).plans.push(plan)
     }
-    if (pending.length > 0) {
-      const { rev, hash, features } = before.resolveBase()
+    for (const { rev, hash, plans } of pendingByBase.values()) {
       const baseBin = buildBase(rev, hash, workDir)
-      const reusable = pending.filter((plan) => canReuseSession(plan.target, features))
-      const isolated = pending.filter((plan) => !canReuseSession(plan.target, features))
-      if (reusable.length > 0) {
-        log(`截 Before ${reusable.map((plan) => plan.target.id).join("、")}`)
+      const reusableGroups = new Map()
+      const isolated = []
+      for (const plan of plans) {
+        if (canReuseSession(plan.target, plan.features)) {
+          const key = [...plan.features].sort().join(",")
+          if (!reusableGroups.has(key))
+            reusableGroups.set(key, { features: plan.features, plans: [] })
+          reusableGroups.get(key).plans.push(plan)
+        } else {
+          isolated.push(plan)
+        }
+      }
+      for (const { features, plans: groupPlans } of reusableGroups.values()) {
+        log(`截 Before ${groupPlans.map((plan) => plan.target.id).join("、")}`)
         try {
           const captured = await captureBatch({
             binPath: baseBin,
-            tasks: reusable,
+            tasks: groupPlans,
             features,
             workDir,
             warnings,
           })
           for (const [id, result] of captured) beforeResults.set(id, result)
         } catch (error) {
-          for (const plan of reusable)
+          for (const plan of groupPlans)
             warnings.push(`${plan.target.id} 没有 Before：${error.message}`)
         }
       }
-      for (const plan of isolated) {
+      const isoConcurrency = isolated.every((plan) => plan.features.includes("headless"))
+        ? concurrency
+        : 1
+      await runPool(isolated, isoConcurrency, async (plan) => {
         log(`截 Before ${plan.target.id}`)
         try {
           const result = await captureScenario({
             binPath: baseBin,
             options: plan.target.options,
             scenario: plan.target.scenario,
-            features,
+            features: plan.features,
             workDir,
             dir: plan.dir,
             warnings,
+            themeConcurrency: isoConcurrency > 1 ? 1 : THEME_CONCURRENCY,
           })
           beforeResults.set(plan.target.id, result)
         } catch (error) {
           warnings.push(`${plan.target.id} 没有 Before：${error.message}`)
         }
-      }
+      })
     }
   }
 
-  const afterFeaturesFor = (target) => beforePlans.get(target.id)?.features ?? wanted
+  const afterFeaturesFor = (target) =>
+    beforePlans.get(target.id)?.features ?? wantedFeatures(target.options)
   const afterGroups = new Map()
   const afterIsolated = []
   for (const target of targets) {
     const features = afterFeaturesFor(target)
     const dir = join(runDir, target.id, "after")
     if (canReuseSession(target, features)) {
-      const key = [...features].sort().join(",")
+      const key = [
+        target.options.scale,
+        target.options.lightTheme ?? "",
+        target.options.darkTheme ?? "",
+        ...[...features].sort(),
+      ].join(",")
       if (!afterGroups.has(key)) afterGroups.set(key, { features, tasks: [] })
       afterGroups.get(key).tasks.push({ target, dir })
     } else {
@@ -839,7 +1020,11 @@ async function verify(options, binPath, workDir) {
     const captured = await captureBatch({ binPath, tasks, features, workDir, warnings })
     for (const [id, result] of captured) afterResults.set(id, result)
   }
-  for (const { target, features, dir } of afterIsolated) {
+  const afterConcurrency =
+    afterIsolated.length > 1 && afterIsolated.every((entry) => entry.features.includes("headless"))
+      ? concurrency
+      : 1
+  await runPool(afterIsolated, afterConcurrency, async ({ target, features, dir }) => {
     log(`截 ${options.baseline ? "baseline" : "After"} ${target.id}`)
     const result = await captureScenario({
       binPath,
@@ -849,32 +1034,34 @@ async function verify(options, binPath, workDir) {
       workDir,
       dir,
       warnings,
+      themeConcurrency: afterConcurrency > 1 ? 1 : THEME_CONCURRENCY,
     })
     afterResults.set(target.id, result)
-  }
+  })
 
   const items = []
   for (const target of targets) {
-    const { id, scenario, suffix } = target
+    const { id, scenario, suffix, titleOverride } = target
+    const targetOptions = target.options
     const features = afterFeaturesFor(target)
     const { shots, title } = afterResults.get(id)
     const scaled = features.includes("scale")
     const item = {
       id,
-      title: `${title}${suffix}`,
-      scale: scaled ? options.scale : 1,
+      title: titleOverride ?? `${title}${suffix}`,
+      scale: scaled ? targetOptions.scale : 1,
       after: describeShots(shots),
     }
 
     const plan = beforePlans.get(id)
     const previousShots = plan?.shots ?? beforeResults.get(id)?.shots
     if (previousShots) {
-      const copies = shotsIn(join(runDir, id, "before"), options.themes)
+      const copies = shotsIn(join(runDir, id, "before"), targetOptions.themes)
       mkdirSync(join(runDir, id, "before"), { recursive: true })
-      for (const theme of options.themes) copyFileSync(previousShots[theme], copies[theme])
+      for (const theme of targetOptions.themes) copyFileSync(previousShots[theme], copies[theme])
       item.before = describeShots(copies)
       item.beforeSource = plan.source
-      for (const theme of options.themes) {
+      for (const theme of targetOptions.themes) {
         const [a, b] = [item.before[theme], item.after[theme]]
         b.identical = readFileSync(a.path).equals(readFileSync(b.path))
         if (a.width !== b.width || a.height !== b.height)
@@ -884,11 +1071,15 @@ async function verify(options, binPath, workDir) {
       }
     }
     if (options.baseline) {
-      const dir = join(outDir, "baseline", captureKey(target.options, scenario, wanted))
-      const saved = shotsIn(dir, options.themes)
+      const dir = join(
+        outDir,
+        "baseline",
+        captureKey(targetOptions, scenario, wantedFeatures(targetOptions)),
+      )
+      const saved = shotsIn(dir, targetOptions.themes)
       rmSync(dir, { recursive: true, force: true })
       mkdirSync(dir, { recursive: true })
-      for (const theme of options.themes) copyFileSync(shots[theme], saved[theme])
+      for (const theme of targetOptions.themes) copyFileSync(shots[theme], saved[theme])
       writeFileSync(
         join(dir, "meta.json"),
         `${JSON.stringify({ head: git("rev-parse", "HEAD"), createdAt: generatedAt, scenario })}\n`,
@@ -907,13 +1098,14 @@ async function verify(options, binPath, workDir) {
       ]),
     )
   const manifest = {
-    title: `Piggy ${options.scenarios.join("、")}`,
+    title: batchPlan?.title ?? `Piggy ${options.scenarios.join("、")}`,
     generatedAt,
-    items: items.map((item) => ({
+    items: items.map((item, idx) => ({
       id: item.id,
       title: item.title,
       scale: item.scale,
-      subtitle: [options.session, item.beforeSource].filter(Boolean).join(" · ") || undefined,
+      subtitle:
+        [targets[idx].options.session, item.beforeSource].filter(Boolean).join(" · ") || undefined,
       ...(item.before ? { before: local(item.before) } : {}),
       after: local(item.after),
     })),
@@ -938,7 +1130,10 @@ async function main() {
     console.log(HELP)
     return
   }
-  if (options.changed) {
+  let batchPlan = null
+  if (options.batch) {
+    batchPlan = expandBatchPlan(JSON.parse(readFileSync(resolve(options.batch), "utf8")), options)
+  } else if (options.changed) {
     options.scenarios = scenariosForChanges(listChangedFiles())
     if (options.scenarios.length === 0) {
       log("未检测到关联的 nativeui 改动，跳过截图")
@@ -957,7 +1152,9 @@ async function main() {
     process.once(signal, () => process.exit(options.keepOpen ? 0 : 130))
 
   const binPath = buildCurrent(workDir)
-  await (options.keepOpen ? keepOpen : verify)(options, binPath, workDir)
+  await (options.keepOpen
+    ? keepOpen(options, binPath, workDir)
+    : verify(options, binPath, workDir, batchPlan))
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
