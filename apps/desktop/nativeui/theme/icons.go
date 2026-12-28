@@ -214,10 +214,11 @@ const textMiddle = 0.36
 
 func OnTextLine(icon ui.Element, size float32) ui.Element {
 	c := ui.Current()
-	icon.Style(TextIcon(size))
+	iconSize := func() float32 { return IconTier(ScalePx(c.Theme().FontSize, size) + 3) }
+	icon.Style(s.Width(iconSize), s.Height(iconSize))
 	ui.Effect(func() {
 		text := ScalePx(c.Theme().FontSize, size)
-		icon.Baseline(InlineIconSize(text)/2 + text*textMiddle)
+		icon.Baseline(IconTier(text+3)/2 + text*textMiddle)
 	})
 	return icon
 }
