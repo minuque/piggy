@@ -383,6 +383,9 @@ func viewGitFeed(ts *theme.ThemeState, st *State, hub *session.Hub, actions Acti
 				viewGitDiffCard(ts, st, hub, actions, f, diffState)
 			}).Overscan(2)
 			st.gitFeedEl = feed
+			if st.pendingReveal != "" {
+				st.revealGitFile(st.pendingReveal)
+			}
 			ui.OnCleanup(func() {
 				if st.gitFeedEl == feed {
 					st.gitFeedEl = nil
@@ -477,7 +480,7 @@ func viewGitDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, actions 
 					return gitEntryView{entry: e, loading: e.loading, errText: e.errText, resp: e.resp}
 				})
 				ui.Dynamic(func() {
-					viewGitDiffBody(st, hub, view.Get().entry, f.Path, diffState)
+					viewGitDiffBody(st, hub, actions, view.Get().entry, f.Path, diffState)
 				})
 			})
 		})

@@ -5074,6 +5074,54 @@ func (msgs Messages) SideChatPick() string {
 	return Catalog.Format(msgs.locale, "sideChatPick", nil)
 }
 
+// CiteChat says "Chat"
+// in the language the app shows.
+func CiteChat() string {
+	return Catalog.Say("citeChat", nil)
+}
+
+// CiteChat says "Chat"
+// in the language of msgs.
+func (msgs Messages) CiteChat() string {
+	return Catalog.Format(msgs.locale, "citeChat", nil)
+}
+
+// CiteAdded says "Added to chat"
+// in the language the app shows.
+func CiteAdded() string {
+	return Catalog.Say("citeAdded", nil)
+}
+
+// CiteAdded says "Added to chat"
+// in the language of msgs.
+func (msgs Messages) CiteAdded() string {
+	return Catalog.Format(msgs.locale, "citeAdded", nil)
+}
+
+// LineCommentPlaceholder says "Add a line comment…"
+// in the language the app shows.
+func LineCommentPlaceholder() string {
+	return Catalog.Say("lineCommentPlaceholder", nil)
+}
+
+// LineCommentPlaceholder says "Add a line comment…"
+// in the language of msgs.
+func (msgs Messages) LineCommentPlaceholder() string {
+	return Catalog.Format(msgs.locale, "lineCommentPlaceholder", nil)
+}
+
+// LineCommentDelete says "Delete comment"
+// in the language the app shows.
+func LineCommentDelete() string {
+	return Catalog.Say("lineCommentDelete", nil)
+}
+
+// LineCommentDelete says "Delete comment"
+// in the language of msgs.
+func (msgs Messages) LineCommentDelete() string {
+	return Catalog.Format(msgs.locale, "lineCommentDelete", nil)
+}
+
 // SideChatNew says "New side chat"
 // in the language the app shows.
 func SideChatNew() string {
@@ -15226,30 +15274,6 @@ func (msgs Messages) TerminalEmpty() string {
 	return Catalog.Format(msgs.locale, "terminalEmpty", nil)
 }
 
-// TerminalCloseTitle says "Close terminal panel?"
-// in the language the app shows.
-func TerminalCloseTitle() string {
-	return Catalog.Say("terminalCloseTitle", nil)
-}
-
-// TerminalCloseTitle says "Close terminal panel?"
-// in the language of msgs.
-func (msgs Messages) TerminalCloseTitle() string {
-	return Catalog.Format(msgs.locale, "terminalCloseTitle", nil)
-}
-
-// TerminalCloseMessage says "The panel will close and its terminal sessions will end."
-// in the language the app shows.
-func TerminalCloseMessage() string {
-	return Catalog.Say("terminalCloseMessage", nil)
-}
-
-// TerminalCloseMessage says "The panel will close and its terminal sessions will end."
-// in the language of msgs.
-func (msgs Messages) TerminalCloseMessage() string {
-	return Catalog.Format(msgs.locale, "terminalCloseMessage", nil)
-}
-
 // TerminalOpenPort says "Open {port}"
 // in the language the app shows.
 func TerminalOpenPort(port string) string {
@@ -15452,30 +15476,6 @@ func BrowserEmpty() string {
 // in the language of msgs.
 func (msgs Messages) BrowserEmpty() string {
 	return Catalog.Format(msgs.locale, "browserEmpty", nil)
-}
-
-// BrowserCloseTitle says "Close browser panel?"
-// in the language the app shows.
-func BrowserCloseTitle() string {
-	return Catalog.Say("browserCloseTitle", nil)
-}
-
-// BrowserCloseTitle says "Close browser panel?"
-// in the language of msgs.
-func (msgs Messages) BrowserCloseTitle() string {
-	return Catalog.Format(msgs.locale, "browserCloseTitle", nil)
-}
-
-// BrowserCloseMessage says "The panel will close and all of its tabs will be closed."
-// in the language the app shows.
-func BrowserCloseMessage() string {
-	return Catalog.Say("browserCloseMessage", nil)
-}
-
-// BrowserCloseMessage says "The panel will close and all of its tabs will be closed."
-// in the language of msgs.
-func (msgs Messages) BrowserCloseMessage() string {
-	return Catalog.Format(msgs.locale, "browserCloseMessage", nil)
 }
 
 // ExtSearch says "Search extensions, tools or commands…"

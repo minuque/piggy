@@ -150,10 +150,7 @@ func (s *State) cancelNote() {
 	s.quoteMark.Set(quoteMark{})
 }
 
-type SideTarget struct {
-	ID    string
-	Title string
-}
+type SideTarget = kit.SideTarget
 
 type pendingQuote struct {
 	sessionID string
@@ -195,27 +192,11 @@ func viewAskSideButtons(st *State) {
 	if st.OnAskSide == nil {
 		return
 	}
-	ask := kit.SmallGhostButton("").Key("note-side").Label(locales.SideChat())
-	ask.Children(func() {
-		theme.StaticIconFor(ask, "messages-square", theme.IconMD, style.Palette.TextMuted, style.Palette.Text).Style(theme.TextIcon(theme.TextSM))
-		ui.Text(locales.SideChat())
-	})
-	ask.OnClick(func() { st.askSide("") })
-	var targets []SideTarget
-	if st.SideTargets != nil {
-		targets = st.SideTargets()
-	}
-	if len(targets) < 2 {
-		return
-	}
-	more := theme.SmallStaticIconButton("chevron-down", locales.SideChatPick()).Key("note-side-more")
-	more.Menu(func(m *ui.Menu) {
-		kit.StyleMenu(m)
-		for _, target := range targets {
-			kit.MenuItem(m, target.Title, "message-square", func() { st.askSide(target.ID) })
-		}
-		kit.MenuItem(m, locales.SideChatNew(), "list-plus", func() { st.askSide(session.NewSideChatTarget) })
-	})
+	kit.SideCiteButton("note-side", locales.SideChat(), kit.SideCite{
+		Available: func() bool { return true },
+		Targets:   st.SideTargets,
+		NewTarget: session.NewSideChatTarget,
+	}, st.askSide)
 }
 
 func (s *State) OpenQuote(sessionID, entryID, quote string) {

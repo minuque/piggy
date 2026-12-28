@@ -12,6 +12,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 )
 
 func (s *State) OpenTab(sessionID, rawURL string, byAgent, reveal bool) (*Tab, <-chan error, error) {
@@ -294,7 +295,7 @@ func (s *State) CloseAll() {
 	}
 }
 
-func (s *State) StartPick() {
+func (s *State) StartPick(dest kit.CiteDest) {
 	tab := s.ActiveTab()
 	if tab == nil || tab.View == nil {
 		return
@@ -336,7 +337,7 @@ func (s *State) StartPick() {
 		}
 		if s.Actions.OnCiteElement != nil {
 			s.runUI(func() {
-				s.Actions.OnCiteElement(sid, tid, picked.URL, picked.Selector, picked.Summary)
+				s.Actions.OnCiteElement(sid, tid, picked.URL, picked.Selector, picked.Summary, dest)
 			})
 		}
 	}()

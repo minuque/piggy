@@ -155,8 +155,7 @@ func (w *Workbench) followSideChat(parentID string) {
 }
 
 func (w *Workbench) CiteCodeToMain(ref session.CodeQuote) {
-	w.revealComposer()
-	w.composer.AppendChip(w.hub, ref)
+	w.citeInto(kit.CiteDest{}, func(c *composer.State, hub *session.Hub) { c.AppendChip(hub, ref) })
 }
 
 func (w *Workbench) CiteToSideChat(ref session.DraftChip, targetSideID string) bool {
@@ -165,6 +164,42 @@ func (w *Workbench) CiteToSideChat(ref session.DraftChip, targetSideID string) b
 	}
 	w.side.composer.AppendChip(w.side.hub, ref)
 	return true
+}
+
+func (w *Workbench) citeInto(dest kit.CiteDest, add func(*composer.State, *session.Hub)) {
+	if dest.Side {
+		if w.openSideChat(dest.Target) {
+			add(w.side.composer, w.side.hub)
+		}
+		return
+	}
+	w.revealComposer()
+	if w.composer == nil {
+		return
+	}
+	add(w.composer, w.hub)
+	if w.dockFull() {
+		w.notices.FromHub("success", locales.CiteAdded())
+	}
+}
+
+func (w *Workbench) citeCode(ref session.CodeQuote, dest kit.CiteDest) {
+	if dest.Side {
+		w.CiteToSideChat(ref, dest.Target)
+		return
+	}
+	w.CiteCodeToMain(ref)
+}
+
+func (w *Workbench) sideCite() kit.SideCite {
+	return kit.SideCite{
+		Available: func() bool {
+			w.sidebar.SessionsRev.Get()
+			return w.hub.CanSideChat(w.activeSessionID.Get())
+		},
+		Targets:   w.SideChatTargets,
+		NewTarget: session.NewSideChatTarget,
+	}
 }
 
 func (w *Workbench) SideChatTargets() []transcript.SideTarget {
@@ -223,6 +258,7 @@ func (w *Workbench) openCode(ref session.CodeQuote) {
 	}
 	if ref.DiffSide != "" && w.workspace.GitRepo.Peek() {
 		w.openDock(dockGit)
+		w.workspace.FocusAndExpandGitFile(w.hub, ref.Path)
 		return
 	}
 	w.openDock(dockFiles)
