@@ -216,4 +216,7 @@ func TestBareModeAndSizing(t *testing.T) {
 	if _, err := sh.applyControl("tags", "light", "missing-part", &bare, 0, 0); err == nil {
 		t.Fatal("expected error for unmatched part")
 	}
+	if resp, err := sh.applyControl("tokens", "light", "", &bare, 0, 0); err != nil || !resp.OK || sh.page.Peek() != "token-color" {
+		t.Fatalf("expected alias tokens -> token-color, got resp=%+v err=%v page=%s", resp, err, sh.page.Peek())
+	}
 }

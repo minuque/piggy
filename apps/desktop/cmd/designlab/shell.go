@@ -458,6 +458,12 @@ func (sh *labShell) applyControl(page, themeName, part string, bare *bool, width
 	}
 	p, ok := sh.findPage(page)
 	if !ok {
+		if sc, found := findScenario(page); found && sc.page != "" {
+			page = sc.page
+			p, ok = sh.findPage(page)
+		}
+	}
+	if !ok {
 		return controlResponse{}, fmt.Errorf("未知页面 %q", page)
 	}
 	nextPart := strings.TrimSpace(part)
