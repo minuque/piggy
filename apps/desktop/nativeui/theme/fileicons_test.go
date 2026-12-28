@@ -6,78 +6,70 @@ import (
 	s "github.com/egoist/mygo/style"
 )
 
-func TestEveryFileGlyphHasAnSVG(t *testing.T) {
-	if glyphCount != 40 {
-		t.Fatalf("Winc defines 40 file glyphs, got %d", glyphCount)
+func TestAllIndexedFileIconsParse(t *testing.T) {
+	idx := fileIconIdx()
+	seen := map[string]bool{"default": true}
+	for _, tok := range idx.Names {
+		seen[tok] = true
 	}
-	for glyph := range glyphCount {
-		if fileGlyphSVG(glyph) == nil {
-			t.Errorf("glyph %d has no SVG", glyph)
+	for _, tok := range idx.Extensions {
+		seen[tok] = true
+	}
+	for tok := range seen {
+		data, err := fileIconFS.ReadFile("fileicons/" + tok + ".svg")
+		if err != nil {
+			t.Errorf("missing svg for token %q: %v", tok, err)
+			continue
+		}
+		if _, ok := lookupFileIcon("a." + tok); !ok && len(data) == 0 {
+			t.Errorf("empty svg for token %q", tok)
 		}
 	}
 }
 
-func TestFileKindRouting(t *testing.T) {
-	for _, c := range []struct {
-		name  string
-		glyph fileGlyph
-		color s.Color
+func TestFileIconRouting(t *testing.T) {
+	cases := []struct {
+		name string
+		tok  string
 	}{
-		{"Dockerfile", glyphDocker, fileDocker},
-		{"dockerfile.dev", glyphDocker, fileDocker},
-		{"api.Dockerfile", glyphDocker, fileDocker},
-		{"docker-compose.prod.yaml", glyphDocker, fileDocker},
-		{"compose.yml", glyphDocker, fileDocker},
-		{".gitignore", glyphGit, fileGit},
-		{".npmignore", glyphData, fileDim},
-		{"pnpm-lock.yaml", glyphLock, fileDim},
-		{"go.work.sum", glyphLock, fileDim},
-		{"package.json", glyphPackage, fileRed},
-		{"go.mod", glyphPackage, fileGo},
-		{"requirements-dev.txt", glyphPackage, fileBlue},
-		{"CMakeLists.txt", glyphShell, fileGreen},
-		{"Makefile", glyphShell, fileGreen},
-		{".env", glyphKey, fileYellow},
-		{".env.local", glyphKey, fileYellow},
-		{".bashrc", glyphShell, fileGreen},
-		{"LICENSE", glyphLicense, fileYellow},
-		{"LICENSE-MIT.txt", glyphLicense, fileYellow},
-		{"COPYING", glyphLicense, fileYellow},
-		{"NOTICE.md", glyphText, fileDoc},
-		{"README.md", glyphInfo, fileDoc},
-		{"README-zh", glyphInfo, fileDoc},
-		{"copying.rs", glyphRS, fileOrange},
-		{"notes.md", glyphMarkdown, fileDoc},
-		{"App.TSX", glyphTS, fileReact},
-		{"main.zig", glyphZig, fileZig},
-		{"unknown.xyz", glyphPlain, fileGrey},
-	} {
-		if got := fileKindOf(c.name); got != (fileKind{c.glyph, c.color}) {
-			t.Errorf("%s: got glyph %d color %v, want glyph %d color %v", c.name, got.glyph, got.color, c.glyph, c.color)
+		{"package.json", "npm"},
+		{".npmrc", "npm"},
+		{"go.mod", "go"},
+		{"go.sum", "go"},
+		{"Cargo.toml", "rust"},
+		{"Dockerfile.prod", "docker"},
+		{"compose.prod.yml", "docker"},
+		{".env.local", "text"},
+		{"requirements-dev.txt", "python"},
+		{"Makefile", "bash"},
+		{"README.md", "markdown"},
+		{"config.toml", "yml"},
+		{"main.go", "go"},
+		{"app.tsx", "react"},
+		{"unknown.xyz", "default"},
+	}
+	for _, c := range cases {
+		if got := fileIconToken(c.name); got != c.tok {
+			t.Errorf("%s: token = %q, want %q", c.name, got, c.tok)
+		}
+		if FileIconSVG(c.name) == nil {
+			t.Errorf("%s: nil svg", c.name)
 		}
 	}
-	if FileIconSVG(`src\web\go.mod`) != fileGlyphSVG(glyphPackage) {
-		t.Error("Windows separators should not hide the base name")
+	if FileIconSVG(`src\web\go.mod`) != FileIconSVG("go.mod") {
+		t.Error("Windows separators should resolve the base name")
 	}
 }
 
-func TestFileColorsAreDarkerOnLight(t *testing.T) {
+func TestFileIconColorsDarkerOnLight(t *testing.T) {
 	light := BuildTheme(SchemeFor(false, ""))
 	dark := BuildTheme(SchemeFor(true, ""))
 	brightness := func(c s.Color) int { return 2126*int(c.R) + 7152*int(c.G) + 722*int(c.B) }
-	for _, index := range []map[string]fileKind{fileNameKinds, fileExtKinds} {
-		for name, kind := range index {
-			if kind.color != fileDim && brightness(light.Resolve(kind.color)) > brightness(dark.Resolve(kind.color)) {
-				t.Errorf("%s: LightDark arguments are reversed", name)
-			}
-		}
-	}
-}
-
-func TestFileDimFollowsWincOrder(t *testing.T) {
-	for dark, want := range map[bool]s.Color{false: s.Hex("#8A8F99"), true: s.Hex("#80858F")} {
-		if got := BuildTheme(SchemeFor(dark, "")).Resolve(fileDim); got != want {
-			t.Errorf("dark=%v: fileDim resolves to %v, want %v", dark, got, want)
+	for tok, pair := range fileIconIdx().Colors {
+		col := fileIconColor(pair)
+		l, d := light.Resolve(col), dark.Resolve(col)
+		if brightness(l) >= brightness(d) {
+			t.Errorf("token %s: light %v should be darker than dark %v", tok, l, d)
 		}
 	}
 }
