@@ -8,7 +8,7 @@ import (
 )
 
 func TestStopButtonTurnsRedOnHover(t *testing.T) {
-	tt := ui.NewTester(func() { StopButton("停止") }, 200, 80)
+	tt := ui.NewTester(func() { StopButton("Stop") }, 200, 80)
 	defer tt.Close()
 	tt.Frame()
 	red := func() int {
@@ -21,7 +21,7 @@ func TestStopButtonTurnsRedOnHover(t *testing.T) {
 		return n
 	}
 	rest := red()
-	if err := tt.Hover("停止"); err != nil {
+	if err := tt.Hover("Stop"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Advance(time.Second)
