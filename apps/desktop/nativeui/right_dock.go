@@ -7,7 +7,6 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/boardpanel"
 	"github.com/minuque/piggy/apps/desktop/nativeui/browserpanel"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
-	"github.com/minuque/piggy/apps/desktop/nativeui/terminalpanel"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 	"github.com/minuque/piggy/apps/desktop/nativeui/workspace"
 )
@@ -36,17 +35,18 @@ const (
 type dockState struct {
 	share      *ui.Signal[float32]
 	full       *ui.Signal[bool]
-	cardW      *ui.Signal[float32]
-	frameW     float32
+	frameW     *ui.Signal[float32]
+	lastShown  *ui.Signal[dockView]
 	sbAutoFold bool
 	sbPinned   bool
 }
 
 func newDockState() dockState {
 	return dockState{
-		share: ui.NewSignal(float32(dockDefaultShare)),
-		full:  ui.NewSignal(false),
-		cardW: ui.NewSignal(float32(0)),
+		share:     ui.NewSignal(float32(dockDefaultShare)),
+		full:      ui.NewSignal(false),
+		frameW:    ui.NewSignal(float32(0)),
+		lastShown: ui.NewSignal(dockNone),
 	}
 }
 
@@ -69,8 +69,19 @@ func (w *Workbench) currentDock() dockView {
 	return dockNone
 }
 
+func (w *Workbench) shownDock() dockView {
+	if v := w.currentDock(); v != dockNone {
+		return v
+	}
+	return w.dock.lastShown.Get()
+}
+
+func (w *Workbench) cardWidth() float32 {
+	return max(0, w.dock.frameW.Get()-2*framePad-w.sidebarSlot())
+}
+
 func (w *Workbench) dockNarrow() bool {
-	width := w.dock.cardW.Get()
+	width := w.cardWidth()
 	return width > 0 && width < dockFoldWidth
 }
 
@@ -211,7 +222,7 @@ func (w *Workbench) sidebarWantFold(frameW float32, dockOpen bool) bool {
 }
 
 func (w *Workbench) syncSidebarAutoFold(frameW float32, dockOpen bool) {
-	w.dock.frameW = frameW
+	w.dock.frameW.Set(frameW)
 	wantFold := w.sidebarWantFold(frameW, dockOpen)
 	if wantFold {
 		if w.sidebar.Open.Peek() && !w.dock.sbPinned {
@@ -232,7 +243,7 @@ func (w *Workbench) syncSidebarAutoFold(frameW float32, dockOpen bool) {
 func (w *Workbench) toggleSidebar() {
 	next := !w.sidebar.Open.Peek()
 	w.dock.sbAutoFold = false
-	w.dock.sbPinned = next && w.sidebarWantFold(w.dock.frameW, w.currentDock() != dockNone)
+	w.dock.sbPinned = next && w.sidebarWantFold(w.dock.frameW.Peek(), w.currentDock() != dockNone)
 	w.sidebar.Open.Set(next)
 }
 
@@ -248,28 +259,50 @@ func clampedDockWidth(room, share float32) float32 {
 	return min(max(w, dockMinWidth), maxW)
 }
 
-func (w *Workbench) viewDockedBody(actions workspace.Actions) {
+func (w *Workbench) viewDockedBody(actions workspace.Actions, slotAnim *ui.Animated) {
 	closed := ui.NewMemo(func() bool { return w.currentDock() == dockNone })
-	openAnim := ui.AnimateTo(func() float32 {
-		if !closed.Get() {
-			return 1
+	openAnim := ui.NewAnimated(ui.Untrack(func() float32 {
+		if closed.Get() {
+			return 0
 		}
-		return 0
-	}, kit.SlotAnim)
+		return 1
+	}), kit.DockAnim)
+	gone := ui.NewMemo(func() bool { return closed.Get() && openAnim.Get() < 0.001 })
+	var filled bool
+	fills := ui.NewMemo(func() bool {
+		if !closed.Get() {
+			filled = w.dockFull()
+		}
+		return filled
+	})
 	fullAnim := ui.AnimateTo(func() float32 {
-		if w.dockFull() {
+		if fills.Get() {
 			return 1
 		}
 		return 0
 	}, kit.SlotAnim)
 	ui.Watch(closed.Get, func(none, _ bool) {
 		if none {
-			openAnim.Jump(0)
-			fullAnim.Jump(0)
+			openAnim.Animate(0, kit.DockAnim)
 			return
 		}
-		if w.dockFull() {
-			fullAnim.Jump(1)
+		if openAnim.Peek() < 0.001 {
+			if fills.Get() {
+				fullAnim.Jump(1)
+			} else {
+				fullAnim.Jump(0)
+			}
+		}
+		openAnim.Animate(1, kit.DockAnim)
+	})
+	ui.Watch(w.currentDock, func(v, _ dockView) {
+		if v != dockNone {
+			w.dock.lastShown.Set(v)
+		}
+	})
+	ui.Watch(gone.Get, func(done, _ bool) {
+		if done {
+			w.dock.lastShown.Set(dockNone)
 		}
 	})
 
@@ -280,23 +313,17 @@ func (w *Workbench) viewDockedBody(actions workspace.Actions) {
 		style.MinHeight(0),
 		style.Align(style.Stretch),
 	)
-	rowSize := row.Size()
+	settledRoom := func() float32 { return max(0, w.cardWidth()-2*theme.PaneBorder) }
+	shownRoom := func() float32 { return max(0, settledRoom()+w.sidebarSlot()-slotAnim.Get()) }
 	baseDockWidth := func() float32 {
-		room := rowSize.Get().Width
+		room := shownRoom()
 		if room <= 0 {
 			return 0
 		}
 		return clampedDockWidth(room, w.dock.share.Get())
 	}
-	baseLeftWidth := func() float32 {
-		room := rowSize.Get().Width
-		if room <= 0 {
-			return 0
-		}
-		return max(0, room-baseDockWidth())
-	}
 	targetDockWidth := func() float32 {
-		room := rowSize.Get().Width
+		room := shownRoom()
 		if room <= 0 {
 			return 0
 		}
@@ -306,52 +333,105 @@ func (w *Workbench) viewDockedBody(actions workspace.Actions) {
 	shownDockWidth := func() float32 {
 		return targetDockWidth() * openAnim.Get()
 	}
+	divided := func() bool { return !gone.Get() && (closed.Get() || fullAnim.Get() < 0.999) }
 	leftWidth := func() float32 {
-		room := rowSize.Get().Width
+		room := shownRoom()
 		if room <= 0 {
 			return 0
 		}
 		div := float32(0)
-		if !closed.Get() && fullAnim.Get() < 0.999 {
+		if divided() {
 			div = 1
 		}
 		return max(0, room-shownDockWidth()-div)
 	}
+	moving := ui.NewMemo(func() bool {
+		return !slotAnim.Settled() || !openAnim.Settled() || !fullAnim.Settled()
+	})
+	var dockWidth float32
+	settledDock := ui.NewMemo(func() float32 {
+		if closed.Get() {
+			return dockWidth
+		}
+		dockWidth = settledRoom()
+		if !fills.Get() {
+			dockWidth = clampedDockWidth(dockWidth, w.dock.share.Get())
+		}
+		return dockWidth
+	}).Get
+	chatNow := func() float32 {
+		room := shownRoom()
+		if gone.Get() {
+			return room
+		}
+		return max(0, room-clampedDockWidth(room, w.dock.share.Get())*openAnim.Get()-1)
+	}
+	chatSettled := func() float32 {
+		room := settledRoom()
+		if closed.Get() {
+			return room
+		}
+		return max(0, room-clampedDockWidth(room, w.dock.share.Get())-1)
+	}
+	chatColumnLeft := func(width float32) float32 {
+		if column := w.themeState.ChatMaxWidth.Get(); column > 0 {
+			return max(theme.Space6, (width-column)/2)
+		}
+		return theme.Space6
+	}
+	chatHeld := ui.NewMemo(func() bool {
+		if !moving.Get() {
+			return false
+		}
+		column := w.themeState.ChatMaxWidth.Get()
+		wraps := column <= 0 || min(chatNow(), chatSettled()) < column+2*theme.Space6
+		return wraps || fullAnim.Get() > 0
+	})
+	actions.PaneWidth = settledDock
+	enter := actions.Enter
+	actions.Enter = func() style.Attr {
+		if openAnim.Peek() < 0.999 {
+			return style.Of()
+		}
+		return enter()
+	}
+	chatHidden := func() bool {
+		return !gone.Get() && fullAnim.Get() >= 0.999 && openAnim.Get() >= 0.999
+	}
 
 	row.Children(func() {
-		ui.Show(func() bool { return closed.Get() || fullAnim.Get() < 0.999 || openAnim.Get() < 0.999 }, func() {
-			ui.Box().Style(
-				style.Width(func() style.Length {
-					if closed.Get() {
-						return style.Fill
+		ui.Box().Hidden(chatHidden).Style(
+			style.Width(func() style.Length {
+				if gone.Get() {
+					return style.Fill
+				}
+				return style.Px(leftWidth())
+			}),
+			style.Grow(func() float32 {
+				if gone.Get() {
+					return 1
+				}
+				return 0
+			}),
+			style.NoShrink(func() bool { return !gone.Get() }),
+			style.MinWidth(0),
+			style.Height(style.Fill),
+			style.MinHeight(0),
+			style.Overflow(style.Clip),
+		).Children(func() {
+			ui.Column().Style(
+				kit.SettledWidth(chatHeld.Get, chatSettled),
+				style.X(func() float32 {
+					if !chatHeld.Get() || closed.Get() && fills.Get() {
+						return 0
 					}
-					return style.Px(leftWidth())
+					return chatColumnLeft(chatNow()) - chatColumnLeft(chatSettled())
 				}),
-				style.Grow(func() float32 {
-					if closed.Get() {
-						return 1
-					}
-					return 0
-				}),
-				style.NoShrink(func() bool { return !closed.Get() }),
-				style.MinWidth(0),
 				style.Height(style.Fill),
 				style.MinHeight(0),
-				style.Overflow(style.Clip),
-			).Children(func() {
-				ui.Column().Style(
-					style.Width(func() style.Length {
-						if closed.Get() {
-							return style.Fill
-						}
-						return style.Px(max(leftWidth(), baseLeftWidth()))
-					}),
-					style.Height(style.Fill),
-					style.MinHeight(0),
-				).Children(w.viewMain)
-			})
+			).Children(w.viewMain)
 		})
-		ui.Show(func() bool { return !closed.Get() && fullAnim.Get() < 0.999 }, func() {
+		ui.Show(divided, func() {
 			hovered := ui.NewSignal(false)
 			var dragging bool
 			var lastX float32
@@ -366,7 +446,7 @@ func (w *Workbench) viewDockedBody(actions workspace.Actions) {
 					return style.Palette.Border
 				}),
 			)
-			ui.Show(func() bool { return !w.dockFull() && fullAnim.Get() < 0.001 && openAnim.Get() > 0.999 }, func() {
+			ui.Show(func() bool { return !closed.Get() && !w.dockFull() && fullAnim.Get() < 0.001 && openAnim.Get() > 0.999 }, func() {
 				ui.Box().Key("dock-resize").Label(locales.DockResize()).Style(
 					style.Position(style.Absolute),
 					style.Left(func() style.Length { return style.Px(leftWidth() - 3) }),
@@ -388,7 +468,7 @@ func (w *Workbench) viewDockedBody(actions workspace.Actions) {
 						if !dragging {
 							return
 						}
-						room := rowSize.Peek().Width
+						room := settledRoom()
 						if room <= 0 {
 							return
 						}
@@ -403,7 +483,7 @@ func (w *Workbench) viewDockedBody(actions workspace.Actions) {
 				})
 			})
 		})
-		ui.Show(func() bool { return !closed.Get() }, func() {
+		ui.Show(func() bool { return !gone.Get() }, func() {
 			ui.Box().Style(
 				style.Width(func() style.Length {
 					if openAnim.Get() >= 0.999 {
@@ -436,134 +516,55 @@ func (w *Workbench) viewDockedBody(actions workspace.Actions) {
 					style.Height(style.Fill),
 					style.MinHeight(0),
 				).Children(func() {
-					w.viewDockPane(actions)
+					w.viewDockPane(actions, kit.SettledWidth(moving.Get, settledDock))
 				})
 			})
 		})
 	})
 }
 
-func (w *Workbench) viewDockPane(actions workspace.Actions) {
-	ui.Show(func() bool { return w.currentDock() != dockNone }, func() {
+func (w *Workbench) viewDockPane(actions workspace.Actions, bodyWidth style.Attr) {
+	ui.Show(func() bool { return w.shownDock() != dockNone }, func() {
 		ui.Column().Key("right-dock-pane").Style(
 			style.Width(style.Fill),
 			style.Grow(1),
 			style.MinWidth(0),
 			style.MinHeight(0),
+			style.Background(w.dockBackground),
 		).Children(func() {
 			w.viewDockHeader(actions)
-			ui.Show(w.side.open, w.viewSideChat)
-			ui.Show(w.boardPanel.Open, func() {
-				boardpanel.View(w.boardPanel)
-			}, func() {
-				ui.Show(func() bool { return w.browser != nil && w.browser.Open.Get() }, func() {
-					browserpanel.View(w.themeState, w.browser, func() string { return w.activeSessionID.Peek() })
-				}, func() {
-					ui.Show(w.terminalOpen, w.viewTerminal, func() {
-						if w.workspace != nil {
-							ui.Show(w.workspace.Open, func() {
-								workspace.Body(w.themeState, w.workspace, w.hub, actions)
-							})
-						}
-					})
+			ui.Column().Style(
+				bodyWidth,
+				style.Grow(1),
+				style.MinHeight(0),
+			).Children(func() {
+				ui.DynamicOn(func() dockView {
+					if v := w.shownDock(); v != dockGit {
+						return v
+					}
+					return dockFiles
+				}, func(v dockView) {
+					switch v {
+					case dockSideChat:
+						w.viewSideChat()
+					case dockBoard:
+						boardpanel.View(w.boardPanel)
+					case dockBrowser:
+						browserpanel.View(w.themeState, w.browser, func() string { return w.activeSessionID.Peek() })
+					case dockTerminal:
+						w.viewTerminal()
+					case dockFiles:
+						workspace.Body(w.themeState, w.workspace, w.hub, actions)
+					}
 				})
 			})
 		})
 	})
 }
 
-func (w *Workbench) viewDockHeader(actions workspace.Actions) {
-	ui.Row().Key("right-dock-header").Style(
-		style.Width(style.Fill),
-		style.Height(theme.ControlLG),
-		style.NoShrink(true),
-		style.Padding(0, theme.Space2),
-		style.Gap(theme.Space2),
-		style.Align(style.Center),
-		style.Background(func() style.Color {
-			switch w.currentDock() {
-			case dockBrowser:
-				return theme.SubtleBg()
-			case dockTerminal:
-				return theme.TerminalBg()
-			}
-			return style.Transparent
-		}),
-		style.BorderColor(style.Palette.Border),
-		style.BorderWidth(0, 0, 1, 0),
-	).Children(func() {
-		title := func(label func() string) {
-			ui.Text(label).Style(
-				style.FontSize(w.themeState.UISize),
-				style.FontWeight(theme.WeightSemibold),
-				style.NoShrink(true),
-			)
-		}
-		ui.DynamicOn(w.currentDock, func(v dockView) {
-			switch v {
-			case dockFiles, dockGit:
-				workspace.Header(w.themeState, w.workspace, w.hub)
-			case dockTerminal:
-				terminalpanel.HeaderTabs(w.themeState, w.terminal, func() string { return w.activeSessionID.Peek() }, w.panelCwd)
-				dockHeaderDivider()
-			case dockBrowser:
-				browserpanel.HeaderTabs(w.themeState, w.browser, func() string { return w.activeSessionID.Peek() })
-				dockHeaderDivider()
-			case dockBoard:
-				title(locales.BoardTitle)
-			case dockSideChat:
-				ui.Text(w.side.title.Get).Style(
-					style.FontSize(w.themeState.UISize),
-					style.FontWeight(theme.WeightSemibold),
-					style.SingleLine(true),
-					style.MinWidth(0),
-					style.Shrink(1),
-				)
-			}
-		})
-		ui.Show(func() bool { return w.currentDock() != dockBrowser && w.currentDock() != dockTerminal }, func() {
-			ui.Box().Style(style.Grow(1), style.MinWidth(0))
-		})
-		ui.Show(w.side.open, func() {
-			w.viewSideChatActions()
-			dockHeaderDivider()
-		})
-		ui.Show(func() bool { return w.currentDock() == dockFiles && w.workspace != nil && w.workspace.Cwd.Get() != "" }, func() {
-			workspace.FileHeaderActions(w.workspace, w.hub, actions)
-			dockHeaderDivider()
-		})
-		ui.Show(func() bool { return w.currentDock() == dockGit && w.workspace != nil && w.workspace.Cwd.Get() != "" }, func() {
-			workspace.GitHeaderActions(w.workspace, w.hub)
-			dockHeaderDivider()
-		})
-		ui.Show(func() bool { return w.currentDock() == dockBoard && w.boardPanel.HasActions() }, func() {
-			boardpanel.HeaderActions(w.boardPanel)
-			dockHeaderDivider()
-		})
-		ui.Show(func() bool { return !w.dockNarrow() }, func() {
-			ui.Show(w.dock.full, func() {
-				dockButton("minimize-2", locales.DockRestore, func() { w.dock.full.Set(false) }).Key("dock-restore")
-			}, func() {
-				dockButton("maximize-2", locales.DockExpand, func() { w.dock.full.Set(true) }).Key("dock-expand")
-			})
-		})
-		theme.SmallCloseButton(locales.DockClose()).Key("dock-close").OnClick(w.closeDock)
-	})
-}
-
-func dockHeaderDivider() {
-	ui.Box().Style(
-		style.Width(1),
-		style.Height(theme.IconMD),
-		style.NoShrink(true),
-		style.Background(style.Palette.Border),
-	)
-}
-
-func dockButton(icon string, label func() string, onClick func()) ui.Element {
-	btn := kit.SquareButton(label, theme.ControlSM).OnClick(onClick)
-	btn.Children(func() {
-		theme.StaticIconFor(btn, icon, theme.IconMD, style.Palette.TextMuted, style.Palette.Text)
-	})
-	return btn
+func (w *Workbench) dockBackground() style.Color {
+	if w.shownDock() == dockTerminal {
+		return theme.TerminalBg()
+	}
+	return style.Transparent
 }

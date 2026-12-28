@@ -23,7 +23,8 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/workspace"
 )
 
-func (w *Workbench) viewMainWithWorkspace(slotW func() float32) {
+func (w *Workbench) viewMainWithWorkspace(slotAnim *ui.Animated) {
+	slotW := slotAnim.Get
 	actions := w.workspaceActions()
 	daily := dailynotes.Frame{
 		LeftPad: func(b ui.TitleBar) float32 {
@@ -48,10 +49,6 @@ func (w *Workbench) viewMainWithWorkspace(slotW func() float32) {
 			style.Overflow(style.Clip),
 		)
 		theme.GlassPane(card, theme.RadiusXL, theme.GlassMaterial(w.themeState))
-		cardSize := card.Size()
-		ui.Watch(func() float32 { return cardSize.Get().Width }, func(width, _ float32) {
-			w.dock.cardW.Set(width)
-		})
 		card.Children(func() {
 			ui.Show(w.daily.Open, func() {
 				dailynotes.Header(w.themeState, w.daily, daily)
@@ -73,7 +70,7 @@ func (w *Workbench) viewMainWithWorkspace(slotW func() float32) {
 				ui.Show(w.daily.Open, func() {
 					dailynotes.Body(w.themeState, w.daily, daily)
 				}, func() {
-					w.viewDockedBody(actions)
+					w.viewDockedBody(actions, slotAnim)
 				})
 			})
 		})

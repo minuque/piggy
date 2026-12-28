@@ -17,7 +17,7 @@ import (
 
 func viewGitPane(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actions) {
 	index := func() *gitIndex { return st.gitIndexOf(st.GitDiff.Get()) }
-	viewPaneSplit(st, func() { viewGitLeftRail(ts, st, hub, index) }, func() { viewGitRightFeed(ts, st, hub, actions, index) })
+	viewPaneSplit(st, actions, func() { viewGitLeftRail(ts, st, hub, index) }, func() { viewGitRightFeed(ts, st, hub, actions, index) })
 }
 
 func viewGitLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub, index func() *gitIndex) {

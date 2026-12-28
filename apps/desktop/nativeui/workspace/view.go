@@ -120,14 +120,7 @@ func viewTreeToggle(st *State) {
 	})
 }
 
-func viewPaneSplit(st *State, rail, main func()) {
-	slotAnim := ui.AnimateTo(func() float32 {
-		if st.TreeOpen.Get() {
-			return st.TreeWidth.Get()
-		}
-		return 0
-	}, kit.SlotAnim)
-	slotW := slotAnim.Get
+func viewPaneSplit(st *State, actions Actions, rail, main func()) {
 	split := ui.Row().Style(
 		style.Width(style.Fill),
 		style.Grow(1),
@@ -135,13 +128,29 @@ func viewPaneSplit(st *State, rail, main func()) {
 		style.Align(style.Stretch),
 	)
 	splitSize := split.Size()
+	paneWidth := actions.PaneWidth
+	if paneWidth == nil {
+		paneWidth = func() float32 { return splitSize.Get().Width }
+	}
+	canFold := func() bool { return st.ActiveTab.Get() == TabGit || st.FileSelectedPath.Get() != "" }
+	ui.Untrack(func() bool {
+		st.syncTreeAutoFold(paneWidth(), canFold())
+		return true
+	})
+	settledSlot := func() float32 {
+		if st.TreeOpen.Get() {
+			return st.TreeWidth.Get()
+		}
+		return 0
+	}
+	slotAnim := ui.AnimateTo(settledSlot, kit.SlotAnim)
+	slotW := slotAnim.Get
 	type treeFoldInput struct {
 		width   float32
 		canFold bool
 	}
 	ui.Watch(func() treeFoldInput {
-		canFold := st.ActiveTab.Get() == TabGit || st.FileSelectedPath.Get() != ""
-		return treeFoldInput{width: splitSize.Get().Width, canFold: canFold}
+		return treeFoldInput{width: paneWidth(), canFold: canFold()}
 	}, func(cur, _ treeFoldInput) {
 		st.syncTreeAutoFold(cur.width, cur.canFold)
 	})
@@ -207,7 +216,17 @@ func viewPaneSplit(st *State, rail, main func()) {
 			style.MinWidth(0),
 			style.MinHeight(0),
 			style.Height(style.Fill),
-		).Children(main)
+			style.Overflow(style.Clip),
+		).Children(func() {
+			ui.Column().Style(
+				kit.SettledWidth(
+					func() bool { return !slotAnim.Settled() },
+					func() float32 { return paneWidth() - settledSlot() },
+				),
+				style.Height(style.Fill),
+				style.MinHeight(0),
+			).Children(main)
+		})
 	})
 }
 

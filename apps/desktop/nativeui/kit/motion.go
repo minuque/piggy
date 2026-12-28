@@ -11,6 +11,8 @@ var (
 
 	SlotAnim = ui.Animation{Duration: theme.MotionBase, Ease: ChatEase}
 
+	DockAnim = ui.Animation{Duration: theme.MotionSlow, Ease: ui.CubicBezier(0.32, 0.72, 0, 1)}
+
 	CollapseTx = &ui.Transition{
 		Animation: ui.Animation{Duration: theme.MotionBase, Ease: ChatEase},
 		Opacity:   true,

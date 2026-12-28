@@ -121,19 +121,22 @@ func PreviewDialog(ts *theme.ThemeState, st *State, hub *session.Hub) {
 }
 
 func viewPreviewSplit(st *State, listOpen *ui.Signal[bool], rail, main func()) {
-	slotAnim := ui.AnimateTo(func() float32 {
+	settledSlot := func() float32 {
 		if listOpen.Get() {
 			return st.PreviewW.Get()
 		}
 		return 0
-	}, kit.SlotAnim)
+	}
+	slotAnim := ui.AnimateTo(settledSlot, kit.SlotAnim)
 	slotW := slotAnim.Get
-	ui.Row().Key("context-preview-split").Style(
+	split := ui.Row().Key("context-preview-split").Style(
 		s.Width(s.Fill),
 		s.Grow(1),
 		s.MinHeight(0),
 		s.Align(s.Stretch),
-	).Children(func() {
+	)
+	splitSize := split.Size()
+	split.Children(func() {
 		ui.Show(func() bool { return slotW() > 0.5 }, func() {
 			ui.Box().Key("context-preview-list-slot").Style(
 				s.Width(func() s.Length { return s.Px(slotW()) }),
@@ -184,7 +187,16 @@ func viewPreviewSplit(st *State, listOpen *ui.Signal[bool], rail, main func()) {
 				}
 			})
 		})
-		ui.Box().Style(s.Grow(1), s.MinWidth(0), s.MinHeight(0), s.Height(s.Fill)).Children(main)
+		ui.Box().Style(s.Grow(1), s.MinWidth(0), s.MinHeight(0), s.Height(s.Fill), s.Overflow(s.Clip)).Children(func() {
+			ui.Column().Style(
+				kit.SettledWidth(
+					func() bool { return !slotAnim.Settled() },
+					func() float32 { return splitSize.Get().Width - settledSlot() },
+				),
+				s.Height(s.Fill),
+				s.MinHeight(0),
+			).Children(main)
+		})
 	})
 }
 

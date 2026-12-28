@@ -27,7 +27,7 @@ func viewFilesPane(ts *theme.ThemeState, st *State, hub *session.Hub, actions Ac
 		}
 	})
 
-	viewPaneSplit(st, func() { viewFilesLeftRail(ts, st, hub) }, func() { viewFileReader(ts, st, hub, actions) })
+	viewPaneSplit(st, actions, func() { viewFilesLeftRail(ts, st, hub) }, func() { viewFileReader(ts, st, hub, actions) })
 }
 
 func viewFilesLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {

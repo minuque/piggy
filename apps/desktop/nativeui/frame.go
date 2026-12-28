@@ -34,12 +34,7 @@ func (w *Workbench) View() {
 	ui.Effect(func() {
 		w.themeState.Apply(c)
 	})
-	slotAnim := ui.AnimateTo(func() float32 {
-		if w.sidebar.Open.Get() {
-			return w.sidebar.Width.Get() + framePad
-		}
-		return 0
-	}, kit.SlotAnim)
+	slotAnim := ui.AnimateTo(w.sidebarSlot, kit.SlotAnim)
 	mainLead := func() float32 {
 		if w.onboarding.Active.Get() {
 			return 0
@@ -138,7 +133,7 @@ func (w *Workbench) viewFrame(slotAnim *ui.Animated) {
 					})
 				})
 			})
-			w.viewMainWithWorkspace(slotW)
+			w.viewMainWithWorkspace(slotAnim)
 		})
 
 		ui.Show(sb.Open, func() {
@@ -205,6 +200,13 @@ func (w *Workbench) viewFrame(slotAnim *ui.Animated) {
 			sb.ToggleWidth.Set(val)
 		})
 	})
+}
+
+func (w *Workbench) sidebarSlot() float32 {
+	if w.sidebar.Open.Get() {
+		return w.sidebar.Width.Get() + framePad
+	}
+	return 0
 }
 
 func (w *Workbench) toggleLeft(bar ui.TitleBar) float32 {

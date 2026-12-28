@@ -116,7 +116,7 @@ func TestDockFillsANarrowCard(t *testing.T) {
 	tt.Resize(720, 720)
 	tt.Advance(time.Second)
 	if !wb.dockNarrow() || !wb.dockFull() {
-		t.Fatalf("card width %v must fill with the dock", wb.dock.cardW.Peek())
+		t.Fatalf("card width %v must fill with the dock", wb.cardWidth())
 	}
 	for _, name := range []string{"消息输入框", locales.DockExpand(), locales.DockResize()} {
 		if _, ok := tt.Find(name); ok {
@@ -145,7 +145,7 @@ func TestDockWidthStaysWithinLimits(t *testing.T) {
 	for _, share := range []float32{1, 99} {
 		wb.dock.share.Set(share)
 		tt.Advance(time.Second)
-		card := wb.dock.cardW.Peek()
+		card := wb.cardWidth()
 		divider := dockBounds(t, tt, locales.DockResize())
 		main := dockBounds(t, tt, "消息输入框")
 		width := dockBounds(t, tt, locales.DockClose())
@@ -247,5 +247,84 @@ func TestPanelTabsShareTheDockHeader(t *testing.T) {
 		if mid := plus.Y + plus.H/2; mid < closeBtn.Y || mid > closeBtn.Y+closeBtn.H {
 			t.Fatalf("%s 要和面板按钮同一行：plus=%v close=%v", add, plus, closeBtn)
 		}
+	}
+}
+
+func TestSidebarSlideLaysOutChatOnce(t *testing.T) {
+	wb, tt := newDockWorkbench(t, 1280)
+	wb.toggleDock(dockFiles)
+	tt.Advance(time.Second)
+	for _, open := range []bool{false, true} {
+		wb.sidebar.Open.Set(open)
+		tt.Frame()
+		start := dockBounds(t, tt, "消息输入框")
+		for range 30 {
+			tt.Frame()
+			if now := dockBounds(t, tt, "消息输入框"); max(now.W-start.W, start.W-now.W) > 1 {
+				t.Fatalf("侧栏滑动期间聊天区要按终点宽度只排版一次：open=%v start=%v now=%v", open, start.W, now.W)
+			}
+		}
+	}
+}
+
+func TestDockNeverFillsWhileSidebarFolds(t *testing.T) {
+	wb, tt := newDockWorkbench(t, 960)
+	wb.toggleDock(dockFiles)
+	for range 30 {
+		tt.Frame()
+		if wb.dockFull() {
+			t.Fatal("侧栏自动折叠后放得下两栏，动画途中不能先切成全屏")
+		}
+	}
+}
+
+func TestDockRestoreReusesChat(t *testing.T) {
+	wb, tt := newDockWorkbench(t, 1400)
+	wb.toggleDock(dockFiles)
+	tt.Advance(time.Second)
+	chat := wb.chatArea
+	wb.dock.full.Set(true)
+	tt.Advance(time.Second)
+	wb.dock.full.Set(false)
+	tt.Frame()
+	if wb.chatArea != chat || !chat.Valid() {
+		t.Fatal("退出全屏时不能重建聊天区，否则首帧会卡住")
+	}
+}
+
+func TestDockSlidesOutWithItsContent(t *testing.T) {
+	for _, dock := range []dockView{dockFiles, dockTerminal, dockBrowser, dockBoard, dockSideChat} {
+		wb, tt := newDockWorkbench(t, 1400)
+		wb.openDock(dock)
+		if dock == dockSideChat {
+			wb.side.open.Set(true)
+		}
+		tt.Advance(time.Second)
+		start := dockBounds(t, tt, locales.DockClose())
+		wb.closeDock()
+		tt.Frame()
+		tt.Frame()
+		mid := dockBounds(t, tt, locales.DockClose())
+		if mid.X <= start.X {
+			t.Fatalf("关闭面板 %v 要滑出去，不能瞬间消失：start=%v mid=%v", dock, start.X, mid.X)
+		}
+		tt.Advance(time.Second)
+		if _, ok := tt.Find(locales.DockClose()); ok {
+			t.Fatalf("面板 %v 滑完后要移除", dock)
+		}
+	}
+}
+
+func TestDockReopensMidSlide(t *testing.T) {
+	wb, tt := newDockWorkbench(t, 1400)
+	wb.openDock(dockFiles)
+	tt.Advance(time.Second)
+	start := dockBounds(t, tt, locales.DockClose())
+	wb.closeDock()
+	tt.Advance(50 * time.Millisecond)
+	wb.openDock(dockTerminal)
+	tt.Advance(time.Second)
+	if now := dockBounds(t, tt, locales.DockClose()); now != start || wb.currentDock() != dockTerminal {
+		t.Fatalf("滑出途中重新打开要回到原位：start=%v now=%v", start, now)
 	}
 }
