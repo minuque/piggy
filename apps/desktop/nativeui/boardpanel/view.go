@@ -58,7 +58,6 @@ func viewToolbar(st *State) {
 			theme.SmallIconButton("download", locales.BoardExportFile()).Key("board-export-file").OnClick(st.ExportFile)
 			theme.SmallIconButton("trash", locales.BoardClear()).Key("board-clear").OnClick(func() { st.ClearConfirm.Set(true) })
 		})
-		theme.SmallCloseButton(locales.CommonClose()).Key("board-close").OnClick(st.Close)
 	})
 }
 

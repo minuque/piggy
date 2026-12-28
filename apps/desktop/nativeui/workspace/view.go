@@ -11,8 +11,18 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-func Header(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actions) {
-	viewHeader(ts, st, hub, actions, ui.Current().TitleBar())
+func Header(ts *theme.ThemeState, st *State, hub *session.Hub) {
+	viewTreeToggle(st)
+	ui.Show(func() bool { return st.ActiveTab.Get() == TabGit }, func() {
+		viewScopeButton(ts, st, hub)
+	}, func() {
+		ui.Text(locales.WorkspaceFiles()).Style(
+			style.FontSize(ts.UISize),
+			style.FontWeight(theme.WeightSemibold),
+			style.TextColor(style.Palette.Text),
+			style.NoShrink(true),
+		)
+	})
 }
 
 func Body(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actions) {
@@ -153,49 +163,6 @@ func viewPaneSplit(st *State, rail, main func()) {
 			style.MinHeight(0),
 			style.Height(style.Fill),
 		).Children(main)
-	})
-}
-
-func viewHeader(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actions, bar ui.Reader[ui.TitleBar]) {
-	ui.Row().Style(
-		style.Height(func() style.Length { return style.Px(max(bar.Get().Height, float32(42))) }),
-		style.Padding(func() style.Edges {
-			b := bar.Get()
-			leftPad := float32(8)
-			if actions.HeaderLeftPad != nil {
-				leftPad = actions.HeaderLeftPad(b)
-			}
-			return style.Pad(0, b.Right+theme.Space2, 0, leftPad)
-		}),
-		style.Gap(theme.Space2),
-		style.Align(style.Center),
-		style.BorderColor(style.Palette.Border),
-		style.BorderWidth(0, 0, 1, 0),
-	).DragWindow().Children(func() {
-		viewTreeToggle(st)
-		ui.Show(func() bool { return st.ActiveTab.Get() == TabGit }, func() {
-			viewScopeButton(ts, st, hub)
-		}, func() {
-			ui.Text(locales.WorkspaceFiles()).Style(
-				style.FontSize(ts.UISize),
-				style.FontWeight(theme.WeightSemibold),
-				style.TextColor(style.Palette.Text),
-				style.NoShrink(true),
-			)
-		})
-
-		ui.Box().Style(style.Grow(1), style.MinWidth(0))
-
-		viewSwitch := func() {
-			if actions.ViewSwitch != nil {
-				actions.ViewSwitch()
-			}
-		}
-		if actions.Window != nil {
-			kit.WindowControlsWith(actions.Window, viewSwitch)
-		} else {
-			viewSwitch()
-		}
 	})
 }
 

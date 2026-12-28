@@ -11422,6 +11422,54 @@ func (msgs Messages) CommonDisabled() string {
 	return Catalog.Format(msgs.locale, "commonDisabled", nil)
 }
 
+// DockExpand says "Expand to full view"
+// in the language the app shows.
+func DockExpand() string {
+	return Catalog.Say("dockExpand", nil)
+}
+
+// DockExpand says "Expand to full view"
+// in the language of msgs.
+func (msgs Messages) DockExpand() string {
+	return Catalog.Format(msgs.locale, "dockExpand", nil)
+}
+
+// DockRestore says "Restore split view"
+// in the language the app shows.
+func DockRestore() string {
+	return Catalog.Say("dockRestore", nil)
+}
+
+// DockRestore says "Restore split view"
+// in the language of msgs.
+func (msgs Messages) DockRestore() string {
+	return Catalog.Format(msgs.locale, "dockRestore", nil)
+}
+
+// DockClose says "Close panel"
+// in the language the app shows.
+func DockClose() string {
+	return Catalog.Say("dockClose", nil)
+}
+
+// DockClose says "Close panel"
+// in the language of msgs.
+func (msgs Messages) DockClose() string {
+	return Catalog.Format(msgs.locale, "dockClose", nil)
+}
+
+// DockResize says "Panel width"
+// in the language the app shows.
+func DockResize() string {
+	return Catalog.Say("dockResize", nil)
+}
+
+// DockResize says "Panel width"
+// in the language of msgs.
+func (msgs Messages) DockResize() string {
+	return Catalog.Format(msgs.locale, "dockResize", nil)
+}
+
 // WorkspaceChat says "Chat"
 // in the language the app shows.
 func WorkspaceChat() string {
@@ -14806,18 +14854,6 @@ func (msgs Messages) KeybindingToggleSettings() string {
 	return Catalog.Format(msgs.locale, "keybindingToggleSettings", nil)
 }
 
-// KeybindingViewChat says "Show the session"
-// in the language the app shows.
-func KeybindingViewChat() string {
-	return Catalog.Say("keybindingViewChat", nil)
-}
-
-// KeybindingViewChat says "Show the session"
-// in the language of msgs.
-func (msgs Messages) KeybindingViewChat() string {
-	return Catalog.Format(msgs.locale, "keybindingViewChat", nil)
-}
-
 // KeybindingViewFiles says "Show files"
 // in the language the app shows.
 func KeybindingViewFiles() string {
@@ -14876,42 +14912,6 @@ func KeybindingToggleBrowser() string {
 // in the language of msgs.
 func (msgs Messages) KeybindingToggleBrowser() string {
 	return Catalog.Format(msgs.locale, "keybindingToggleBrowser", nil)
-}
-
-// KeybindingViewPrevious says "Previous view"
-// in the language the app shows.
-func KeybindingViewPrevious() string {
-	return Catalog.Say("keybindingViewPrevious", nil)
-}
-
-// KeybindingViewPrevious says "Previous view"
-// in the language of msgs.
-func (msgs Messages) KeybindingViewPrevious() string {
-	return Catalog.Format(msgs.locale, "keybindingViewPrevious", nil)
-}
-
-// KeybindingViewNext says "Next view"
-// in the language the app shows.
-func KeybindingViewNext() string {
-	return Catalog.Say("keybindingViewNext", nil)
-}
-
-// KeybindingViewNext says "Next view"
-// in the language of msgs.
-func (msgs Messages) KeybindingViewNext() string {
-	return Catalog.Format(msgs.locale, "keybindingViewNext", nil)
-}
-
-// KeybindingViewCycleDesc says "Works when the input is empty or not focused"
-// in the language the app shows.
-func KeybindingViewCycleDesc() string {
-	return Catalog.Say("keybindingViewCycleDesc", nil)
-}
-
-// KeybindingViewCycleDesc says "Works when the input is empty or not focused"
-// in the language of msgs.
-func (msgs Messages) KeybindingViewCycleDesc() string {
-	return Catalog.Format(msgs.locale, "keybindingViewCycleDesc", nil)
 }
 
 // KeybindingSessionPrevious says "Previous active session"
