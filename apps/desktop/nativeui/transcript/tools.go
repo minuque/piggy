@@ -227,14 +227,7 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 						style.BorderColor(style.Palette.Border),
 						style.Overflow(style.Clip),
 					).Children(func() {
-						ui.ForStore(func() []stepItem { return stepItems(slot.Row.Get()) }, func(it stepItem) string { return it.Key }, func(item *ui.Store[stepItem]) {
-							ui.Show(item.Select(func(it *stepItem) bool { return !it.First }), viewAccordionRule)
-							if item.Peek().Step.Tool != nil {
-								viewToolStep(acc, ts, st, hub, item.Peek().Key, item)
-							} else {
-								viewThoughtStep(acc, ts, st, hub, item.Peek().Key, item)
-							}
-						})
+						viewStepList(acc, ts, st, hub, slot)
 					})
 				})
 			})
@@ -243,23 +236,68 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 	})
 }
 
-type stepItem struct {
+const stepRowHeight = 34
+
+type stepRef struct {
 	Key   string
+	Index int
 	First bool
-	Step  session.ToolStep
+	Tool  bool
 }
 
-func stepItems(row session.TimelineRow) []stepItem {
-	items := make([]stepItem, 0, len(row.Steps))
+func stepRefs(row session.TimelineRow) []stepRef {
+	refs := make([]stepRef, 0, len(row.Steps))
 	for idx, step := range row.Steps {
 		switch {
 		case step.Kind == "thinking":
-			items = append(items, stepItem{Key: fmt.Sprintf("%s:th:%d", row.ID, idx), First: len(items) == 0, Step: step})
+			refs = append(refs, stepRef{Key: fmt.Sprintf("%s:th:%d", row.ID, idx), Index: idx, First: len(refs) == 0})
 		case step.Tool != nil:
-			items = append(items, stepItem{Key: fmt.Sprintf("%s:tl:%d", row.ID, idx), First: len(items) == 0, Step: step})
+			refs = append(refs, stepRef{Key: fmt.Sprintf("%s:tl:%d", row.ID, idx), Index: idx, First: len(refs) == 0, Tool: true})
 		}
 	}
-	return items
+	return refs
+}
+
+func (r stepRef) step(row session.TimelineRow) (session.ToolStep, bool) {
+	if r.Index >= len(row.Steps) || (row.Steps[r.Index].Tool != nil) != r.Tool {
+		return session.ToolStep{}, false
+	}
+	return row.Steps[r.Index], true
+}
+
+func viewStepList(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlot) {
+	opened := map[string]bool{}
+	neverOpened := func(r stepRef) bool {
+		if !opened[r.Key] && (isExpanded(hub, "step:"+r.Key) || hub != nil && hub.ExpandedThinking[r.Key]) {
+			opened[r.Key] = true
+		}
+		return !opened[r.Key]
+	}
+	ui.List(func() []stepRef { return stepRefs(slot.Row.Get()) }, func(r stepRef) string { return r.Key }, func(r stepRef, _ ui.ListRow) {
+		initial, ok := r.step(slot.Row.Peek())
+		if !ok {
+			return
+		}
+		item := ui.NewStore(initial)
+		ui.Watch(func() session.ToolStep {
+			if step, ok := r.step(slot.Row.Get()); ok {
+				return step
+			}
+			return item.Peek()
+		}, func(step, _ session.ToolStep) { item.Set(step) })
+		if !r.First {
+			viewAccordionRule()
+		}
+		if r.Tool {
+			viewToolStep(acc, ts, st, hub, r.Key, item)
+		} else {
+			viewThoughtStep(acc, ts, st, hub, r.Key, item)
+		}
+	}).
+		RowStyle(style.Width(style.Fill)).
+		EstimatedRowHeight(stepRowHeight).
+		MadeWhileShown(neverOpened).
+		Style(style.Width(style.Fill))
 }
 
 func isThinkingOnlySteps(steps []session.ToolStep) bool {
@@ -298,12 +336,12 @@ func thinkingDisplayText(step session.ToolStep) string {
 	return ""
 }
 
-func viewThoughtStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *session.Hub, key string, item *ui.Store[stepItem]) {
-	streaming := item.Select(func(it *stepItem) bool { return it.Step.Streaming })
-	thinking := item.Select(func(it *stepItem) string { return it.Step.Thinking })
-	stepDur := item.Select(func(it *stepItem) string {
-		if !it.Step.Streaming && it.Step.StartedAt > 0 && it.Step.EndedAt > it.Step.StartedAt {
-			return formatStepDuration(it.Step.EndedAt - it.Step.StartedAt)
+func viewThoughtStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *session.Hub, key string, item *ui.Store[session.ToolStep]) {
+	streaming := item.Select(func(it *session.ToolStep) bool { return it.Streaming })
+	thinking := item.Select(func(it *session.ToolStep) string { return it.Thinking })
+	stepDur := item.Select(func(it *session.ToolStep) string {
+		if !it.Streaming && it.StartedAt > 0 && it.EndedAt > it.StartedAt {
+			return formatStepDuration(it.EndedAt - it.StartedAt)
 		}
 		return ""
 	})
@@ -318,8 +356,8 @@ func viewThoughtStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hu
 			)
 		})
 	}
-	encrypted := item.Select(func(it *stepItem) bool {
-		return it.Step.Redacted && strings.TrimSpace(it.Step.Thinking) == ""
+	encrypted := item.Select(func(it *session.ToolStep) bool {
+		return it.Redacted && strings.TrimSpace(it.Thinking) == ""
 	})
 	ui.DynamicOn(encrypted.Get, func(onlyEncrypted bool) {
 		if onlyEncrypted {

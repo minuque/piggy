@@ -177,7 +177,9 @@ export async function runTerminalScenario(binPath) {
 
         await app.pressKey((await waitForPrefix(app, "grp:")).key)
         await app.waitForText("已启动终端 e2e-probe · node probe.mjs")
-        const [step] = (await app.getNodes()).filter((n) => n.label?.startsWith("已启动终端"))
+        const [step] = (await app.getNodes()).filter(
+          (n) => n.role === "disclosure" && n.label?.startsWith("已启动终端"),
+        )
         await app.pressKey(step.key)
         await app.pressKey((await waitForPrefix(app, "term-open:")).key)
         await app.waitForKey(`term-view:${results[0].id}`, 10_000)

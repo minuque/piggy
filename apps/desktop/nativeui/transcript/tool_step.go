@@ -114,22 +114,22 @@ func viewStepFileLink(ts *theme.ThemeState, st *State, masked bool, key string, 
 	})
 }
 
-func viewToolStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *session.Hub, key string, item *ui.Store[stepItem]) {
+func viewToolStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *session.Hub, key string, item *ui.Store[session.ToolStep]) {
 	detailKey := "step:" + key
 	open := ui.NewSignal(isExpanded(hub, detailKey))
-	entry := item.SelectFunc(func(it *stepItem) *session.ToolCallEntry { return it.Step.Tool }, sameToolEntry)
-	card := item.SelectFunc(func(it *stepItem) *session.ToolCallEntry { return it.Step.Tool }, sameToolCard)
-	running := item.Select(func(it *stepItem) bool { return it.Step.Tool.Running })
-	verb := item.Select(func(it *stepItem) string { return toolStepVerb(it.Step.Tool) })
-	summary := item.Select(func(it *stepItem) string { return toolStepSummary(it.Step.Tool) })
-	filePath := item.Select(func(it *stepItem) string { return toolStepFilePath(it.Step.Tool) })
+	entry := item.SelectFunc(func(it *session.ToolStep) *session.ToolCallEntry { return it.Tool }, sameToolEntry)
+	card := item.SelectFunc(func(it *session.ToolStep) *session.ToolCallEntry { return it.Tool }, sameToolCard)
+	running := item.Select(func(it *session.ToolStep) bool { return it.Tool.Running })
+	verb := item.Select(func(it *session.ToolStep) string { return toolStepVerb(it.Tool) })
+	summary := item.Select(func(it *session.ToolStep) string { return toolStepSummary(it.Tool) })
+	filePath := item.Select(func(it *session.ToolStep) string { return toolStepFilePath(it.Tool) })
 	hasFile := func() bool { return filePath.Get() != "" }
-	isError := item.Select(func(it *stepItem) bool { return it.Step.Tool.IsError })
-	added := item.Select(func(it *stepItem) int { return it.Step.Tool.Added })
-	removed := item.Select(func(it *stepItem) int { return it.Step.Tool.Removed })
-	imageCount := item.Select(func(it *stepItem) int { return it.Step.Tool.ImageTotal() })
-	stepDur := item.Select(func(it *stepItem) string {
-		e := it.Step.Tool
+	isError := item.Select(func(it *session.ToolStep) bool { return it.Tool.IsError })
+	added := item.Select(func(it *session.ToolStep) int { return it.Tool.Added })
+	removed := item.Select(func(it *session.ToolStep) int { return it.Tool.Removed })
+	imageCount := item.Select(func(it *session.ToolStep) int { return it.Tool.ImageTotal() })
+	stepDur := item.Select(func(it *session.ToolStep) string {
+		e := it.Tool
 		if !e.Running && e.StartedAt > 0 && e.EndedAt > e.StartedAt {
 			return formatStepDuration(e.EndedAt - e.StartedAt)
 		}
