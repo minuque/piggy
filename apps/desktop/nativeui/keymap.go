@@ -78,6 +78,13 @@ func (w *Workbench) keyActions() map[string]keyAction {
 		"piggy.terminal.toggle":        {run: act(w.toggleTerminal)},
 		"piggy.browser.toggle":         {run: act(w.toggleBrowser)},
 		"piggy.board.toggle":           {run: act(func() { w.toggleDock(dockBoard) })},
+		"piggy.sidechat.toggle": {run: func() bool {
+			if !canAct() || !w.hub.CanSideChat(w.hub.ActiveSessionID) {
+				return false
+			}
+			w.toggleDock(dockSideChat)
+			return true
+		}},
 		"piggy.daily.toggle":           {run: act(w.daily.Toggle)},
 		"piggy.session.previousActive": {run: act(func() { w.hub.StepActiveSession(-1) })},
 		"piggy.session.nextActive":     {run: act(func() { w.hub.StepActiveSession(1) })},
@@ -149,6 +156,33 @@ func (w *Workbench) handleGlobalShortcuts() {
 			return k.Key == key && k.Mods == mods
 		})
 		return runAll(runs[ui.KeyShortcut{Mods: mods, Key: key}])
+	}
+	w.side.composer.OnShortcut = func(key ui.Key, mods ui.Modifiers, empty bool) bool {
+		for _, kb := range w.hub.Keybindings.Bindings {
+			k, ok := kit.ParseKeybinding(kb.Key)
+			if !ok || k.Key != key || k.Mods != mods {
+				continue
+			}
+			switch kb.ID {
+			case "piggy.composer.stash":
+				return false
+			case "piggy.model.next":
+				w.side.hub.StepModel(1)
+			case "piggy.model.previous":
+				w.side.hub.StepModel(-1)
+			case "piggy.thinking.cycle":
+				w.side.hub.StepThinkingLevel()
+			case "piggy.interrupt":
+				if w.side.hub.CurrentPhase() == "idle" {
+					return false
+				}
+				w.side.composer.RequestStop(w.side.hub)
+			default:
+				return w.composer.OnShortcut(key, mods, empty)
+			}
+			return true
+		}
+		return false
 	}
 	ui.Shortcut(0, ui.KeyEscape, func() {
 		if w.contextView.HasOpenPopover() {

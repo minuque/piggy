@@ -252,7 +252,7 @@ func viewUserReplyCard(ts *theme.ThemeState, st *State, key string, part session
 				style.Hover(style.TextColor(style.Palette.Text)),
 			).
 			OnClick(func() {
-				st.OpenQuote(part.SessionID, part.EntryID, part.Quote)
+				st.requestQuote(part.SessionID, part.EntryID, part.Quote)
 			})
 		btn.Children(func() {
 			ui.Box().Style(

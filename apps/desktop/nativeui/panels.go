@@ -140,6 +140,10 @@ func (w *Workbench) sessionChildrenKey() string {
 
 func (w *Workbench) currentSessionChild() string {
 	active := w.activeSessionID.Get()
+	if w.side.open.Get() {
+		w.sidebar.SessionsRev.Get()
+		return sidebar.ChildSideChat + ":" + w.side.hub.ActiveSessionID
+	}
 	if w.terminal != nil && w.terminal.Open.Get() && w.terminal.ActiveSession.Get() == active {
 		return sidebar.ChildTerminal + ":" + w.terminal.ActivePaneID.Get()
 	}
@@ -152,6 +156,8 @@ func (w *Workbench) currentSessionChild() string {
 func (w *Workbench) openSessionChild(sessionID, kind, id string) {
 	w.hub.SelectSession(sessionID)
 	switch kind {
+	case sidebar.ChildSideChat:
+		w.openSideChat(id)
 	case sidebar.ChildTerminal:
 		if w.terminal == nil {
 			return

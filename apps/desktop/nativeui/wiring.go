@@ -42,6 +42,9 @@ func (w *Workbench) buildHubHooks(opts WorkbenchOptions) session.HubHooks {
 			if id == "" || session.IsDraftSessionID(id) {
 				w.homeGreetingSeed.Update(func(v int) int { return v + 1 })
 			}
+			if w.side != nil {
+				w.followSideChat(id)
+			}
 			w.sessionTree.SyncActive(w.hub)
 			w.syncHeader()
 			w.usage.SchedulePreloadQuotas(w.hub, 2*time.Second)
@@ -124,6 +127,10 @@ func (w *Workbench) buildHubHooks(opts WorkbenchOptions) session.HubHooks {
 			if w.terminal != nil {
 				w.terminal.CloseTab(sessionID, termID)
 			}
+		},
+		OpenSideChat: func(parentID, sideID string) {
+			w.hub.SelectSession(parentID)
+			w.openSideChat(sideID)
 		},
 		ConfirmStop: w.stopConfirm.ask,
 		PreviewWork: func(item session.WorkItem) { w.transcript.PreviewWork(w.hub, item) },

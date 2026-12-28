@@ -51,6 +51,7 @@ func viewFooter(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, 
 	row := ui.Row().Key("composer-footer")
 	narrow := foldsLabels(row)
 	inSession := func() bool { return !st.HomeMode.Get() }
+	projectShown := func() bool { return !st.Side && inSession() && st.ActiveCwdSig.Get() != "" }
 	row.Style(
 		s.Width(s.Fill),
 		s.Height(theme.ControlSM),
@@ -59,10 +60,10 @@ func viewFooter(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, 
 		s.Gap(theme.Space1),
 		s.Align(s.Center),
 	).Children(func() {
-		ui.Show(func() bool { return inSession() && st.ActiveCwdSig.Get() != "" }, func() {
+		ui.Show(projectShown, func() {
 			viewFooterProject(st, act, narrow)
 		})
-		ui.Show(func() bool { return inSession() && st.ActiveCwdSig.Get() != "" && st.HasWorkspaceGitSig.Get() }, func() {
+		ui.Show(func() bool { return projectShown() && st.HasWorkspaceGitSig.Get() }, func() {
 			viewFooterBranch(ts, st, hub, act, narrow)
 		})
 		ui.Spacer()
@@ -70,7 +71,9 @@ func viewFooter(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, 
 			viewShellFooterHints(ts, st, hub)
 		})
 		ui.Show(func() bool { return inSession() && !st.ShellMode() }, func() {
-			viewStashFooterButton(ts, st, hub, cardAnchor)
+			if !st.Side {
+				viewStashFooterButton(ts, st, hub, cardAnchor)
+			}
 			viewModelPicker(ts, st, hub, act.OpenProviders, act.QuotaWarning, narrow)
 			if act.RenderContextRing != nil {
 				ui.Box().Style(s.Width(theme.ControlSM), s.Height(theme.ControlSM), s.Justify(s.Center), s.Align(s.Center), s.NoShrink(true)).Children(func() {

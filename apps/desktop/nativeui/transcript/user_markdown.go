@@ -95,6 +95,8 @@ func userPartsMarkdown(parts []session.UserPart) string {
 			b.WriteString(partLink(part.Label, "terminal", part.Quote, part.Quote))
 		case session.UserPartBrowserRef:
 			b.WriteString(partLink(part.Label, "browser", part.Quote, part.Quote))
+		case session.UserPartCodeRef:
+			b.WriteString(partLink(part.Label, "code", part.URL, part.Quote))
 		case session.UserPartBoardRef:
 			b.WriteString(partLink(part.Label, "board", part.Quote, part.Quote))
 		case session.UserPartCommand:
@@ -142,6 +144,13 @@ func (s *State) openPartLink(dest string) bool {
 	case "session":
 		if s.hub != nil {
 			s.hub.SelectSession(p.payload)
+		}
+		return true
+	case "code":
+		if chip, ok := session.ParseDraftChip(p.payload, ""); ok && s.OnOpenCode != nil {
+			if code, ok := chip.(session.CodeQuote); ok {
+				s.OnOpenCode(code)
+			}
 		}
 		return true
 	case "file":
@@ -202,7 +211,7 @@ func partLinkIcon(dest string, size float32) (markdown.InlineObject, bool) {
 		}
 		return markdown.InlineObject{}, false
 	}
-	name := map[string]string{"file": "file-code", "dir": "folder", "attachment": "paperclip", "session": "message-square", "terminal": "code", "browser": "eye", "board": "palette"}[p.kind]
+	name := map[string]string{"file": "file-code", "dir": "folder", "attachment": "paperclip", "session": "message-square", "terminal": "code", "browser": "eye", "board": "palette", "code": "file-code"}[p.kind]
 	if name == "" {
 		return markdown.InlineObject{}, false
 	}

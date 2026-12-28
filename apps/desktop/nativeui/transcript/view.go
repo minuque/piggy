@@ -330,13 +330,33 @@ func forkableEntryID(hub *session.Hub, row session.TimelineRow) string {
 }
 
 func forkEntryButton(st *State, hub *session.Hub, slotID, entryID string) {
-	if entryID == "" {
+	if entryID == "" || st.Side {
 		return
 	}
 	theme.SmallIconButton("split", locales.ForkSession()).Key("fork:" + slotID).OnClick(func() {
 		st.forkEntryID = entryID
 		st.ForkOpen.Set(true)
 	})
+}
+
+func replyActionButton(st *State, hub *session.Hub, slot *RowSlot, row session.TimelineRow) {
+	entryID := forkableEntryID(hub, row)
+	if entryID == "" {
+		return
+	}
+	if st.Side {
+		if st.OnAddToChat != nil {
+			theme.SmallStaticIconButton("message-square-plus", locales.SideChatAddToChat()).Key("add:" + slot.ID).OnClick(func() {
+				st.OnAddToChat(entryID, slot.Text.Peek())
+			})
+		}
+		return
+	}
+	if st.OnAskSide != nil {
+		theme.SmallStaticIconButton("messages-square", locales.SideChatAsk()).Key("ask:" + slot.ID).OnClick(func() {
+			st.OnAskSide(entryID, slot.Text.Peek(), "")
+		})
+	}
 }
 
 func viewTimelineSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlot) {
@@ -406,6 +426,7 @@ func viewTimelineSlotWithContext(ts *theme.ThemeState, st *State, hub *session.H
 								ui.Text(lbl).Tooltip(session.FormatFullTime(row.EndedAt())).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted))
 								if slot.Text.Get() != "" {
 									forkEntryButton(st, hub, slot.ID, forkableEntryID(hub, row))
+									replyActionButton(st, hub, slot, row)
 									theme.SmallCopyIconButton(func() {
 										mygo.Clipboard.WriteText(slot.Text.Peek())
 									}).Key("copy:" + slot.ID)
@@ -438,6 +459,7 @@ func viewTimelineSlotWithContext(ts *theme.ThemeState, st *State, hub *session.H
 										ui.Text(clock).Tooltip(session.FormatFullTime(row.EndedAt())).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted))
 									}
 									forkEntryButton(st, hub, slot.ID, forkableEntryID(hub, row))
+									replyActionButton(st, hub, slot, row)
 									theme.SmallCopyIconButton(func() {
 										mygo.Clipboard.WriteText(slot.Text.Peek())
 									}).Key("copy:" + slot.ID)

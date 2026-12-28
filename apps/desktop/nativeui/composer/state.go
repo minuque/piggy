@@ -95,6 +95,8 @@ type State struct {
 	SuggestionSig        *ui.Signal[gateway.PromptSuggestion]
 	ComposingSig         *ui.Signal[bool]
 	dismissedSuggestions map[string]bool
+	OnOpenCode           func(session.CodeQuote)
+	Side                 bool
 	Answers              AnswerPort
 	GuardRev             *ui.Signal[uint64]
 	guard                TypingGuard

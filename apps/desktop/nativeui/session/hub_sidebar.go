@@ -12,7 +12,10 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 )
 
-const DraftSessionPrefix = "draft:"
+const (
+	DraftSessionPrefix = "draft:"
+	sideDraftSeparator = "\x1f"
+)
 
 func DraftSessionID(cwd string) string {
 	return DraftSessionPrefix + filepath.Clean(strings.TrimSpace(cwd))
@@ -26,7 +29,8 @@ func DraftSessionCwd(id string) string {
 	if !IsDraftSessionID(id) {
 		return ""
 	}
-	return strings.TrimPrefix(id, DraftSessionPrefix)
+	cwd, _, _ := strings.Cut(strings.TrimPrefix(id, DraftSessionPrefix), sideDraftSeparator)
+	return cwd
 }
 
 func firstDraftLine(draft string) string {
@@ -210,6 +214,11 @@ func (h *Hub) SessionByID(id string) (gateway.SessionMetadata, bool) {
 	}
 	if h.IsDispatcher(id) {
 		return *h.Dispatcher, true
+	}
+	for _, s := range h.SideChats {
+		if s.ID == id {
+			return s, true
+		}
 	}
 	return gateway.SessionMetadata{}, false
 }

@@ -86,6 +86,9 @@ func composerPlaceholder(st *State) string {
 	if st.replies() {
 		return locales.ComposerPlaceholderReply()
 	}
+	if st.Side && !st.DisabledSig.Get() {
+		return locales.ComposerPlaceholderSide()
+	}
 	if st.StreamingSig.Get() {
 		return locales.ComposerPlaceholderRunning()
 	}

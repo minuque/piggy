@@ -603,6 +603,7 @@ func labKeybindings() gateway.KeybindingsView {
 		{ID: "piggy.terminal.toggle", Default: "ctrl+`"},
 		{ID: "piggy.browser.toggle", Default: "shift+ctrl+b"},
 		{ID: "piggy.board.toggle", Default: "ctrl+4"},
+		{ID: "piggy.sidechat.toggle", Default: "ctrl+l"},
 		{ID: "piggy.daily.toggle", Default: "shift+ctrl+d"},
 		{ID: "piggy.usage.toggle", Default: "shift+ctrl+u"},
 		{ID: "piggy.session.previousActive", Default: "ctrl+up"},

@@ -193,3 +193,34 @@ func (c *labClient) Shell(_ context.Context, sessionID, line string, excludeFrom
 	c.emitProgress(sessionID, gateway.TranscriptProgress{Type: "item_finished", Item: &item})
 	return &snap, nil
 }
+
+func (c *labClient) CreateSideChat(_ context.Context, sessionID, _ string, model *gateway.ModelRef, thinkingLevel string) (*gateway.SessionSnapshot, *gateway.SessionMetadata, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	src, err := c.session(sessionID)
+	if err != nil {
+		return nil, nil, err
+	}
+	now := labNow().UnixMilli()
+	s := &labSession{
+		meta: gateway.SessionMetadata{
+			ID:               c.nextID("side"),
+			CreatedAt:        now,
+			UpdatedAt:        now,
+			Cwd:              src.meta.Cwd,
+			SideChat:         true,
+			SideChatParentID: src.meta.ID,
+		},
+		history:  slices.Clone(src.history),
+		phase:    "idle",
+		model:    src.model,
+		thinking: thinkingLevel,
+	}
+	if model != nil {
+		s.model = *model
+	}
+	c.world.sessions = append(c.world.sessions, s)
+	c.byID[s.meta.ID] = s
+	snap, meta := c.snapshotLocked(s), s.meta
+	return &snap, &meta, nil
+}

@@ -156,6 +156,7 @@ func (s *State) afterFrame(p *SessionPane) {
 	p.visible.Set([2]int{first, last})
 	s.noteTopScroll(p, first)
 	s.keepRevealed(p)
+	s.applyPendingQuote(p)
 	g := p.glide
 	if g == nil {
 		return
