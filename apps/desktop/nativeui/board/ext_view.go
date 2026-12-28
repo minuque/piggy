@@ -82,6 +82,7 @@ func viewBanner(st *State, bn Banner) {
 							ui.Text(line).Style(
 								theme.Text(theme.TextMD),
 								s.TextColor(s.Palette.TextMuted),
+								s.LineHeight(theme.LineCompact),
 								s.SingleLine(!expanded),
 								s.MinWidth(0),
 							)

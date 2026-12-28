@@ -141,13 +141,12 @@ func (w *Workbench) syncThemePrefs() {
 	p := w.hub.Prefs
 	w.themeState.SetSchemes(theme.SchemeIDs{Light: p.LightTheme, Dark: p.DarkTheme})
 	w.themeState.Sync(w.hub.ThemeOverride, theme.FontPrefs{
-		UIFont:             p.UIFont,
-		UISize:             p.UISize,
-		MarkdownFont:       p.MarkdownFont,
-		MarkdownSize:       p.MarkdownSize,
-		MarkdownLineHeight: p.MarkdownLineHeight,
-		CodeFont:           p.CodeFont,
-		CodeSize:           p.CodeSize,
+		UIFont:       p.UIFont,
+		UISize:       p.UISize,
+		MarkdownFont: p.MarkdownFont,
+		MarkdownSize: p.MarkdownSize,
+		CodeFont:     p.CodeFont,
+		CodeSize:     p.CodeSize,
 	}, float32(session.NormalizeChatMaxWidth(p.ChatMaxWidth)))
 	w.themeState.Glass.Set(p.Glass)
 }

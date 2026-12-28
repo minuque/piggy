@@ -193,6 +193,7 @@ func ViewAttention(ts *theme.ThemeState, bar *AttentionBar, hub *session.Hub, op
 					s.SingleLine(true),
 					s.Grow(1),
 					s.MinWidth(0),
+					s.FontFeatures("tnum"),
 				)
 				kit.DisclosureChevron(btn, bar.Open.Get, theme.IconMD).Style(theme.TextIcon(theme.TextSM))
 			})
@@ -313,7 +314,7 @@ func viewAttentionRow(ts *theme.ThemeState, bar *AttentionBar, hub *session.Hub,
 func viewAttentionDiff(ts *theme.ThemeState, row session.AttentionRow) {
 	ui.Row().Style(s.Gap(theme.Space1), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 		kit.DiffPair(ts, func() int { return row.Added }, func() int { return row.Deleted })
-		ui.Text(attentionFiles(row)).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
+		ui.Text(attentionFiles(row)).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.NoShrink(true), s.FontFeatures("tnum"))
 	})
 }
 

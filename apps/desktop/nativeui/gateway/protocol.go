@@ -397,7 +397,6 @@ type UserPreferences struct {
 	UISize                int                    `json:"uiSize,omitempty"`
 	MarkdownFont          string                 `json:"markdownFont,omitempty"`
 	MarkdownSize          int                    `json:"markdownSize,omitempty"`
-	MarkdownLineHeight    float64                `json:"markdownLineHeight,omitempty"`
 	CodeFont              string                 `json:"codeFont,omitempty"`
 	CodeSize              int                    `json:"codeSize,omitempty"`
 	Contrast              int                    `json:"contrast,omitempty"`

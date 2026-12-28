@@ -81,40 +81,40 @@ func viewDividerLine(label func()) {
 	})
 }
 
-func viewDividerLabel(icon, title, detail string, col style.Color) {
+func viewDividerLabel(ts *theme.ThemeState, icon, title, detail string, col style.Color) {
 	ui.Row().Style(style.Align(style.Center), style.Gap(theme.Space2), style.NoShrink(true)).Children(func() {
 		if icon != "" {
-			theme.StaticIcon(icon, theme.IconMD, col).Style(theme.TextIcon(theme.TextSM))
+			theme.StaticIcon(icon, theme.IconMD, col).Style(theme.InlineIcon(ts.ProcessSize))
 		}
 		if title != "" {
-			ui.Text(title).Style(theme.Text(theme.TextSM), style.FontWeight(theme.WeightMedium), style.TextColor(col))
+			ui.Text(title).Style(style.FontSize(ts.ProcessSize), style.FontWeight(theme.WeightMedium), style.TextColor(col))
 		}
 		if detail != "" {
 			if title != "" {
 				detail = "· " + detail
 			}
-			ui.Text(detail).Style(theme.Text(theme.TextSM), style.TextColor(col))
+			ui.Text(detail).Style(style.FontSize(ts.ProcessSize), style.TextColor(col))
 		}
 	})
 }
 
-func viewModelSide(m *gateway.ModelRef, effort string) {
+func viewModelSide(ts *theme.ThemeState, m *gateway.ModelRef, effort string) {
 	ui.Row().Style(style.Align(style.Center), style.Gap(theme.Space1), style.NoShrink(true)).Children(func() {
 		if m != nil {
 			if m.Provider != "" || m.ID != "" {
-				theme.ModelLogo(m.Provider, m.ID, theme.IconMD).Style(theme.TextIcon(theme.TextSM))
+				theme.ModelLogo(m.Provider, m.ID, theme.IconMD).Style(theme.InlineIcon(ts.ProcessSize))
 			}
 			if lbl := session.ModelRefLabel(m); lbl != "" {
-				ui.Text(lbl).Style(theme.Text(theme.TextSM), style.FontWeight(theme.WeightMedium), style.TextColor(style.Palette.Text))
+				ui.Text(lbl).Style(style.FontSize(ts.ProcessSize), style.FontWeight(theme.WeightMedium), style.TextColor(style.Palette.Text))
 			}
 		}
 		if effort != "" {
-			ui.Text(formatThinkingEffort(effort)).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted))
+			ui.Text(formatThinkingEffort(effort)).Style(style.FontSize(ts.ProcessSize), style.TextColor(style.Palette.TextMuted))
 		}
 	})
 }
 
-func viewModelSwitchPill(ms *session.ModelSwitchEvent) {
+func viewModelSwitchPill(ts *theme.ThemeState, ms *session.ModelSwitchEvent) {
 	modelChanged := ms.From.Model != nil && ms.To.Model != nil && !session.SameModelRef(ms.From.Model, ms.To.Model)
 	thinkingChanged := ms.From.ThinkingLevel != "" && ms.To.ThinkingLevel != "" && ms.From.ThinkingLevel != ms.To.ThinkingLevel
 	current := ms.To.Model
@@ -127,7 +127,7 @@ func viewModelSwitchPill(ms *session.ModelSwitchEvent) {
 			if effort == "" {
 				effort = ms.From.ThinkingLevel
 			}
-			viewModelSide(current, effort)
+			viewModelSide(ts, current, effort)
 			return
 		}
 		var leftModel *gateway.ModelRef
@@ -140,8 +140,8 @@ func viewModelSwitchPill(ms *session.ModelSwitchEvent) {
 		if thinkingChanged {
 			leftEffort = ms.From.ThinkingLevel
 		}
-		viewModelSide(leftModel, leftEffort)
-		theme.StaticIcon("arrow-right", theme.IconMD, style.Palette.TextMuted).Style(theme.TextIcon(theme.TextSM))
+		viewModelSide(ts, leftModel, leftEffort)
+		theme.StaticIcon("arrow-right", theme.IconMD, style.Palette.TextMuted).Style(theme.InlineIcon(ts.ProcessSize))
 		var rightModel *gateway.ModelRef
 		var rightEffort string
 		if modelChanged && ms.To.Model != nil {
@@ -150,7 +150,7 @@ func viewModelSwitchPill(ms *session.ModelSwitchEvent) {
 		if thinkingChanged {
 			rightEffort = ms.To.ThinkingLevel
 		}
-		viewModelSide(rightModel, rightEffort)
+		viewModelSide(ts, rightModel, rightEffort)
 	})
 }
 
@@ -173,7 +173,9 @@ func viewEventRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 						style.BorderColor(theme.BorderSubtle),
 					).Children(func() {
 						ui.Text(row.EventTitle).Selectable().Style(
-							style.FontSize(ts.UISize),
+							style.Font(ts.BodyFont),
+							style.FontSize(ts.MarkdownSize),
+							style.LineHeight(ts.BodyLineHeight),
 							style.TextColor(theme.Cyan),
 						)
 					})
@@ -212,9 +214,9 @@ func viewEventRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 				if row.EventBody == "" {
 					viewDividerLine(func() {
 						if row.ModelSwitch != nil {
-							viewModelSwitchPill(row.ModelSwitch)
+							viewModelSwitchPill(ts, row.ModelSwitch)
 						} else {
-							viewDividerLabel(icon, row.EventTitle, row.EventDetail, toneCol)
+							viewDividerLabel(ts, icon, row.EventTitle, row.EventDetail, toneCol)
 						}
 					})
 					return
@@ -286,7 +288,9 @@ func viewEventRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 					}
 					ui.Row().Style(style.Width(style.Fill), style.Align(style.Start), style.Gap(theme.Space2)).Children(func() {
 						ui.Text(clip(row.EventBody, 4000)).Selectable().Style(
-							theme.Text(theme.TextMD),
+							style.Font(ts.BodyFont),
+							style.FontSize(ts.ProcessSize),
+							style.LineHeight(ts.BodyLineHeight),
 							style.TextColor(style.Palette.TextMuted),
 							style.Grow(1),
 							style.MinWidth(0),
@@ -384,7 +388,8 @@ func viewNoticeText(ts *theme.ThemeState, key, body string) {
 	ui.Row().Style(style.Width(style.Fill), style.Align(style.Start), style.Gap(theme.Space2)).Children(func() {
 		ui.Text(clip(body, 4000)).Selectable().Style(
 			style.Font(ts.BodyFont),
-			style.FontSize(ts.CodeSize),
+			style.FontSize(ts.ProcessSize),
+			style.LineHeight(ts.BodyLineHeight),
 			style.TextColor(style.Palette.TextMuted),
 			style.Grow(1),
 			style.MinWidth(0),
@@ -447,7 +452,7 @@ func viewRetryRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 							meta += " · " + time.UnixMilli(att.Timestamp).Format("15:04:05")
 						}
 						ui.Column().Style(style.Width(style.Fill), style.Gap(theme.Space1)).Children(func() {
-							ui.Text(meta).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted))
+							ui.Text(meta).Style(style.FontSize(ts.ProcessSize), style.TextColor(style.Palette.TextMuted))
 							viewNoticeText(ts, fmt.Sprintf("copyretry:%s:%d", slot.ID, idx), att.ErrorMessage)
 						})
 					}

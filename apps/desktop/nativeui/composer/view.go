@@ -262,8 +262,25 @@ func composerKey(ts *theme.ThemeState, st *State, hub *session.Hub, key ui.Key, 
 	return st.OnShortcut != nil && st.OnShortcut(key, mods, empty)
 }
 
+func inputFace(ts *theme.ThemeState, st *State) (string, float32) {
+	if st.ShellMode() {
+		return ts.MonoFont(), ts.FontPx(theme.TextMD)
+	}
+	return ts.BodyFont(), ts.MarkdownSize.Get()
+}
+
+func inputLineHeight(ts *theme.ThemeState, st *State) float32 {
+	if st.ShellMode() {
+		return theme.LineBody
+	}
+	return ts.BodyLineHeight()
+}
+
 func buildComposerInput(ts *theme.ThemeState, st *State, hub *session.Hub, multiline bool) ui.Element {
-	lineH := func() float32 { return ts.UISize.Get() * 1.6 }
+	lineH := func() float32 {
+		_, size := inputFace(ts, st)
+		return size * inputLineHeight(ts, st)
+	}
 	host := ui.Box()
 	host.ObserveInput(func(ev ui.InputEvent) {
 		switch ev.Kind {
@@ -285,7 +302,8 @@ func buildComposerInput(ts *theme.ThemeState, st *State, hub *session.Hub, multi
 	})
 	hostSize := host.Size()
 	placeholderFont := func() s.Attr {
-		return s.Of(s.Font(ts.UIFont.Get()), s.FontSize(ts.UISize.Get()))
+		family, size := inputFace(ts, st)
+		return s.Of(s.Font(family), s.FontSize(size), s.LineHeight(inputLineHeight(ts, st)))
 	}
 	suggestion := ui.NewMemo(func() suggestionLayout {
 		text := st.offeredSuggestion()
@@ -339,18 +357,13 @@ func buildComposerInput(ts *theme.ThemeState, st *State, hub *session.Hub, multi
 		viewQuoteEditor(ts, st, hub, host)
 		ui.Dynamic(func() {
 			shell := st.ShellMode()
-			fontFamily := ""
-			fontSize := ts.UISize.Peek()
-			if shell {
-				fontFamily = ts.MonoFont()
-				fontSize = ts.FontPx(theme.TextMD)
-			}
+			fontFamily, fontSize := inputFace(ts, st)
 			ed := richtext.EditorBase(st.Doc, richtext.EditorOptions{
 				Label:       locales.ComposerInputLabel(),
 				Placeholder: placeholder.Get(),
 				Font:        fontFamily,
 				FontSize:    fontSize,
-				LineHeight:  1.6,
+				LineHeight:  inputLineHeight(ts, st),
 				NoMarkdown:  !st.RichText.Get() || shell,
 				NoScrollbar: !multiline,
 				OnChange: func() {

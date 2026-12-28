@@ -35,7 +35,7 @@ func viewStat(_ Context, p statProps) {
 	ui.Column().Style(style.Width(style.Fill), style.Gap(theme.SpaceHalf)).Children(func() {
 		ui.Text(p.Label).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted))
 		ui.Row().Style(style.Width(style.Fill), style.Align(style.Baseline), style.Gap(theme.Space2), style.Wrap(true)).Children(func() {
-			ui.Text(p.Value).Selectable().Style(theme.Text(theme.TextDisplay), style.FontWeight(theme.WeightSemibold), style.FontFeatures("tnum"), style.TextColor(valueColor))
+			ui.Text(p.Value).Selectable().Style(theme.DisplayText(), style.FontWeight(theme.WeightSemibold), style.FontFeatures("tnum"), style.TextColor(valueColor))
 			if p.Delta != "" {
 				ui.Text(p.Delta).Selectable().Style(theme.Text(theme.TextSM), style.FontWeight(theme.WeightMedium), style.FontFeatures("tnum"), style.TextColor(deltaColor))
 			}

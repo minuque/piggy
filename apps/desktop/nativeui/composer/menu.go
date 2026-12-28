@@ -108,7 +108,7 @@ func viewMenuHeader(st *State, hub *session.Hub, it MenuItem) {
 		s.Align(s.Center),
 		s.Gap(theme.Space2),
 	).Children(func() {
-		ui.Text(it.Name).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+		ui.Text(it.Name).Style(theme.Text(theme.TextSM), s.FontWeight(theme.WeightSemibold), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 		ui.Spacer()
 		if st.MenuSub.Peek() != "" {
 			back := ui.ButtonBase().Key("composer-menu-back").Label(locales.ComposerMenuBack()).Style(
@@ -186,11 +186,11 @@ func viewMenuRow(ts *theme.ThemeState, st *State, hub *session.Hub, it MenuItem)
 		case "file", "directory":
 			theme.FileIcon(it.Name, it.Kind == "directory", theme.IconMD).Style(theme.TextIcon(theme.TextMD))
 			highlightedName("", it.Name, it.Query, theme.WeightMedium)
-			kit.MiddleText(it.Detail, kit.PathTail(it.Detail), func() s.Attr { return s.FontSize(ts.FontPx(theme.TextMD)) }, s.TextColor(s.Palette.TextMuted))
+			kit.MiddleText(it.Detail, kit.PathTail(it.Detail), func() s.Attr { return s.FontSize(ts.FontPx(theme.TextSM)) }, s.TextColor(s.Palette.TextMuted))
 		case "session":
 			theme.StaticIcon("message-square", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
 			highlightedName("", it.Name, it.Query, theme.WeightMedium)
-			kit.CutTip(ui.Text(it.Detail).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Grow(1), s.MinWidth(0)))
+			kit.CutTip(ui.Text(it.Detail).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Grow(1), s.MinWidth(0)))
 		case "model-opt":
 			theme.ModelLogo(it.Model.Provider, it.Model.ID, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
 			ui.Text(it.Name).Style(theme.Text(theme.TextMD), s.FontWeight(func() s.Weight {
@@ -220,12 +220,12 @@ func viewMenuRow(ts *theme.ThemeState, st *State, hub *session.Hub, it MenuItem)
 			}
 		case "setting":
 			highlightedName("/", it.Name, it.Query, theme.WeightMedium)
-			kit.CutTip(ui.Text(it.Detail).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Grow(1), s.MinWidth(0)))
+			kit.CutTip(ui.Text(it.Detail).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Grow(1), s.MinWidth(0)))
 			ui.Text(func() string { return settingCurrentValue(st, hub, it.Name) }).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.NoShrink(true))
 			theme.StaticIcon("chevron-right", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
 		default:
 			highlightedName("/", it.Name, it.Query, theme.WeightMedium)
-			kit.CutTip(ui.Text(it.Detail).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Grow(1), s.MinWidth(0)))
+			kit.CutTip(ui.Text(it.Detail).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Grow(1), s.MinWidth(0)))
 			if it.Kind == "extension" {
 				ui.Text(locales.ComposerExtCommand()).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.NoShrink(true))
 			}

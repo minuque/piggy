@@ -20,7 +20,7 @@ import (
 const userCollapsedLines = 12
 
 func userCollapsedMaxHeight(ts *theme.ThemeState) float32 {
-	return ts.MarkdownSize.Get() * ts.MarkdownLineHeight.Get() * userCollapsedLines
+	return ts.MarkdownSize.Get() * ts.BodyLineHeight() * userCollapsedLines
 }
 
 type userBody struct {
@@ -273,7 +273,7 @@ func viewUserReplyCard(ts *theme.ThemeState, st *State, key string, part session
 			ui.Text(part.Comment).Selectable().Style(
 				style.Font(ts.BodyFont),
 				style.FontSize(ts.MarkdownSize),
-				style.LineHeight(ts.MarkdownLineHeight),
+				style.LineHeight(ts.BodyLineHeight),
 				style.TextColor(style.Palette.Text),
 			)
 		}

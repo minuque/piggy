@@ -118,7 +118,7 @@ func viewToolTaskCard(ts *theme.ThemeState, hub *session.Hub, key string, entry 
 					taskIndicator(t.Status)
 					running := t.Status == "running"
 					kit.RollText(name, running,
-						theme.Text(theme.TextMD),
+						style.FontSize(ts.ProcessSize),
 						style.FontWeight(theme.WeightMedium),
 						style.When(!running, style.TextColor(style.Palette.Text)),
 						style.NoShrink(true),
@@ -130,7 +130,7 @@ func viewToolTaskCard(ts *theme.ThemeState, hub *session.Hub, key string, entry 
 						}
 						kit.CutTip(ui.Text(detail).Style(
 							style.Font(ts.BodyFont),
-							style.FontSize(func() float32 { return max(10, ts.CodeSize.Get()-0.5) }),
+							style.FontSize(func() float32 { return max(10, ts.ProcessSize()-1) }),
 							style.TextColor(col),
 							style.SingleLine(true),
 							style.Grow(1),
@@ -144,6 +144,7 @@ func viewToolTaskCard(ts *theme.ThemeState, hub *session.Hub, key string, entry 
 							style.Font(ts.BodyFont),
 							theme.Text(theme.TextSM),
 							style.TextColor(style.Palette.TextMuted),
+							style.FontFeatures("tnum"),
 							style.NoShrink(true),
 						)
 					}

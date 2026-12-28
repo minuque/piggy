@@ -25,7 +25,6 @@ func resetAppearance(st *State, hub *session.Hub) {
 		"uiSize":              d.UISize,
 		"markdownFont":        d.MarkdownFont,
 		"markdownSize":        d.MarkdownSize,
-		"markdownLineHeight":  d.MarkdownLineHeight,
 		"codeFont":            d.CodeFont,
 		"codeSize":            d.CodeSize,
 	})

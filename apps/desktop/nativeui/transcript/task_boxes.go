@@ -169,7 +169,7 @@ func viewTaskBoxRowWithDialog(ts *theme.ThemeState, st *State, hub *session.Hub,
 				}
 			})
 			ui.Text(func() string { return itemMemo.Get().Title }).Style(
-				theme.Text(theme.TextMD),
+				style.FontSize(ts.ProcessSize),
 				style.FontWeight(theme.WeightMedium),
 				style.TextColor(style.Palette.Text),
 				style.SingleLine(true),
@@ -184,7 +184,7 @@ func viewTaskBoxRowWithDialog(ts *theme.ThemeState, st *State, hub *session.Hub,
 			})
 			ui.Show(func() bool { return itemMemo.Get().Detail != "" }, func() {
 				ui.Text(func() string { return itemMemo.Get().Detail }).Style(
-					theme.Text(theme.TextMD),
+					style.FontSize(ts.ProcessSize),
 					style.SingleLine(true),
 					style.MinWidth(0),
 					style.TextColor(func() style.Color {

@@ -136,6 +136,7 @@ func viewQueueCollapsedRow(st *State, count int) {
 			s.SingleLine(true),
 			s.Grow(1),
 			s.MinWidth(0),
+			s.FontFeatures("tnum"),
 		)
 		kit.DisclosureChevron(btn, st.Queue.BoardExpanded.Get, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
 	})
@@ -164,7 +165,7 @@ func viewQueueMoreToggle(st *State, expanded bool, hidden int) {
 	})
 	btn.Children(func() {
 		theme.StaticIcon("chevron-down", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextSM), s.Rotate(angle))
-		ui.Text(label).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+		ui.Text(label).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.FontFeatures("tnum"))
 	})
 }
 

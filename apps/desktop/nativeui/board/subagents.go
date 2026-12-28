@@ -200,6 +200,7 @@ func ViewSubagents(ts *theme.ThemeState, bar *SubagentBar, hub *session.Hub) {
 								styleStrongWeight(),
 								s.TextColor(s.Palette.Text),
 								s.NoShrink(true),
+								s.FontFeatures("tnum"),
 							)
 							detail := latestWorkDetail(running)
 							ui.Show(func() bool { return !bar.Open.Get() && detail != "" }, func() {
@@ -227,6 +228,7 @@ func ViewSubagents(ts *theme.ThemeState, bar *SubagentBar, hub *session.Hub) {
 								s.SingleLine(true),
 								s.Grow(1),
 								s.MinWidth(0),
+								s.FontFeatures("tnum"),
 							)
 						}
 					})
@@ -416,15 +418,7 @@ func viewSubagentRowContent(bar *SubagentBar, hub *session.Hub, row session.Suba
 			s.NoShrink(true),
 		))
 		if row.Model != "" {
-			ui.Text(row.Model).Style(
-				theme.Text(theme.TextXS),
-				s.TextColor(s.Palette.TextMuted),
-				s.Padding(0, theme.Space1),
-				s.Radius(theme.RadiusXS),
-				s.Background(theme.HoverBg),
-				s.SingleLine(true),
-				s.NoShrink(true),
-			)
+			kit.Tag(row.Model, s.Palette.TextMuted, theme.HoverBg)
 		}
 		detail, tone := row.Error, s.Palette.Danger
 		if detail == "" {

@@ -119,7 +119,7 @@ func (w *Workbench) viewHomeGreeting(bottom func() float32) {
 
 			if !hasProject {
 				ui.Text(line).Style(
-					theme.Text(theme.TextDisplay),
+					theme.DisplayText(),
 					style.FontWeight(theme.WeightMedium),
 					style.TextColor(style.Palette.Text),
 					style.TextAlign(style.Center),
@@ -140,15 +140,17 @@ func (w *Workbench) viewHomeGreeting(bottom func() float32) {
 			}
 
 			prefix, suffix, ok := strings.Cut(line, homeProjectSentinel)
+			prefix, suffix = strings.TrimSpace(prefix), strings.TrimSpace(suffix)
 			ui.Row().Style(
-				style.Align(style.Center),
+				style.Align(style.Baseline),
 				style.Justify(style.Center),
 				style.Wrap(true),
+				style.GapY(theme.Space1),
 				style.MaxWidth(w.themeState.ChatWidthLength),
 			).Children(func() {
 				if ok && prefix != "" {
 					ui.Text(prefix).Style(
-						theme.Text(theme.TextDisplay),
+						theme.DisplayText(),
 						style.FontWeight(theme.WeightMedium),
 						style.TextColor(style.Palette.Text),
 					)
@@ -156,7 +158,7 @@ func (w *Workbench) viewHomeGreeting(bottom func() float32) {
 				w.viewHomeProjectTrigger(name, cwd)
 				if ok && suffix != "" {
 					ui.Text(suffix).Style(
-						theme.Text(theme.TextDisplay),
+						theme.DisplayText(),
 						style.FontWeight(theme.WeightMedium),
 						style.TextColor(style.Palette.Text),
 					)
@@ -169,7 +171,7 @@ func (w *Workbench) viewHomeGreeting(bottom func() float32) {
 func (w *Workbench) viewHomeProjectTrigger(name, activeCwd string) {
 	trigger := ui.ButtonBase().Key("home-project-picker").Label(locales.HomeSwitchProject()).Tooltip(locales.HomeSwitchProject()).Style(
 		style.Padding(0, theme.Space1),
-		style.Margin(0, theme.SpaceHalf),
+		style.MinWidth(0),
 		style.Radius(theme.RadiusSM),
 		style.Align(style.Center),
 		style.Cursor(style.CursorPointer),
@@ -190,12 +192,16 @@ func (w *Workbench) viewHomeProjectTrigger(name, activeCwd string) {
 			style.Padding(0, 0, theme.SpaceHalf, 0),
 			style.BorderWidth(0, 0, 1, 0),
 			style.BorderColor(theme.TextFaint),
+			style.MinWidth(0),
 		).Children(func() {
-			ui.Text(name).Style(
-				theme.Text(theme.TextDisplay),
+			kit.CutTip(ui.Text(name).Style(
+				theme.DisplayText(),
 				style.FontWeight(theme.WeightMedium),
 				style.TextColor(style.Palette.Text),
-			)
+				style.SingleLine(true),
+				style.MinWidth(0),
+				style.MaxWidth(320),
+			))
 		})
 	})
 

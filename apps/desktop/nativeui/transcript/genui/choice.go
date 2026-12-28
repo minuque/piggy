@@ -138,7 +138,7 @@ func viewOption(c Context, control ui.Element, option choiceOption, picked func(
 					return style.Palette.TextMuted
 				}))
 				if option.Description != "" {
-					ui.Text(option.Description).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted))
+					ui.Text(option.Description).Style(theme.Text(theme.TextSM), style.LineHeight(theme.LineCompact), style.TextColor(style.Palette.TextMuted))
 				}
 			})
 		})

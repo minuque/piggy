@@ -13,6 +13,8 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
+const modelNameMaxWidth = 200
+
 type modelRow struct {
 	key      string
 	header   bool
@@ -125,7 +127,9 @@ func ModelPicker(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerSpec) {
 						}
 						return s.Palette.TextMuted
 					}),
-					s.MaxLines(1),
+					s.SingleLine(true),
+					s.MaxWidth(modelNameMaxWidth),
+					s.MinWidth(0),
 				).
 				ContentTransition(ui.ContentTransition{Numeric: true})
 			ui.Show(hasEffort, func() {

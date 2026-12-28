@@ -17,8 +17,7 @@ import (
 )
 
 const (
-	thoughtLineHeight  float32 = 1.6
-	toolCodeLineHeight float32 = 1.4
+	toolCodeLineHeight float32 = theme.LineCompact
 )
 
 func failedCountParts(n int) (prefix, num, suffix string) {
@@ -181,7 +180,7 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 					ui.Show(hasDuration, func() {
 						ui.Text(durationText).Style(
 							style.Font(ts.BodyFont),
-							style.FontSize(func() float32 { return max(10, ts.ProcessSize()-0.5) }),
+							style.FontSize(func() float32 { return max(10, ts.ProcessSize()-1) }),
 							style.Margin(0, 0, 0, theme.SpaceHalf),
 							style.NoShrink(true),
 							style.TextColor(style.Palette.TextMuted),
@@ -275,7 +274,7 @@ func viewThoughtQuote(ts *theme.ThemeState, text string) {
 		ui.Text(text).Selectable().Style(
 			style.Font(ts.BodyFont),
 			style.FontSize(ts.ProcessSize),
-			style.LineHeight(thoughtLineHeight),
+			style.LineHeight(ts.BodyLineHeight),
 			style.TextColor(style.Palette.TextMuted),
 			style.Grow(1),
 			style.MinWidth(0),
@@ -309,6 +308,7 @@ func viewThoughtStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hu
 				style.FontSize(func() float32 { return max(10, ts.ProcessSize()-1) }),
 				style.TextColor(style.Palette.TextMuted),
 				style.NoShrink(true),
+				style.FontFeatures("tnum"),
 			)
 		})
 	}

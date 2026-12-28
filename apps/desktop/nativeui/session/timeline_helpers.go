@@ -418,9 +418,9 @@ func formatSeconds(sec int64) string {
 	case sec < 60:
 		return fmt.Sprintf("%ds", sec)
 	case sec < 3600:
-		return fmt.Sprintf("%dm %02ds", sec/60, sec%60)
+		return fmt.Sprintf("%dm\u00A0%02ds", sec/60, sec%60)
 	default:
-		return fmt.Sprintf("%dh %02dm", sec/3600, sec/60%60)
+		return fmt.Sprintf("%dh\u00A0%02dm", sec/3600, sec/60%60)
 	}
 }
 

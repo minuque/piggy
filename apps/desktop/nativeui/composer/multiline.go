@@ -49,22 +49,21 @@ func shouldUseMultiline(ts *theme.ThemeState, st *State, hub *session.Hub) bool 
 		return true
 	}
 	maxW := float32(720)
-	uiFont := ""
-	uiSize := float32(14)
+	family := ""
+	size := float32(15)
 	if ts != nil {
 		if w := ts.ChatMaxWidth.Peek(); w > 0 {
 			maxW = w
 		} else {
 			maxW = 1200
 		}
-		uiFont = ts.UIFont.Peek()
-		uiSize = ts.UISize.Peek()
+		family, size = inputFace(ts, st)
 	}
 	slotW := st.SingleLineWidth
 	if slotW < 120 {
 		slotW = max(180, maxW-140)
 	}
-	textW := ui.ShapeText(draft, s.Of(s.Font(uiFont), s.FontSize(uiSize)), 0).Width + st.chipWidth() + reserved
+	textW := ui.ShapeText(draft, s.Of(s.Font(family), s.FontSize(size)), 0).Width + st.chipWidth() + reserved
 	if st.Multiline.Peek() {
 		return textW > slotW-40
 	}

@@ -21,7 +21,6 @@ var (
 	sidebarModeValues   = []string{"folders", "inbox"}
 	uiSizeOptions       = []string{"12px", "13px", "14px", "15px", "16px"}
 	markdownSizeOptions = []string{"12px", "13px", "14px", "15px", "16px", "17px", "18px", "19px", "20px"}
-	markdownLHOptions   = []string{"1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "2.0"}
 	codeSizeOptions     = []string{"10px", "11px", "12px", "13px", "14px", "15px", "16px"}
 )
 
@@ -39,7 +38,6 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 	chatWidthSig := ui.NewSignal(chatMaxWidthSlider(st.Prefs.ChatMaxWidth))
 	uiSizeSel := ui.NewSignal(fmt.Sprintf("%dpx", normalizeSize(st.Prefs.UISize, 12, 16, def.UISize)))
 	mdSizeSel := ui.NewSignal(fmt.Sprintf("%dpx", normalizeSize(st.Prefs.MarkdownSize, 12, 20, def.MarkdownSize)))
-	mdLHSel := ui.NewSignal(formatLineHeight(st.Prefs.MarkdownLineHeight))
 	codeSizeSel := ui.NewSignal(fmt.Sprintf("%dpx", normalizeSize(st.Prefs.CodeSize, 10, 16, def.CodeSize)))
 	glass := ui.NewSignal(st.Prefs.Glass)
 	richText := ui.NewSignal(st.Prefs.ComposerRichText)
@@ -55,7 +53,6 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 		chatWidthSig.Set(chatMaxWidthSlider(p.ChatMaxWidth))
 		uiSizeSel.Set(fmt.Sprintf("%dpx", normalizeSize(p.UISize, 12, 16, def.UISize)))
 		mdSizeSel.Set(fmt.Sprintf("%dpx", normalizeSize(p.MarkdownSize, 12, 20, def.MarkdownSize)))
-		mdLHSel.Set(formatLineHeight(p.MarkdownLineHeight))
 		codeSizeSel.Set(fmt.Sprintf("%dpx", normalizeSize(p.CodeSize, 10, 16, def.CodeSize)))
 		glass.Set(p.Glass)
 		richText.Set(p.ComposerRichText)
@@ -290,32 +287,6 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 			)
 		},
 		func() {
-			commitMarkdownLH := func(lh float64) {
-				lh = session.NormalizeMarkdownLineHeight(lh)
-				if lh == st.Prefs.MarkdownLineHeight {
-					return
-				}
-				st.Prefs.MarkdownLineHeight = lh
-				st.PrefsSig.Set(st.Prefs)
-				hub.Prefs.MarkdownLineHeight = lh
-				if act.OnThemePref != nil {
-					act.OnThemePref()
-				}
-				st.PatchPreferences(hub, map[string]any{"markdownLineHeight": lh})
-			}
-			shared.RowWithReset("row-md-line-height", locales.AppearanceMdLineHeight(), locales.AppearanceMdLineHeightDesc(),
-				func() bool {
-					return session.NormalizeMarkdownLineHeight(st.PrefsSig.Get().MarkdownLineHeight) != def.MarkdownLineHeight
-				},
-				func() { commitMarkdownLH(def.MarkdownLineHeight) },
-				func() {
-					kit.Select(mdLHSel, markdownLHOptions).Key("pref-md-line-height").Style(style.Width(220)).OnChange(func() {
-						commitMarkdownLH(parseFloat(mdLHSel.Peek(), def.MarkdownLineHeight))
-					})
-				},
-			)
-		},
-		func() {
 			commitCodeFont := func(val string) {
 				st.Prefs.CodeFont = val
 				st.PrefsSig.Set(st.Prefs)
@@ -490,12 +461,12 @@ func viewAppearancePreview(ts *theme.ThemeState, st *State) {
 				style.FontWeight(theme.WeightSemibold),
 			)
 			ui.Text(locales.AppearancePreviewBody()).
-				Style(style.Font(ts.BodyFont), style.FontSize(ts.MarkdownSize), style.LineHeight(ts.MarkdownLineHeight), style.TextColor(style.Palette.Text))
+				Style(style.Font(ts.BodyFont), style.FontSize(ts.MarkdownSize), style.LineHeight(ts.BodyLineHeight), style.TextColor(style.Palette.Text))
 			ui.Row().Style(style.Align(style.Center), style.Gap(theme.Space2)).Children(func() {
-				ui.Text(locales.AppearancePreviewTools()).Style(style.Font(ts.BodyFont), style.FontSize(ts.CodeSize), style.TextColor(style.Palette.TextMuted))
+				ui.Text(locales.AppearancePreviewTools()).Style(style.Font(ts.BodyFont), style.FontSize(ts.ProcessSize), style.TextColor(style.Palette.TextMuted))
 				kit.DiffChip(ts, "+12", style.Palette.Success, theme.SuccessSubtle)
 				kit.DiffChip(ts, "-4", style.Palette.Danger, theme.DangerSubtle)
-				ui.Text("3s").Style(style.Font(ts.BodyFont), style.FontSize(func() float32 { return max(10, ts.CodeSize.Get()-0.5) }), style.TextColor(style.Palette.TextMuted))
+				ui.Text("3s").Style(style.Font(ts.BodyFont), style.FontSize(func() float32 { return max(10, ts.ProcessSize()-1) }), style.FontFeatures("tnum"), style.TextColor(style.Palette.TextMuted))
 			})
 
 			ui.Column().Style(
@@ -528,18 +499,6 @@ func parsePx(s string, fallback int) int {
 		return fallback
 	}
 	return n
-}
-
-func formatLineHeight(v float64) string {
-	return fmt.Sprintf("%.1f", session.NormalizeMarkdownLineHeight(v))
-}
-
-func parseFloat(s string, fallback float64) float64 {
-	v, err := strconv.ParseFloat(strings.TrimSpace(s), 64)
-	if err != nil {
-		return fallback
-	}
-	return session.NormalizeMarkdownLineHeight(v)
 }
 
 func chatMaxWidthSlider(width int) float64 {

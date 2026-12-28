@@ -2,12 +2,12 @@
 
 只记与 `mygo/ui` 原生渲染契合的视觉偏好与约束。设计 token 集中在 [`apps/desktop/nativeui/theme`](../apps/desktop/nativeui/theme)：`palette.go` 放颜色，`tokens.go` 放字号、字重、间距、圆角、控件高、图标尺寸、阴影与动效。界面代码只引用 token，写死数值会被 `nativeui/arch_test.go` 拦下。
 
-- **字号** 用 `theme.Text`，自动跟随「界面字号」；测量文字宽度时用 `theme.TextNow`。
-- **Markdown** 只有正文设置一套排版：字体、字号、行高与代码字号全部取自 `ts.MarkdownTheme`，独立阅读页用 `ts.MarkdownOptions`，不按场景另调；预览弹窗的正文宽度同对话区。整页弹窗的尺寸统一用 `theme.PageDialogSurface`。
+- **字号与字距** 用 `theme.Text`，测量用 `theme.TextNow`；大标题用 `DisplayText` / `HeroText` 收负字距紧行高，全大写微标签用 `TextTrack(..., TrackCaps)`；动态数字开 `tnum`，数值单位用 `FormatUnit`。
+- **Markdown** 只有正文一套排版（默认 14px / 1.6 / 800px，行内代码沿用正文字体），取 `ts.MarkdownTheme` / `MarkdownOptions`；预览宽同对话区；整页弹窗用 `PageDialogSurface`。
 - **状态色** 文字、图标、圆点与边框用 `Palette.Success`、`Palette.Warning`、`Palette.Danger` 与 `theme.Cyan`；浅底用同色相派生的 `*Subtle`；`DangerSolid` 只做白字白图标的实心底。停止类文字按钮平时中性，悬停转 `Danger`，用 `kit.StopButton` 或 `kit.StopHover`。悬停与按下态从底色 `Mix` 派生，不单设 token。状态描边用 `theme.Line`。
 - **配色方案** 切换方案时不许新建 `s.LightDark`（全局只有 224 对）：跟随方案的颜色用 `Palette` 色或其半透明，`AccentInk`、`SurfaceCard` 借用 `Palette.Inverse*`。代码固定 GitHub 配色。
-- **间距** 以 4px 为基础单位，2px 半档只给紧凑的列表与徽标。
-- **图标尺寸** 默认小图标用 `theme.IconSM`（10px），默认图标用 `theme.IconMD`（14px），更大用 `IconLG`、`IconXL`、`Icon2XL`。与文字同行的图标跟随文字：`theme.TextIcon` 配 `theme.Text`，自定字号用 `theme.InlineIcon`，尺寸由 `theme.InlineIconSize` 落到 12/14/16/18/24；纯图标按钮与固定框内的图标保持固定。
+- **间距与分隔线** 4px 基准，2px 半档仅给紧凑列表与徽标；设置卡片内保留通栏 `ui.Divider()` 贴合外边框，行保持静默无焦点。
+- **图标尺寸** 默认 `IconMD`（14px）、小图标 `IconSM`（10px）；同行图标用 `TextIcon` / `InlineIcon` 随文字缩放，纯图标按钮与固定框保持固定。
 - **弹层** 用 `PopoverSurface`、`DialogSurface`、`TooltipSurface`，不另写阴影与边框。
 - **弹层动画** 对话框用 `kit.Dialog`、`kit.DialogBase`、`kit.DialogFor` 打开，入场出场只用 kit 现成的：对话框面板 `kit.DialogPanelMotion`、遮罩 `kit.DialogBackdropMotion`、弹层 `kit.PopoverMotion`，不另写也不省略，漏接时 `nativeui/arch_test.go` 会报错。
 - **列表弹层** 用 `kit.PopoverSearch`、`kit.PopoverList`、`kit.PopoverRow` 组合，行圆角由弹层圆角减 `theme.PopoverInset` 得出；其他嵌套容器也按「内圆角 = 外圆角 − 内边距」取值。

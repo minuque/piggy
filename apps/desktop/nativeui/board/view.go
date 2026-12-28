@@ -73,7 +73,7 @@ func viewConfirmRow(q session.BoardQuestion, ready func() bool, onDeny, onAllow 
 				theme.Text(theme.TextLG),
 				s.FontWeight(theme.WeightMedium),
 				s.TextColor(s.Palette.Text),
-				s.SingleLine(q.Message == ""),
+				s.LineHeight(theme.LineCompact),
 				s.Grow(1),
 				s.MinWidth(0),
 			)
@@ -113,7 +113,7 @@ func viewConfirmRow(q session.BoardQuestion, ready func() bool, onDeny, onAllow 
 				s.MaxHeight(confirmMessageMaxHeight),
 				s.Padding(0, theme.Space1, 0, theme.Space6),
 			).Children(func() {
-				ui.Text(q.Message).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted))
+				ui.Text(q.Message).Style(theme.Text(theme.TextMD), s.LineHeight(theme.LineCompact), s.TextColor(s.Palette.TextMuted))
 			})
 		}
 	})
@@ -359,7 +359,7 @@ func viewActiveBoard(ts *theme.ThemeState, st *State, hub *session.Hub, b *sessi
 			viewStep("body", func(step int) {
 				q := b.Questions[step]
 				if q.Message != "" {
-					ui.Text(q.Message).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted), s.Padding(0, theme.Space2))
+					ui.Text(q.Message).Style(theme.Text(theme.TextMD), s.LineHeight(theme.LineCompact), s.TextColor(s.Palette.TextMuted), s.Padding(0, theme.Space2))
 				}
 
 				if len(q.Options) > 0 {
@@ -385,7 +385,7 @@ func viewActiveBoard(ts *theme.ThemeState, st *State, hub *session.Hub, b *sessi
 								ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf)).Children(func() {
 									ui.Text(option.Label).Style(optionLabelStyle(isPicked))
 									if option.Description != "" {
-										ui.Text(option.Description).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
+										ui.Text(option.Description).Style(theme.Text(theme.TextSM), s.LineHeight(theme.LineCompact), s.TextColor(s.Palette.TextMuted))
 									}
 								})
 								viewOptionKey(idx, isPicked)

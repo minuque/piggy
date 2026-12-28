@@ -158,6 +158,7 @@ func viewToolStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *
 				style.FontSize(func() float32 { return max(10, ts.ProcessSize()-1) }),
 				style.TextColor(style.Palette.TextMuted),
 				style.NoShrink(true),
+				style.FontFeatures("tnum"),
 			)
 		})
 		viewDisclosureChevron(hoverTarget, open, theme.IconMD).Style(theme.InlineIcon(ts.ProcessSize))

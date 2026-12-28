@@ -205,7 +205,7 @@ func viewProviderConnection(ts *theme.ThemeState, st *State, hub *session.Hub, a
 				if prov.Kind == "custom" {
 					kvRow(locales.ProviderBaseUrl(), prov.BaseURL, ts.MonoFont(), func() { viewProviderActions(st, hub, prov) })
 					if prov.API != "" {
-						ui.Box().Style(s.Width(s.Fill), s.Padding(0, theme.Space4)).Children(func() { ui.Divider() })
+						ui.Divider()
 						kvRow(locales.ProviderApiType(), prov.API, ts.MonoFont(), nil)
 					}
 					return

@@ -117,7 +117,7 @@ func stage(st *State, act Actions, step string) {
 				return locales.OnboardingModelsTitle()
 			}
 			return projectTitle(st)
-		}).Style(theme.Text(theme.TextHero), s.FontWeight(theme.WeightSemibold), s.TextColor(theme.White))
+		}).Style(theme.HeroText(), s.FontWeight(theme.WeightSemibold), s.TextColor(theme.White))
 		ui.Column().Key("ob-sheet").Style(
 			s.Width(s.Fill),
 			s.Padding(theme.Space4),

@@ -10642,13 +10642,13 @@ func (msgs Messages) AppearanceMdFont() string {
 	return Catalog.Format(msgs.locale, "appearanceMdFont", nil)
 }
 
-// AppearanceMdFontDesc says "Font of Markdown text in conversations. Leave empty to use the interface font"
+// AppearanceMdFontDesc says "Font of conversation text, the composer and tool activity. Leave empty to use the interface font"
 // in the language the app shows.
 func AppearanceMdFontDesc() string {
 	return Catalog.Say("appearanceMdFontDesc", nil)
 }
 
-// AppearanceMdFontDesc says "Font of Markdown text in conversations. Leave empty to use the interface font"
+// AppearanceMdFontDesc says "Font of conversation text, the composer and tool activity. Leave empty to use the interface font"
 // in the language of msgs.
 func (msgs Messages) AppearanceMdFontDesc() string {
 	return Catalog.Format(msgs.locale, "appearanceMdFontDesc", nil)
@@ -10678,40 +10678,16 @@ func (msgs Messages) AppearanceMdSize() string {
 	return Catalog.Format(msgs.locale, "appearanceMdSize", nil)
 }
 
-// AppearanceMdSizeDesc says "Reading size of Markdown text in conversations"
+// AppearanceMdSizeDesc says "Text size of conversation text, the composer and tool activity"
 // in the language the app shows.
 func AppearanceMdSizeDesc() string {
 	return Catalog.Say("appearanceMdSizeDesc", nil)
 }
 
-// AppearanceMdSizeDesc says "Reading size of Markdown text in conversations"
+// AppearanceMdSizeDesc says "Text size of conversation text, the composer and tool activity"
 // in the language of msgs.
 func (msgs Messages) AppearanceMdSizeDesc() string {
 	return Catalog.Format(msgs.locale, "appearanceMdSizeDesc", nil)
-}
-
-// AppearanceMdLineHeight says "Markdown line height"
-// in the language the app shows.
-func AppearanceMdLineHeight() string {
-	return Catalog.Say("appearanceMdLineHeight", nil)
-}
-
-// AppearanceMdLineHeight says "Markdown line height"
-// in the language of msgs.
-func (msgs Messages) AppearanceMdLineHeight() string {
-	return Catalog.Format(msgs.locale, "appearanceMdLineHeight", nil)
-}
-
-// AppearanceMdLineHeightDesc says "Line spacing of Markdown paragraphs in conversations"
-// in the language the app shows.
-func AppearanceMdLineHeightDesc() string {
-	return Catalog.Say("appearanceMdLineHeightDesc", nil)
-}
-
-// AppearanceMdLineHeightDesc says "Line spacing of Markdown paragraphs in conversations"
-// in the language of msgs.
-func (msgs Messages) AppearanceMdLineHeightDesc() string {
-	return Catalog.Format(msgs.locale, "appearanceMdLineHeightDesc", nil)
 }
 
 // AppearanceCodeFont says "Code font"
@@ -10726,13 +10702,13 @@ func (msgs Messages) AppearanceCodeFont() string {
 	return Catalog.Format(msgs.locale, "appearanceCodeFont", nil)
 }
 
-// AppearanceCodeFontDesc says "Used by code blocks and editors in any form"
+// AppearanceCodeFontDesc says "Used by all code blocks and editors"
 // in the language the app shows.
 func AppearanceCodeFontDesc() string {
 	return Catalog.Say("appearanceCodeFontDesc", nil)
 }
 
-// AppearanceCodeFontDesc says "Used by code blocks and editors in any form"
+// AppearanceCodeFontDesc says "Used by all code blocks and editors"
 // in the language of msgs.
 func (msgs Messages) AppearanceCodeFontDesc() string {
 	return Catalog.Format(msgs.locale, "appearanceCodeFontDesc", nil)
@@ -10762,13 +10738,13 @@ func (msgs Messages) AppearanceCodeSize() string {
 	return Catalog.Format(msgs.locale, "appearanceCodeSize", nil)
 }
 
-// AppearanceCodeSizeDesc says "Font size of tool summaries, tool call rows, code blocks and editors"
+// AppearanceCodeSizeDesc says "Font size of code blocks, tool code output and editors"
 // in the language the app shows.
 func AppearanceCodeSizeDesc() string {
 	return Catalog.Say("appearanceCodeSizeDesc", nil)
 }
 
-// AppearanceCodeSizeDesc says "Font size of tool summaries, tool call rows, code blocks and editors"
+// AppearanceCodeSizeDesc says "Font size of code blocks, tool code output and editors"
 // in the language of msgs.
 func (msgs Messages) AppearanceCodeSizeDesc() string {
 	return Catalog.Format(msgs.locale, "appearanceCodeSizeDesc", nil)

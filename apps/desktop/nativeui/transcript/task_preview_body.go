@@ -123,7 +123,7 @@ func viewPreviewPrompt(ts *theme.ThemeState, prompt string, expanded *ui.Signal[
 		text := ui.Text(prompt).Selectable().Style(
 			style.Font(ts.BodyFont),
 			style.FontSize(ts.MarkdownSize),
-			style.LineHeight(ts.MarkdownLineHeight),
+			style.LineHeight(ts.BodyLineHeight),
 			style.TextColor(style.Palette.TextMuted),
 			style.MaxLines(func() int {
 				if expanded.Get() {
@@ -169,6 +169,7 @@ func viewPreviewStatusBox(ts *theme.ThemeState, status session.WorkItemStatus, t
 		ui.Text(text).Selectable().Style(
 			style.Font(ts.BodyFont),
 			theme.Text(theme.TextMD),
+			style.LineHeight(theme.LineCompact),
 			style.TextColor(style.Palette.Text),
 			style.Grow(1),
 			style.MinWidth(0),
@@ -176,7 +177,8 @@ func viewPreviewStatusBox(ts *theme.ThemeState, status session.WorkItemStatus, t
 	})
 }
 
-func viewPreviewActivity(item session.WorkItem) {
+func viewPreviewActivity(ts *theme.ThemeState, item session.WorkItem) {
+	lineHeight := func() float32 { return ts.FontPx(theme.TextMD) * theme.LineCompact }
 	ui.Column().Style(style.Width(style.Fill), style.Gap(theme.Space2)).Children(func() {
 		for i, step := range item.Steps {
 			last := i == len(item.Steps)-1
@@ -191,7 +193,7 @@ func viewPreviewActivity(item session.WorkItem) {
 						ui.Box().Style(
 							style.Position(style.Absolute),
 							style.Left((theme.IconLG-1)/2),
-							style.Top(theme.Space5),
+							style.Top(lineHeight),
 							style.Bottom(-theme.Space2),
 							style.Width(1),
 							style.Background(style.Palette.Border),
@@ -199,7 +201,7 @@ func viewPreviewActivity(item session.WorkItem) {
 					}
 					ui.Box().Style(
 						style.Width(style.Fill),
-						style.Height(theme.Space5),
+						style.Height(lineHeight),
 						style.Align(style.Center),
 						style.Justify(style.Center),
 					).Children(func() {
@@ -222,6 +224,7 @@ func viewPreviewActivity(item session.WorkItem) {
 				}
 				ui.Text(step).Selectable().Style(
 					theme.Text(theme.TextMD),
+					style.LineHeight(theme.LineCompact),
 					style.TextColor(col),
 					style.Grow(1),
 					style.MinWidth(0),
@@ -297,7 +300,7 @@ func viewPreviewAgentBody(ts *theme.ThemeState, st *State, item session.WorkItem
 			viewPreviewStatusBox(ts, item.Status, cmp.Or(strings.TrimSpace(item.Detail), locales.DispatchWaiting()))
 		}
 		if len(item.Steps) > 0 {
-			viewPreviewSection(locales.TaskSectionActivity(), func() { viewPreviewActivity(item) })
+			viewPreviewSection(locales.TaskSectionActivity(), func() { viewPreviewActivity(ts, item) })
 		}
 	})
 }

@@ -139,13 +139,14 @@ func viewNonSubagentWorkRow(hub *session.Hub, it session.WorkItem) {
 			OnClick(func() { previewWork(hub, item, btn) })
 		btn.Children(func() {
 			workBarIcon(item)
-			ui.Text(item.Title).Style(
+			kit.CutTip(ui.Text(item.Title).Style(
 				theme.Text(theme.TextMD),
 				s.FontWeight(theme.WeightMedium),
 				s.TextColor(s.Palette.Text),
 				s.SingleLine(true),
+				s.MaxWidth(subagentNameMaxWidth),
 				s.NoShrink(true),
-			)
+			))
 			if item.Kind == session.WorkDispatch {
 				ui.Text(locales.TaskKindDispatch()).Style(
 					theme.Text(theme.TextSM),

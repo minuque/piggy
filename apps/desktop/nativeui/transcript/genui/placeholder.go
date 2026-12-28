@@ -26,9 +26,9 @@ func viewNotice(icon, message, alt string) {
 	).Children(func() {
 		theme.StaticIcon(icon, theme.IconMD, style.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD), style.NoShrink(true))
 		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(theme.SpaceHalf)).Children(func() {
-			ui.Text(message).Style(theme.Text(theme.TextMD), style.TextColor(style.Palette.TextMuted))
+			ui.Text(message).Style(theme.Text(theme.TextMD), style.LineHeight(theme.LineCompact), style.TextColor(style.Palette.TextMuted))
 			if alt != "" {
-				ui.Text(alt).Selectable().Style(theme.Text(theme.TextMD))
+				ui.Text(alt).Selectable().Style(theme.Text(theme.TextMD), style.LineHeight(theme.LineCompact))
 			}
 		})
 	})

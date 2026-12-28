@@ -176,7 +176,7 @@ func viewWorkingShelfRow(ts *theme.ThemeState, st *State, hub *session.Hub, act 
 						return locales.SidebarWorking() + " " + el
 					}
 					return locales.SidebarWorking()
-				}).Style(style.FontSize(func() float32 { return statusFontSize(ts) }), style.TextColor(theme.Cyan), style.FontWeight(theme.WeightMedium), style.FontFeatures("tnum"))
+				}).Style(style.FontSize(func() float32 { return statusFontSize(ts) }), style.TextColor(theme.Cyan), style.FontWeight(theme.WeightMedium), style.FontFeatures("tnum"), style.NoWrap(true), kit.WidthTransition())
 			})
 		})
 		ui.Row().Style(style.Width(style.Fill), style.Height(22), style.Align(style.Center)).Children(func() {
@@ -264,12 +264,12 @@ func viewArchivedShelfRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 				hub.ToggleArchiveSession(s.ID)
 			})
 		}, func() {
-			ts := s.UpdatedAt
-			if ts == 0 {
-				ts = s.CreatedAt
+			at := s.UpdatedAt
+			if at == 0 {
+				at = s.CreatedAt
 			}
-			if age := shortAge(ts, time.Now()); age != "" {
-				ui.Text(age).Style(theme.Text(theme.TextXS), style.TextColor(style.Palette.TextMuted), style.NoShrink(true))
+			if age := shortAge(at, time.Now()); age != "" {
+				ui.Text(age).Style(style.FontSize(func() float32 { return statusFontSize(ts) }), style.TextColor(style.Palette.TextMuted), style.FontFeatures("tnum"), style.NoShrink(true))
 			}
 		})
 	})

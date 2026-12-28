@@ -177,7 +177,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 		})
 
 		ui.Show(func() bool { return act.ShowMetrics.Get() && act.Metrics.Get() != "" && !folded() }, func() {
-			ui.Text(act.Metrics).Style(theme.Text(theme.TextXS), style.TextColor(style.Palette.TextMuted), style.MaxLines(1), style.NoShrink(true))
+			ui.Text(act.Metrics).Style(theme.Text(theme.TextXS), style.TextColor(style.Palette.TextMuted), style.MaxLines(1), style.NoShrink(true), style.FontFeatures("tnum"))
 		})
 
 		kit.WindowControlsWith(act.Window, act.ViewSwitch)

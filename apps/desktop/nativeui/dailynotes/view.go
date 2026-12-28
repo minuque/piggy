@@ -192,7 +192,7 @@ func viewEditor(ts *theme.ThemeState, s *State, n *note) {
 	c := ui.Current()
 	n.lookKey = ui.Untrack(func() string { return s.looks(n) })
 	look := func() textLook {
-		return textLook{ts.BodyFont(), ts.MonoFont(), ts.MarkdownSize.Get(), ts.MarkdownLineHeight.Get()}
+		return textLook{ts.BodyFont(), ts.MonoFont(), ts.MarkdownSize.Get(), ts.BodyLineHeight()}
 	}
 	box := ui.Column().Style(
 		style.Grow(1),

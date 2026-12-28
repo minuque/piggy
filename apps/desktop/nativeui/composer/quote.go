@@ -70,9 +70,9 @@ func quotePreview(quote string) string {
 }
 
 func (st *State) chipAttributes(ref session.DraftChip) richtext.Attributes {
-	size, family := float32(14), ""
+	size, family := float32(15), ""
 	if st.Theme != nil {
-		size, family = st.Theme.UISize.Peek(), st.Theme.UIFont.Peek()
+		size, family = st.Theme.MarkdownSize.Peek(), st.Theme.BodyFont()
 	}
 	face := s.Of(s.Font(family), s.FontSize(size), s.SingleLine(true))
 	label := ui.ShapeText(fitOneLine(ref.ChipLabel(), face, size*quoteLabelEms), face, 0)

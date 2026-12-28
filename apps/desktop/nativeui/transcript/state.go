@@ -382,7 +382,7 @@ func readMarkdownThemeKey(c *ui.Context, ts *theme.ThemeState) mdThemeKey {
 		dark:       c.Theme().Dark,
 		bodyFont:   ts.BodyFont(),
 		bodySize:   ts.MarkdownSize.Get(),
-		lineHeight: ts.MarkdownLineHeight.Get(),
+		lineHeight: ts.BodyLineHeight(),
 		codeFont:   ts.CodeFont.Get(),
 		codeSize:   ts.CodeSize.Get(),
 	}
