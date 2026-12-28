@@ -117,7 +117,6 @@ type State struct {
 
 	commentStore
 	fileSelected     *ui.Signal[fileSelection]
-	readerNarrow     *ui.Signal[bool]
 	treeAutoHidden   bool
 	treePinnedNarrow bool
 	paneWidth        float32
@@ -256,7 +255,6 @@ func NewState() *State {
 		SearchLoading:     ui.NewSignal(false),
 		commentStore:      newCommentStore(),
 		fileSelected:      ui.NewSignal(fileSelection{}),
-		readerNarrow:      ui.NewSignal(false),
 		gitFiles:          make(map[string]*gitFileEntry),
 		dirNodes:          make(map[string][]*FileTreeNode),
 		dirLoading:        make(map[string]bool),

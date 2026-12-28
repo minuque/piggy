@@ -29,7 +29,12 @@ func Body(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actions) {
 	ui.Watch(st.TreeWidth.Get, func(_, _ float32) {
 		st.SavePersisted()
 	})
-	ui.Column().Key("workspace-panel").Style(
+	ui.Column().Key("workspace-panel").Label(func() string {
+		if st.ActiveTab.Get() == TabGit {
+			return locales.WorkspaceGit()
+		}
+		return locales.WorkspaceFiles()
+	}).Style(
 		style.Width(style.Fill),
 		style.Height(style.Fill),
 		style.MinHeight(0),

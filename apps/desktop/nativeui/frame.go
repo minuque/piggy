@@ -39,7 +39,7 @@ func (w *Workbench) View() {
 			return w.sidebar.Width.Get() + framePad
 		}
 		return 0
-	}, ui.Animation{Duration: theme.MotionBase, Ease: ui.EaseOut})
+	}, kit.SlotAnim)
 	mainLead := func() float32 {
 		if w.onboarding.Active.Get() {
 			return 0

@@ -224,3 +224,15 @@ func TestFileTabsReorderInHalfWidthDock(t *testing.T) {
 		t.Fatalf("tabs = %v", wb.workspace.OpenFiles.Peek())
 	}
 }
+
+func TestDockOpensWithSmoothSlide(t *testing.T) {
+	wb, tt := newDockWorkbench(t, 1400)
+	wb.toggleDock(dockFiles)
+	tt.Advance(40 * time.Millisecond)
+	mid := dockBounds(t, tt, locales.SidebarCollapse())
+	tt.Advance(time.Second)
+	after := dockBounds(t, tt, locales.SidebarCollapse())
+	if !(mid.X > after.X+10) {
+		t.Fatalf("expected dock to slide in from right: mid.X=%v after.X=%v", mid.X, after.X)
+	}
+}

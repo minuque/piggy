@@ -322,102 +322,76 @@ func viewContentSearchResults(ts *theme.ThemeState, st *State, hub *session.Hub,
 	})
 }
 
-const readerNarrowW = 420
+func FileHeaderActions(st *State, hub *session.Hub, actions Actions) {
+	ui.Toolbar(func() {
+		ui.Dynamic(func() {
+			relPath := st.FileSelectedPath.Get()
+			if relPath == "" {
+				return
+			}
+			if isMarkdownPath(relPath) {
+				theme.IconButtonFunc(func() string {
+					if st.FileMdSource.Get() {
+						return "eye"
+					}
+					return "code"
+				}, func() string {
+					if st.FileMdSource.Get() {
+						return locales.WorkspaceFilePreview()
+					}
+					return locales.WorkspaceFileSource()
+				}, nil).Key("ws-md-toggle").OnClick(func() {
+					st.FileMdSource.Set(!st.FileMdSource.Peek())
+				})
+			}
+			if actions.CopyText != nil {
+				theme.CopyIconButton(func() {
+					actions.CopyText(relPath)
+				}).Key("ws-copy-path")
+			}
+			if actions.CiteFile != nil {
+				theme.IconButton("at-sign", locales.WorkspaceFileCite()).Key("ws-cite-file").OnClick(func() {
+					actions.CiteFile(relPath)
+				})
+			}
+		})
+		viewFilesRefresh(st, hub)
+	}).Label(locales.WorkspaceFiles()).Style(style.Gap(theme.SpaceHalf), style.Padding(0), style.NoShrink(true))
+}
 
 func viewFileReaderHead(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actions) {
-	head := ui.Column().Style(
+	ui.Row().Style(
 		style.Width(style.Fill),
+		style.Height(paneHeadH),
+		style.NoShrink(true),
+		style.Padding(0, theme.Space2, 0, theme.Space3),
+		style.Gap(theme.SpaceHalf),
+		style.Align(style.Center),
 		style.BorderColor(theme.BorderSubtle),
 		style.BorderWidth(0, 0, 1, 0),
-		style.NoShrink(true),
-	)
-	ui.AfterFrame(func() {
-		if w := head.Bounds().W; w > 0 {
-			st.readerNarrow.Set(w < readerNarrowW && len(st.OpenFiles.Peek()) > 0)
-		}
-	})
-	tabs := func() {
-		ui.Row().Style(style.Grow(1), style.MinWidth(0), style.Height(paneHeadH), style.Align(style.Center)).Children(func() {
-			kit.PanelTabs(kit.PanelTabsSpec[string]{
-				Key:      "ws-file-tab",
-				Label:    locales.WorkspaceFiles(),
-				Items:    st.OpenFiles.Get,
-				ID:       func(p string) string { return p },
-				Title:    func(p string) string { return p },
-				Active:   st.FileSelectedPath.Get,
-				OnSelect: func(p string) { st.SelectFileTab(hub, p) },
-				OnClose:  func(p string) { st.CloseFileTab(hub, p) },
-				OnMove:   st.MoveFileTab,
-				Menu: func(p string, m *ui.Menu) {
-					if actions.CopyText != nil {
-						kit.MenuItem(m, locales.CommonCopyPath(), "copy", func() { actions.CopyText(p) })
-					}
-					if actions.CiteFile != nil {
-						kit.MenuItem(m, locales.WorkspaceFileCite(), "at-sign", func() { actions.CiteFile(p) })
-					}
-				},
-				Content: func(p string, active bool) {
-					theme.FileIcon(p, false, theme.IconMD).Style(theme.TextIcon(theme.TextSM))
-					kit.PanelTabFileTitle(fileTabTitle(p, st.OpenFiles.Peek()), active, 160, func() style.Attr { return style.Font(ts.MonoFont()) })
-				},
-			})
-		})
-	}
-	tools := func() {
-		ui.Toolbar(func() {
-			ui.Dynamic(func() {
-				relPath := st.FileSelectedPath.Get()
-				if relPath == "" {
-					return
-				}
-				if isMarkdownPath(relPath) {
-					theme.IconButtonFunc(func() string {
-						if st.FileMdSource.Get() {
-							return "eye"
-						}
-						return "code"
-					}, func() string {
-						if st.FileMdSource.Get() {
-							return locales.WorkspaceFilePreview()
-						}
-						return locales.WorkspaceFileSource()
-					}, nil).Key("ws-md-toggle").OnClick(func() {
-						st.FileMdSource.Set(!st.FileMdSource.Peek())
-					})
-				}
+	).Children(func() {
+		kit.PanelTabs(kit.PanelTabsSpec[string]{
+			Key:      "ws-file-tab",
+			Label:    locales.WorkspaceFiles(),
+			Items:    st.OpenFiles.Get,
+			ID:       func(p string) string { return p },
+			Title:    func(p string) string { return p },
+			Active:   st.FileSelectedPath.Get,
+			OnSelect: func(p string) { st.SelectFileTab(hub, p) },
+			OnClose:  func(p string) { st.CloseFileTab(hub, p) },
+			OnMove:   st.MoveFileTab,
+			Menu: func(p string, m *ui.Menu) {
 				if actions.CopyText != nil {
-					theme.CopyIconButton(func() {
-						actions.CopyText(relPath)
-					}).Key("ws-copy-path")
+					kit.MenuItem(m, locales.CommonCopyPath(), "copy", func() { actions.CopyText(p) })
 				}
 				if actions.CiteFile != nil {
-					theme.IconButton("at-sign", locales.WorkspaceFileCite()).Key("ws-cite-file").OnClick(func() {
-						actions.CiteFile(relPath)
-					})
+					kit.MenuItem(m, locales.WorkspaceFileCite(), "at-sign", func() { actions.CiteFile(p) })
 				}
-			})
-			viewFilesRefresh(st, hub)
-		}).Label(locales.WorkspaceFiles()).Style(style.Gap(theme.SpaceHalf), style.Padding(0), style.NoShrink(true))
-	}
-	row := func(children func()) ui.Element {
-		el := ui.Row().Style(
-			style.Width(style.Fill),
-			style.Height(paneHeadH),
-			style.NoShrink(true),
-			style.Padding(0, theme.Space2, 0, theme.Space3),
-			style.Gap(theme.SpaceHalf),
-			style.Align(style.Center),
-		)
-		el.Children(children)
-		return el
-	}
-	head.Children(func() {
-		row(func() {
-			tabs()
-			ui.Show(func() bool { return !st.readerNarrow.Get() }, tools)
-		})
-		ui.Show(st.readerNarrow, func() {
-			row(tools).Style(style.Height(theme.ControlLG), style.Justify(style.End))
+			},
+			Content: func(p string, active bool) {
+				theme.FileIcon(p, false, theme.IconMD).Style(theme.TextIcon(theme.TextSM))
+				kit.PanelTabFileTitle(fileTabTitle(p, st.OpenFiles.Peek()), active, 160, func() style.Attr { return style.Font(ts.MonoFont()) })
+			},
 		})
 	})
 }
