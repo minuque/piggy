@@ -245,8 +245,7 @@ func viewUserReplyCard(ts *theme.ThemeState, st *State, key string, part session
 			Style(
 				style.MaxWidth(style.Fill),
 				style.Align(style.Stretch),
-				style.Gap(theme.Space2),
-				style.Padding(0, 0, 0, theme.SpaceHalf),
+				style.Gap(theme.Space3),
 				style.TextColor(style.Palette.TextMuted),
 				style.Cursor(style.CursorPointer),
 				style.Hover(style.TextColor(style.Palette.Text)),
@@ -257,8 +256,7 @@ func viewUserReplyCard(ts *theme.ThemeState, st *State, key string, part session
 		btn.Children(func() {
 			ui.Box().Style(
 				style.Width(2),
-				style.Radius(theme.Radius2XS),
-				style.Background(theme.AccentInk),
+				style.Background(theme.Marker),
 				style.NoShrink(true),
 			)
 			ui.Text(excerpt).Style(

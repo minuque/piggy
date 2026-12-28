@@ -243,7 +243,7 @@ func viewEditor(ts *theme.ThemeState, s *State, n *note) {
 					Marker:              style.Palette.TextMuted,
 					Checkbox:            style.Palette.Accent,
 					Checkmark:           style.Palette.AccentText,
-					QuoteBar:            style.Palette.Border,
+					QuoteBar:            theme.Marker,
 					ParagraphSpacing:    0.5,
 				},
 			}).Key("daily-editor").

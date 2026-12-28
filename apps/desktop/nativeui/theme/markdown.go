@@ -73,6 +73,7 @@ func (ts *ThemeState) MarkdownTheme(t *ui.Theme) *markdown.Theme {
 	mt.InlineCodePadding = mdEm(4)
 	mt.InlineCodeMargin = mdEm(2)
 	mt.QuoteBarWidth = 2
+	mt.QuoteBar = Marker
 	mt.TableBorder = BorderSubtle
 	mt.TableCellPadding = [2]float32{mdEm(12), mdEm(4)}
 	mt.CodeBlockBorder = BorderSubtle
