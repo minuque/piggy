@@ -13,23 +13,23 @@ type ConfirmAction struct {
 }
 
 func DangerChoice[T, M ui.StringValue](open *ui.Signal[bool], title T, message M, cancelLabel string, onCancel func(), actions ...ConfirmAction) {
-	confirmDialog(open, "triangle-alert", style.Palette.Danger, theme.DangerSubtle, title, messageBody(message), cancelLabel, onCancel, actions...)
+	confirmDialog(open, "triangle-alert", style.Palette.Danger, title, messageBody(message), cancelLabel, onCancel, actions...)
 }
 
 func DangerConfirm[T, M ui.StringValue](open *ui.Signal[bool], title T, message M, cancelLabel string, onCancel func(), dangerLabel string, onDanger func()) {
-	confirmDialog(open, "triangle-alert", style.Palette.Danger, theme.DangerSubtle, title, messageBody(message), cancelLabel, onCancel, ConfirmAction{ButtonDanger, dangerLabel, onDanger})
+	confirmDialog(open, "triangle-alert", style.Palette.Danger, title, messageBody(message), cancelLabel, onCancel, ConfirmAction{ButtonDanger, dangerLabel, onDanger})
 }
 
 func DangerConfirmWith[T ui.StringValue](open *ui.Signal[bool], title T, body func(), cancelLabel string, onCancel func(), dangerLabel string, onDanger func()) {
-	confirmDialog(open, "triangle-alert", style.Palette.Danger, theme.DangerSubtle, title, body, cancelLabel, onCancel, ConfirmAction{ButtonDanger, dangerLabel, onDanger})
+	confirmDialog(open, "triangle-alert", style.Palette.Danger, title, body, cancelLabel, onCancel, ConfirmAction{ButtonDanger, dangerLabel, onDanger})
 }
 
 func Confirm[T, M ui.StringValue](open *ui.Signal[bool], title T, message M, cancelLabel string, confirmLabel string, onConfirm func()) {
-	confirmDialog(open, "info", theme.Cyan, theme.CyanSubtle, title, messageBody(message), cancelLabel, nil, ConfirmAction{ButtonPrimary, confirmLabel, onConfirm})
+	confirmDialog(open, "info", theme.Cyan, title, messageBody(message), cancelLabel, nil, ConfirmAction{ButtonPrimary, confirmLabel, onConfirm})
 }
 
 func ConfirmWith[T ui.StringValue](open *ui.Signal[bool], title T, body func(), cancelLabel string, confirmLabel string, onConfirm func()) {
-	confirmDialog(open, "info", theme.Cyan, theme.CyanSubtle, title, body, cancelLabel, nil, ConfirmAction{ButtonPrimary, confirmLabel, onConfirm})
+	confirmDialog(open, "info", theme.Cyan, title, body, cancelLabel, nil, ConfirmAction{ButtonPrimary, confirmLabel, onConfirm})
 }
 
 func messageBody[M ui.StringValue](message M) func() {
@@ -50,7 +50,7 @@ func messageBody[M ui.StringValue](message M) func() {
 	}
 }
 
-func confirmDialog[T ui.StringValue](open *ui.Signal[bool], icon string, iconColor, iconBg style.Color, title T, body func(), cancelLabel string, onCancel func(), actions ...ConfirmAction) {
+func confirmDialog[T ui.StringValue](open *ui.Signal[bool], icon string, iconColor style.Color, title T, body func(), cancelLabel string, onCancel func(), actions ...ConfirmAction) {
 	c := ui.Current()
 	size := c.Size()
 	Dialog(open, func(panel ui.Element) {
@@ -71,22 +71,14 @@ func confirmDialog[T ui.StringValue](open *ui.Signal[bool], icon string, iconCol
 			style.Gap(theme.Space3),
 			style.Align(style.Start),
 		).Children(func() {
-			ui.Box().Style(
-				style.Width(theme.ControlLG),
-				style.Height(theme.ControlLG),
-				style.NoShrink(true),
-				style.Radius(theme.RadiusMD),
-				style.Background(iconBg),
-				style.Justify(style.Center),
-				style.Align(style.Center),
-			).Children(func() {
-				theme.StaticIcon(icon, theme.IconLG, iconColor)
-			})
+			theme.StaticIcon(icon, theme.IconLG, iconColor).Style(
+				theme.TextIcon(theme.TextLG),
+				style.Margin(theme.SpaceHalf, 0, 0, 0),
+			)
 			ui.Column().Style(
 				style.Grow(1),
 				style.MinWidth(0),
 				style.Gap(theme.Space2),
-				style.Padding(theme.SpaceHalf, 0, 0, 0),
 			).Children(func() {
 				ui.Text(title).Style(
 					style.Width(style.Fill),
