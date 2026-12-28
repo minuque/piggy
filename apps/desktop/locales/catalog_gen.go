@@ -994,18 +994,6 @@ func (msgs Messages) ComposerEditingQueued(index int) string {
 	return Catalog.Format(msgs.locale, "composerEditingQueued", map[string]any{"index": index})
 }
 
-// ComposerOpenFiles says "Open files panel"
-// in the language the app shows.
-func ComposerOpenFiles() string {
-	return Catalog.Say("composerOpenFiles", nil)
-}
-
-// ComposerOpenFiles says "Open files panel"
-// in the language of msgs.
-func (msgs Messages) ComposerOpenFiles() string {
-	return Catalog.Format(msgs.locale, "composerOpenFiles", nil)
-}
-
 // ComposerOpenGit says "Open Git panel"
 // in the language the app shows.
 func ComposerOpenGit() string {

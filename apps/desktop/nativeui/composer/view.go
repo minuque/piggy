@@ -21,7 +21,6 @@ type Actions struct {
 	PreviewImages     func(refs []kit.ImageRef, names []string, index int)
 	OpenProviders     func()
 	QuotaWarning      func(provider string) (string, bool)
-	OpenFiles         func()
 	OpenGit           func()
 	HasTray           func() bool
 	Tray              func()

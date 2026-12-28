@@ -420,8 +420,7 @@ func (s *State) scopeKey(cwd string) string {
 }
 
 func (s *State) IsScoped(cwd string) bool {
-	key := s.scopeKey(cwd)
-	return key != "" && s.ScopeFilter[key]
+	return s.ScopeFilter[s.scopeKey(cwd)]
 }
 
 func (s *State) soleScope() string {
@@ -465,9 +464,6 @@ func (s *State) persistScopeFilter(hub *session.Hub) {
 
 func (s *State) ToggleScope(cwd string, hub *session.Hub) {
 	key := s.scopeKey(cwd)
-	if key == "" {
-		return
-	}
 	if s.ScopeFilter[key] {
 		delete(s.ScopeFilter, key)
 	} else {
@@ -502,9 +498,7 @@ func (s *State) workingShelfActive(hub *session.Hub) bool {
 func (s *State) syncScopeFilter(prefs gateway.UserPreferences) {
 	next := make(map[string]bool, len(prefs.SidebarProjectFilter))
 	for _, cwd := range prefs.SidebarProjectFilter {
-		if key := s.scopeKey(cwd); key != "" {
-			next[key] = true
-		}
+		next[s.scopeKey(cwd)] = true
 	}
 	if maps.Equal(next, s.ScopeFilter) {
 		return

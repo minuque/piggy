@@ -411,9 +411,6 @@ func (w *Workbench) viewMain() {
 						PreviewImages:     w.previewImages,
 						OpenProviders:     func() { w.settings.OpenPage(w.hub) },
 						QuotaWarning:      w.usage.LowQuotaWarning,
-						OpenFiles: func() {
-							w.openDock(dockFiles)
-						},
 						OpenGit: func() {
 							w.openDock(dockGit)
 						},

@@ -264,10 +264,21 @@ function normalizeProjectPaths(value: unknown): string[] {
   return out
 }
 
+function normalizeProjectFilter(value: unknown): string[] {
+  const paths = normalizeProjectPaths(value)
+  const hasNoProject = Array.isArray(value) && value.includes("")
+  return hasNoProject ? ["", ...paths] : paths
+}
+
 function requiredProjectPaths(field: string, value: unknown): string[] {
   if (!Array.isArray(value) || value.some((item) => typeof item !== "string"))
     throw new PreferencesError(`${field} 必须是字符串数组`)
   return normalizeProjectPaths(value)
+}
+
+function requiredProjectFilter(value: unknown): string[] {
+  requiredProjectPaths("sidebarProjectFilter", value)
+  return normalizeProjectFilter(value)
 }
 
 function modelKeys(value: unknown): string[] {
@@ -384,7 +395,7 @@ function normalizePreferences(raw: Record<string, unknown>): UserPreferences {
     showMetrics: flag(raw.showMetrics, DEFAULT_PREFERENCES.showMetrics),
     projectIcons: normalizeProjectIcons(raw.projectIcons),
     pinnedProjects: normalizeProjectPaths(raw.pinnedProjects),
-    sidebarProjectFilter: normalizeProjectPaths(raw.sidebarProjectFilter),
+    sidebarProjectFilter: normalizeProjectFilter(raw.sidebarProjectFilter),
   }
 }
 
@@ -559,10 +570,7 @@ function pickPatch(input: Record<string, unknown>): UserPreferencesPatch {
     patch.pinnedProjects = requiredProjectPaths("pinnedProjects", input.pinnedProjects)
 
   if (patchEntry(input, "sidebarProjectFilter"))
-    patch.sidebarProjectFilter = requiredProjectPaths(
-      "sidebarProjectFilter",
-      input.sidebarProjectFilter,
-    )
+    patch.sidebarProjectFilter = requiredProjectFilter(input.sidebarProjectFilter)
   return patch
 }
 

@@ -80,7 +80,6 @@
   "composerPastedShort": "{count} 行",
   "composerStopping": "正在停止",
   "composerEditingQueued": "编辑待发 · 第 {index} 条",
-  "composerOpenFiles": "打开文件面板",
   "composerOpenGit": "打开 Git 面板",
   "composerBranchWorktree": "工作树",
   "composerBranchDetached": "未在分支上",

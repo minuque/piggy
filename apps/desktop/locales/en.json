@@ -108,7 +108,6 @@
       }
     }
   },
-  "composerOpenFiles": "Open files panel",
   "composerOpenGit": "Open Git panel",
   "composerBranchWorktree": "Worktree",
   "composerBranchDetached": "Detached",

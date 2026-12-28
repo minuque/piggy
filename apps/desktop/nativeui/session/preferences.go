@@ -305,6 +305,12 @@ func WithoutProjectFilter(prefs gateway.UserPreferences, cwd string) []string {
 	return next
 }
 
+func HasNoProjectSessions(hub *Hub) bool {
+	return slices.ContainsFunc(hub.AllSessions(), func(s gateway.SessionMetadata) bool {
+		return !s.Dispatcher && strings.TrimSpace(s.ProjectDir()) == ""
+	})
+}
+
 func KnownProjects(hub *Hub, workspaces []string) []ProjectItem {
 	seen := make(map[string]struct{})
 	var out []ProjectItem

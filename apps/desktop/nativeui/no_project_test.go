@@ -99,3 +99,54 @@ func TestDeletingSessionWithFilesAsksFirst(t *testing.T) {
 		t.Fatalf("discardFiles = %v, the confirmed file count must reach the gateway", got)
 	}
 }
+
+func TestSidebarFilterOffersNoProject(t *testing.T) {
+	t.Setenv("PIGGY_HOME", t.TempDir())
+	wb := NewWorkbench(WorkbenchOptions{})
+	wb.hub.Connected = true
+	wb.hub.ApplyServerSnapshot(gateway.ServerSnapshot{
+		Sessions: []gateway.SessionMetadata{
+			{ID: "s1", SessionName: "主会话", Cwd: "/w/alpha", UpdatedAt: 9},
+			{ID: "chat", SessionName: "徒步清单", Cwd: "/home/.piggy/scratch/chat", Ephemeral: true, UpdatedAt: 8},
+		},
+	})
+	tt := ui.NewTester(wb.View, 1100, 720)
+	defer tt.Close()
+	wb.sidebar.ScopeMenuOpen.Set(true)
+	tt.Advance(time.Second)
+	if _, ok := tt.Find(locales.SidebarPinProject(session.ProjectName(""))); ok {
+		t.Fatal("无项目不是文件夹，不能置顶")
+	}
+	if err := tt.Click(session.ProjectName("")); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if !wb.sidebar.MatchesScopeFilter("") || wb.sidebar.MatchesScopeFilter("/w/alpha") {
+		t.Fatal("勾选无项目后只留没有项目的会话")
+	}
+	wb.sidebar.SyncStatus(wb.hub)
+	if !wb.sidebar.IsScoped("") {
+		t.Fatal("同步偏好后无项目的勾选不能丢")
+	}
+}
+
+func TestComposerFooterProjectIsOnlyALabel(t *testing.T) {
+	for _, noProject := range []bool{false, true} {
+		wb, tt := newDockWorkbench(t, 1400)
+		wb.composer.HomeMode.Set(false)
+		wb.composer.ActiveCwdSig.Set("/w/footer-dir")
+		wb.composer.NoProjectSig.Set(noProject)
+		tt.Frame()
+		_, shown := tt.Find("footer-dir")
+		if shown == noProject {
+			t.Fatalf("noProject = %v, shown = %v，底栏只在有项目时显示目录", noProject, shown)
+		}
+		if shown {
+			_ = tt.Click("footer-dir")
+			tt.Advance(time.Second)
+			if wb.currentDock() != dockNone {
+				t.Fatal("点击底栏目录不能展开侧边栏")
+			}
+		}
+	}
+}

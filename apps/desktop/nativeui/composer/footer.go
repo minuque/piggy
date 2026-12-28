@@ -51,7 +51,7 @@ func viewFooter(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, 
 	row := ui.Row().Key("composer-footer")
 	narrow := foldsLabels(row)
 	inSession := func() bool { return !st.HomeMode.Get() }
-	projectShown := func() bool { return !st.Side && inSession() && st.ActiveCwdSig.Get() != "" }
+	projectShown := func() bool { return !st.Side && inSession() && st.ActiveCwdSig.Get() != "" && !st.NoProjectSig.Get() }
 	row.Style(
 		s.Width(s.Fill),
 		s.Height(theme.ControlSM),
@@ -61,7 +61,7 @@ func viewFooter(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, 
 		s.Align(s.Center),
 	).Children(func() {
 		ui.Show(projectShown, func() {
-			viewFooterProject(st, act, narrow)
+			viewFooterProject(st, narrow)
 		})
 		ui.Show(func() bool { return projectShown() && st.HasWorkspaceGitSig.Get() }, func() {
 			viewFooterBranch(ts, st, hub, act, narrow)
@@ -84,36 +84,19 @@ func viewFooter(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, 
 	})
 }
 
-func viewFooterProject(st *State, act Actions, narrow func() bool) {
-	projectName := func() string {
-		if st.NoProjectSig.Get() {
-			return session.ProjectName("")
-		}
-		return session.ProjectName(st.ActiveCwdSig.Get())
-	}
-	btn := ui.ButtonBase().Key("composer-footer-project").
-		Label(func() string { return projectName() + " · " + locales.ComposerOpenFiles() }).
+func viewFooterProject(st *State, narrow func() bool) {
+	projectName := func() string { return session.ProjectName(st.ActiveCwdSig.Get()) }
+	ui.Row().Key("composer-footer-project").
+		Label(projectName).
 		Tooltip(func() string { return st.ActiveCwdSig.Get() }).
 		Style(
 			s.Height(theme.ControlSM),
 			s.Padding(0, theme.Space2),
 			s.Gap(theme.Space1),
-			s.Radius(theme.RadiusMD),
 			s.Align(s.Center),
 			s.NoShrink(true),
-			s.Cursor(s.CursorPointer),
-			s.Hover(s.Background(theme.HoverBg)),
-		).OnClick(func() {
-		if act.OpenFiles != nil {
-			act.OpenFiles()
-		}
-	})
-	btn.Children(func() {
-		ui.Show(st.NoProjectSig.Get, func() {
-			theme.StaticIconFor(btn, "message-square-dashed", theme.IconMD, s.Palette.TextMuted, s.Palette.Text).Style(theme.TextIcon(theme.TextMD))
-		}, func() {
-			theme.StaticIconFor(btn, "folder", theme.IconMD, s.Palette.TextMuted, s.Palette.Text).Style(theme.TextIcon(theme.TextMD))
-		})
+		).Children(func() {
+		theme.StaticIcon("folder", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
 		ui.Show(func() bool { return !narrow() }, func() {
 			ui.Text(projectName).Style(
 				theme.Text(theme.TextMD),

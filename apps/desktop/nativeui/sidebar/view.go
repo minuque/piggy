@@ -358,6 +358,9 @@ func viewScopeMenu(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 			}
 
 			projects := session.KnownProjects(hub, st.Workspaces)
+			if st.IsScoped("") || session.HasNoProjectSessions(hub) {
+				projects = append([]session.ProjectItem{{Name: session.ProjectName("")}}, projects...)
+			}
 			matched := 0
 			for _, proj := range projects {
 				p := proj
@@ -402,7 +405,7 @@ func viewScopeMenu(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 					ui.Show(isChecked, func() {
 						theme.StaticIcon("check", theme.InlineIconSize(dirSz), theme.AccentInk)
 					})
-					if act.OpenProjectSettings != nil {
+					if p.Cwd != "" && act.OpenProjectSettings != nil {
 						ui.Show(func() bool { return hovered.Get() || isChecked() }, func() {
 							gear := kit.SquareButton(locales.SidebarProjectSettings(p.Name), theme.ControlSM).Key("proj-settings:" + p.Cwd).Style(style.Hover(style.Background(style.Palette.Border))).OnClick(func() {
 								st.ScopeMenuOpen.Set(false)
@@ -414,7 +417,7 @@ func viewScopeMenu(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 							})
 						})
 					}
-					if act.TogglePinnedProject != nil {
+					if p.Cwd != "" && act.TogglePinnedProject != nil {
 						ui.Show(func() bool { return isPinned || hovered.Get() }, func() {
 							pinLbl := locales.SidebarPinProject(p.Name)
 							pinIcon := "pin"
