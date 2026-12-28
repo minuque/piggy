@@ -13,9 +13,7 @@ import (
 
 const (
 	quoteLabelEms  = 16
-	quoteGapEms    = 0.25
 	quoteAscentEms = 0.85
-	quoteMiddleEms = 0.36
 )
 
 type draftChip struct {
@@ -76,39 +74,50 @@ func (st *State) chipAttributes(ref session.DraftChip) richtext.Attributes {
 	}
 	face := s.Of(s.Font(family), s.FontSize(size), s.SingleLine(true))
 	label := ui.ShapeText(fitOneLine(ref.ChipLabel(), face, size*quoteLabelEms), face, 0)
-	gap, icon := size*quoteGapEms, size*0.95
-	glyph, width := theme.GlyphSVG("palette"), icon+gap+label.Width+gap
+	gap, icon := size*kit.RefGapEms, size*kit.RefIconEms
+	glyph, width := chipIcon(ref), icon+gap+label.Width
 	_, editable := chipComment(ref)
 	if editable {
-		width += gap*0.5 + icon
-		glyph = theme.StaticSVG("quote")
-		if _, code := ref.(session.CodeQuote); code {
-			glyph = theme.StaticSVG("file-code")
-		}
+		width += gap + icon
 	}
 	chip := &draftChip{ref: ref}
 	href := ref.Href()
 	return richtext.Attributes{Link: href, Attachment: &richtext.Attachment{
 		Name:   ref.ChipLabel(),
 		URL:    href,
-		Width:  width + gap,
+		Width:  width,
 		Height: size * quoteAscentEms,
 		Data:   chip,
 		Draw: func(p *ui.Painter, r ui.Rect) {
 			chip.bounds = r
 			baseline := r.Y + r.H
-			top := baseline - size*quoteMiddleEms - icon/2
-			bg := ui.Rect{X: r.X, Y: r.Y - size*0.08, W: r.W, H: r.H + size*0.24}
-			p.Fill(bg, theme.CyanSubtle, theme.RadiusXS)
-			p.Icon(glyph, ui.Rect{X: r.X + gap*0.5, Y: top, W: icon, H: icon}, theme.Cyan)
-			p.Text(label, r.X+gap*0.5+icon+gap, baseline-label.Lines[0].Baseline, theme.Cyan)
+			top := baseline - size*kit.RefMiddleEms - icon/2
+			p.Icon(glyph, ui.Rect{X: r.X, Y: top, W: icon, H: icon}, theme.Cyan)
+			p.Text(label, r.X+icon+gap, baseline-label.Lines[0].Baseline, theme.Cyan)
 			if !editable {
 				return
 			}
-			chip.pencil = ui.Rect{X: r.X + r.W - gap*0.5 - icon, Y: top, W: icon, H: icon}
+			chip.pencil = ui.Rect{X: r.X + r.W - icon, Y: top, W: icon, H: icon}
 			p.Icon(theme.GlyphSVG("pencil"), chip.pencil, theme.Cyan)
 		},
 	}}
+}
+
+func chipIcon(ref session.DraftChip) *ui.SVG {
+	switch q := ref.(type) {
+	case session.FileChip:
+		if q.IsDir() {
+			return kit.RefIcon("dir", "")
+		}
+		return kit.RefIcon("file", q.Path)
+	case session.LinkChip:
+		return kit.RefIcon(q.Kind, "")
+	case session.CodeQuote:
+		return kit.RefIcon("code", "")
+	case session.ReplyQuote:
+		return kit.RefIcon("reply", "")
+	}
+	return kit.RefIcon("board", "")
 }
 
 func (st *State) plainText() bool {
@@ -124,11 +133,19 @@ func (st *State) Draft() string {
 }
 
 func (st *State) draftText(draft string) richtext.Text {
+	if st.shellBang != "" {
+		return st.shellText(draft)
+	}
 	body, chips := session.SplitDraftChips(draft)
 	if st.plainText() {
 		return st.chipText(richtext.NewText(body), chips)
 	}
 	return st.chipText(richtext.ParseMarkdown(body), chips)
+}
+
+func (st *State) shellText(command string) richtext.Text {
+	body, chips := session.SplitContextChips(command)
+	return st.chipText(richtext.NewText(body), chips)
 }
 
 func (st *State) chipText(text richtext.Text, chips []session.DraftChip) richtext.Text {
@@ -213,6 +230,15 @@ func (st *State) claimPastedChips() {
 	st.setAttributes(fresh)
 }
 
+func (st *State) typeOutsideChip(link string) {
+	if _, ok := session.ParseDraftChip(link, ""); !ok {
+		return
+	}
+	attrs := st.Doc.TypingAttributes()
+	attrs.Link = ""
+	st.Doc.SetTypingAttributes(attrs)
+}
+
 func (st *State) setAttributes(at map[int]richtext.Attributes) {
 	if len(at) == 0 {
 		return
@@ -269,10 +295,18 @@ func (st *State) openLink(url string) {
 		}
 		return
 	}
-	if _, ok := chipComment(ref); !ok {
+	switch q := ref.(type) {
+	case session.FileChip:
+		if st.OnOpenFile != nil && !q.IsDir() {
+			st.OnOpenFile(q.Path, 0)
+		}
+		return
+	case session.BoardQuote:
 		if st.OnOpenBoard != nil {
 			st.OnOpenBoard()
 		}
+		return
+	case session.LinkChip:
 		return
 	}
 	text := st.Doc.Text()

@@ -6,7 +6,6 @@ import (
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"github.com/egoist/mygo/ui/markdown"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
@@ -69,12 +68,7 @@ func viewAskRecordRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 						style.BorderWidth(1, 0, 0, 0),
 						style.BorderColor(theme.BorderSubtle),
 					).Children(func() {
-						if len(row.AskFiles) > 0 {
-							viewAttachmentLinks(st, slot.ID+":files", row.AskFiles)
-						}
-						if len(row.Images) > 0 {
-							viewImageThumbnails(st, row.ID+":img", row.Images, locales.ImageLabel(), 120, 90, ui.Cover, false)
-						}
+						viewUserAttachments(st, slot.ID, row.Images, row.AskFiles, false)
 					})
 				}
 			})
@@ -97,11 +91,8 @@ func viewAskRecordLine(ts *theme.ThemeState, st *State, hub *session.Hub, key st
 			style.TextColor(style.Palette.TextMuted),
 		)
 		viewAskRecordAnswer(ts, st, hub, key, line)
-		if len(line.Files) > 0 {
-			viewAttachmentLinks(st, key+":files", line.Files)
-		}
-		if len(line.Images) > 0 {
-			viewImageThumbnails(st, key+":img", line.Images, locales.ImageLabel(), 120, 90, ui.Cover, false)
+		if len(line.Files)+len(line.Images) > 0 {
+			viewUserAttachments(st, key, line.Images, line.Files, false)
 		}
 	})
 }
@@ -219,16 +210,5 @@ func viewAskRecordAnswer(ts *theme.ThemeState, st *State, hub *session.Hub, key 
 					}).Style(theme.Text(theme.TextSM), style.FontWeight(theme.WeightMedium))
 				})
 		})
-	})
-}
-
-func viewAttachmentLinks(st *State, key string, files []session.AttachedFile) {
-	links := make([]string, len(files))
-	for i, f := range files {
-		links[i] = partLink(f.Name, "attachment", f.Path, f.Path)
-	}
-	src := hardLineBreaks(strings.Join(links, "\n"))
-	ui.DynamicOn(st.mdFontRev.Get, func(_ uint64) {
-		markdown.View(src, &st.UserMDOpts).Key(key)
 	})
 }

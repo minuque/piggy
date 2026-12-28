@@ -38,7 +38,7 @@ func (w *Workbench) sidebarActions() sidebar.Actions {
 		CloseChild:          w.closeSessionChild,
 		ShowChat:            w.showChat,
 		OpenDaily:           func() { w.daily.Show("") },
-		DropSession:         w.dropSessionReference,
+		DragSession:         w.dragSession,
 	}
 }
 

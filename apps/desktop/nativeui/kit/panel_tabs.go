@@ -22,6 +22,8 @@ type PanelTabsSpec[T any] struct {
 	OnMove   func(from, to int)
 	Content  func(item T, active bool)
 	Menu     func(item T, m *ui.Menu)
+	Drags    *CiteDrags
+	Cite     func(item T) *CiteDrag
 }
 
 func closeTabs[T any](sp PanelTabsSpec[T], keep T, drop func(i, at int) bool) {
@@ -169,6 +171,9 @@ func panelTabList[T any](sp PanelTabsSpec[T], view ui.Element, off, contentW *ui
 				}
 				if sp.OnMove != nil {
 					theme.DragLift(tab, theme.RadiusSM)
+				}
+				if sp.Cite != nil {
+					sp.Drags.Follow(tab, func() *CiteDrag { return sp.Cite(item) })
 				}
 				if active {
 					activeTab = &tab

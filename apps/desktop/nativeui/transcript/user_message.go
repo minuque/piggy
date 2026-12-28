@@ -38,7 +38,7 @@ func userBodyOf(row session.TimelineRow) userBody {
 		parsed = &fresh
 	}
 	if len(parsed.Parts) > 0 || len(parsed.ExtraFiles) > 0 {
-		return userBody{parsed.CopyText, parsed.Parts, parsed.ExtraFiles, parsed.LikelyOverflow, true}
+		return userBody{parsed.CopyText, parsed.Parts, parsed.ExtraFiles, parsed.LikelyOverflow, len(parsed.Parts) > 0}
 	}
 	if len(row.Images) > 0 {
 		return userBody{}
@@ -70,11 +70,17 @@ func viewUserContent(ts *theme.ThemeState, st *State, hub *session.Hub, slot *Ro
 		style.Gap(theme.Space2),
 	).Children(func() {
 		ui.Dynamic(func() {
+			images, files := slot.Row.Get().Images, body.Get().extraFiles
+			if len(images)+len(files) > 0 {
+				viewUserAttachments(st, slot.ID, images, files, true)
+			}
+		})
+		ui.Dynamic(func() {
 			b := body.Get()
 			if !b.bubble {
 				return
 			}
-			parts, extraFiles, copyText := b.parts, b.extraFiles, b.copyText
+			parts, copyText := b.parts, b.copyText
 			overflows := ui.NewSignal(b.likelyOverflow)
 			bubble := ui.Column().Key("user-bubble:"+slot.ID).Style(
 				style.MaxWidth(style.Percent(85)),
@@ -114,9 +120,6 @@ func viewUserContent(ts *theme.ThemeState, st *State, hub *session.Hub, slot *Ro
 					)
 					bodyInner.Children(func() {
 						viewUserParts(ts, st, hub, slot.ID, parts)
-						if len(extraFiles) > 0 {
-							viewAttachmentLinks(st, slot.ID+":extra", extraFiles)
-						}
 					})
 					innerSize := bodyInner.Size()
 					ui.Watch(func() float32 { return innerSize.Get().Height }, func(h, _ float32) {
@@ -160,9 +163,6 @@ func viewUserContent(ts *theme.ThemeState, st *State, hub *session.Hub, slot *Ro
 		ui.Dynamic(func() {
 			row, copyText := slot.Row.Get(), body.Get().copyText
 			relTime := session.FormatRelativeTime(row.Timestamp, time.Now())
-			if len(row.Images) > 0 {
-				viewImageThumbnails(st, row.ID+":img", row.Images, locales.ImageLabel(), 120, 90, ui.Cover, true)
-			}
 
 			entryID := forkableEntryID(hub, row)
 			if copyText != "" || relTime != "" || entryID != "" {
@@ -258,8 +258,7 @@ func viewUserReplyCard(ts *theme.ThemeState, st *State, key string, part session
 			ui.Box().Style(
 				style.Width(2),
 				style.Radius(theme.Radius2XS),
-				style.Background(style.Palette.Border),
-				style.GroupHover(style.Background(style.Palette.TextMuted)),
+				style.Background(theme.AccentInk),
 				style.NoShrink(true),
 			)
 			ui.Text(excerpt).Style(

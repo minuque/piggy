@@ -133,6 +133,7 @@ type State struct {
 	Theme                *theme.ThemeState
 	OnOpenQuote          func(session.ReplyQuote)
 	OnOpenBoard          func()
+	OnOpenFile           func(path string, line int)
 	quoteEdit            quoteEdit
 	Queue                queueTray
 	shellBang            string
@@ -371,12 +372,18 @@ func (s *State) appendDraftToken(hub *session.Hub, token string) {
 	}
 }
 
-func (s *State) AppendReference(hub *session.Hub, relPath string) {
-	ref := "@" + strings.TrimPrefix(strings.ReplaceAll(strings.TrimSpace(relPath), "\\", "/"), "./")
-	if ref == "@" {
-		return
+func (s *State) AppendReference(hub *session.Hub, relPath string, dir bool) {
+	if chip, ok := session.NewFileChip(relPath, dir); ok {
+		s.appendDraftToken(hub, session.DraftChipLink(chip))
 	}
-	s.appendDraftToken(hub, ref)
+}
+
+func (s *State) AppendCommitReference(hub *session.Hub, hash, subject string) {
+	s.appendDraftToken(hub, session.FormatCommitRef(hash, subject))
+}
+
+func (s *State) AppendPageReference(hub *session.Hub, sessionID, tabID, pageURL, title string) {
+	s.appendDraftToken(hub, session.FormatBrowserPageRef(sessionID, tabID, pageURL, title))
 }
 
 func (s *State) AppendSessionReference(hub *session.Hub, sessionID, title string) {

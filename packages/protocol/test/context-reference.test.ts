@@ -6,6 +6,7 @@ import {
   CODE_QUOTE_MAX,
   codeReference,
   collectContextReferences,
+  commitReference,
   contextTextForDisplay,
   formatContextReference,
   parseContextText,
@@ -311,5 +312,36 @@ describe("代码引用", () => {
       codeReference("a", 1, 1, " "),
     ])
       expect(collectContextReferences(formatContextReference(reference))).toEqual([])
+  })
+})
+
+describe("提交引用", () => {
+  const commit = commitReference("e4e33fb46a1b2c3d", "fix: 消除 </context> [掉帧]")
+
+  it("链接与信封往返一致，标签用短哈希", () => {
+    const link = formatContextReference(commit)
+    const projected = projectContextForAgent(`参考 ${link}`)
+
+    expect(commit.label).toBe("e4e33fb")
+    expect(collectContextReferences(link).map((match) => match.reference)).toEqual([commit])
+    expect(projected).toContain("[Commit: e4e33fb; ref=ctx-1]")
+    expect(projected).toContain("git show e4e33fb46a1b2c3d")
+    expect(projected.match(/<\/context>/g)).toHaveLength(1)
+    expect(parseContextText(projected)[1]).toEqual({ kind: "reference", reference: commit })
+  })
+
+  it("哈希不合法就不认，避免把任意文字拼进 git 命令", () => {
+    const forged = formatContextReference({ ...commit, hash: "HEAD" })
+    expect(collectContextReferences(forged)).toEqual([])
+  })
+})
+
+describe("整页引用", () => {
+  it("发给模型后仍保留网页标题，并说明引用的是整页", () => {
+    const page = browserReference("s", "tab-1", "http://a.b/", "html", "url: http://a.b/", "登录页")
+    const projected = projectContextForAgent(formatContextReference(page))
+
+    expect(projected).toContain("attached this page")
+    expect(parseContextText(projected)).toEqual([{ kind: "reference", reference: page }])
   })
 })

@@ -48,7 +48,13 @@ func (w *Workbench) initHostPanels() {
 				c.AppendBrowserReference(hub, sessionID, tabID, pageURL, selector, summary)
 			})
 		},
-		Side: w.sideCite(),
+		OnCitePage: func(sessionID, tabID, pageURL, title string) {
+			w.citeInto(kit.CiteDest{}, func(c *composer.State, hub *session.Hub) {
+				c.AppendPageReference(hub, sessionID, tabID, pageURL, title)
+			})
+		},
+		Side:  w.sideCite(),
+		Drags: w.cites,
 	}
 
 	w.terminal = terminalpanel.NewState()
@@ -74,7 +80,8 @@ func (w *Workbench) initHostPanels() {
 				c.AppendTerminalReference(hub, sessionID, termID, title, text)
 			})
 		},
-		Side: w.sideCite(),
+		Side:  w.sideCite(),
+		Drags: w.cites,
 	}
 	w.initBoardPanel()
 	w.sidebar.ChildrenOf = w.sessionChildren

@@ -16,7 +16,6 @@ import (
 type Actions struct {
 	HasPickFiles      bool
 	PickFiles         func()
-	SessionDragged    func() bool
 	RenderContextRing func()
 	PreviewImages     func(refs []kit.ImageRef, names []string, index int)
 	OpenProviders     func()
@@ -25,10 +24,6 @@ type Actions struct {
 	HasTray           func() bool
 	Tray              func()
 	TrayMaxHeight     func() float32
-}
-
-func (act Actions) sessionDragged() bool {
-	return act.SessionDragged != nil && act.SessionDragged()
 }
 
 func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
@@ -351,6 +346,7 @@ func buildComposerInput(ts *theme.ThemeState, st *State, hub *session.Hub, multi
 			st.RefocusInput = true
 		}
 	})
+	ui.Watch(func() string { return st.Doc.TypingAttributes().Link }, func(link, _ string) { st.typeOutsideChip(link) })
 	clip := currentClipboard()
 	host.Children(func() {
 		viewQuoteEditor(ts, st, hub, host)
@@ -382,9 +378,6 @@ func buildComposerInput(ts *theme.ThemeState, st *State, hub *session.Hub, multi
 						return false
 					}
 					return pasteMarkdown(clip, ts, st, hub, name == "paste")
-				},
-				TagStyle: func(tag string) s.Attr {
-					return s.Of(s.TextColor(theme.Cyan), s.Background(theme.CyanSubtle), s.Radius(theme.RadiusXS))
 				},
 			})
 			ed.Key("composer-input").Disabled(func() bool {

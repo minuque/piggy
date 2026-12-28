@@ -14,9 +14,7 @@ import (
 )
 
 const (
-	attachmentThumb   = float32(56)
-	attachmentMaxW    = float32(176)
-	attachmentIconBox = float32(36)
+	attachmentThumb   = kit.FileCardHeight
 	pastePreviewW     = float32(104)
 	pastePreviewLines = 3
 )
@@ -71,14 +69,9 @@ func viewPastedCard(ts *theme.ThemeState, st *State, hub *session.Hub, idx int, 
 			Label(locales.ComposerPastedLines(count)).
 			Tooltip(locales.ComposerExpandPasted()).
 			Style(
-				s.Height(attachmentThumb),
-				s.Padding(theme.Space1, theme.Space3, theme.Space1, theme.Space2),
+				kit.FileCardStyle(false),
+				s.Padding(theme.Space1, theme.Space4, theme.Space1, theme.Space3),
 				s.Gap(theme.Space2),
-				s.Radius(theme.RadiusMD),
-				s.Background(s.Palette.Background),
-				s.BorderWidth(1),
-				s.BorderColor(theme.BorderSubtle),
-				s.Align(s.Center),
 				s.Cursor(s.CursorPointer),
 				s.Hover(s.BorderColor(s.Palette.Border)),
 			).OnClick(func() {
@@ -120,7 +113,7 @@ func viewStagedAttachments(st *State, hub *session.Hub, act Actions) {
 		for _, a := range atts {
 			i, ok := pv.index[a.Key]
 			if !ok {
-				viewFileAttachment(st, hub, a)
+				viewFileAttachment(hub, a)
 				continue
 			}
 			src := st.Images.Thumb(pv.refs[i])
@@ -130,7 +123,7 @@ func viewStagedAttachments(st *State, hub *session.Hub, act Actions) {
 				ui.Show(func() bool { return src() != nil }, func() {
 					viewImageAttachment(st, hub, act, a, src, pv)
 				}, func() {
-					viewFileAttachment(st, hub, a)
+					viewFileAttachment(hub, a)
 				})
 			})
 		}
@@ -174,86 +167,31 @@ func attachmentRemoveButton(key, label string, onClick func()) {
 	).OnClick(onClick)
 }
 
-func viewFileAttachment(st *State, hub *session.Hub, a session.StagedAttachment) {
-	failed := attachmentFailed(a)
-	uploading := attachmentUploading(a)
-	border := theme.BorderSubtle
-	if failed {
-		border = theme.Line(s.Palette.Danger)
+func viewFileAttachment(hub *session.Hub, a session.StagedAttachment) {
+	card := kit.FileCardSpec{
+		Name:   a.Name,
+		Detail: kit.FileDetail(a.Name, int64(a.Size)),
+		Busy:   attachmentUploading(a),
+		Failed: attachmentFailed(a),
 	}
-	sub := ""
 	switch {
-	case uploading:
-		sub = locales.ComposerAttachmentUploading()
-	case failed:
-		sub = locales.ComposerAttachmentFailedRetry()
-	case a.Size > 0:
-		sub = kit.FormatSize(int64(a.Size))
+	case card.Busy:
+		card.Detail = locales.ComposerAttachmentUploading()
+	case card.Failed:
+		card.Detail = locales.ComposerAttachmentFailedRetry()
 	}
-
 	ui.Box().Key("att:"+a.Key).Group().Style(
-		s.Height(attachmentThumb),
+		s.Height(kit.FileCardHeight),
 		s.NoShrink(true),
 	).Children(func() {
-		renderContent := func() {
-			ui.Box().Style(
-				s.Width(attachmentIconBox),
-				s.Height(attachmentIconBox),
-				s.Radius(theme.RadiusSM),
-				s.Background(theme.HoverBg),
-				s.Justify(s.Center),
-				s.Align(s.Center),
-				s.NoShrink(true),
-			).Children(func() {
-				switch {
-				case uploading:
-					theme.StaticIcon("circle-dashed", theme.IconLG, theme.Cyan)
-				case failed:
-					theme.StaticIcon("circle-alert", theme.IconLG, s.Palette.Danger)
-				default:
-					theme.FileIcon(a.Name, false, theme.IconLG)
-				}
-			})
-			ui.Column().Style(s.MinWidth(0), s.Shrink(1)).Children(func() {
-				ui.Text(a.Name).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.Text), s.SingleLine(true))
-				if sub != "" {
-					ui.Text(sub).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
-				}
-			})
-		}
-
-		if failed {
-			btn := ui.ButtonBase().Key("att-retry:"+a.Key).
+		if card.Failed {
+			kit.FileCard(ui.ButtonBase().Key("att-retry:"+a.Key).
 				Label(locales.ComposerRetryAttachment(a.Name)).
 				Tooltip(locales.ComposerAttachmentFailedDetail(a.Error)).
-				Style(
-					s.Height(attachmentThumb),
-					s.MaxWidth(attachmentMaxW),
-					s.Padding(0, theme.Space3, 0, theme.Space2),
-					s.Gap(theme.Space2),
-					s.Radius(theme.RadiusMD),
-					s.Background(s.Palette.Background),
-					s.BorderWidth(1),
-					s.BorderColor(border),
-					s.Align(s.Center),
-					s.Cursor(s.CursorPointer),
-					s.Hover(s.BorderColor(s.Palette.Danger)),
-				).OnClick(func() {
-				hub.RetryAttachment(a.Key)
-			})
-			btn.Children(renderContent)
+				Style(s.Cursor(s.CursorPointer), s.Hover(s.BorderColor(s.Palette.Danger))).
+				OnClick(func() { hub.RetryAttachment(a.Key) }), card)
 		} else {
-			ui.Row().Style(
-				s.Height(attachmentThumb),
-				s.MaxWidth(attachmentMaxW),
-				s.Padding(0, theme.Space3, 0, theme.Space2),
-				s.Gap(theme.Space2),
-				s.Radius(theme.RadiusMD),
-				s.Background(s.Palette.Background),
-				s.BorderWidth(1),
-				s.BorderColor(border),
-				s.Align(s.Center),
-			).Children(renderContent)
+			kit.FileCard(ui.Row(), card)
 		}
 		attachmentRemoveButton("att-rm:"+a.Key, locales.ComposerRemoveAttachment(), func() {
 			hub.RemoveAttachments(a.Key)
@@ -286,7 +224,7 @@ func viewImageAttachment(st *State, hub *session.Hub, act Actions, a session.Sta
 		btn := ui.ButtonBase().Key(btnKey).Label(label).Tooltip(tip).Style(
 			s.Width(attachmentThumb),
 			s.Height(attachmentThumb),
-			s.Radius(theme.RadiusMD),
+			s.Radius(theme.RadiusLG),
 			s.Background(s.Palette.Background),
 			s.BorderWidth(1),
 			s.BorderColor(border),

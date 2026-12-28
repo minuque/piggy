@@ -42,7 +42,17 @@ func FormatBrowserContextRef(sessionID, tabID, pageURL, selector, summary string
 	if !reContextID.MatchString(tid) {
 		tid = "tab-1"
 	}
+	return formatBrowserRef(sid, tid, pageURL, selector, selector, summary)
+}
+
+func FormatBrowserPageRef(sessionID, tabID, pageURL, title string) string {
+	details := "title: " + title + "\nurl: " + pageURL
+	return formatBrowserRef(strings.TrimSpace(sessionID), strings.TrimSpace(tabID), pageURL, browserPageSelector, title, details)
+}
+
+func formatBrowserRef(sid, tid, pageURL, selector, title, summary string) string {
 	cleanSel := sanitizeContextLabel(selector, "element")
+	label := sanitizeContextLabel(title, cleanSel)
 	quote := clipRunes(strings.TrimSpace(summary), browserQuoteMax)
 	if quote == "" {
 		return ""
@@ -51,5 +61,14 @@ func FormatBrowserContextRef(sessionID, tabID, pageURL, selector, summary string
 	q.Set("url", clipRunes(strings.TrimSpace(pageURL), 2000))
 	q.Set("selector", cleanSel)
 	q.Set("text", quote)
-	return "[" + cleanSel + "](" + contextHrefPrefix + "browser/" + sid + "/" + tid + "?" + q.Encode() + ")"
+	return "[" + label + "](" + contextHrefPrefix + "browser/" + sid + "/" + tid + "?" + q.Encode() + ")"
+}
+
+func FormatCommitRef(hash, subject string) string {
+	ref, ok := commitContextRef(hash, subject)
+	if !ok {
+		return ""
+	}
+	q := url.Values{"subject": {ref.text}}
+	return "[" + ref.label + "](" + contextHrefPrefix + "commit/" + ref.entryID + "?" + q.Encode() + ")"
 }

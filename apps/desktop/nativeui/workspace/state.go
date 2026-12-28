@@ -44,7 +44,9 @@ type Actions struct {
 	Window        *kit.WindowActions
 	HeaderLeftPad func(ui.TitleBar) float32
 	ViewSwitch    func()
-	CiteFile      func(relPath string)
+	CiteFile      func(relPath string, dir bool)
+	CiteCommit    func(gateway.GitCommit)
+	Drags         *kit.CiteDrags
 	CiteCode      func(session.CodeQuote, kit.CiteDest)
 	Side          kit.SideCite
 	CopyText      func(text string)

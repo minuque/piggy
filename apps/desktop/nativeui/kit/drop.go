@@ -36,7 +36,7 @@ func DropHint(el ui.Element, spec DropHintSpec) ui.Element {
 			s.Justify(s.Center),
 			s.Align(s.Center),
 		).Children(func() {
-			theme.StaticIconFunc(spec.Icon, theme.IconMD, spec.IconCol).Style(theme.TextIcon(spec.TextSize))
+			theme.GlyphFunc(func() string { return spec.Icon }, theme.IconMD, spec.IconCol).Style(theme.TextIcon(spec.TextSize))
 			ui.Text(spec.Label).Style(theme.Text(spec.TextSize), s.TextColor(spec.TextCol), s.MaxLines(1))
 		})
 	})

@@ -284,28 +284,21 @@ func applyMenuItem(ts *theme.ThemeState, st *State, hub *session.Hub, it MenuIte
 	}
 	st.Doc.Edit(func(e *richtext.Edit) {
 		switch it.Kind {
-		case "file", "directory":
-			ref := "@" + strings.TrimPrefix(it.Key, "file:")
-			e.ReplaceString(trig.StartRune, trig.EndRune, " ", richtext.Attributes{})
-			e.ReplaceString(trig.StartRune, trig.StartRune, ref, richtext.Attributes{Tag: "file"})
-			n := trig.StartRune + len([]rune(ref)) + 1
-			e.Select(n, n)
-		case "session":
-			label, href, ok := session.SessionContextLink(strings.TrimPrefix(it.Key, "session:"), it.Name)
+		case "file", "directory", "session":
+			chip, ok := menuChip(it)
 			if !ok {
 				return
 			}
-			if st.RichText.Peek() {
-				e.ReplaceString(trig.StartRune, trig.EndRune, " ", richtext.Attributes{})
-				e.ReplaceString(trig.StartRune, trig.StartRune, label, richtext.Attributes{Link: href})
-				n := trig.StartRune + len([]rune(label)) + 1
+			if _, file := chip.(session.FileChip); file && st.shellBang != "" {
+				token := session.DraftChipLink(chip) + " "
+				e.ReplaceString(trig.StartRune, trig.EndRune, token, richtext.Attributes{})
+				n := trig.StartRune + len([]rune(token))
 				e.Select(n, n)
 				return
 			}
-			token := "[" + label + "](" + href + ") "
-			e.ReplaceString(trig.StartRune, trig.EndRune, token, richtext.Attributes{})
-			n := trig.StartRune + len([]rune(token))
-			e.Select(n, n)
+			e.ReplaceString(trig.StartRune, trig.EndRune, " ", richtext.Attributes{})
+			e.ReplaceString(trig.StartRune, trig.StartRune, string(richtext.ObjectReplacement), st.chipAttributes(chip))
+			e.Select(trig.StartRune+2, trig.StartRune+2)
 		default:
 			cmd := "/" + it.Name + " "
 			e.ReplaceString(trig.StartRune, trig.EndRune, cmd, richtext.Attributes{})
@@ -316,4 +309,15 @@ func applyMenuItem(ts *theme.ThemeState, st *State, hub *session.Hub, it MenuIte
 	st.Doc.SetTypingAttributes(richtext.Attributes{})
 	syncDraft(ts, st, hub)
 	st.CloseMenu()
+}
+
+func menuChip(it MenuItem) (session.DraftChip, bool) {
+	if it.Kind != "session" {
+		return session.NewFileChip(strings.TrimPrefix(it.Key, "file:"), it.Kind == "directory")
+	}
+	label, href, ok := session.SessionContextLink(strings.TrimPrefix(it.Key, "session:"), it.Name)
+	if !ok {
+		return nil, false
+	}
+	return session.ParseDraftChip(href, label)
 }

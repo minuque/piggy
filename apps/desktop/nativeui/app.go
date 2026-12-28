@@ -79,6 +79,7 @@ type Workbench struct {
 	themeState  *theme.ThemeState
 	hub         *session.Hub
 	sidebar     *sidebar.State
+	cites       *kit.CiteDrags
 	transcript  *transcript.State
 	stopConfirm stopConfirm
 	composer    *composer.State
@@ -137,6 +138,7 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		stopGateway:        opts.StopGateway,
 		themeState:         theme.NewThemeState(),
 		sidebar:            sidebar.NewState(),
+		cites:              kit.NewCiteDrags(),
 		composer:           composer.NewState(),
 		contextView:        contextview.NewState(),
 		usage:              usage.NewState(),

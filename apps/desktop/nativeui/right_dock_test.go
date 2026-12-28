@@ -162,7 +162,7 @@ func TestDockWidthStaysWithinLimits(t *testing.T) {
 func TestCitingFromTheDockKeepsItOpen(t *testing.T) {
 	wb, tt := newDockWorkbench(t, 1400)
 	cites := map[dockView]func(){
-		dockFiles:    func() { wb.workspaceActions().CiteFile("a.go") },
+		dockFiles:    func() { wb.workspaceActions().CiteFile("a.go", false) },
 		dockTerminal: func() { wb.terminal.Actions.OnCiteTerminal("s1", "t1", "终端", "输出", kit.CiteDest{}) },
 		dockBrowser: func() {
 			wb.browser.Actions.OnCiteElement("s1", "b1", "https://example.com", "#a", "链接", kit.CiteDest{})

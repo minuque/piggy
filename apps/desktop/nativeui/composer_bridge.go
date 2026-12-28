@@ -3,7 +3,6 @@ package nativeui
 import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/nativeui/composer"
-	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 )
 
@@ -46,24 +45,6 @@ func (w *Workbench) composerStash() bool {
 	w.composer.CloseMenu()
 	w.composer.StashOpen.Set(!w.composer.StashOpen.Peek())
 	return true
-}
-
-func (w *Workbench) dropSessionReference(meta gateway.SessionMetadata, at ui.Point) {
-	target, hub := w.composer, w.hub
-	switch {
-	case w.side.open.Peek() && w.side.area.Valid() && w.side.area.Bounds().Contains(at):
-		target, hub = w.side.composer, w.side.hub
-	case !w.chatArea.Valid() || !w.chatArea.Bounds().Contains(at):
-		return
-	}
-	w.sidebar.RestoreSelectionForDrag(w.hub, meta.ID)
-	if meta.ID == hub.ActiveSessionID {
-		return
-	}
-	if cur, ok := w.hub.SessionByID(meta.ID); ok {
-		meta = cur
-	}
-	target.AppendSessionReference(hub, meta.ID, w.hub.SessionTitle(meta))
 }
 
 func printableKey(ev ui.KeyEvent) bool {

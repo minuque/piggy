@@ -10,8 +10,8 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
 	"github.com/minuque/piggy/apps/desktop/locales"
-	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
+	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
@@ -97,6 +97,8 @@ func userPartsMarkdown(parts []session.UserPart) string {
 			b.WriteString(partLink(part.Label, "browser", part.Quote, part.Quote))
 		case session.UserPartCodeRef:
 			b.WriteString(partLink(part.Label, "code", part.URL, part.Quote))
+		case session.UserPartCommitRef:
+			b.WriteString(partLink(part.Label, "commit", part.EntryID, part.Quote))
 		case session.UserPartBoardRef:
 			b.WriteString(partLink(part.Label, "board", part.Quote, part.Quote))
 		case session.UserPartCommand:
@@ -184,17 +186,11 @@ func isWebLink(dest string) bool {
 	return len(dest) >= 8 && strings.EqualFold(dest[:8], "https://")
 }
 
-const (
-	linkIconEms       = 0.95
-	linkIconGapEms    = 0.22
-	linkIconMiddleEms = 0.35
-)
-
 func linkInlineIcon(svg *ui.SVG, color style.Color, size float32) markdown.InlineObject {
-	icon := size * linkIconEms
-	mid := size * linkIconMiddleEms
+	icon := size * kit.RefIconEms
+	mid := size * kit.RefMiddleEms
 	return markdown.InlineObject{
-		Width:  icon + size*linkIconGapEms,
+		Width:  icon + size*kit.RefGapEms,
 		Height: mid + icon/2,
 		Depth:  icon/2 - mid,
 		Draw: func(pt *ui.Painter, r ui.Rect) {
@@ -211,24 +207,15 @@ func partLinkIcon(dest string, size float32) (markdown.InlineObject, bool) {
 		}
 		return markdown.InlineObject{}, false
 	}
-	name := map[string]string{"file": "file-code", "dir": "folder", "attachment": "paperclip", "session": "message-square", "terminal": "code", "browser": "eye", "board": "palette", "code": "file-code"}[p.kind]
-	if name == "" {
+	filePath := p.payload
+	if p.kind == "file" {
+		filePath = parseFilePosition(p.payload).path
+	}
+	svg := kit.RefIcon(p.kind, filePath)
+	if svg == nil {
 		return markdown.InlineObject{}, false
 	}
 	color, _ := partLinkColor(dest)
-	svg := theme.GlyphSVG(name)
-	filePath := ""
-	switch p.kind {
-	case "file":
-		filePath = parseFilePosition(p.payload).path
-	case "attachment":
-		filePath = p.payload
-	}
-	if filePath != "" {
-		if fileSVG := theme.FileIconSVG(filePath); fileSVG != nil {
-			svg = fileSVG
-		}
-	}
 	return linkInlineIcon(svg, color, size), true
 }
 

@@ -19,6 +19,8 @@ export {
   CODE_QUOTE_MAX,
   codeReference,
   type CodeReference,
+  commitReference,
+  type CommitReference,
   parseContextText,
   projectContextForAgent,
   READ_SESSION_TOOL,

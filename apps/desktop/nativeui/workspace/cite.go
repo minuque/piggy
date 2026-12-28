@@ -324,11 +324,12 @@ func viewFileSelectionCite(lines *ui.Signal[fileSelection], ed *editor.State, pa
 			style.ZIndex(5),
 			style.Padding(theme.SpaceHalf),
 			theme.PopoverSurface(),
-			style.Radius(theme.RadiusMD),
+			style.Radius(theme.RadiusLG),
 		).Children(func() {
 			kit.CiteActions(kit.CiteSpec{
 				ChatKey: "file-cite",
 				SideKey: "file-cite-side",
+				Flat:    true,
 				Side:    actions.Side,
 				Cite: func(dest kit.CiteDest) {
 					if quote, ok := fileQuote(path, ed); ok {

@@ -31,7 +31,7 @@ type Actions struct {
 	CloseChild          func(sessionID, kind, id string)
 	ShowChat            func()
 	OpenDaily           func()
-	DropSession         func(meta gateway.SessionMetadata, at ui.Point)
+	DragSession         func(meta gateway.SessionMetadata, on bool)
 }
 
 func ProjectIconSpec(hub *session.Hub, cwd string) theme.ProjectIconSpec {
@@ -232,12 +232,10 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 										st.dragSwitch = rowSwitch{}
 									}
 								}
-							}).
-								OnDragMissed(func(at ui.Point) {
-									if isDraggableSession(row) && act.DropSession != nil {
-										act.DropSession(row.Session, at)
-									}
-								})
+								if isDraggableSession(row) && act.DragSession != nil {
+									act.DragSession(row.Session, on)
+								}
+							})
 							switch row.Kind {
 							case "header":
 								viewGroupHeader(ts, st, hub, act, row)

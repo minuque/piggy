@@ -72,6 +72,7 @@ type Actions struct {
 	OnOpenURL      func(url string)
 	OnCiteTerminal func(sessionID, termID, title, text string, dest kit.CiteDest)
 	Side           kit.SideCite
+	Drags          *kit.CiteDrags
 }
 
 type State struct {

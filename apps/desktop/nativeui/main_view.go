@@ -111,9 +111,15 @@ func (w *Workbench) headerInset(bar ui.TitleBar, slotW float32) float32 {
 
 func (w *Workbench) workspaceActions() workspace.Actions {
 	return workspace.Actions{
-		CiteFile: func(relPath string) {
-			w.citeInto(kit.CiteDest{}, func(c *composer.State, hub *session.Hub) { c.AppendReference(hub, relPath) })
+		CiteFile: func(relPath string, dir bool) {
+			w.citeInto(kit.CiteDest{}, func(c *composer.State, hub *session.Hub) { c.AppendReference(hub, relPath, dir) })
 		},
+		CiteCommit: func(commit gateway.GitCommit) {
+			w.citeInto(kit.CiteDest{}, func(c *composer.State, hub *session.Hub) {
+				c.AppendCommitReference(hub, commit.Hash, commit.Subject)
+			})
+		},
+		Drags:    w.cites,
 		CiteCode: w.citeCode,
 		Side:     w.sideCite(),
 		CopyText: func(text string) {
@@ -251,6 +257,7 @@ func (w *Workbench) viewMain() {
 		})).Focusable().TabStop(false).
 			OnKey(func(ev ui.KeyEvent) bool { return w.handleChatKey(ev) }).
 			ObserveInput(func(ev ui.InputEvent) { w.handleChatInput(ev) })
+		filesOver := w.takeDroppedFiles(w.chatArea, w.composer, w.hub)
 		w.chatArea.Children(func() {
 			chatSize := w.chatArea.Size()
 			dockHeightSig := ui.NewSignal(float32(0))
@@ -402,7 +409,6 @@ func (w *Workbench) viewMain() {
 					composer.View(w.themeState, w.composer, w.hub, composer.Actions{
 						HasPickFiles:      w.pickFiles != nil,
 						PickFiles:         w.pickAndStageFiles,
-						SessionDragged:    w.sidebar.SessionDragged,
 						RenderContextRing: func() { contextview.Ring(w.themeState, w.contextView, w.hub) },
 						PreviewImages:     w.previewImages,
 						OpenProviders:     func() { w.settings.OpenPage(w.hub) },
@@ -450,6 +456,7 @@ func (w *Workbench) viewMain() {
 					dockHeightSig.Set(h)
 				}
 			})
+			w.viewDropTarget(w.composer, w.hub, kit.CiteDest{}, filesOver)
 		})
 	})
 }

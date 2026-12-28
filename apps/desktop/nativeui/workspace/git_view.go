@@ -17,10 +17,10 @@ import (
 
 func viewGitPane(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actions) {
 	index := func() *gitIndex { return st.gitIndexOf(st.GitDiff.Get()) }
-	viewPaneSplit(st, actions, func() { viewGitLeftRail(ts, st, hub, index) }, func() { viewGitRightFeed(ts, st, hub, actions, index) })
+	viewPaneSplit(st, actions, func() { viewGitLeftRail(ts, st, hub, actions, index) }, func() { viewGitRightFeed(ts, st, hub, actions, index) })
 }
 
-func viewGitLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub, index func() *gitIndex) {
+func viewGitLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actions, index func() *gitIndex) {
 	roots := ui.NewMemoFunc(func() []*GitTreeNode { return index().roots(st.GitSearchQuery.Get()) }, nil)
 	type shownTree struct {
 		query    string
@@ -74,7 +74,7 @@ func viewGitLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub, index fu
 					},
 					func(n *GitTreeNode, r ui.TreeRow) {
 						node := n
-						viewTreeRow(ts, node.Path, node.IsDir, false, r, func() {
+						viewTreeRow(ts, actions, node.Path, node.IsDir, false, r, func() {
 							if node.IsDir {
 								r.Toggle()
 								return
@@ -98,13 +98,13 @@ func viewGitLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub, index fu
 			})
 		})
 
-		viewCommitsDrawer(ts, st, hub, railH)
+		viewCommitsDrawer(ts, st, hub, actions, railH)
 	})
 }
 
 const commitTipDelay = 600 * time.Millisecond
 
-func viewCommitsDrawer(ts *theme.ThemeState, st *State, hub *session.Hub, railH func() float32) {
+func viewCommitsDrawer(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actions, railH func() float32) {
 	ui.Column().Style(
 		style.Width(style.Fill),
 		style.BorderColor(style.Palette.Border),
@@ -213,7 +213,7 @@ func viewCommitsDrawer(ts *theme.ThemeState, st *State, hub *session.Hub, railH 
 					func(c gateway.GitCommit) string { return c.Hash },
 					func(c gateway.GitCommit, _ ui.ListRow) {
 						commit := c
-						row := ui.Column().Key("c:"+commit.Hash).Style(
+						row := actions.dragCommit(ui.Column().Key("c:"+commit.Hash), commit).Style(
 							style.Width(style.Fill),
 							style.Padding(theme.Space1, theme.Space2),
 							style.Radius(theme.RadiusSM),
@@ -451,7 +451,7 @@ func viewGitDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, actions 
 					})
 					if actions.CiteFile != nil {
 						theme.SmallIconButton("at-sign", locales.WorkspaceFileCite()).Key("cite:" + f.Path).OnClick(func() {
-							actions.CiteFile(f.Path)
+							actions.CiteFile(f.Path, false)
 						})
 					}
 				}).Label(base).Style(style.Gap(theme.SpaceHalf), style.Padding(0), style.NoShrink(true))

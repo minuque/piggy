@@ -9,8 +9,6 @@ import (
 )
 
 func viewCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, anchor ui.Element) {
-	dragOver := ui.NewSignal(false)
-	dropping := dropActive(st, act, dragOver)
 	stacked := func() bool { return st.Multiline.Get() || act.HasTray != nil && act.HasTray() }
 	radius := func() float32 {
 		if stacked() {
@@ -24,12 +22,10 @@ func viewCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, an
 		s.Radius(radius),
 		s.Overflow(s.Clip),
 		s.Background(theme.SurfaceCard),
-		dropBorder(dropping),
-	).OnFileDragOver(dragOver.Set).OnFileDrop(func(files []string) {
-		if !st.DisabledSig.Peek() && len(files) > 0 {
-			hub.StageFilePaths(files)
-		}
-	})
+		s.BorderWidth(1),
+		s.BorderColor(s.Palette.Border),
+		s.FocusWithin(s.BorderColor(theme.DropFocusBorder)),
+	)
 	card.Children(func() {
 		inputH := ui.NewSignal(float32(theme.ControlLG + theme.Space4))
 		viewTray(act, inputH.Get)
@@ -47,7 +43,6 @@ func viewCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, an
 				viewSingleLineInput(ts, st, hub, act)
 			})
 		})
-		viewDropVeil(act, dropping, radius, stacked)
 	})
 }
 

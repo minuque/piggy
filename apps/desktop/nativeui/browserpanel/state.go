@@ -70,6 +70,8 @@ type Actions struct {
 	OnOpenExternal func(url string)
 	OnCiteElement  func(sessionID, tabID, url, selector, summary string, dest kit.CiteDest)
 	Side           kit.SideCite
+	Drags          *kit.CiteDrags
+	OnCitePage     func(sessionID, tabID, url, title string)
 	IsBusy         func(sessionID string) bool
 }
 

@@ -436,9 +436,13 @@ export function createDriver(call, windowId) {
     }))
     await call("input", {
       window: windowId,
+      events: [{ type: "pointerDown", x: x0, y: y0 }, ...steps],
+    })
+    await sleep(100)
+    await call("input", {
+      window: windowId,
       events: [
-        { type: "pointerDown", x: x0, y: y0 },
-        ...steps,
+        { type: "pointerMove", x: x1, y: y1 },
         { type: "pointerUp", x: x1, y: y1 },
       ],
     })

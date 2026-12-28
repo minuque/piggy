@@ -38,6 +38,7 @@ func (w *Workbench) initBoardPanel() {
 			})
 		},
 		Side:   w.sideCite(),
+		Drags:  w.cites,
 		Notify: w.notices.FromHub,
 	}
 }

@@ -934,6 +934,78 @@ func (msgs Messages) ComposerDropSession() string {
 	return Catalog.Format(msgs.locale, "composerDropSession", nil)
 }
 
+// ComposerDropFile says "Drop to reference this file"
+// in the language the app shows.
+func ComposerDropFile() string {
+	return Catalog.Say("composerDropFile", nil)
+}
+
+// ComposerDropFile says "Drop to reference this file"
+// in the language of msgs.
+func (msgs Messages) ComposerDropFile() string {
+	return Catalog.Format(msgs.locale, "composerDropFile", nil)
+}
+
+// ComposerDropFolder says "Drop to reference this folder"
+// in the language the app shows.
+func ComposerDropFolder() string {
+	return Catalog.Say("composerDropFolder", nil)
+}
+
+// ComposerDropFolder says "Drop to reference this folder"
+// in the language of msgs.
+func (msgs Messages) ComposerDropFolder() string {
+	return Catalog.Format(msgs.locale, "composerDropFolder", nil)
+}
+
+// ComposerDropCommit says "Drop to reference this commit"
+// in the language the app shows.
+func ComposerDropCommit() string {
+	return Catalog.Say("composerDropCommit", nil)
+}
+
+// ComposerDropCommit says "Drop to reference this commit"
+// in the language of msgs.
+func (msgs Messages) ComposerDropCommit() string {
+	return Catalog.Format(msgs.locale, "composerDropCommit", nil)
+}
+
+// ComposerDropTerminal says "Drop to reference the terminal output"
+// in the language the app shows.
+func ComposerDropTerminal() string {
+	return Catalog.Say("composerDropTerminal", nil)
+}
+
+// ComposerDropTerminal says "Drop to reference the terminal output"
+// in the language of msgs.
+func (msgs Messages) ComposerDropTerminal() string {
+	return Catalog.Format(msgs.locale, "composerDropTerminal", nil)
+}
+
+// ComposerDropPage says "Drop to reference this page"
+// in the language the app shows.
+func ComposerDropPage() string {
+	return Catalog.Say("composerDropPage", nil)
+}
+
+// ComposerDropPage says "Drop to reference this page"
+// in the language of msgs.
+func (msgs Messages) ComposerDropPage() string {
+	return Catalog.Format(msgs.locale, "composerDropPage", nil)
+}
+
+// ComposerDropBoard says "Drop to reference the board selection"
+// in the language the app shows.
+func ComposerDropBoard() string {
+	return Catalog.Say("composerDropBoard", nil)
+}
+
+// ComposerDropBoard says "Drop to reference the board selection"
+// in the language of msgs.
+func (msgs Messages) ComposerDropBoard() string {
+	return Catalog.Format(msgs.locale, "composerDropBoard", nil)
+}
+
 // ComposerAttachmentFailedRetry says "Failed, click to retry"
 // in the language the app shows.
 func ComposerAttachmentFailedRetry() string {

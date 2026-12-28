@@ -67,6 +67,8 @@ func (w *Workbench) initSideChat(opts WorkbenchOptions) {
 	side.composer.OnOpenBoard = w.openBoard
 	side.composer.OnOpenQuote = w.composer.OnOpenQuote
 	side.composer.OnOpenCode = w.openCode
+	side.composer.OnOpenFile = main.OnOpenFile
+	w.composer.OnOpenFile = main.OnOpenFile
 	w.composer.OnOpenCode = w.openCode
 }
 
@@ -282,6 +284,7 @@ func (w *Workbench) viewSideChatActions() {
 func (w *Workbench) viewSideChat() {
 	side := w.side
 	side.area = ui.Column().Key("side-chat").Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0))
+	filesOver := w.takeDroppedFiles(side.area, side.composer, side.hub)
 	side.area.Children(func() {
 		size := side.area.Size()
 		height := ui.NewSignal(float32(0))
@@ -308,13 +311,12 @@ func (w *Workbench) viewSideChat() {
 			})
 			ui.Column().Style(style.Width(style.Fill), style.Background(style.Palette.Background)).Children(func() {
 				composer.View(w.themeState, side.composer, side.hub, composer.Actions{
-					HasPickFiles:   w.pickFiles != nil,
-					PickFiles:      w.pickAndStageSideFiles,
-					SessionDragged: w.sidebar.SessionDragged,
-					PreviewImages:  w.previewImages,
-					OpenProviders:  func() { w.settings.OpenPage(w.hub) },
-					QuotaWarning:   w.usage.LowQuotaWarning,
-					TrayMaxHeight:  func() float32 { return size.Get().Height * 0.5 },
+					HasPickFiles:  w.pickFiles != nil,
+					PickFiles:     w.pickAndStageSideFiles,
+					PreviewImages: w.previewImages,
+					OpenProviders: func() { w.settings.OpenPage(w.hub) },
+					QuotaWarning:  w.usage.LowQuotaWarning,
+					TrayMaxHeight: func() float32 { return size.Get().Height * 0.5 },
 				})
 			})
 		})
@@ -330,6 +332,7 @@ func (w *Workbench) viewSideChat() {
 				side.composer.FocusEnd()
 			}
 		})
+		w.viewDropTarget(side.composer, side.hub, kit.CiteDest{Side: true}, filesOver)
 	})
 }
 

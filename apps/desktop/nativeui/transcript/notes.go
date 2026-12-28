@@ -243,7 +243,7 @@ func viewNoteLayer(ts *theme.ThemeState, st *State, root ui.Element) {
 	place := ui.Placement{Side: ui.SideBottom, Align: style.Center, Offset: theme.Space3}
 
 	ui.PopoverBase(anchor, st.noteBarOpen, func(panel ui.Element) {
-		panel.Key("note-bar").Style(style.Direction(style.Horizontal), style.Align(style.Center), theme.PopoverSurface(), style.Radius(theme.RadiusMD), style.Padding(theme.SpaceHalf), kit.PopoverMotion(ui.SideBottom))
+		panel.Key("note-bar").Style(style.Direction(style.Horizontal), style.Align(style.Center), theme.PopoverSurface(), style.Radius(theme.RadiusLG), style.Padding(theme.SpaceHalf), kit.PopoverMotion(ui.SideBottom))
 		panel.Children(func() {
 			btn := kit.SmallGhostButton("").Key("note-add").Label(locales.NoteAdd())
 			btn.Children(func() {

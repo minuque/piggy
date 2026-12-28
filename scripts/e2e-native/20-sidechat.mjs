@@ -157,7 +157,7 @@ export async function runSidechatScenario(binPath) {
         await app.pressKey(addReply.key)
         await waitForMainDraft(CHIP)
         await app.pressKey("side-add-to-chat")
-        await waitForMainDraft(`${CHIP} ${SIDE_TITLE}`)
+        await waitForMainDraft(`${CHIP} ${CHIP}`)
         assert.equal(chips(await sideComposer()), 0)
         const callsBeforeMain = gw.faux.state.callCount
         assert.ok(callsBeforeMain >= 1 && callsBeforeMain <= 2, "adding to chat does not send")
@@ -191,7 +191,7 @@ export async function runSidechatScenario(binPath) {
         await app.waitForText(SIDE_REPLY)
         await waitForSplit()
         await app.waitForText(MAIN_REPLY)
-        await waitForMainDraft(`${CHIP} ${SIDE_TITLE}`)
+        await waitForMainDraft(`${CHIP} ${CHIP}`)
 
         await closeDock()
         const [ask] = await app.keysWithPrefix("ask:")
@@ -203,7 +203,7 @@ export async function runSidechatScenario(binPath) {
           async () => chips(await sideComposer()) === 1,
           "the side composer quotes the main reply",
         )
-        await waitForMainDraft(`${CHIP} ${SIDE_TITLE}`)
+        await waitForMainDraft(`${CHIP} ${CHIP}`)
         assert.equal(gw.faux.state.callCount, callsBeforeMain, "quoting does not send")
 
         await app.call("act", {

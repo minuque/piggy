@@ -27,10 +27,10 @@ func viewFilesPane(ts *theme.ThemeState, st *State, hub *session.Hub, actions Ac
 		}
 	})
 
-	viewPaneSplit(st, actions, func() { viewFilesLeftRail(ts, st, hub) }, func() { viewFileReader(ts, st, hub, actions) })
+	viewPaneSplit(st, actions, func() { viewFilesLeftRail(ts, st, hub, actions) }, func() { viewFileReader(ts, st, hub, actions) })
 }
 
-func viewFilesLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
+func viewFilesLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actions) {
 	roots := func() []*FileTreeNode {
 		st.FileTreeRev.Get()
 		return st.nodesIn(".")
@@ -69,10 +69,10 @@ func viewFilesLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				switch {
 				case strings.HasPrefix(q, "?"):
 					ui.Dynamic(func() {
-						viewContentSearchResults(ts, st, hub, strings.TrimSpace(strings.TrimPrefix(q, "?")))
+						viewContentSearchResults(ts, st, hub, actions, strings.TrimSpace(strings.TrimPrefix(q, "?")))
 					})
 				case q != "":
-					ui.Dynamic(func() { viewFilteredFileResults(ts, st, hub) })
+					ui.Dynamic(func() { viewFilteredFileResults(ts, st, hub, actions) })
 				default:
 					if shown.empty {
 						kit.EmptyState(kit.EmptyStateSpec{
@@ -93,7 +93,7 @@ func viewFilesLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 						},
 						func(n *FileTreeNode, r ui.TreeRow) {
 							node := n
-							viewTreeRow(ts, node.Path, node.IsDir, node.Ignored, r, func() {
+							viewTreeRow(ts, actions, node.Path, node.IsDir, node.Ignored, r, func() {
 								if node.IsDir {
 									st.FileTreeChosen.Set(node.Path)
 									st.EnsureDirLoaded(hub, node.Path)
@@ -174,7 +174,7 @@ func viewRailHead(field func()) {
 	})
 }
 
-func viewTreeRow(ts *theme.ThemeState, p string, isDir, dim bool, r ui.TreeRow, onClick func(), content func()) {
+func viewTreeRow(ts *theme.ThemeState, actions Actions, p string, isDir, dim bool, r ui.TreeRow, onClick func(), content func()) {
 	rowAttrs := []style.Attr{
 		style.Width(style.Fill),
 		style.Height(func() style.Length { return style.Px(ts.FontPx(theme.ControlSM)) }),
@@ -183,7 +183,7 @@ func viewTreeRow(ts *theme.ThemeState, p string, isDir, dim bool, r ui.TreeRow, 
 		ui.Animate(kit.RowFadeTx),
 		style.Enter(style.Opacity(0)),
 	}
-	ui.Row().Style(rowAttrs...).Draw(func(p *ui.Painter, rc ui.Rect) {
+	actions.dragFile(ui.Row().Style(rowAttrs...), p, isDir).Draw(func(p *ui.Painter, rc ui.Rect) {
 		size := ts.UISize.Peek()
 		indent, lead := theme.ScalePx(size, treeIndentPx), theme.ScalePx(size, theme.IconSM)/2
 		for i := range r.Depth() {
@@ -231,7 +231,7 @@ func styleTree[T any](tree *ui.TreeElement[T, string], chosen *ui.Signal[string]
 	tree.Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(theme.Space1), style.Gap(0), style.Overflow(style.Scroll))
 }
 
-func viewFilteredFileResults(ts *theme.ThemeState, st *State, hub *session.Hub) {
+func viewFilteredFileResults(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actions) {
 	if st.SearchLoading.Get() && len(st.FileFilterEntries.Get()) == 0 {
 		kit.Skeleton(kit.SkeletonList)
 		return
@@ -254,7 +254,7 @@ func viewFilteredFileResults(ts *theme.ThemeState, st *State, hub *session.Hub) 
 			entry := e
 			isDir := entry.Kind == "directory"
 			dir, base := splitDirBase(strings.TrimSuffix(entry.Path, "/"))
-			ui.Row().Key("ff:"+entry.Path).Style(
+			actions.dragFile(ui.Row().Key("ff:"+entry.Path), entry.Path, isDir).Style(
 				style.Width(style.Fill),
 				style.Padding(theme.Space1, theme.Space2),
 				style.Radius(theme.RadiusSM),
@@ -292,7 +292,7 @@ func viewFilteredFileResults(ts *theme.ThemeState, st *State, hub *session.Hub) 
 	list.Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(theme.Space1), style.Gap(theme.SpaceHalf))
 }
 
-func viewContentSearchResults(ts *theme.ThemeState, st *State, hub *session.Hub, term string) {
+func viewContentSearchResults(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actions, term string) {
 	if term == "" {
 		kit.EmptyState(kit.EmptyStateSpec{
 			Size:  kit.EmptyRow,
@@ -329,7 +329,7 @@ func viewContentSearchResults(ts *theme.ThemeState, st *State, hub *session.Hub,
 			func(m gateway.ContentSearchMatch, _ ui.ListRow) {
 				match := m
 				_, base := splitDirBase(match.Path)
-				ui.Column().Key("sm:"+match.Path+":"+strconv.Itoa(match.Line)).Style(
+				actions.dragFile(ui.Column().Key("sm:"+match.Path+":"+strconv.Itoa(match.Line)), match.Path, false).Style(
 					style.Width(style.Fill),
 					style.Padding(theme.Space1, theme.Space2),
 					style.Radius(theme.RadiusSM),
@@ -393,7 +393,7 @@ func FileHeaderActions(st *State, hub *session.Hub, actions Actions) {
 			}
 			if actions.CiteFile != nil {
 				theme.SmallIconButton("at-sign", locales.WorkspaceFileCite()).Key("ws-cite-file").OnClick(func() {
-					actions.CiteFile(relPath)
+					actions.CiteFile(relPath, false)
 				})
 			}
 		})
@@ -422,12 +422,14 @@ func viewFileReaderHead(ts *theme.ThemeState, st *State, hub *session.Hub, actio
 			OnSelect: func(p string) { st.SelectFileTab(hub, p) },
 			OnClose:  func(p string) { st.CloseFileTab(hub, p) },
 			OnMove:   st.MoveFileTab,
+			Drags:    actions.Drags,
+			Cite:     func(p string) *kit.CiteDrag { return actions.fileDrag(p, false) },
 			Menu: func(p string, m *ui.Menu) {
 				if actions.CopyText != nil {
 					kit.MenuItem(m, locales.CommonCopyPath(), "copy", func() { actions.CopyText(p) })
 				}
 				if actions.CiteFile != nil {
-					kit.MenuItem(m, locales.WorkspaceFileCite(), "at-sign", func() { actions.CiteFile(p) })
+					kit.MenuItem(m, locales.WorkspaceFileCite(), "at-sign", func() { actions.CiteFile(p, false) })
 				}
 			},
 			Content: func(p string, active bool) {

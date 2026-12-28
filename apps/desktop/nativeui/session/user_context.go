@@ -3,6 +3,7 @@ package session
 import (
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 )
@@ -28,18 +29,21 @@ const (
 	browserQuoteMax      = 8000
 	boardQuoteMax        = 8000
 	replyLabelMax        = 48
+	commitLabelLen       = 7
+	browserPageSelector  = "html"
 )
 
 var (
 	reContextID          = regexp.MustCompile(`^[A-Za-z0-9_.:-]{1,128}$`)
-	reContextEntry       = regexp.MustCompile(`<context kind="(session|reply|terminal|browser|board|code)" id="(ctx-\d+)">\n([\s\S]*?)\n</context>`)
-	reContextMarker      = regexp.MustCompile(`\[(Session|Reply|Terminal|Browser|Board|Code): ([^\[\]\n]*); ref=(ctx-\d+)\]`)
+	reCommitHash         = regexp.MustCompile(`^[0-9a-f]{7,64}$`)
+	reContextEntry       = regexp.MustCompile(`<context kind="(session|reply|terminal|browser|board|code|commit)" id="(ctx-\d+)">\n([\s\S]*?)\n</context>`)
+	reContextMarker      = regexp.MustCompile(`\[(Session|Reply|Terminal|Browser|Board|Code|Commit): ([^\[\]\n]*); ref=(ctx-\d+)\]`)
 	reContextLink        = regexp.MustCompile(`\[([^\[\]\n]{0,512})\]\((piggy-context://v1/[^\s)]+)\)`)
 	reContextUnescape    = regexp.MustCompile(`(?i)&lt;(/?(?:piggy_context|context)\b)`)
 	reImageNotesSuffix   = regexp.MustCompile(`(?:\A|\n\n)\[Image[ :][^\n]*\](?:\n\[Image[ :][^\n]*\])*\z`)
 	reMentionBlockSuffix = regexp.MustCompile(`\n\n(?:<file name="[^"]*">[\s\S]*?</file>\n?)+\z`)
 	reAttachedSuffix     = regexp.MustCompile(`(?:\A|\n\n)<attached_files>\n([\s\S]*?)\n</attached_files>\z`)
-	reAttachedLine       = regexp.MustCompile(`^- (.+?) — (\S+) — \d+(?: — (.+))?$`)
+	reAttachedLine       = regexp.MustCompile(`^- (.+?) — (\S+) — (\d+)(?: — (.+))?$`)
 	reSkillPrefix        = regexp.MustCompile(`\A<skill name="([^"]+)"[^>]*>[\s\S]*?</skill>(?:\n\n)?`)
 	reWhitespace         = regexp.MustCompile(`\s+`)
 )
@@ -126,6 +130,17 @@ func parseEnvelopeEntry(kind, body string) (contextRef, bool) {
 		code, ok := parseCodeEnvelope(lines)
 		return codeContextRef(code), ok
 	}
+	if kind == "commit" {
+		field := func(name string) string {
+			for _, line := range lines {
+				if v, ok := strings.CutPrefix(line, name+": "); ok {
+					return v
+				}
+			}
+			return ""
+		}
+		return commitContextRef(field("hash"), unescapeContextPayload(field("subject")))
+	}
 	if kind == "session" {
 		var titleLine, idLine string
 		for _, line := range lines {
@@ -177,7 +192,7 @@ func parseEnvelopeEntry(kind, body string) (contextRef, bool) {
 	}
 
 	if kind == "browser" {
-		var selectorLine, sid, tid string
+		var selectorLine, title, sid, tid string
 		detailsIdx := -1
 		for i, line := range lines {
 			if selectorLine == "" && strings.HasPrefix(line, "selector: ") {
@@ -188,6 +203,9 @@ func parseEnvelopeEntry(kind, body string) (contextRef, bool) {
 			}
 			if tid == "" && strings.HasPrefix(line, "tabId: ") {
 				tid = strings.TrimSpace(strings.TrimPrefix(line, "tabId: "))
+			}
+			if v, ok := strings.CutPrefix(line, "title: "); ok && title == "" && detailsIdx < 0 {
+				title = v
 			}
 			if detailsIdx < 0 && line == "details:" {
 				detailsIdx = i
@@ -202,6 +220,7 @@ func parseEnvelopeEntry(kind, body string) (contextRef, bool) {
 			return contextRef{}, false
 		}
 		label := sanitizeContextLabel(unescapeContextPayload(strings.TrimPrefix(selectorLine, "selector: ")), "element")
+		label = sanitizeContextLabel(unescapeContextPayload(title), label)
 		return contextRef{kind: "browser", sessionID: sid, entryID: tid, text: quoteText, label: label}, true
 	}
 
@@ -313,6 +332,13 @@ func parseContextHref(href, label string) (contextRef, bool) {
 	if kind == "session" && eid == "" && !hasQuery {
 		return contextRef{kind: "session", sessionID: sid, label: sanitizeContextLabel(label, "session")}, true
 	}
+	if kind == "commit" && eid == "" && hasQuery {
+		params, err := url.ParseQuery(query)
+		if subjects := params["subject"]; err == nil && len(params) == 1 && len(subjects) == 1 {
+			return commitContextRef(sid, subjects[0])
+		}
+		return contextRef{}, false
+	}
 	if kind == "board" && eid == "" && hasQuery {
 		params, err := url.ParseQuery(query)
 		if texts := params["text"]; err == nil && len(params) == 1 && len(texts) == 1 {
@@ -415,46 +441,11 @@ func boardContextRef(sessionID, label, text string) (contextRef, bool) {
 	return contextRef{kind: "board", sessionID: sessionID, text: text, label: sanitizeContextLabel(label, "board")}, true
 }
 
-func contextRefToPart(ref contextRef) UserPart {
-	if ref.kind == "code" {
-		return UserPart{Kind: UserPartCodeRef, Label: ref.label, Quote: ref.text, Comment: ref.comment, URL: ref.code.Href()}
+func commitContextRef(hash, subject string) (contextRef, bool) {
+	if !reCommitHash.MatchString(hash) || strings.TrimSpace(subject) == "" {
+		return contextRef{}, false
 	}
-	if ref.kind == "session" {
-		return UserPart{
-			Kind:      UserPartSessionRef,
-			SessionID: ref.sessionID,
-			Label:     ref.label,
-		}
-	}
-	if ref.kind == "terminal" {
-		return UserPart{
-			Kind:      UserPartTerminalRef,
-			SessionID: ref.sessionID,
-			EntryID:   ref.entryID,
-			Label:     ref.label,
-			Quote:     ref.text,
-		}
-	}
-	if ref.kind == "board" {
-		return UserPart{Kind: UserPartBoardRef, SessionID: ref.sessionID, Label: ref.label, Quote: ref.text}
-	}
-	if ref.kind == "browser" {
-		return UserPart{
-			Kind:      UserPartBrowserRef,
-			SessionID: ref.sessionID,
-			EntryID:   ref.entryID,
-			Label:     ref.label,
-			Quote:     ref.text,
-		}
-	}
-	return UserPart{
-		Kind:      UserPartReplyRef,
-		SessionID: ref.sessionID,
-		EntryID:   ref.entryID,
-		Label:     ref.label,
-		Quote:     ref.text,
-		Comment:   ref.comment,
-	}
+	return contextRef{kind: "commit", entryID: hash, text: sanitizeContextLabel(subject, hash), label: hash[:commitLabelLen]}, true
 }
 
 func stripContextFreeBlocks(text string) (string, []AttachedFile) {
@@ -465,10 +456,12 @@ func stripContextFreeBlocks(text string) (string, []AttachedFile) {
 		block := s[loc[2]:loc[3]]
 		for _, line := range strings.Split(block, "\n") {
 			if m := reAttachedLine.FindStringSubmatch(line); m != nil {
+				size, _ := strconv.ParseInt(m[3], 10, 64)
 				files = append(files, AttachedFile{
 					Name:     m[1],
 					MimeType: m[2],
-					Path:     m[3],
+					Path:     m[4],
+					Size:     size,
 				})
 			}
 		}
@@ -493,104 +486,4 @@ func appendContextPart(out []UserPart, next UserPart) []UserPart {
 		}
 	}
 	return append(out, next)
-}
-
-func splitInlineContextLinks(out []UserPart, text string) []UserPart {
-	cursor := 0
-	for _, loc := range reContextLink.FindAllStringSubmatchIndex(text, -1) {
-		start, end := loc[0], loc[1]
-		label := text[loc[2]:loc[3]]
-		href := text[loc[4]:loc[5]]
-		ref, ok := parseContextHref(href, label)
-		if !ok {
-			continue
-		}
-		if start > cursor {
-			out = appendContextPart(out, UserPart{Kind: UserPartText, Text: text[cursor:start]})
-		}
-		out = appendContextPart(out, contextRefToPart(ref))
-		cursor = end
-	}
-	if cursor < len(text) {
-		out = appendContextPart(out, UserPart{Kind: UserPartText, Text: text[cursor:]})
-	}
-	return out
-}
-
-func splitContextSegments(body string, refs map[string]contextRef) []UserPart {
-	var out []UserPart
-	if len(refs) == 0 {
-		return splitInlineContextLinks(out, body)
-	}
-	cursor := 0
-	for _, loc := range reContextMarker.FindAllStringSubmatchIndex(body, -1) {
-		start, end := loc[0], loc[1]
-		kindWord := body[loc[2]:loc[3]]
-		refID := body[loc[6]:loc[7]]
-		expected := "reply"
-		if kindWord == "Session" {
-			expected = "session"
-		} else if kindWord == "Terminal" {
-			expected = "terminal"
-		} else if kindWord == "Browser" {
-			expected = "browser"
-		} else if kindWord == "Board" {
-			expected = "board"
-		} else if kindWord == "Code" {
-			expected = "code"
-		}
-		ref, ok := refs[refID]
-		if !ok || ref.kind != expected {
-			continue
-		}
-		if start > cursor {
-			out = splitInlineContextLinks(out, body[cursor:start])
-		}
-		out = appendContextPart(out, contextRefToPart(ref))
-		cursor = end
-	}
-	if cursor < len(body) {
-		out = splitInlineContextLinks(out, body[cursor:])
-	}
-	return out
-}
-
-func formatContextDisplayText(clean string, refs map[string]contextRef, stripDangling bool) string {
-	segs := splitContextSegments(clean, refs)
-	var b strings.Builder
-	for _, seg := range segs {
-		switch seg.Kind {
-		case UserPartText:
-			if stripDangling {
-				b.WriteString(reContextMarker.ReplaceAllString(seg.Text, "[$1: $2]"))
-			} else {
-				b.WriteString(seg.Text)
-			}
-		case UserPartSessionRef:
-			b.WriteString("[Session: ")
-			b.WriteString(markerLabel(seg.Label))
-			b.WriteByte(']')
-		case UserPartReplyRef:
-			b.WriteString("[Reply: ")
-			b.WriteString(markerLabel(seg.Label))
-			b.WriteByte(']')
-		case UserPartTerminalRef:
-			b.WriteString("[Terminal: ")
-			b.WriteString(markerLabel(seg.Label))
-			b.WriteByte(']')
-		case UserPartBoardRef:
-			b.WriteString("[Board: ")
-			b.WriteString(markerLabel(seg.Label))
-			b.WriteByte(']')
-		case UserPartCodeRef:
-			b.WriteString("[Code: ")
-			b.WriteString(markerLabel(seg.Label))
-			b.WriteByte(']')
-		case UserPartBrowserRef:
-			b.WriteString("[Browser: ")
-			b.WriteString(markerLabel(seg.Label))
-			b.WriteByte(']')
-		}
-	}
-	return b.String()
 }

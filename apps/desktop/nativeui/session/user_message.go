@@ -25,6 +25,7 @@ const (
 	UserPartBrowserRef
 	UserPartBoardRef
 	UserPartCodeRef
+	UserPartCommitRef
 )
 
 type UserPart struct {
@@ -46,6 +47,7 @@ type AttachedFile struct {
 	Name     string
 	MimeType string
 	Path     string
+	Size     int64
 }
 
 type ParsedUserMessage struct {

@@ -4,7 +4,6 @@ import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
-	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
@@ -22,11 +21,8 @@ func (s *State) genuiHost(ts *theme.ThemeState, hub *session.Hub) *genui.Host {
 		s.genui.Respond = hub.RespondGenui
 		s.genui.Reply = func(key string, card *session.GenuiCard) {
 			viewUserParts(ts, s, hub, key, card.Reply.Parts)
-			if len(card.Reply.ExtraFiles) > 0 {
-				viewAttachmentLinks(s, key+":files", card.Reply.ExtraFiles)
-			}
-			if len(card.Images) > 0 {
-				viewImageThumbnails(s, key+":img", card.Images, locales.ImageLabel(), 120, 90, ui.Cover, false)
+			if len(card.Reply.ExtraFiles)+len(card.Images) > 0 {
+				viewUserAttachments(s, key, card.Images, card.Reply.ExtraFiles, false)
 			}
 		}
 		s.genui.Markdown = func(key, text string) {

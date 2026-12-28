@@ -60,6 +60,13 @@ func HeaderTabs(ts *theme.ThemeState, st *State, sessionID func() string) {
 			OnClose:  func(t *Tab) { st.CloseTab(t.SessionID, t.ID) },
 			OnMove:   func(from, to int) { st.MoveTab(st.ActiveSession.Peek(), from, to) },
 			Content:  func(t *Tab, active bool) { viewTabContent(ts, t, active) },
+			Drags:    st.Actions.Drags,
+			Cite:     st.pageDrag,
+			Menu: func(t *Tab, m *ui.Menu) {
+				if st.pageDrag(t) != nil {
+					kit.MenuItem(m, locales.TerminalCite(), "message-square", func() { st.citePage(t) })
+				}
+			},
 		})
 
 		theme.SmallIconButton("plus", locales.BrowserNew()).Key("browser-new").OnClick(func() {

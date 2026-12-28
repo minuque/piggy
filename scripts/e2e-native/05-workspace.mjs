@@ -129,7 +129,7 @@ export async function runWorkspaceScenario(binPath) {
         await app.waitForKey("workspace-panel")
         await app.pressKey("dock-restore")
         await app.waitForKey("transcript-list")
-        await app.waitForText("@README.md")
+        await app.waitForText(/^\uFFFC\s*$/)
         await app.waitForKey("dock-expand")
 
         await app.pressKey("view-board")

@@ -32,6 +32,10 @@ func (q BoardQuote) ChipLabel() string { return q.Label }
 func (q ReplyQuote) ChipLabel() string { return q.Label }
 
 func ParseDraftChip(href, label string) (DraftChip, bool) {
+	if escaped, ok := strings.CutPrefix(href, fileChipPrefix); ok {
+		p, err := url.PathUnescape(escaped)
+		return FileChip{Path: p}, err == nil && p != ""
+	}
 	ref, ok := parseContextHref(href, label)
 	if !ok {
 		return nil, false
@@ -44,28 +48,52 @@ func ParseDraftChip(href, label string) (DraftChip, bool) {
 	case "board":
 		return BoardQuote{SessionID: ref.sessionID, Label: ref.label, Text: ref.text}, true
 	}
-	return nil, false
+	return LinkChip{Kind: ref.kind, Label: ref.label, URL: href}, true
 }
 
 func SplitDraftChips(text string) (string, []DraftChip) {
+	return splitChips(text, draftMentions(text))
+}
+
+func SplitContextChips(text string) (string, []DraftChip) {
+	return splitChips(text, nil)
+}
+
+func splitChips(text string, mentions []draftMention) (string, []DraftChip) {
 	var b strings.Builder
 	var chips []DraftChip
 	last := 0
+	put := func(start, end int, chip DraftChip) {
+		b.WriteString(text[last:start])
+		b.WriteString(DraftChipMark)
+		chips = append(chips, chip)
+		last = end
+	}
 	for _, loc := range reContextLink.FindAllStringSubmatchIndex(text, -1) {
 		chip, ok := ParseDraftChip(text[loc[4]:loc[5]], text[loc[2]:loc[3]])
 		if !ok {
 			continue
 		}
-		b.WriteString(text[last:loc[0]])
-		b.WriteString(DraftChipMark)
-		chips = append(chips, chip)
-		last = loc[1]
+		for len(mentions) > 0 && mentions[0].end <= loc[0] {
+			put(mentions[0].start, mentions[0].end, mentions[0].chip)
+			mentions = mentions[1:]
+		}
+		for len(mentions) > 0 && mentions[0].start < loc[1] {
+			mentions = mentions[1:]
+		}
+		put(loc[0], loc[1], chip)
+	}
+	for _, m := range mentions {
+		put(m.start, m.end, m.chip)
 	}
 	b.WriteString(text[last:])
 	return b.String(), chips
 }
 
 func DraftChipLink(chip DraftChip) string {
+	if file, ok := chip.(FileChip); ok {
+		return file.token()
+	}
 	return "[" + chip.ChipLabel() + "](" + chip.Href() + ")"
 }
 

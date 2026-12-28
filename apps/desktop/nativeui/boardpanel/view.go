@@ -52,6 +52,10 @@ func HeaderActions(st *State) {
 					ChatLabel: locales.BoardCite(count),
 					Side:      st.Actions.Side,
 					Cite:      st.CiteSelection,
+					Drags:     st.Actions.Drags,
+					Drag: func() *kit.CiteDrag {
+						return &kit.CiteDrag{Icon: "palette", Hint: locales.ComposerDropBoard(), Cite: st.CiteSelection}
+					},
 				})
 			}
 		})

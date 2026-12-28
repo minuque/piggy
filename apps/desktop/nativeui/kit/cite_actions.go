@@ -32,6 +32,9 @@ type CiteSpec struct {
 	Side      SideCite
 	Cite      func(CiteDest)
 	Height    float32
+	Flat      bool
+	Drags     *CiteDrags
+	Drag      func() *CiteDrag
 }
 
 func CiteActions(spec CiteSpec) {
@@ -40,17 +43,17 @@ func CiteActions(spec CiteSpec) {
 		if label == "" {
 			label = locales.CiteChat()
 		}
-		citeButton(spec.ChatKey, "message-square-plus", label, locales.CiteChat(), spec.Height, func() {
+		spec.Drags.Source(citeButton(spec.ChatKey, "message-square-plus", label, locales.CiteChat(), spec.Height, spec.Flat, func() {
 			spec.Cite(CiteDest{})
-		})
-		sideCiteButton(spec.SideKey, locales.SideChat(), spec.Side, spec.Height, func(target string) {
+		}), theme.RadiusSM, spec.Drag)
+		sideCiteButton(spec.SideKey, locales.SideChat(), spec.Side, spec.Height, spec.Flat, func(target string) {
 			spec.Cite(CiteDest{Side: true, Target: target})
 		})
 	})
 }
 
 func SideCiteButton(key, label string, host SideCite, pick func(target string)) {
-	sideCiteButton(key, label, host, 0, pick)
+	sideCiteButton(key, label, host, 0, true, pick)
 }
 
 func SideCiteIconButton(key, label string, host SideCite, pick func(target string)) {
@@ -59,9 +62,9 @@ func SideCiteIconButton(key, label string, host SideCite, pick func(target strin
 	})
 }
 
-func sideCiteButton(key, label string, host SideCite, height float32, pick func(target string)) {
+func sideCiteButton(key, label string, host SideCite, height float32, flat bool, pick func(target string)) {
 	sideCiteGroup(key, host, height, pick, func() {
-		citeButton(key, "message-square-share", label, label, height, func() { pick("") })
+		citeButton(key, "message-square-share", label, label, height, flat, func() { pick("") })
 	})
 }
 
@@ -94,17 +97,16 @@ func sideCiteGroup(key string, host SideCite, height float32, pick func(target s
 	})
 }
 
-func citeButton(key, icon, label, text string, height float32, onClick func()) {
-	btn := SmallGhostButton("").Key(key).Label(label).Style(
-		style.BorderWidth(1),
-		style.BorderColor(style.Palette.Border),
-	)
+func citeButton(key, icon, label, text string, height float32, flat bool, onClick func()) ui.Element {
+	btn := SmallGhostButton("").Key(key).Label(label)
 	if height > 0 {
-		btn.Style(style.Height(height), style.BorderWidth(0))
+		btn.Style(style.Height(height))
+	} else if !flat {
+		btn.Style(style.BorderWidth(1), style.BorderColor(style.Palette.Border))
 	}
 	btn.Children(func() {
 		theme.StaticIconFor(btn, icon, theme.IconMD, style.Palette.TextMuted, style.Palette.Text).Style(theme.TextIcon(theme.TextSM))
 		ui.Text(text).Style(style.SingleLine(true))
 	})
-	btn.OnClick(onClick)
+	return btn.OnClick(onClick)
 }

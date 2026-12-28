@@ -32,6 +32,7 @@ type Actions struct {
 	FileName     func(sessionID string) string
 	Cite         func(sessionID, label, text string, dest kit.CiteDest)
 	Side         kit.SideCite
+	Drags        *kit.CiteDrags
 	Notify       func(kind, text string)
 }
 

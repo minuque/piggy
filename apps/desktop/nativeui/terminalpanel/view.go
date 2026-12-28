@@ -44,6 +44,10 @@ func HeaderTabs(ts *theme.ThemeState, st *State, sessionID, cwd func() string) {
 			OnClose:  func(p *Pane) { st.CloseTab(p.SessionID, p.ID) },
 			OnMove:   func(from, to int) { st.MoveTab(st.ActiveSession.Peek(), from, to) },
 			Content:  func(p *Pane, active bool) { viewTabContent(ts, st, p, active) },
+			Drags:    st.Actions.Drags,
+			Cite: func(p *Pane) *kit.CiteDrag {
+				return &kit.CiteDrag{Icon: "terminal", Hint: locales.ComposerDropTerminal(), Cite: func(dest kit.CiteDest) { st.citePane(p, dest) }}
+			},
 			Menu: func(p *Pane, m *ui.Menu) {
 				kit.MenuItem(m, locales.CommonRename(), "pencil", func() { st.startRename(p) })
 			},
