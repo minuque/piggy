@@ -146,6 +146,14 @@ func (c *WSGatewayClient) PatchSessionArchives(ctx context.Context, archive, una
 	if len(unarchive) > 0 {
 		patch["unarchive"] = unarchive
 	}
+	return c.patchArchives(ctx, patch)
+}
+
+func (c *WSGatewayClient) RearchiveSessions(ctx context.Context, archivedAt map[string]int64) (map[string]int64, error) {
+	return c.patchArchives(ctx, map[string]any{"archivedAt": archivedAt})
+}
+
+func (c *WSGatewayClient) patchArchives(ctx context.Context, patch map[string]any) (map[string]int64, error) {
 	var resp SessionArchivesResponse
 	if err := c.DoJSON(ctx, http.MethodPatch, "/api/v1/platform/session-archives", patch, &resp); err != nil {
 		return nil, err

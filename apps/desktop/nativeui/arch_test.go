@@ -32,6 +32,7 @@ var nativeUILayers = map[string]int{
 	"settings/mcp":        3,
 	"settings/extensions": 3,
 	"settings/app":        3,
+	"settings/archive":    3,
 	"onboarding":          3,
 	"workspace":           3,
 	"terminalpanel":       3,
@@ -52,7 +53,7 @@ func settingsPeerAllowed(dir, rel string) bool {
 		return strings.HasPrefix(rel, "settings/")
 	}
 	switch dir {
-	case "settings/providers", "settings/mcp", "settings/extensions", "settings/app":
+	case "settings/providers", "settings/mcp", "settings/extensions", "settings/app", "settings/archive":
 		return rel == "settings/shared"
 	}
 	return false

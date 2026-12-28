@@ -370,6 +370,28 @@ func FormatRelativeTime(tsMs int64, now time.Time) string {
 	}
 }
 
+func FormatAge(tsMs int64, now time.Time) string {
+	if tsMs <= 0 {
+		return ""
+	}
+	at := time.UnixMilli(tsMs)
+	d := max(now.Sub(at), 0)
+	switch {
+	case d < time.Minute:
+		return locales.AgeNow()
+	case d < time.Hour:
+		return locales.AgeMinutes(int(d.Minutes()))
+	case d < 24*time.Hour:
+		return locales.AgeHours(int(d.Hours()))
+	case d < 7*24*time.Hour:
+		return locales.AgeDays(int(d.Hours() / 24))
+	case d < 365*24*time.Hour:
+		return locales.AgeWeeks(int(d.Hours() / (24 * 7)))
+	default:
+		return locales.AgeYears(int(d.Hours() / (24 * 365)))
+	}
+}
+
 func FormatClock(tsMs int64, now time.Time) string {
 	if tsMs <= 0 {
 		return ""

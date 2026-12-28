@@ -61,32 +61,34 @@ func viewShelves(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions)
 					})
 					return
 				}
-				limit := min(len(settled), st.ArchivedLimit.Get())
+				limit := min(len(settled), archivedShelfLimit)
 				ui.ScrollView().Style(style.MaxHeight(220), style.Padding(0, scrollGutter, 0, 0), style.Margin(0, -scrollGutter, 0, 0)).Children(func() {
 					ui.Column().Style(style.Width(style.Fill), style.Gap(theme.SpaceHalf)).Children(func() {
 						for _, s := range settled[:limit] {
 							viewArchivedShelfRow(ts, st, hub, act, s)
 						}
-						if len(settled) > limit {
-							rem := len(settled) - limit
-							more := ui.ButtonBase().Key("archived-load-more").Label(locales.SidebarShowMore(rem)).Style(
-								style.Width(style.Fill),
-								style.Height(theme.ControlMD),
-								style.Padding(func() style.Edges { return style.Pad(0, theme.Space2, 0, titleIndent(ts)) }),
-								style.Justify(style.Start),
-								style.Align(style.Center),
-								style.Cursor(style.CursorPointer),
-								style.TextColor(style.Palette.TextMuted),
-								style.Hover(style.TextColor(style.Palette.Text)),
-							).OnClick(func() {
-								st.ArchivedLimit.Set(st.ArchivedLimit.Peek() + archivedPageStep)
-							})
-							more.Children(func() {
-								ui.Text(locales.SidebarShowMore(rem)).Style(theme.Text(theme.TextSM))
-							})
-						}
 					})
 				})
+				if len(settled) > limit {
+					label := locales.SidebarShowAllArchived(len(settled))
+					more := ui.ButtonBase().Key("archived-show-all").Label(label).Style(
+						style.Width(style.Fill),
+						style.Height(theme.ControlMD),
+						style.Padding(func() style.Edges { return style.Pad(0, theme.Space2, 0, titleIndent(ts)) }),
+						style.Justify(style.Start),
+						style.Align(style.Center),
+						style.Cursor(style.CursorPointer),
+						style.TextColor(style.Palette.TextMuted),
+						style.Hover(style.TextColor(style.Palette.Text)),
+					).OnClick(func() {
+						if act.OpenArchive != nil {
+							act.OpenArchive(st.soleScope())
+						}
+					})
+					more.Children(func() {
+						ui.Text(label).Style(theme.Text(theme.TextSM))
+					})
+				}
 			})
 		})
 	})
@@ -264,11 +266,7 @@ func viewArchivedShelfRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 				hub.ToggleArchiveSession(s.ID)
 			})
 		}, func() {
-			ts := s.UpdatedAt
-			if ts == 0 {
-				ts = s.CreatedAt
-			}
-			if age := shortAge(ts, time.Now()); age != "" {
+			if age := session.FormatAge(hub.Archives[s.ID], time.Now()); age != "" {
 				ui.Text(age).Style(theme.Text(theme.TextXS), style.TextColor(style.Palette.TextMuted), style.NoShrink(true))
 			}
 		})

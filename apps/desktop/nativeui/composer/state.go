@@ -2,7 +2,6 @@ package composer
 
 import (
 	"context"
-	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -533,14 +532,4 @@ func (st *State) applyAnswer(ts *theme.ThemeState, hub *session.Hub, next, prev 
 	}
 	st.CloseMenu()
 	st.UpdateMultiline(ts, hub)
-}
-
-func FormatAttachmentSize(n int) string {
-	if n < 1024 {
-		return fmt.Sprintf("%d B", n)
-	}
-	if n < 1024*1024 {
-		return fmt.Sprintf("%.1f KB", float64(n)/1024.0)
-	}
-	return fmt.Sprintf("%.1f MB", float64(n)/(1024.0*1024.0))
 }

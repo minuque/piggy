@@ -23,8 +23,7 @@ const (
 	MaxWidth           float32 = 420
 	DefaultWidth       float32 = 272
 	folderPreviewLimit         = 5
-	archivedInitLimit          = 10
-	archivedPageStep           = 25
+	archivedShelfLimit         = 10
 )
 
 type persistedState struct {
@@ -67,7 +66,6 @@ type State struct {
 	WorkingEnabledSig *ui.Signal[bool]
 	WorkingExpanded   *ui.Signal[bool]
 	SettledExpanded   *ui.Signal[bool]
-	ArchivedLimit     *ui.Signal[int]
 	ClockSig          *ui.Signal[int64]
 	PendingDeleteID   *ui.Signal[string]
 	PendingRemoval    *ui.Signal[gateway.SessionRemoval]
@@ -134,7 +132,6 @@ func NewState() *State {
 		WorkingEnabledSig: ui.NewSignal(true),
 		WorkingExpanded:   ui.NewSignal(false),
 		SettledExpanded:   ui.NewSignal(false),
-		ArchivedLimit:     ui.NewSignal(archivedInitLimit),
 		ClockSig:          ui.NewSignal(time.Now().UnixMilli()),
 		PendingDeleteID:   ui.NewSignal(""),
 		PendingRemoval:    ui.NewSignal(gateway.SessionRemoval{}),
@@ -425,6 +422,16 @@ func (s *State) scopeKey(cwd string) string {
 func (s *State) IsScoped(cwd string) bool {
 	key := s.scopeKey(cwd)
 	return key != "" && s.ScopeFilter[key]
+}
+
+func (s *State) soleScope() string {
+	if len(s.ScopeFilter) != 1 {
+		return ""
+	}
+	for key := range s.ScopeFilter {
+		return key
+	}
+	return ""
 }
 
 func (s *State) removeFromScope(cwd string) bool {

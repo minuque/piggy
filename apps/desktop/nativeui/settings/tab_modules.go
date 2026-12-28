@@ -2,6 +2,7 @@ package settings
 
 import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/settings/app"
+	"github.com/minuque/piggy/apps/desktop/nativeui/settings/archive"
 	"github.com/minuque/piggy/apps/desktop/nativeui/settings/extensions"
 	"github.com/minuque/piggy/apps/desktop/nativeui/settings/mcp"
 	"github.com/minuque/piggy/apps/desktop/nativeui/settings/providers"
@@ -20,6 +21,7 @@ func buildTabModules(s *State) []shared.TabModule {
 		extensions.SkillsModule(s.Host, s.extensions),
 		extensions.PromptsModule(s.Host, s.extensions),
 		app.ProjectsModule(s.Host, s.State),
+		archive.Module(s.Host, s.archive),
 		app.NotificationsModule(s.Host, s.State),
 	}
 }

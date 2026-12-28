@@ -3,6 +3,8 @@ import type { SessionArchives } from "@piggy/protocol"
 import { piggyHomeFile, writeJsonAtomic } from "../infra/piggy-file.js"
 import { FileWatcher } from "./file-watcher.js"
 
+const PATCH_FIELDS = ["archive", "unarchive", "archivedAt"]
+
 export class SessionArchivesError extends Error {}
 
 export class SessionArchivesCorruptedError extends Error {
@@ -62,15 +64,32 @@ function validateIdList(value: unknown, field: string): string[] {
   return ids
 }
 
-function parsePatch(input: unknown): { archive: string[]; unarchive: string[] } {
+function validateTimes(value: unknown): [string, number][] {
+  if (value === undefined) return []
+
+  if (!isRecord(value)) throw new SessionArchivesError("archivedAt 必须是对象")
+
+  return Object.entries(value).map(([id, timestamp]) => {
+    if (!id.trim() || typeof timestamp !== "number" || !Number.isFinite(timestamp) || timestamp < 0)
+      throw new SessionArchivesError("archivedAt 里的归档时间必须是非负数字")
+    return [id, timestamp]
+  })
+}
+
+function parsePatch(input: unknown): {
+  archive: string[]
+  unarchive: string[]
+  archivedAt: [string, number][]
+} {
   if (!isRecord(input)) throw new SessionArchivesError("归档请求必须是对象")
 
-  const unknown = Object.keys(input).filter((key) => key !== "archive" && key !== "unarchive")
+  const unknown = Object.keys(input).filter((key) => !PATCH_FIELDS.includes(key))
 
   if (unknown.length > 0) throw new SessionArchivesError(`未知归档字段：${unknown.join(", ")}`)
   return {
     archive: validateIdList(input.archive, "archive"),
     unarchive: validateIdList(input.unarchive, "unarchive"),
+    archivedAt: validateTimes(input.archivedAt),
   }
 }
 
@@ -109,7 +128,7 @@ export class SessionArchivesStore {
 
   patch(input: unknown): Promise<SessionArchives> {
     return this.enqueue(async () => {
-      const { archive, unarchive } = parsePatch(input)
+      const { archive, unarchive, archivedAt } = parsePatch(input)
       const loaded = await this.load()
       const current = loaded.state === "ok" ? loaded.archives : {}
       const next: SessionArchives = { ...current }
@@ -118,6 +137,8 @@ export class SessionArchivesStore {
       for (const id of archive) {
         if (next[id] === undefined) next[id] = now
       }
+
+      for (const [id, timestamp] of archivedAt) next[id] = timestamp
 
       for (const id of unarchive) {
         if (next[id] !== undefined) delete next[id]

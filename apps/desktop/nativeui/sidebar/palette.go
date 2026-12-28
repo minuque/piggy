@@ -149,7 +149,7 @@ func sessionEntries(st *State, hub *session.Hub, detailSize func() float32) []se
 						theme.StaticIcon(ic, theme.IconMD, col).Style(theme.InlineIcon(detailSize))
 					}
 				}
-				ui.Text(shortAge(max(sess.UpdatedAt, sess.CreatedAt), time.Now())).Style(
+				ui.Text(session.FormatAge(max(sess.UpdatedAt, sess.CreatedAt), time.Now())).Style(
 					style.FontSize(detailSize),
 					style.TextColor(style.Palette.TextMuted),
 					style.MinWidth(28),

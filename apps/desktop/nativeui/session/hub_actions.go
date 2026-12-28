@@ -283,64 +283,6 @@ func (h *Hub) RenameSession(id, name string) {
 	}()
 }
 
-type archiveNoticeMode int
-
-const (
-	archiveNoticeAction archiveNoticeMode = iota
-	archiveNoticePlain
-)
-
-func (h *Hub) ToggleArchiveSession(id string) {
-	h.toggleArchiveSession(id, archiveNoticeAction)
-}
-
-func (h *Hub) toggleArchiveSession(id string, mode archiveNoticeMode) {
-	if h.Client == nil || id == "" || IsDraftSessionID(id) {
-		return
-	}
-	_, isArchived := h.Archives[id]
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		var (
-			next map[string]int64
-			err  error
-		)
-		if isArchived {
-			next, err = h.Client.PatchSessionArchives(ctx, nil, []string{id})
-		} else {
-			next, err = h.Client.PatchSessionArchives(ctx, []string{id}, nil)
-		}
-		if err != nil {
-			h.RunUI(func() {
-				h.Notify("error", locales.ErrArchive(err.Error()))
-			})
-			return
-		}
-		h.RunUI(func() {
-			if next != nil {
-				h.Archives = next
-			}
-			h.emitSessionsChanged()
-			text := locales.SessionArchived()
-			if isArchived {
-				text = locales.SessionRestored()
-			}
-			switch mode {
-			case archiveNoticePlain:
-				h.Notify("success", text)
-			case archiveNoticeAction:
-				if h.Hooks.OnActionNotice != nil {
-					sid := id
-					h.Hooks.OnActionNotice("success", text, locales.CommonUndo(), func() {
-						h.toggleArchiveSession(sid, archiveNoticePlain)
-					})
-				}
-			}
-		})
-	}()
-}
-
 func (h *Hub) RemoveExtDialog(id string) {
 	filtered := h.ExtDialogs[:0]
 	for _, d := range h.ExtDialogs {

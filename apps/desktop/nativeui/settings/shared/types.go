@@ -42,28 +42,30 @@ type ModelPickerBinding struct {
 }
 
 type Actions struct {
-	Updater              UpdaterPort
-	Update               *ui.Signal[AppUpdateInfo]
-	PiUpdater            PiUpdaterPort
-	PiUpdate             *ui.Signal[PiUpdateInfo]
-	ShowMetrics          *ui.Signal[bool]
-	OpenExternal         func(string)
-	OpenPath             func(string)
+	Updater                  UpdaterPort
+	Update                   *ui.Signal[AppUpdateInfo]
+	PiUpdater                PiUpdaterPort
+	PiUpdate                 *ui.Signal[PiUpdateInfo]
+	ShowMetrics              *ui.Signal[bool]
+	OpenExternal             func(string)
+	OpenPath                 func(string)
 	Toast                    func(ui.Toast)
 	SendTestNotification     func()
 	PreviewNotificationSound func(soundID string, volume int)
 	OnNotifyPref             func()
 	OpenChangelog            func()
-	OpenGuide            func()
-	OnThemePref          func()
-	OnSidebarPref        func()
-	PickDirectory        func()
-	PickImageFile        func() (string, error)
-	ListProjects         func() []session.ProjectItem
-	CopyText             func(string)
-	DeleteProject        func(cwd string)
-	Keybindings          *ui.Signal[string]
-	ModelPicker          func(ModelPickerBinding)
+	OpenGuide                func()
+	OnThemePref              func()
+	OnSidebarPref            func()
+	PickDirectory            func()
+	PickImageFile            func() (string, error)
+	ListProjects             func() []session.ProjectItem
+	CopyText                 func(string)
+	DeleteProject            func(cwd string)
+	DeleteSessions           func(ids []string, discardFiles bool, done func(session.DeleteOutcome))
+	OpenSession              func(id string)
+	Keybindings              *ui.Signal[string]
+	ModelPicker              func(ModelPickerBinding)
 }
 
 func (act Actions) PiUpdateState() PiUpdateInfo {

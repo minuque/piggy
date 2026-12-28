@@ -49,10 +49,14 @@ async function mapWithLimit<T, R>(
   return results
 }
 
-function hydrateSession(stored: StoredSession | undefined): IndexedSession | undefined {
+function hydrateSession(
+  stored: StoredSession | undefined,
+  bytes: number,
+): IndexedSession | undefined {
   if (!stored) return undefined
   return {
     ...stored,
+    card: { ...stored.card, bytes },
     created: new Date(stored.createdAt),
     modified: new Date(stored.modifiedAt),
   }
@@ -131,7 +135,7 @@ export class SessionIndex {
         this.cache.set(path, {
           mtimeMs: entry.mtimeMs,
           size: entry.size,
-          session: hydrateSession(entry.session),
+          session: hydrateSession(entry.session, entry.size),
         })
       }
     } catch {}
@@ -214,7 +218,7 @@ export class SessionIndex {
       if (this.resumable.size > MAX_RESUMABLE && oldest) this.resumable.delete(oldest)
     }
 
-    return session
+    return session && { ...session, card: { ...session.card, bytes: info.size } }
   }
 
   private async files(): Promise<string[]> {

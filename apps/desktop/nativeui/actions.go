@@ -25,6 +25,7 @@ func (w *Workbench) sidebarActions() sidebar.Actions {
 		Reconnect:           w.hub.Reconnect,
 		OpenSettings:        func() { w.settings.OpenPage(w.hub) },
 		OpenUsage:           w.usage.OpenDialog,
+		OpenArchive:         func(projectDir string) { w.settings.OpenArchivePage(w.hub, projectDir) },
 		OpenProjectSettings: w.openProjectSettings,
 		TogglePinnedProject: w.togglePinnedProject,
 		SetPinnedProjects:   w.setPinnedProjects,
@@ -43,31 +44,36 @@ func (w *Workbench) sidebarActions() sidebar.Actions {
 
 func (w *Workbench) settingsActions() settings.Actions {
 	return settings.Actions{
-		Updater:              w.updater,
-		Update:               w.updateInfo,
-		PiUpdater:            w.piUpdater,
-		PiUpdate:             w.piUpdateInfo,
-		Keybindings:          w.keybindingsSig,
-		ShowMetrics:          w.showMetrics,
-		OpenExternal:         w.openExternal,
-		OpenPath:             w.openPath,
+		Updater:                  w.updater,
+		Update:                   w.updateInfo,
+		PiUpdater:                w.piUpdater,
+		PiUpdate:                 w.piUpdateInfo,
+		Keybindings:              w.keybindingsSig,
+		ShowMetrics:              w.showMetrics,
+		OpenExternal:             w.openExternal,
+		OpenPath:                 w.openPath,
 		Toast:                    w.notices.Show,
 		SendTestNotification:     w.notices.SendTest,
 		PreviewNotificationSound: w.notices.PreviewSound,
 		OnNotifyPref:             func() { w.notices.SyncPrefs(w.hub.Prefs) },
 		OpenChangelog:            func() { w.changelog.Show(w.updateInfo.Peek().Version) },
-		OpenGuide:            w.openGuide,
-		OnThemePref:          w.syncThemePrefs,
-		OnSidebarPref:        func() { w.sidebar.BumpIcons(); w.sidebar.Rebuild(w.hub) },
+		OpenGuide:                w.openGuide,
+		OnThemePref:              w.syncThemePrefs,
+		OnSidebarPref:            func() { w.sidebar.BumpIcons(); w.sidebar.Rebuild(w.hub) },
 		PickDirectory: func() {
 			if w.pickDirectory != nil {
 				w.pickAndAddWorkspace()
 			}
 		},
-		PickImageFile: w.pickImageFile,
-		ListProjects:  func() []session.ProjectItem { return session.KnownProjects(w.hub, w.sidebar.Workspaces) },
-		CopyText:      func(text string) { mygo.Clipboard.WriteText(text) },
-		DeleteProject: w.deleteProject,
+		PickImageFile:  w.pickImageFile,
+		ListProjects:   func() []session.ProjectItem { return session.KnownProjects(w.hub, w.sidebar.Workspaces) },
+		CopyText:       func(text string) { mygo.Clipboard.WriteText(text) },
+		DeleteProject:  w.deleteProject,
+		DeleteSessions: w.deleteSessions,
+		OpenSession: func(id string) {
+			w.settings.Open.Set(false)
+			w.hub.SelectSession(id)
+		},
 		ModelPicker: func(b settings.ModelPickerBinding) {
 			composer.ModelPicker(w.themeState, w.hub, composer.ModelPickerSpec{
 				KeyPrefix:   b.KeyPrefix,
@@ -204,8 +210,7 @@ func (w *Workbench) deleteProject(cwd string) {
 }
 
 func (w *Workbench) deleteSession(id string, discardFiles bool) {
-	parent, _ := w.hub.ParentOf(id)
-	w.hub.DeleteSessions([]string{id}, discardFiles, func(out session.DeleteOutcome) {
+	w.deleteSessions([]string{id}, discardFiles, func(out session.DeleteOutcome) {
 		if out.FilesRefused {
 			w.sidebar.RequestDeleteSession(w.hub, id)
 			return
@@ -213,13 +218,20 @@ func (w *Workbench) deleteSession(id string, discardFiles bool) {
 		if out.Failed > 0 {
 			w.hub.Notify("error", locales.ErrDeleteSession(out.Reason))
 		}
-		for _, deletedID := range out.Deleted {
-			w.sidebar.RemovePinned(deletedID)
+	})
+}
+
+func (w *Workbench) deleteSessions(ids []string, discardFiles bool, done func(session.DeleteOutcome)) {
+	parent, _ := w.hub.ParentOf(ids[0])
+	w.hub.DeleteSessions(ids, discardFiles, func(out session.DeleteOutcome) {
+		for _, id := range out.Deleted {
+			w.sidebar.RemovePinned(id)
 		}
 		w.sidebar.Rebuild(w.hub)
-		if next := cmp.Or(parent.ID, w.sidebar.FirstID); w.hub.ActiveSessionID == "" && next != "" {
+		if next := cmp.Or(parent.ID, w.sidebar.FirstID); len(out.Deleted) > 0 && w.hub.ActiveSessionID == "" && next != "" {
 			w.hub.SelectSession(next)
 		}
+		done(out)
 	})
 }
 

@@ -188,7 +188,7 @@ func viewFileAttachment(st *State, hub *session.Hub, a session.StagedAttachment)
 	case failed:
 		sub = locales.ComposerAttachmentFailedRetry()
 	case a.Size > 0:
-		sub = FormatAttachmentSize(a.Size)
+		sub = kit.FormatSize(int64(a.Size))
 	}
 
 	ui.Box().Key("att:"+a.Key).Group().Style(

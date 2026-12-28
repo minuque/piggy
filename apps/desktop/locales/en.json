@@ -1312,6 +1312,94 @@
   "projectDeleteConfirmEmpty": "This removes \"{name}\" from piggy without touching local files on disk.",
   "projectDeleted": "Removed project \"{name}\"",
   "projectDeletePartialError": "Failed to delete {count} sessions. Please retry",
+  "settingsTabArchive": "Archive",
+  "archiveSummary": "{count, plural, one {# session} other {# sessions}} · {size}",
+  "@archiveSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "archiveSearch": "Search archived sessions",
+  "archiveSort": "Sort",
+  "archiveSortRecent": "Recently archived",
+  "archiveSortOldest": "Oldest archived",
+  "archiveSortLargest": "Largest",
+  "archiveSelectOld": "Select older than 30 days",
+  "archiveSelectAll": "Select all",
+  "archiveSelected": "{count} selected · {size}",
+  "@archiveSelected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "archiveClearSelection": "Clear selection",
+  "archiveNoMatch": "No matching archived sessions",
+  "archiveRestored": "{count, plural, one {# session} other {# sessions}} restored",
+  "@archiveRestored": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "archiveDeleted": "{count, plural, one {# session} other {# sessions}} deleted",
+  "@archiveDeleted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "archiveDeleteFailed": "{count, plural, one {# session} other {# sessions}} not deleted",
+  "@archiveDeleteFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "archiveDeleteTitle": "Delete {count, plural, one {# session} other {# sessions}}?",
+  "@archiveDeleteTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "archiveDeleteBody": "Frees {size}. This cannot be undone.",
+  "@archiveDeleteBody": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "archiveDeleteFiles": "Includes {count, plural, one {# file} other {# files}} in the session folders.",
+  "@archiveDeleteFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sidebarShowAllArchived": "View all {count}",
+  "@sidebarShowAllArchived": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "settingsTabProjects": "Projects",
   "settingsScopeAppliesTo": "Applies to",
   "settingsScopeAllGlobal": "All projects (Global)",

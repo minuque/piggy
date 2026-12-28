@@ -189,25 +189,10 @@ func (h *Hub) RestoreSubagents(ids []string) {
 }
 
 func (h *Hub) patchSubagentArchives(archive, unarchive []string, done func()) {
-	if h.Client == nil || len(archive)+len(unarchive) == 0 {
+	if len(archive)+len(unarchive) == 0 {
 		return
 	}
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		next, err := h.Client.PatchSessionArchives(ctx, archive, unarchive)
-		h.RunUI(func() {
-			if err != nil {
-				h.Notify("error", locales.ErrArchive(err.Error()))
-				return
-			}
-			if next != nil {
-				h.Archives = next
-			}
-			h.emitSessionsChanged()
-			if done != nil {
-				done()
-			}
-		})
-	}()
+	h.patchArchives(func(ctx context.Context) (map[string]int64, error) {
+		return h.Client.PatchSessionArchives(ctx, archive, unarchive)
+	}, done)
 }

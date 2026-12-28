@@ -55,6 +55,7 @@ type SessionPort interface {
 	SessionCards(ctx context.Context) ([]SessionCard, error)
 	SessionArchives(ctx context.Context) (map[string]int64, error)
 	PatchSessionArchives(ctx context.Context, archive, unarchive []string) (map[string]int64, error)
+	RearchiveSessions(ctx context.Context, archivedAt map[string]int64) (map[string]int64, error)
 	RenameSession(ctx context.Context, id, name string) error
 	SessionRemoval(ctx context.Context, ids []string) (SessionRemoval, error)
 	DeleteSessions(ctx context.Context, ids []string, discardFiles bool) (*DeleteSessionsResponse, error)

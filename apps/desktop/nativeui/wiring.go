@@ -20,6 +20,7 @@ func (w *Workbench) buildHubHooks(opts WorkbenchOptions) session.HubHooks {
 			w.sidebar.Rebuild(w.hub)
 			w.syncBoardAndComposer()
 			w.syncHeader()
+			w.settings.SyncSessions(w.hub)
 			if w.daily != nil {
 				w.daily.SyncHub()
 			}

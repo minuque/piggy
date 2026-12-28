@@ -90,6 +90,7 @@ type SessionCard struct {
 	MessageCount int       `json:"messageCount"`
 	Model        *ModelRef `json:"model,omitempty"`
 	FirstMessage string    `json:"firstMessage,omitempty"`
+	Bytes        int64     `json:"bytes,omitempty"`
 }
 
 type SessionActivity struct {

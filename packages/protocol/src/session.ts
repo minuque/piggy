@@ -6,6 +6,8 @@ export interface SessionCard {
   messageCount: number
   model?: { provider: string; id: string }
   firstMessage?: string
+  /** 会话文件占用的字节数 */
+  bytes?: number
 }
 
 export interface WorkspaceGit {
@@ -175,6 +177,8 @@ export interface SessionArchivesPatch {
   archive?: string[]
   /** 要恢复（取消归档）的会话 ID 列表 */
   unarchive?: string[]
+  /** 按原来的归档时间放回归档，用于撤销恢复 */
+  archivedAt?: SessionArchives
 }
 
 export type SessionTreeKind =

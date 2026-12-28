@@ -7,6 +7,7 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/settings/app"
+	"github.com/minuque/piggy/apps/desktop/nativeui/settings/archive"
 	"github.com/minuque/piggy/apps/desktop/nativeui/settings/extensions"
 	"github.com/minuque/piggy/apps/desktop/nativeui/settings/mcp"
 	"github.com/minuque/piggy/apps/desktop/nativeui/settings/providers"
@@ -19,6 +20,7 @@ type State struct {
 	providers  *providers.State
 	mcp        *mcp.State
 	extensions *extensions.State
+	archive    *archive.State
 	modules    []shared.TabModule
 }
 
@@ -30,6 +32,7 @@ func NewState(prefs gateway.UserPreferences) *State {
 		providers:  providers.NewState(),
 		mcp:        mcp.NewState(),
 		extensions: extensions.NewState(),
+		archive:    archive.NewState(),
 	}
 	host.ReloadTab = func(hub *session.Hub, quiet bool) {
 		s.loadTab(hub, s.Tab.Peek(), quiet)
@@ -100,6 +103,19 @@ func (s *State) OpenProjectPage(hub *session.Hub, cwd string) {
 	s.Open.Set(true)
 	s.resetModules(hub)
 	s.LoadTab(hub, tabProjects)
+}
+
+func (s *State) OpenArchivePage(hub *session.Hub, projectDir string) {
+	s.resetModules(hub)
+	s.archive.Show(projectDir)
+	s.LoadTab(hub, tabArchive)
+	s.Open.Set(true)
+}
+
+func (s *State) SyncSessions(hub *session.Hub) {
+	if s.Open.Peek() && s.Tab.Peek() == tabArchive {
+		s.archive.Sync(hub)
+	}
 }
 
 func (s *State) SelectScope(hub *session.Hub, cwd string) {

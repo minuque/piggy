@@ -11038,6 +11038,234 @@ func (msgs Messages) ProjectDeletePartialError(count string) string {
 	return Catalog.Format(msgs.locale, "projectDeletePartialError", map[string]any{"count": count})
 }
 
+// SettingsTabArchive says "Archive"
+// in the language the app shows.
+func SettingsTabArchive() string {
+	return Catalog.Say("settingsTabArchive", nil)
+}
+
+// SettingsTabArchive says "Archive"
+// in the language of msgs.
+func (msgs Messages) SettingsTabArchive() string {
+	return Catalog.Format(msgs.locale, "settingsTabArchive", nil)
+}
+
+// ArchiveSummary says "{count, plural, one {# session} other {# sessions}} · {size}"
+// in the language the app shows.
+func ArchiveSummary(count int, size string) string {
+	return Catalog.Say("archiveSummary", map[string]any{"count": count, "size": size})
+}
+
+// ArchiveSummary says "{count, plural, one {# session} other {# sessions}} · {size}"
+// in the language of msgs.
+func (msgs Messages) ArchiveSummary(count int, size string) string {
+	return Catalog.Format(msgs.locale, "archiveSummary", map[string]any{"count": count, "size": size})
+}
+
+// ArchiveSearch says "Search archived sessions"
+// in the language the app shows.
+func ArchiveSearch() string {
+	return Catalog.Say("archiveSearch", nil)
+}
+
+// ArchiveSearch says "Search archived sessions"
+// in the language of msgs.
+func (msgs Messages) ArchiveSearch() string {
+	return Catalog.Format(msgs.locale, "archiveSearch", nil)
+}
+
+// ArchiveSort says "Sort"
+// in the language the app shows.
+func ArchiveSort() string {
+	return Catalog.Say("archiveSort", nil)
+}
+
+// ArchiveSort says "Sort"
+// in the language of msgs.
+func (msgs Messages) ArchiveSort() string {
+	return Catalog.Format(msgs.locale, "archiveSort", nil)
+}
+
+// ArchiveSortRecent says "Recently archived"
+// in the language the app shows.
+func ArchiveSortRecent() string {
+	return Catalog.Say("archiveSortRecent", nil)
+}
+
+// ArchiveSortRecent says "Recently archived"
+// in the language of msgs.
+func (msgs Messages) ArchiveSortRecent() string {
+	return Catalog.Format(msgs.locale, "archiveSortRecent", nil)
+}
+
+// ArchiveSortOldest says "Oldest archived"
+// in the language the app shows.
+func ArchiveSortOldest() string {
+	return Catalog.Say("archiveSortOldest", nil)
+}
+
+// ArchiveSortOldest says "Oldest archived"
+// in the language of msgs.
+func (msgs Messages) ArchiveSortOldest() string {
+	return Catalog.Format(msgs.locale, "archiveSortOldest", nil)
+}
+
+// ArchiveSortLargest says "Largest"
+// in the language the app shows.
+func ArchiveSortLargest() string {
+	return Catalog.Say("archiveSortLargest", nil)
+}
+
+// ArchiveSortLargest says "Largest"
+// in the language of msgs.
+func (msgs Messages) ArchiveSortLargest() string {
+	return Catalog.Format(msgs.locale, "archiveSortLargest", nil)
+}
+
+// ArchiveSelectOld says "Select older than 30 days"
+// in the language the app shows.
+func ArchiveSelectOld() string {
+	return Catalog.Say("archiveSelectOld", nil)
+}
+
+// ArchiveSelectOld says "Select older than 30 days"
+// in the language of msgs.
+func (msgs Messages) ArchiveSelectOld() string {
+	return Catalog.Format(msgs.locale, "archiveSelectOld", nil)
+}
+
+// ArchiveSelectAll says "Select all"
+// in the language the app shows.
+func ArchiveSelectAll() string {
+	return Catalog.Say("archiveSelectAll", nil)
+}
+
+// ArchiveSelectAll says "Select all"
+// in the language of msgs.
+func (msgs Messages) ArchiveSelectAll() string {
+	return Catalog.Format(msgs.locale, "archiveSelectAll", nil)
+}
+
+// ArchiveSelected says "{count} selected · {size}"
+// in the language the app shows.
+func ArchiveSelected(count int, size string) string {
+	return Catalog.Say("archiveSelected", map[string]any{"count": count, "size": size})
+}
+
+// ArchiveSelected says "{count} selected · {size}"
+// in the language of msgs.
+func (msgs Messages) ArchiveSelected(count int, size string) string {
+	return Catalog.Format(msgs.locale, "archiveSelected", map[string]any{"count": count, "size": size})
+}
+
+// ArchiveClearSelection says "Clear selection"
+// in the language the app shows.
+func ArchiveClearSelection() string {
+	return Catalog.Say("archiveClearSelection", nil)
+}
+
+// ArchiveClearSelection says "Clear selection"
+// in the language of msgs.
+func (msgs Messages) ArchiveClearSelection() string {
+	return Catalog.Format(msgs.locale, "archiveClearSelection", nil)
+}
+
+// ArchiveNoMatch says "No matching archived sessions"
+// in the language the app shows.
+func ArchiveNoMatch() string {
+	return Catalog.Say("archiveNoMatch", nil)
+}
+
+// ArchiveNoMatch says "No matching archived sessions"
+// in the language of msgs.
+func (msgs Messages) ArchiveNoMatch() string {
+	return Catalog.Format(msgs.locale, "archiveNoMatch", nil)
+}
+
+// ArchiveRestored says "{count, plural, one {# session} other {# sessions}} restored"
+// in the language the app shows.
+func ArchiveRestored(count int) string {
+	return Catalog.Say("archiveRestored", map[string]any{"count": count})
+}
+
+// ArchiveRestored says "{count, plural, one {# session} other {# sessions}} restored"
+// in the language of msgs.
+func (msgs Messages) ArchiveRestored(count int) string {
+	return Catalog.Format(msgs.locale, "archiveRestored", map[string]any{"count": count})
+}
+
+// ArchiveDeleted says "{count, plural, one {# session} other {# sessions}} deleted"
+// in the language the app shows.
+func ArchiveDeleted(count int) string {
+	return Catalog.Say("archiveDeleted", map[string]any{"count": count})
+}
+
+// ArchiveDeleted says "{count, plural, one {# session} other {# sessions}} deleted"
+// in the language of msgs.
+func (msgs Messages) ArchiveDeleted(count int) string {
+	return Catalog.Format(msgs.locale, "archiveDeleted", map[string]any{"count": count})
+}
+
+// ArchiveDeleteFailed says "{count, plural, one {# session} other {# sessions}} not deleted"
+// in the language the app shows.
+func ArchiveDeleteFailed(count int) string {
+	return Catalog.Say("archiveDeleteFailed", map[string]any{"count": count})
+}
+
+// ArchiveDeleteFailed says "{count, plural, one {# session} other {# sessions}} not deleted"
+// in the language of msgs.
+func (msgs Messages) ArchiveDeleteFailed(count int) string {
+	return Catalog.Format(msgs.locale, "archiveDeleteFailed", map[string]any{"count": count})
+}
+
+// ArchiveDeleteTitle says "Delete {count, plural, one {# session} other {# sessions}}?"
+// in the language the app shows.
+func ArchiveDeleteTitle(count int) string {
+	return Catalog.Say("archiveDeleteTitle", map[string]any{"count": count})
+}
+
+// ArchiveDeleteTitle says "Delete {count, plural, one {# session} other {# sessions}}?"
+// in the language of msgs.
+func (msgs Messages) ArchiveDeleteTitle(count int) string {
+	return Catalog.Format(msgs.locale, "archiveDeleteTitle", map[string]any{"count": count})
+}
+
+// ArchiveDeleteBody says "Frees {size}. This cannot be undone."
+// in the language the app shows.
+func ArchiveDeleteBody(size string) string {
+	return Catalog.Say("archiveDeleteBody", map[string]any{"size": size})
+}
+
+// ArchiveDeleteBody says "Frees {size}. This cannot be undone."
+// in the language of msgs.
+func (msgs Messages) ArchiveDeleteBody(size string) string {
+	return Catalog.Format(msgs.locale, "archiveDeleteBody", map[string]any{"size": size})
+}
+
+// ArchiveDeleteFiles says "Includes {count, plural, one {# file} other {# files}} in the session folders."
+// in the language the app shows.
+func ArchiveDeleteFiles(count int) string {
+	return Catalog.Say("archiveDeleteFiles", map[string]any{"count": count})
+}
+
+// ArchiveDeleteFiles says "Includes {count, plural, one {# file} other {# files}} in the session folders."
+// in the language of msgs.
+func (msgs Messages) ArchiveDeleteFiles(count int) string {
+	return Catalog.Format(msgs.locale, "archiveDeleteFiles", map[string]any{"count": count})
+}
+
+// SidebarShowAllArchived says "View all {count}"
+// in the language the app shows.
+func SidebarShowAllArchived(count int) string {
+	return Catalog.Say("sidebarShowAllArchived", map[string]any{"count": count})
+}
+
+// SidebarShowAllArchived says "View all {count}"
+// in the language of msgs.
+func (msgs Messages) SidebarShowAllArchived(count int) string {
+	return Catalog.Format(msgs.locale, "sidebarShowAllArchived", map[string]any{"count": count})
+}
+
 // SettingsTabProjects says "Projects"
 // in the language the app shows.
 func SettingsTabProjects() string {

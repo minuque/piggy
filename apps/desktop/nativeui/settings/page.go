@@ -15,6 +15,7 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/settings/app"
+	"github.com/minuque/piggy/apps/desktop/nativeui/settings/archive"
 	"github.com/minuque/piggy/apps/desktop/nativeui/settings/mcp"
 	"github.com/minuque/piggy/apps/desktop/nativeui/settings/providers"
 	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
@@ -32,6 +33,7 @@ const (
 	tabSkills
 	tabPrompts
 	tabProjects
+	tabArchive
 	tabNotifications
 )
 
@@ -53,6 +55,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	app.ViewProjectDeleteConfirm(st.State, hub, act)
 	providers.ViewConfirms(st.providers, hub)
 	mcp.ViewDeleteConfirm(st.mcp, hub)
+	archive.ViewDeleteConfirm(st.archive, hub, act)
 }
 
 func tabModuleAt(modules []shared.TabModule, tab int) *shared.TabModule {

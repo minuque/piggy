@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { SessionManager } from "@earendil-works/pi-coding-agent"
@@ -166,6 +166,7 @@ describe("会话索引：侧栏元数据与 pi 自己的列表一致", () => {
 
     expect(card).toEqual({
       id: "branched",
+      bytes: (await stat(infos[0]!.path)).size,
       model: modelFromBranch(branch),
       messageCount: shown.filter(
         (item) => item.role !== "system" && !("status" in item && item.status === "error"),

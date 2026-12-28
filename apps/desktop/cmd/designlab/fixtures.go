@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -615,6 +616,34 @@ func noProjectSession() *labSession {
 	return s
 }
 
+func archivedSessions() ([]*labSession, map[string]int64) {
+	projects := []struct {
+		cwd   string
+		count int
+	}{{labCwdMain, 42}, {labCwdOther, 17}, {`G:\AICode\notes-app`, 9}, {"", 6}}
+	titles := []string{"修复侧栏拖拽后不刷新", "升级依赖并跑回归", "整理发版说明", "排查流式输出卡顿", "重写用量统计", "调整深色配色", "拆分过长的组件", "统一错误提示文案"}
+	var sessions []*labSession
+	archives := map[string]int64{}
+	for p, project := range projects {
+		for i := range project.count {
+			id := fmt.Sprintf("s-archived-%d-%d", p, i)
+			days := i*100/project.count + p
+			cwd := project.cwd
+			if cwd == "" {
+				cwd = labScratchDir(id)
+			}
+			s := &labSession{meta: meta(id, titles[(i*5+p*3)%len(titles)], cwd, 60+days*24*60), bytes: int64(120+(i*37+p*11)%19*410) * 1024}
+			s.meta.Ephemeral = project.cwd == ""
+			if project.cwd == "" && i < 2 {
+				s.folderFiles = i + 2
+			}
+			sessions = append(sessions, s)
+			archives[id] = labNow().Add(-time.Duration(days*24) * time.Hour).UnixMilli()
+		}
+	}
+	return sessions, archives
+}
+
 func emptySession() *labSession {
 	return &labSession{meta: meta("s-empty", "", labCwdOther, 120)}
 }
@@ -634,11 +663,13 @@ func labPrefs() gateway.UserPreferences {
 }
 
 func fullWorld() labWorld {
+	archived, archives := archivedSessions()
+	archives["s-sub-old"] = labNow().Add(-30 * time.Minute).UnixMilli()
 	return labWorld{
 		prefs:    labPrefs(),
 		settings: labSettings(),
-		archives: map[string]int64{"s-sub-old": labNow().Add(-30 * time.Minute).UnixMilli()},
-		sessions: append([]*labSession{
+		archives: archives,
+		sessions: slices.Concat([]*labSession{
 			richSession(),
 			streamingSession(),
 			queueSession(),
@@ -661,7 +692,7 @@ func fullWorld() labWorld {
 			historyFailedSession(),
 			longSession(),
 			emptySession(),
-		}, append(subagentSessions(), dispatchSessions()...)...),
+		}, subagentSessions(), dispatchSessions(), archived),
 		dispatches: labDispatches(),
 		daily:      labDailyNotes(),
 		boards:     labBoards(),

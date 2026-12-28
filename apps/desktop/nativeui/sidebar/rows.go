@@ -35,28 +35,6 @@ func stateLabel(state string) string {
 	}
 }
 
-func shortAge(tsMs int64, now time.Time) string {
-	if tsMs <= 0 {
-		return ""
-	}
-	at := time.UnixMilli(tsMs)
-	d := max(now.Sub(at), 0)
-	switch {
-	case d < time.Minute:
-		return locales.AgeNow()
-	case d < time.Hour:
-		return locales.AgeMinutes(int(d.Minutes()))
-	case d < 24*time.Hour:
-		return locales.AgeHours(int(d.Hours()))
-	case d < 7*24*time.Hour:
-		return locales.AgeDays(int(d.Hours() / 24))
-	case d < 365*24*time.Hour:
-		return locales.AgeWeeks(int(d.Hours() / (24 * 7)))
-	default:
-		return locales.AgeYears(int(d.Hours() / (24 * 365)))
-	}
-}
-
 func rowAction(icon, label string) ui.Element {
 	b := ui.Button("").Label(label).Tooltip(label).Style(
 		style.Width(theme.ControlSM),
@@ -385,7 +363,7 @@ func viewFolderSessionTrailing(ts *theme.ThemeState, st *State, hub *session.Hub
 			if updatedAt == 0 {
 				updatedAt = s.CreatedAt
 			}
-			if age := shortAge(updatedAt, time.Now()); age != "" {
+			if age := session.FormatAge(updatedAt, time.Now()); age != "" {
 				ui.Text(age).Style(style.FontSize(func() float32 { return statusFontSize(ts) }), style.TextColor(style.Palette.TextMuted))
 			}
 		})
@@ -534,7 +512,7 @@ func viewInboxStateSlot(ts *theme.ThemeState, st *State, hub *session.Hub, item 
 		if updatedAt == 0 {
 			updatedAt = s.CreatedAt
 		}
-		if age := shortAge(updatedAt, time.Now()); age != "" {
+		if age := session.FormatAge(updatedAt, time.Now()); age != "" {
 			ui.Text(age).Style(style.FontSize(func() float32 { return statusFontSize(ts) }), style.TextColor(style.Palette.TextMuted), style.NoShrink(true))
 		}
 	})

@@ -19,6 +19,7 @@ import (
 type labSession struct {
 	meta               gateway.SessionMetadata
 	folderFiles        int
+	bytes              int64
 	startedAt          int64
 	history            []gateway.TranscriptItem
 	live               []gateway.TranscriptItem
@@ -237,7 +238,7 @@ func (c *labClient) SessionCards(context.Context) ([]gateway.SessionCard, error)
 				break
 			}
 		}
-		cards = append(cards, gateway.SessionCard{ID: s.meta.ID, MessageCount: len(s.history) + len(s.live), Model: &model, FirstMessage: first})
+		cards = append(cards, gateway.SessionCard{ID: s.meta.ID, MessageCount: len(s.history) + len(s.live), Model: &model, FirstMessage: first, Bytes: s.bytes})
 	}
 	return cards, nil
 }
@@ -257,6 +258,15 @@ func (c *labClient) PatchSessionArchives(_ context.Context, archive, unarchive [
 	for _, id := range unarchive {
 		delete(next, id)
 	}
+	c.world.archives = next
+	return maps.Clone(next), nil
+}
+
+func (c *labClient) RearchiveSessions(_ context.Context, archivedAt map[string]int64) (map[string]int64, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	next := maps.Clone(c.world.archives)
+	maps.Copy(next, archivedAt)
 	c.world.archives = next
 	return maps.Clone(next), nil
 }

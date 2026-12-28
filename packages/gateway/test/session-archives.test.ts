@@ -180,6 +180,25 @@ describe("session-archives 接口", () => {
     expect((await readdir(piggyHome)).filter((name) => name.endsWith(".tmp"))).toEqual([])
   })
 
+  it("撤销恢复时按原来的时间放回归档，否则排序和“30 天前”会错", async () => {
+    const { base } = await startGateway()
+
+    await patchArchives(base, { archivedAt: { s1: 12345, s2: 67890 } })
+    await patchArchives(base, { unarchive: ["s1"] })
+
+    expect(await patchArchives(base, { archivedAt: { s1: 12345 } })).toEqual({
+      s1: 12345,
+      s2: 67890,
+    })
+    expect(
+      (
+        await request(base, "/api/v1/platform/session-archives", "PATCH", {
+          archivedAt: { s1: "昨天" },
+        })
+      ).status,
+    ).toBe(400)
+  })
+
   it("非法请求返回 400 且不落盘", async () => {
     const { base, piggyHome } = await startGateway()
     const file = join(piggyHome, "session-archives.json")

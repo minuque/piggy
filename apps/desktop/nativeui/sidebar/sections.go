@@ -1,6 +1,7 @@
 package sidebar
 
 import (
+	"cmp"
 	"slices"
 	"strings"
 
@@ -81,6 +82,9 @@ func (s *State) sections(hub *session.Hub) (pinned, active, working, settled []g
 			pinned = append(pinned, sess)
 		}
 	}
+	slices.SortStableFunc(settled, func(a, b gateway.SessionMetadata) int {
+		return cmp.Compare(hub.Archives[b.ID], hub.Archives[a.ID])
+	})
 	return pinned, active, working, settled
 }
 
