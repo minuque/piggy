@@ -61,7 +61,7 @@ func SideCiteIconButton(key, label string, host SideCite, pick func(target strin
 
 func sideCiteButton(key, label string, host SideCite, height float32, pick func(target string)) {
 	sideCiteGroup(key, host, height, pick, func() {
-		citeButton(key, "messages-square", label, label, height, func() { pick("") })
+		citeButton(key, "message-square-share", label, label, height, func() { pick("") })
 	})
 }
 

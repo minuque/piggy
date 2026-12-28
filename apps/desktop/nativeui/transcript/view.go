@@ -353,7 +353,7 @@ func replyActionButton(st *State, hub *session.Hub, slot *RowSlot, row session.T
 		return
 	}
 	if st.OnAskSide != nil {
-		theme.SmallStaticIconButton("messages-square", locales.SideChatAsk()).Key("ask:" + slot.ID).OnClick(func() {
+		theme.SmallStaticIconButton("message-square-share", locales.SideChatAsk()).Key("ask:" + slot.ID).OnClick(func() {
 			st.OnAskSide(entryID, slot.Text.Peek(), "")
 		})
 	}
