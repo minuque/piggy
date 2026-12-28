@@ -340,8 +340,13 @@ class SessionScanner {
       this.subagent = this.subagentName !== undefined
     }
 
-    if (!this.sideChat && entry.type === "custom" && entry.customType === SIDECHAT_ENTRY)
+    if (!this.sideChat && entry.type === "custom" && entry.customType === SIDECHAT_ENTRY) {
       this.sideChat = parseSidechatEntry(entry.data, String(this.header.id))
+      if (this.sideChat) {
+        this.name = undefined
+        this.firstMessage = undefined
+      }
+    }
 
     if (entry.type === "session_info") {
       this.name = typeof entry.name === "string" ? entry.name.trim() || undefined : undefined

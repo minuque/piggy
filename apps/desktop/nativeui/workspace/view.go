@@ -72,6 +72,34 @@ func paneColumn(actions Actions, children func()) {
 	).Children(children)
 }
 
+func (st *State) toggleTree() {
+	next := !st.TreeOpen.Peek()
+	st.treeAutoHidden = false
+	st.treePinnedNarrow = next && st.paneWidth > 0 && st.paneWidth < treeAutoFoldW
+	st.TreeOpen.Set(next)
+}
+
+func (st *State) syncTreeAutoFold(width float32, canFold bool) {
+	if width <= 0 {
+		return
+	}
+	st.paneWidth = width
+	if width < treeAutoFoldW && canFold {
+		if st.TreeOpen.Peek() && !st.treePinnedNarrow {
+			st.TreeOpen.Set(false)
+			st.treeAutoHidden = true
+		}
+		return
+	}
+	st.treePinnedNarrow = false
+	if st.treeAutoHidden {
+		st.treeAutoHidden = false
+		if !st.TreeOpen.Peek() {
+			st.TreeOpen.Set(true)
+		}
+	}
+}
+
 func viewTreeToggle(st *State) {
 	label := func() string {
 		if st.TreeOpen.Get() {
@@ -79,9 +107,7 @@ func viewTreeToggle(st *State) {
 		}
 		return locales.SidebarExpand()
 	}
-	btn := kit.SquareButton(label, theme.ControlMD).Key("ws-tree-toggle").OnClick(func() {
-		st.TreeOpen.Set(!st.TreeOpen.Peek())
-	})
+	btn := kit.SquareButton(label, theme.ControlMD).Key("ws-tree-toggle").OnClick(st.toggleTree)
 	btn.Children(func() {
 		theme.MutedGlyphFor(btn, "sidebar", theme.IconXL)
 	})
@@ -95,12 +121,24 @@ func viewPaneSplit(st *State, rail, main func()) {
 		return 0
 	}, kit.SlotAnim)
 	slotW := slotAnim.Get
-	ui.Row().Style(
+	split := ui.Row().Style(
 		style.Width(style.Fill),
 		style.Grow(1),
 		style.MinHeight(0),
 		style.Align(style.Stretch),
-	).Children(func() {
+	)
+	splitSize := split.Size()
+	type treeFoldInput struct {
+		width   float32
+		canFold bool
+	}
+	ui.Watch(func() treeFoldInput {
+		canFold := st.ActiveTab.Get() == TabGit || st.FileSelectedPath.Get() != ""
+		return treeFoldInput{width: splitSize.Get().Width, canFold: canFold}
+	}, func(cur, _ treeFoldInput) {
+		st.syncTreeAutoFold(cur.width, cur.canFold)
+	})
+	split.Children(func() {
 		ui.Show(func() bool { return slotW() > 0.5 }, func() {
 			ui.Box().Key("ws-tree-slot").Style(
 				style.Width(func() style.Length { return style.Px(slotW()) }),

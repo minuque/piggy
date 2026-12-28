@@ -24,16 +24,21 @@ const (
 )
 
 const (
-	dockFoldWidth    = 760
-	dockMinWidth     = 320
-	dockMainMinWidth = 360
-	dockDefaultShare = 50
+	dockFoldWidth        = 760
+	dockMinWidth         = 320
+	dockMainMinWidth     = 360
+	dockDefaultShare     = 50
+	sidebarAutoFoldWidth = 860
+	sidebarDockFoldWidth = 1040
 )
 
 type dockState struct {
-	share *ui.Signal[float32]
-	full  *ui.Signal[bool]
-	cardW *ui.Signal[float32]
+	share      *ui.Signal[float32]
+	full       *ui.Signal[bool]
+	cardW      *ui.Signal[float32]
+	frameW     float32
+	sbAutoFold bool
+	sbPinned   bool
 }
 
 func newDockState() dockState {
@@ -194,25 +199,106 @@ func (w *Workbench) watchDock() {
 	})
 }
 
+func (w *Workbench) sidebarWantFold(frameW float32, dockOpen bool) bool {
+	if frameW <= 0 {
+		return false
+	}
+	if frameW < sidebarAutoFoldWidth {
+		return true
+	}
+	return dockOpen && frameW < sidebarDockFoldWidth
+}
+
+func (w *Workbench) syncSidebarAutoFold(frameW float32, dockOpen bool) {
+	w.dock.frameW = frameW
+	wantFold := w.sidebarWantFold(frameW, dockOpen)
+	if wantFold {
+		if w.sidebar.Open.Peek() && !w.dock.sbPinned {
+			w.sidebar.Open.Set(false)
+			w.dock.sbAutoFold = true
+		}
+		return
+	}
+	w.dock.sbPinned = false
+	if w.dock.sbAutoFold {
+		w.dock.sbAutoFold = false
+		if !w.sidebar.Open.Peek() {
+			w.sidebar.Open.Set(true)
+		}
+	}
+}
+
+func (w *Workbench) toggleSidebar() {
+	next := !w.sidebar.Open.Peek()
+	w.dock.sbAutoFold = false
+	w.dock.sbPinned = next && w.sidebarWantFold(w.dock.frameW, w.currentDock() != dockNone)
+	w.sidebar.Open.Set(next)
+}
+
 func (w *Workbench) viewDockedBody(actions workspace.Actions) {
-	full := ui.NewMemo(w.dockFull)
 	closed := ui.NewMemo(func() bool { return w.currentDock() == dockNone })
+	fullAnim := ui.AnimateTo(func() float32 {
+		if w.dockFull() {
+			return 1
+		}
+		return 0
+	}, ui.Animation{Duration: theme.MotionBase, Ease: ui.EaseOut})
+	liveShare := ui.NewSignal(w.dock.share.Peek())
+	baseShare := w.dock.share.Peek()
+	lastDriven := baseShare
+	syncShare := func(p float32) {
+		val := baseShare + (100-baseShare)*p
+		lastDriven = val
+		if liveShare.Peek() != val {
+			liveShare.Set(val)
+		}
+	}
+	ui.Watch(w.dockFull, func(isFull, wasFull bool) {
+		if isFull && !wasFull {
+			if cur := liveShare.Peek(); cur != lastDriven && cur > 0 && cur < 100 {
+				baseShare = cur
+			}
+		}
+	})
+	ui.Watch(closed.Get, func(none, _ bool) {
+		if none {
+			fullAnim.Jump(0)
+			syncShare(0)
+		}
+	})
+	ui.Watch(fullAnim.Get, func(p, _ float32) {
+		syncShare(p)
+	})
+	ui.Watch(w.dock.share.Get, func(base, _ float32) {
+		baseShare = base
+		syncShare(fullAnim.Peek())
+	})
 	pane := func() {
 		ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.MinHeight(0)).Children(func() {
 			w.viewDockPane(actions)
 		})
 	}
-	ui.Show(full.Get, pane, func() {
-		ui.SplitPercent(w.dock.share, func() {
+	ui.SplitPercent(liveShare, func() {
+		ui.Show(func() bool { return closed.Get() || fullAnim.Get() < 0.999 }, func() {
 			ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.MinHeight(0)).Children(w.viewMain)
-		}, pane).
-			Second().
-			Reset(dockDefaultShare).
-			Limits(ui.SplitLimits{FirstMin: dockMainMinWidth, SecondMin: dockMinWidth}).
-			Collapsed(closed.Get).
-			Label(locales.DockResize).
-			Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0))
-	})
+		})
+	}, pane).
+		Second().
+		Reset(dockDefaultShare).
+		LimitsFunc(func(float32) ui.SplitLimits {
+			if w.dockFull() || fullAnim.Get() > 0.001 {
+				return ui.SplitLimits{FirstMin: 0, SecondMin: dockMinWidth}
+			}
+			return ui.SplitLimits{FirstMin: dockMainMinWidth, SecondMin: dockMinWidth}
+		}).
+		Collapsed(closed.Get).
+		Label(func() string {
+			if w.dockFull() {
+				return ""
+			}
+			return locales.DockResize()
+		}).
+		Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0))
 }
 
 func (w *Workbench) viewDockPane(actions workspace.Actions) {

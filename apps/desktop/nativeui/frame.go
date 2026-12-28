@@ -105,6 +105,16 @@ func (w *Workbench) viewFrame(slotAnim *ui.Animated) {
 		style.Height(style.Fill),
 		style.Background(theme.GroundColor(theme.GlassShowing(w.themeState))),
 	)
+	frameSize := frame.Size()
+	type foldInput struct {
+		width float32
+		dock  bool
+	}
+	ui.Watch(func() foldInput {
+		return foldInput{width: frameSize.Get().Width, dock: w.currentDock() != dockNone}
+	}, func(cur, _ foldInput) {
+		w.syncSidebarAutoFold(cur.width, cur.dock)
+	})
 
 	frame.Children(func() {
 		ui.Row().Style(
@@ -180,9 +190,7 @@ func (w *Workbench) viewFrame(slotAnim *ui.Animated) {
 				}
 				return locales.SidebarExpand()
 			}
-			btn := theme.IconButtonLabel("sidebar", label).Key("toggle-sidebar").OnClick(func() {
-				sb.Open.Set(!sb.Open.Peek())
-			})
+			btn := theme.IconButtonLabel("sidebar", label).Key("toggle-sidebar").OnClick(w.toggleSidebar)
 			theme.ShortcutTooltip(w.themeState, btn, label, kit.KeybindingHint(w.hub.KeyFor, "piggy.sidebar.toggle"))
 		}).Key("sidebar-toggle").Label(locales.SidebarLabel()).Style(
 			style.Padding(0),

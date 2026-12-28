@@ -93,11 +93,22 @@ func TestDockExpandsAndRestores(t *testing.T) {
 }
 
 func TestDockFillsANarrowCard(t *testing.T) {
-	wb, tt := newDockWorkbench(t, 900)
+	wb, tt := newDockWorkbench(t, 960)
 	if _, ok := tt.Find("消息输入框"); !ok {
 		t.Fatal("a closed dock leaves the chat")
 	}
+	if !wb.sidebar.Open.Peek() {
+		t.Fatal("sidebar should start open at 960 without dock")
+	}
 	wb.toggleDock(dockFiles)
+	tt.Advance(time.Second)
+	if wb.sidebar.Open.Peek() {
+		t.Fatal("sidebar should auto fold when dock opens below 1040")
+	}
+	if wb.dockFull() {
+		t.Fatal("folding sidebar should keep split mode at 960")
+	}
+	tt.Resize(720, 720)
 	tt.Advance(time.Second)
 	if !wb.dockNarrow() || !wb.dockFull() {
 		t.Fatalf("card width %v must fill with the dock", wb.dock.cardW.Peek())
@@ -111,6 +122,9 @@ func TestDockFillsANarrowCard(t *testing.T) {
 	tt.Advance(time.Second)
 	if wb.dockFull() {
 		t.Fatal("widening must split again")
+	}
+	if !wb.sidebar.Open.Peek() {
+		t.Fatal("widening must restore auto-folded sidebar")
 	}
 	if _, ok := tt.Find("消息输入框"); !ok {
 		t.Fatal("the chat did not come back")
@@ -154,9 +168,10 @@ func TestCitingFromTheDockKeepsItOpen(t *testing.T) {
 		wb.openDock(v)
 		tt.Advance(time.Second)
 		wb.dock.full.Set(true)
+		tt.Advance(time.Second)
 		cite()
 		tt.Advance(time.Second)
-		if wb.currentDock() != v || wb.dockFull() {
+		if wb.currentDock() != v || !wb.dockFull() {
 			t.Fatalf("cite from %v: dock %v full %v", v, wb.currentDock(), wb.dockFull())
 		}
 	}
@@ -184,17 +199,23 @@ func TestRetiredViewBindingsAreIgnored(t *testing.T) {
 }
 
 func TestFileTabsReorderInHalfWidthDock(t *testing.T) {
-	wb, tt := newDockWorkbench(t, 1280)
+	wb, tt := newDockWorkbench(t, 1200)
 	wb.header.CwdPath.Set(dropCwd)
 	wb.workspace.Cwd.Set(dropCwd)
 	wb.openDock(dockFiles)
-	wb.workspace.OpenFiles.Set([]string{"a.go", "b.go"})
+	wb.workspace.OpenFiles.Set([]string{"a.go", "b.go", "c.go", "d.go"})
 	wb.workspace.FileSelectedPath.Set("a.go")
 	tt.Advance(time.Second)
+	if wb.workspace.TreeOpen.Peek() {
+		t.Fatal("half-width files dock should auto fold tree rail")
+	}
 	from, to := dockBounds(t, tt, "a.go"), dockBounds(t, tt, "b.go")
+	if from.W <= 0 || to.W <= 0 {
+		t.Fatalf("tab bounds collapsed: from=%v to=%v", from, to)
+	}
 	tt.Drag(ui.Point{X: from.X + from.W/2, Y: from.Y + from.H/2}, ui.Point{X: to.X + to.W - 2, Y: to.Y + to.H/2})
 	tt.Advance(time.Second)
-	if wb.dockFull() || !slices.Equal(wb.workspace.OpenFiles.Peek(), []string{"b.go", "a.go"}) {
+	if wb.dockFull() || !slices.Equal(wb.workspace.OpenFiles.Peek(), []string{"b.go", "a.go", "c.go", "d.go"}) {
 		t.Fatalf("tabs = %v", wb.workspace.OpenFiles.Peek())
 	}
 }

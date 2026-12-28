@@ -32,6 +32,7 @@ const (
 	paneHeadH          float32 = 40
 	minimapW           float32 = 72
 	minimapMinRowW     float32 = 560
+	treeAutoFoldW      float32 = 620
 	DefaultCommitsH    float32 = 210
 	minCommitsH        float32 = 96
 	minRailTreeH       float32 = 120
@@ -116,6 +117,9 @@ type State struct {
 	commentStore
 	fileSelected     *ui.Signal[fileSelection]
 	readerNarrow     *ui.Signal[bool]
+	treeAutoHidden   bool
+	treePinnedNarrow bool
+	paneWidth        float32
 	pendingReveal    string
 	mu               sync.Mutex
 	gitFiles         map[string]*gitFileEntry

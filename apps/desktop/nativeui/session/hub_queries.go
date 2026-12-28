@@ -151,6 +151,9 @@ func (h *Hub) SessionTitle(s gateway.SessionMetadata) string {
 	if card, ok := h.Cards[s.ID]; ok && strings.TrimSpace(card.FirstMessage) != "" {
 		return strings.ReplaceAll(strings.TrimSpace(card.FirstMessage), "\n", " ")
 	}
+	if s.SideChat {
+		return locales.SideChatNew()
+	}
 	if len(s.ID) > 8 {
 		return locales.SessionFallbackTitle(s.ID[:8])
 	}

@@ -412,14 +412,12 @@ func viewFileReaderHead(ts *theme.ThemeState, st *State, hub *session.Hub, actio
 		return el
 	}
 	head.Children(func() {
+		row(func() {
+			tabs()
+			ui.Show(func() bool { return !st.readerNarrow.Get() }, tools)
+		})
 		ui.Show(st.readerNarrow, func() {
-			row(tabs)
 			row(tools).Style(style.Height(theme.ControlLG), style.Justify(style.End))
-		}, func() {
-			row(func() {
-				tabs()
-				tools()
-			})
 		})
 	})
 }

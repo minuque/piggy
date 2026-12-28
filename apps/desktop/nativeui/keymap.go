@@ -48,7 +48,7 @@ func (w *Workbench) keyActions() map[string]keyAction {
 	return map[string]keyAction{
 		"piggy.search":         {run: act(w.sidebar.OpenSearch)},
 		"piggy.session.new":    {run: act(func() { w.hub.OpenDraftSession("") })},
-		"piggy.sidebar.toggle": {run: act(func() { w.sidebar.Open.Set(!w.sidebar.Open.Peek()) })},
+		"piggy.sidebar.toggle": {run: act(w.toggleSidebar)},
 		"piggy.settings.toggle": {run: func() bool {
 			if w.onboarding.Active.Peek() {
 				return false

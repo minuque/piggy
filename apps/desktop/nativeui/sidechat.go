@@ -173,7 +173,6 @@ func (w *Workbench) citeInto(dest kit.CiteDest, add func(*composer.State, *sessi
 		}
 		return
 	}
-	w.revealComposer()
 	if w.composer == nil {
 		return
 	}

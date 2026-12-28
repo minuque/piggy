@@ -202,4 +202,43 @@ describe("侧边聊天", () => {
     await rescanned.dispose()
     await rm(`${gw.root}/rescan`, { recursive: true, force: true })
   })
+
+  it("侧聊不继承父会话名称与首句提问，按各自首条消息区分", async () => {
+    const main = await gw.session()
+
+    await gw.service.renameSession(main.id, "父会话名称")
+    gw.on("主线首句", "主线回答")
+    await say(main.id, "主线首句")
+    await idle(main.id)
+
+    const sideA = await create(main.id)
+    const sideB = await create(main.id)
+
+    expect(sideA.metadata.sessionName).toBeUndefined()
+    expect(sideB.metadata.sessionName).toBeUndefined()
+
+    gw.on("问题A", "回答A")
+    await say(sideA.session.id, "问题A")
+    await idle(sideA.session.id)
+
+    gw.on("问题B", "回答B")
+    await say(sideB.session.id, "问题B")
+    await idle(sideB.session.id)
+
+    const rescanned = new PiHostService({
+      sessionDir: `${gw.root}/sessions`,
+      piggyHome: `${gw.root}/rescan-title`,
+    })
+    const list = await rescanned.listSessions()
+    const cards = await rescanned.listSessionCards()
+    const metaA = list.find((item) => item.id === sideA.session.id)
+    const metaB = list.find((item) => item.id === sideB.session.id)
+
+    expect(metaA?.sessionName).toBe("问题A")
+    expect(metaB?.sessionName).toBe("问题B")
+    expect(cards.find((c) => c.id === sideA.session.id)?.firstMessage).toBe("问题A")
+    expect(cards.find((c) => c.id === sideB.session.id)?.firstMessage).toBe("问题B")
+    await rescanned.dispose()
+    await rm(`${gw.root}/rescan-title`, { recursive: true, force: true })
+  })
 })
