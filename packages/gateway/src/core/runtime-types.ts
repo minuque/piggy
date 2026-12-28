@@ -115,6 +115,10 @@ export interface SessionService {
     sessionId: string,
     entryId?: string,
   ): Promise<{ sessionId: string; editorText?: string }>
+  createSideChat(
+    sessionId: string,
+    options?: { entryId?: string; model?: ModelRef; thinkingLevel?: ThinkingLevel },
+  ): Promise<string>
   setSessionAccess(sessionId: string, access: WorkspaceAccess): Promise<void>
   occupy(sessionId: string, active: boolean): void
   watchSession(sessionId: string, listener: () => void): SessionWatch

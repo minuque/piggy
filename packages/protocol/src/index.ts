@@ -16,6 +16,9 @@ export {
   contextReferenceAt,
   contextTextForDisplay,
   formatContextReference,
+  CODE_QUOTE_MAX,
+  codeReference,
+  type CodeReference,
   parseContextText,
   projectContextForAgent,
   READ_SESSION_TOOL,
@@ -289,7 +292,10 @@ export type {
   SessionTreeNode,
   SessionTreeView,
   SessionArchivesPatch,
+  SideChatSpec,
 } from "./session.js"
+
+export { SIDECHAT_ENTRY } from "./session.js"
 
 export type {
   AssistantTranscriptItem,

@@ -116,6 +116,8 @@ export class LiveSessions {
         const live = this.attached(connection, command.sessionId)
 
         requireAccess(command.access)
+        if (await this.isSideChat(command.sessionId))
+          throw new GatewayError("invalid_request", "侧边聊天固定为只读")
         await this.reopenWith(live, () =>
           this.options.service.setSessionAccess(command.sessionId, command.access),
         )
@@ -132,6 +134,20 @@ export class LiveSessions {
           this.options.service.openSession(forkId),
         )
         return { command: "fork_session", session, ...(editorText ? { editorText } : {}) }
+      }
+
+      case "create_sidechat": {
+        const { command: _command, sessionId, ...options } = command
+        const sideChatId = await this.options.service.createSideChat(sessionId, options)
+        const session = await this.attachTo(connection, sideChatId, () =>
+          this.options.service.openSession(sideChatId),
+        )
+        const metadata = (await this.options.service.listSessions()).find(
+          (item) => item.id === sideChatId,
+        )
+
+        if (!metadata) throw new GatewayError("not_found", `Session ${sideChatId} not found`)
+        return { command: "create_sidechat", session, metadata }
       }
 
       case "attach_session": {
@@ -270,6 +286,11 @@ export class LiveSessions {
 
     for (const result of results)
       if (result.status === "rejected") this.options.reportError(result.reason)
+  }
+
+  private async isSideChat(sessionId: string): Promise<boolean> {
+    const sessions = await this.options.service.listSessions()
+    return sessions.some((item) => item.id === sessionId && item.sideChat)
   }
 
   async listMetadata(): Promise<SessionMetadata[]> {

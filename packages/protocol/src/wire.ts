@@ -59,6 +59,9 @@ export interface SessionMetadata {
   dispatcher?: boolean
   /** 派发出本会话的调度器会话 id。 */
   dispatchedBy?: string
+  sideChat?: boolean
+  sideChatParentId?: string
+  sideChatForkEntryId?: string
 }
 
 export interface QueuedAttachment {
@@ -155,6 +158,13 @@ export type Command =
   | { command: "attach_session"; sessionId: string; after?: string }
   | { command: "detach_session"; sessionId: string }
   | { command: "fork_session"; sessionId: string; entryId?: string }
+  | {
+      command: "create_sidechat"
+      sessionId: string
+      entryId?: string
+      model?: ModelRef
+      thinkingLevel?: ThinkingLevel
+    }
   | { command: "get_tree"; sessionId: string }
   | { command: "shell"; sessionId: string; line: string; excludeFromContext?: boolean }
   | { command: "navigate_tree"; sessionId: string; entryId: string; summarize?: boolean }
@@ -243,6 +253,7 @@ export type CommandResult =
   | { command: "get_tree"; sessionId: string; tree: SessionTreeView }
   | { command: "navigate_tree"; session: SessionSnapshot; editorText?: string }
   | { command: "fork_session"; session: SessionSnapshot; editorText?: string }
+  | { command: "create_sidechat"; session: SessionSnapshot; metadata: SessionMetadata }
   | {
       command: "abort"
       session: SessionSnapshot
@@ -259,6 +270,7 @@ export type CommandResult =
         | "get_tree"
         | "navigate_tree"
         | "fork_session"
+        | "create_sidechat"
         | "abort"
         | DispatchCommand["command"]
       >

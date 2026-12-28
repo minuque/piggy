@@ -21,6 +21,7 @@ export interface ListedSession {
   parentPath: string | undefined
   base: SessionMetadata
   subagent: Pick<SessionMetadata, "subagent" | "subagentInfo">
+  sideChat: Pick<SessionMetadata, "sideChat" | "sideChatParentId" | "sideChatForkEntryId">
 }
 
 export function listSession(info: IndexedSession): ListedSession {
@@ -38,6 +39,15 @@ export function listSession(info: IndexedSession): ListedSession {
       ...(sessionName ? { sessionName } : {}),
       ...(info.cwd ? { cwd: canonicalizePath(info.cwd) } : {}),
     },
+    sideChat: info.sideChat
+      ? {
+          sideChat: true,
+          sideChatParentId: info.sideChat.parentSessionId,
+          ...(info.sideChat.forkedFromEntryId
+            ? { sideChatForkEntryId: info.sideChat.forkedFromEntryId }
+            : {}),
+        }
+      : {},
     subagent: {
       ...(info.subagent ? { subagent: true } : {}),
       ...(info.subagentInfo

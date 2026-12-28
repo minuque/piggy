@@ -6,7 +6,7 @@ import { writeJsonAtomic } from "../../infra/piggy-file.js"
 import { scanSessionFile, type IndexedSession, type ResumableScan } from "./session-scan.js"
 
 const INDEX_CONCURRENCY = 6
-const INDEX_CACHE_VERSION = 7
+const INDEX_CACHE_VERSION = 8
 const PERSIST_DELAY_MS = 1_000
 const MAX_RESUMABLE = 8
 
