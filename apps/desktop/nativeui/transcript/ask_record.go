@@ -24,7 +24,7 @@ func askCollapsedMaxHeight(ts *theme.ThemeState) float32 {
 func viewAskRecordRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlot) {
 	ui.Dynamic(func() {
 		row := slot.Row.Get()
-		ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
+		chatLane().Children(func() {
 			ui.Column().Style(
 				style.MaxWidth(ts.ChatWidthLength),
 				style.Width(style.Fill),

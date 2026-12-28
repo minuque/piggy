@@ -51,7 +51,7 @@ func userBodyOf(row session.TimelineRow) userBody {
 }
 
 func viewUserRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlot) {
-	ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
+	chatLane().Children(func() {
 		viewUserContent(ts, st, hub, slot)
 	})
 }

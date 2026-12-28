@@ -54,7 +54,7 @@ func viewShellRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 		failed := it.Cancelled || (it.ExitCode != nil && *it.ExitCode != 0)
 		key := "shell:" + slot.ID
 		entry := shellToolEntry(it)
-		ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
+		chatLane().Children(func() {
 			ui.Column().Style(
 				style.MaxWidth(ts.ChatWidthLength),
 				style.Width(style.Fill),

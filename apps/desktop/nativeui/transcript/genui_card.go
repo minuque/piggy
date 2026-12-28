@@ -1,7 +1,6 @@
 package transcript
 
 import (
-	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
@@ -35,7 +34,7 @@ func (s *State) genuiHost(ts *theme.ThemeState, hub *session.Hub) *genui.Host {
 }
 
 func viewGenuiRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlot) {
-	ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
+	chatLane().Children(func() {
 		genui.View(st.genuiHost(ts, hub), func() *session.GenuiCard { return slot.Row.Get().Genui })
 	})
 }

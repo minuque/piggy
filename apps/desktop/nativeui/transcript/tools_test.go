@@ -3,7 +3,9 @@ package transcript
 import (
 	"testing"
 
+	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
+	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
 func TestTextLanguageByContent(t *testing.T) {
@@ -45,6 +47,21 @@ func TestToolStepFileLinkAndNonFileTargets(t *testing.T) {
 	for _, c := range cases {
 		if got := toolStepFilePath(c.entry); got != c.want {
 			t.Errorf("%s: got %q, want %q", c.name, got, c.want)
+		}
+	}
+}
+
+func TestFailedCountFollowsNewFailures(t *testing.T) {
+	failed := ui.NewSignal(1)
+	ts := theme.NewThemeState()
+	tt := ui.NewTester(func() { viewFailedCount(ts, failed.Get) }, 400, 100)
+	defer tt.Close()
+	for _, n := range []int{1, 2, 12} {
+		failed.Set(n)
+		tt.Frame()
+		pre, num, suf := failedCountParts(n)
+		if !tt.HasText(pre + num + suf) {
+			t.Fatalf("%d steps failed but the group shows %q", n, tt.Texts())
 		}
 	}
 }

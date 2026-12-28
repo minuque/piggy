@@ -74,7 +74,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, bottomInset func() 
 			p := st.ActivePaneSig.Get()
 			return st.HistoryFailed.Get() && p != nil && len(p.RowsSig.Get()) > 0
 		}, func() {
-			ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center), style.Padding(theme.Space4, theme.Space6)).Children(func() {
+			chatLane().Style(style.Padding(theme.Space4, theme.Space6)).Children(func() {
 				ui.Box().Style(style.MaxWidth(ts.ChatWidthLength), style.Width(style.Fill)).Children(func() {
 					kit.EmptyState(kit.EmptyStateSpec{
 						Key:   "history-failed-card",
@@ -307,8 +307,12 @@ func turnClockText(st *State, slot *RowSlot) string {
 	return label
 }
 
+func chatLane() ui.Element {
+	return ui.Column().Style(style.Width(style.Fill), style.Align(style.Center))
+}
+
 func viewTurnStatusSlot(ts *theme.ThemeState, st *State, slot *RowSlot) {
-	ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
+	chatLane().Children(func() {
 		ui.Row().Style(
 			style.MaxWidth(ts.ChatWidthLength),
 			style.Width(style.Fill),
@@ -391,7 +395,7 @@ func viewTimelineSlotWithContext(ts *theme.ThemeState, st *State, hub *session.H
 		ui.Show(func() bool {
 			return !(slot.Text.Get() == "" && slot.Aborted.Get() && prevIsAbortedTools())
 		}, func() {
-			ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
+			chatLane().Children(func() {
 				ui.Column().Group().Style(
 					style.MaxWidth(ts.ChatWidthLength),
 					style.Width(style.Fill),
@@ -487,7 +491,7 @@ func viewTimelineSlotWithContext(ts *theme.ThemeState, st *State, hub *session.H
 	case "system":
 		row := slot.Row.Peek()
 		if row.Text != "" {
-			ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
+			chatLane().Children(func() {
 				ui.Text(row.Text).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted), style.Padding(theme.SpaceHalf, theme.Space3))
 			})
 		}
@@ -504,7 +508,7 @@ func viewTimelineSlotWithContext(ts *theme.ThemeState, st *State, hub *session.H
 }
 
 func viewOlderHistoryRow(ts *theme.ThemeState, st *State, hub *session.Hub) {
-	ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
+	chatLane().Children(func() {
 		ui.Row().Style(
 			style.MaxWidth(ts.ChatWidthLength),
 			style.Width(style.Fill),

@@ -158,7 +158,7 @@ func viewToolTaskCard(ts *theme.ThemeState, hub *session.Hub, key string, entry 
 }
 
 func viewTaskRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlot) {
-	ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
+	chatLane().Children(func() {
 		ui.Column().Style(
 			style.MaxWidth(ts.ChatWidthLength),
 			style.Width(style.Fill),

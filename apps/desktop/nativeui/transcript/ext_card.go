@@ -45,7 +45,7 @@ func viewPiggyCard(ts *theme.ThemeState, st *State, hub *session.Hub, slotID str
 		viewNoticeCard(ts, st, hub, slotID, card)
 		return
 	}
-	ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
+	chatLane().Children(func() {
 		switch card.Kind {
 		case "kv_card":
 			viewKvCard(ts, st, hub, slotID, card)

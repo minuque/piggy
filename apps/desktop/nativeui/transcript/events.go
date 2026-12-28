@@ -158,7 +158,7 @@ func viewEventRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 	ui.Dynamic(func() {
 		row := slot.Row.Get()
 		if row.EventKind == "command" {
-			ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
+			chatLane().Children(func() {
 				ui.Column().Style(
 					style.MaxWidth(ts.ChatWidthLength),
 					style.Width(style.Fill),
@@ -205,7 +205,7 @@ func viewEventRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 			iconCol = style.Palette.Danger
 		}
 		icon := eventIconName(row.EventKind)
-		ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
+		chatLane().Children(func() {
 			ui.Column().Style(
 				style.MaxWidth(ts.ChatWidthLength),
 				style.Width(style.Fill),
@@ -401,7 +401,7 @@ func viewNoticeText(ts *theme.ThemeState, key, body string) {
 }
 
 func viewNoticeSlot(ts *theme.ThemeState, body func()) {
-	ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
+	chatLane().Children(func() {
 		ui.Column().Style(
 			style.MaxWidth(ts.ChatWidthLength),
 			style.Width(style.Fill),

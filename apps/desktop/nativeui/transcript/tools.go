@@ -29,6 +29,27 @@ func failedCountParts(n int) (prefix, num, suffix string) {
 	return "(", full, ")"
 }
 
+func viewFailedCount(ts *theme.ThemeState, count func() int) {
+	ui.Show(func() bool { return count() > 0 }, func() {
+		ui.RichText(func() {
+			ui.Spans(func() []ui.Span {
+				pre, num, suf := failedCountParts(count())
+				return []ui.Span{
+					{Text: pre, Style: style.TextColor(style.Palette.TextMuted)},
+					{Text: num, Style: style.TextColor(style.Palette.Danger)},
+					{Text: suf, Style: style.TextColor(style.Palette.TextMuted)},
+				}
+			})
+		}).Style(
+			style.Font(ts.BodyFont),
+			style.FontSize(ts.ProcessSize),
+			style.FontFeatures("tnum"),
+			style.NoWrap(true),
+			style.NoShrink(true),
+		)
+	})
+}
+
 func collapsePanelMotion() style.Attr {
 	return kit.CollapseMotion()
 }
@@ -51,7 +72,7 @@ func viewAccordionRule() {
 func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlot) {
 	open := ui.NewSignal(isExpanded(hub, slot.ID))
 
-	ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
+	chatLane().Children(func() {
 		ui.Column().Style(
 			style.MaxWidth(ts.ChatWidthLength),
 			style.Width(style.Fill),
@@ -154,22 +175,7 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 							style.SingleLine(true),
 							style.MinWidth(0),
 						))
-						ui.Show(func() bool { return slot.Row.Get().FailCount > 0 }, func() {
-							ui.RichText(func() {
-								pre, num, suf := failedCountParts(slot.Row.Get().FailCount)
-								ui.Spans([]ui.Span{
-									{Text: pre, Style: style.TextColor(style.Palette.TextMuted)},
-									{Text: num, Style: style.TextColor(style.Palette.Danger)},
-									{Text: suf, Style: style.TextColor(style.Palette.TextMuted)},
-								})
-							}).Style(
-								style.Font(ts.BodyFont),
-								style.FontSize(ts.ProcessSize),
-								style.FontFeatures("tnum"),
-								style.NoWrap(true),
-								style.NoShrink(true),
-							)
-						})
+						viewFailedCount(ts, func() int { return slot.Row.Get().FailCount })
 					})
 					ui.Show(func() bool {
 						r := slot.Row.Get()
