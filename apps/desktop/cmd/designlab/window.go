@@ -12,6 +12,9 @@ var (
 	labNoState  bool
 	labHeadless bool
 	labHidden   bool
+	labBare       bool
+	labPartFilter string
+	labControl    string
 )
 
 func labWindow(key string, width, height, minWidth, minHeight int) mygo.WindowOptions {

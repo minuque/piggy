@@ -1,19 +1,23 @@
 import assert from "node:assert/strict"
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { join, resolve } from "node:path"
 import { describe, it } from "node:test"
-import vm from "node:vm"
 
 import { clickPoint, findByText } from "./app.mjs"
-import { changeLabel, diffPixels, renderReviewHtml } from "./review-html.mjs"
 import {
   appArgs,
   baselineMatchesHead,
   captureKey,
   expandTargets,
+  isLabShellScenario,
+  LAB_SHELL_PAGES,
+  loadReviewRenderer,
   parseOptions,
   pngSize,
+  pruneCurrentCache,
+  resolveRendererPath,
+  scenariosForChanges,
   supportedFeatures,
   wantedFeatures,
 } from "./verify-ui.mjs"
@@ -22,11 +26,18 @@ const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
   "base64",
 )
-const ALL = ["width", "height", "scale", "freeze-time", "no-state", "headless"]
-
-function reviewData(html) {
-  return JSON.parse(html.match(/id="review-data">(.*?)<\/script>/s)[1])
-}
+const ALL = [
+  "width",
+  "height",
+  "scale",
+  "freeze-time",
+  "no-state",
+  "headless",
+  "bare",
+  "part",
+  "control",
+]
+const exe = process.platform === "win32" ? ".exe" : ""
 
 describe("parseOptions", () => {
   it("默认拍 full 的深浅两张", () => {
@@ -40,6 +51,15 @@ describe("parseOptions", () => {
   it("场景可逗号分隔也可重复，并去重", () => {
     const options = parseOptions(["--", "--scenario", "full,home", "--scenario=empty,home"])
     assert.deepEqual(options.scenarios, ["full", "home", "empty"])
+  })
+
+  it("支持 --changed、--bare、--shell 和 --part", () => {
+    assert.equal(parseOptions(["--changed"]).changed, true)
+    assert.deepEqual(parseOptions(["--changed"]).scenarios, [])
+    const partOpts = parseOptions(["--scenario", "tags", "--bare", "--part", " diff "])
+    assert.equal(partOpts.bare, true)
+    assert.equal(partOpts.part, "diff")
+    assert.equal(parseOptions(["--scenario", "tags", "--shell"]).shell, true)
   })
 
   it("交互步骤保持命令行里的先后顺序", () => {
@@ -73,6 +93,29 @@ describe("parseOptions", () => {
     assert.deepEqual([targets[1].options.width, targets[1].options.height], [800, 560])
   })
 
+  it("组件页未显式传 --size 与 --shell 时默认走 -bare 且不强制 1440x900", () => {
+    const [comp] = expandTargets(parseOptions(["--scenario", "buttons"]))
+    assert.equal(comp.options.bare, true)
+    assert.equal(comp.options.width, 0)
+    assert.equal(comp.options.height, 0)
+    assert.equal(comp.options.scale, 2)
+
+    const [shellComp] = expandTargets(parseOptions(["--scenario", "buttons", "--shell"]))
+    assert.equal(shellComp.options.bare, false)
+    assert.equal(shellComp.options.width, 1440)
+    assert.equal(shellComp.options.height, 900)
+
+    const [sizedComp] = expandTargets(parseOptions(["--scenario", "buttons", "--size", "1200x800"]))
+    assert.equal(sizedComp.options.bare, false)
+    assert.equal(sizedComp.options.width, 1200)
+    assert.equal(sizedComp.options.height, 800)
+
+    const [full] = expandTargets(parseOptions(["--scenario", "full", "--bare"]))
+    assert.equal(full.options.bare, false)
+    assert.equal(full.options.width, 1440)
+    assert.equal(full.options.height, 900)
+  })
+
   it("--diff 一定生成 review", () => assert.equal(parseOptions(["--diff"]).review, true))
 
   it("拒绝无效取值和冲突的模式", () => {
@@ -84,6 +127,8 @@ describe("parseOptions", () => {
     assert.throws(() => parseOptions(["--themes", "light,blue"]), /blue/)
     assert.throws(() => parseOptions(["--update", "later"]), /later/)
     assert.throws(() => parseOptions(["--scenario", ""]), /不能为空/)
+    assert.throws(() => parseOptions(["--changed", "--scenario", "full"]), /--changed/)
+    assert.throws(() => parseOptions(["--bare", "--shell"]), /--bare/)
     assert.throws(() => parseOptions(["--base", "HEAD~1"]), /--diff/)
     assert.throws(() => parseOptions(["--baseline", "--diff"]), /只能选一个/)
     assert.throws(() => parseOptions(["--keep-open", "--scenario", "full,home"]), /一个场景/)
@@ -92,12 +137,22 @@ describe("parseOptions", () => {
 })
 
 describe("captureKey", () => {
-  const key = (argv, features = ALL) => captureKey(parseOptions(argv), "full", features, "win32")
+  const key = (argv, features = ALL) => {
+    const [target] = expandTargets(parseOptions(argv))
+    return captureKey(target.options, target.scenario, features, "win32")
+  }
 
-  it("同样的画面条件得到同一个 key，与主题、模式和参数顺序无关", () => {
+  it("同样的画面条件得到同一个 key，与主题、模式、参数顺序和 control 传输优化无关", () => {
     assert.equal(key(["--baseline"]), key(["--diff", "--themes", "dark"]))
     assert.equal(key([]), key([], [...ALL].reverse()))
     assert.equal(key([]), key(["--update", "none"]))
+    assert.equal(
+      key([]),
+      key(
+        [],
+        ALL.filter((name) => name !== "control"),
+      ),
+    )
   })
 
   it("影响画面的条件变了 key 就变", () => {
@@ -115,13 +170,16 @@ describe("captureKey", () => {
       key([], wantedFeatures({ visible: true })),
       captureKey(parseOptions([]), "home", ALL, "win32"),
       captureKey(parseOptions([]), "full", ALL, "darwin"),
+      key(["--scenario", "buttons"]),
+      key(["--scenario", "buttons", "--shell"]),
+      key(["--scenario", "buttons", "--part", "diff"]),
     ]
     assert.equal(new Set(keys).size, keys.length)
   })
 })
 
 describe("designlab 参数", () => {
-  it("旧提交没有的 flag 不传", () => {
+  it("旧提交没有的 flag 不传，且 bare 降级回 1440x900", () => {
     const options = parseOptions(["--session", "s-rich"])
     assert.deepEqual(supportedFeatures('flag.IntVar(&w, "width", 0, "")'), ["width"])
     assert.deepEqual(appArgs(options, "full", "dark", []), [
@@ -133,6 +191,25 @@ describe("designlab 参数", () => {
       "s-rich",
     ])
     assert.ok(appArgs(options, "full", "dark", ALL).includes("-freeze-time"))
+
+    const [comp] = expandTargets(parseOptions(["--scenario", "buttons", "--part", "diff"]))
+    const downgraded = appArgs(comp.options, "buttons", "light", ["width", "height", "scale"])
+    assert.ok(!downgraded.includes("-bare"))
+    assert.ok(!downgraded.includes("-part"))
+    assert.ok(downgraded.includes("-width") && downgraded.includes("1440"))
+    assert.ok(downgraded.includes("-height") && downgraded.includes("900"))
+  })
+
+  it("LAB_SHELL_PAGES 与 shell.go 中的页面保持同步", () => {
+    const shell = readFileSync(
+      resolve(import.meta.dirname, "../../apps/desktop/cmd/designlab/shell.go"),
+      "utf8",
+    )
+    const keys = [...shell.matchAll(/labPage\{key:\s*"([^"]+)"\s*,/g)].map((match) => match[1])
+    assert.ok(keys.length > 0)
+    for (const key of keys) assert.ok(LAB_SHELL_PAGES.has(key), `LAB_SHELL_PAGES 缺少 ${key}`)
+    assert.equal(isLabShellScenario("full"), false)
+    assert.equal(isLabShellScenario("onboarding-fresh"), false)
   })
 
   it("默认离屏，--visible 和 --keep-open 开真实窗口", () => {
@@ -172,75 +249,64 @@ describe("designlab 参数", () => {
   })
 })
 
-describe("renderReviewHtml", () => {
-  const src = `data:image/png;base64,${PNG.toString("base64")}`
-  const single = { items: [{ id: "a", title: "A", after: { dark: src } }] }
+describe("scenariosForChanges", () => {
+  it("按 nativeui 改动路径精准映射到场景并忽略测试文件", () => {
+    assert.deepEqual(
+      scenariosForChanges([
+        "apps/desktop/nativeui/kit/buttons.go",
+        "apps/desktop/nativeui/kit/buttons_test.go",
+        "apps/desktop/nativeui/kit/badge.go",
+        "apps/desktop/nativeui/kit/square_button.go",
+        "apps/desktop/nativeui/kit/popover_list.go",
+      ]),
+      ["buttons", "tags", "icon-buttons", "popovers"],
+    )
+    assert.deepEqual(scenariosForChanges(["apps/desktop/nativeui/theme/palette.go"]), [
+      "token-color",
+      "buttons",
+    ])
+    assert.deepEqual(scenariosForChanges(["apps/desktop/nativeui/onboarding/view.go"]), [
+      "onboarding-fresh",
+    ])
+    assert.deepEqual(scenariosForChanges(["apps/desktop/nativeui/composer/card.go"]), ["full"])
+    assert.deepEqual(scenariosForChanges(["scripts/verify-ui/verify-ui.mjs", "README.md"]), [])
+  })
+})
 
-  it("有 Before 时把相对和绝对路径都嵌成 data URI", () => {
-    const dir = mkdtempSync(join(tmpdir(), "verify-ui-"))
+describe("缓存清理与渲染器动态加载", () => {
+  it("pruneCurrentCache 只保留最近 3 个当前工作区缓存文件", () => {
+    const dir = mkdtempSync(join(tmpdir(), "verify-ui-cache-"))
     try {
-      writeFileSync(join(dir, "a.png"), PNG)
-      const shots = { light: "a.png", dark: join(dir, "a.png") }
-      const html = renderReviewHtml(
-        { title: "T", items: [{ id: "a", title: "A", before: shots, after: shots }] },
-        { baseDir: dir },
-      )
-      assert.deepEqual(reviewData(html).items[0].before, { light: src, dark: src })
-      assert.deepEqual(reviewData(html).items[0].after, { light: src, dark: src })
+      const files = ["a", "b", "c", "d", "e"].map((name, idx) => {
+        const file = join(dir, `designlab-cur-${name}${exe}`)
+        writeFileSync(file, name)
+        const ts = new Date(1_700_000_000_000 + idx * 10_000)
+        utimesSync(file, ts, ts)
+        return file
+      })
+      const baseFile = join(dir, `designlab-base1234${exe}`)
+      writeFileSync(baseFile, "base")
+      const removed = pruneCurrentCache(dir, 3)
+      assert.deepEqual(removed.sort(), [files[0], files[1]].sort())
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
   })
 
-  it("纯 After 单主题时没有 Before 数据", () => {
-    const [item] = reviewData(renderReviewHtml(single)).items
-    assert.deepEqual(item.before, {})
-    assert.deepEqual(Object.keys(item.after), ["dark"])
-  })
-
-  it("页面不引用外部资源，脚本能解析", () => {
-    const html = renderReviewHtml(single)
-    assert.doesNotMatch(html, /<link|<script[^>]+src=|@import|url\(|https?:/)
-    const script = html.match(/<script>(.*?)<\/script>/s)[1]
-    assert.doesNotThrow(() => new vm.Script(script))
-  })
-
-  it("Diff 忽略抗锯齿噪声，半透明染红真实变化并保留原图细节", () => {
-    const before = Uint8ClampedArray.of(100, 100, 100, 255, 0, 0, 0, 255, 0, 0, 0, 255)
-    const after = Uint8ClampedArray.of(106, 100, 100, 255, 7, 0, 0, 255, 240, 240, 240, 255)
-    const { output, ratio } = diffPixels(before, after, false)
-    assert.equal(ratio, 2 / 3)
-    assert.equal(output[0], output[1])
-    assert.ok(output[4] > output[5] && output[4] < 255)
-    assert.ok(output[8] > output[4] && output[9] > output[5])
-    assert.equal(diffPixels(after, after, true).ratio, 0)
-  })
-
-  it("变化率不会把极小变化说成无变化", () => {
-    assert.deepEqual([0, 0.00001, 0.014, 1].map(changeLabel), ["无变化", "<0.1%", "1.4%", "100.0%"])
-  })
-
-  it("四种对比方式、Shift+Tab 轮回切换和批注锚点都在页面里，不含计数和冗余图钉按钮", () => {
-    const html = renderReviewHtml(single)
-    for (const mode of ["side", "slider", "flip", "diff"])
-      assert.ok(html.includes(`data-mode="${mode}"`))
-    assert.match(html, /!event\.shiftKey \|\| event\.key !== "Tab"/)
-    assert.doesNotMatch(html, /id="tally"|id="pin"/)
-    assert.match(html, /dataset\.commentTarget/)
-    assert.equal(html.match(/ data-uncommentable>/g).length, 3)
-  })
-
-  it("标题里的标记不会变成 HTML", () => {
-    const title = "</script><script>alert(1)</script>"
-    const html = renderReviewHtml({ title, items: [{ ...single.items[0], title }] })
-    assert.equal(html.match(/<script/g).length, 2)
-    assert.equal(reviewData(html).items[0].title, title)
-  })
-
-  it("拒绝空清单、重复 id 和缺 after 的条目", () => {
-    const [item] = single.items
-    assert.throws(() => renderReviewHtml({ items: [] }), /不能为空/)
-    assert.throws(() => renderReviewHtml({ items: [item, item] }), /重复/)
-    assert.throws(() => renderReviewHtml({ items: [{ id: "b", after: {} }] }), /after/)
+  it("优先加载 VERIFY_UI_RENDERER，缺失时不抛错", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "verify-ui-renderer-"))
+    try {
+      const custom = join(dir, "custom-renderer.mjs")
+      writeFileSync(
+        custom,
+        "export function renderReviewHtml(manifest) { return `<title>${manifest.title}</title>` }\n",
+      )
+      assert.equal(resolveRendererPath({ VERIFY_UI_RENDERER: custom }), custom)
+      const fn = await loadReviewRenderer({ VERIFY_UI_RENDERER: custom })
+      assert.equal(typeof fn, "function")
+      assert.equal(fn({ title: "OK" }), "<title>OK</title>")
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
   })
 })
