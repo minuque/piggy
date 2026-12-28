@@ -269,13 +269,15 @@ func (w *Workbench) viewDockedBody(actions workspace.Actions) {
 		style.Align(style.Stretch),
 	)
 	rowSize := row.Size()
-	leftWidth := func() float32 {
+	baseLeftWidth := func() float32 {
 		room := rowSize.Get().Width
 		if room <= 0 {
 			return 0
 		}
-		baseLeft := room - clampedDockWidth(room, w.dock.share.Get())
-		return max(0, baseLeft*(1-fullAnim.Get()))
+		return max(0, room-clampedDockWidth(room, w.dock.share.Get()))
+	}
+	leftWidth := func() float32 {
+		return max(0, baseLeftWidth()*(1-fullAnim.Get()))
 	}
 
 	row.Children(func() {
@@ -300,7 +302,12 @@ func (w *Workbench) viewDockedBody(actions workspace.Actions) {
 				style.Overflow(style.Clip),
 			).Children(func() {
 				ui.Column().Style(
-					style.Width(style.Fill),
+					style.Width(func() style.Length {
+						if closed.Get() {
+							return style.Fill
+						}
+						return style.Px(baseLeftWidth())
+					}),
 					style.Height(style.Fill),
 					style.MinHeight(0),
 				).Children(w.viewMain)

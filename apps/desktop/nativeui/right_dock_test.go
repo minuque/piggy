@@ -70,6 +70,11 @@ func TestDockExpandsAndRestores(t *testing.T) {
 	if err := tt.Click(locales.DockExpand()); err != nil {
 		t.Fatal(err)
 	}
+	before := dockBounds(t, tt, "消息输入框")
+	tt.Advance(80 * time.Millisecond)
+	if during, ok := tt.Find("消息输入框"); ok && during.W != before.W {
+		t.Fatalf("left chat reflowed during expand: before=%v during=%v", before.W, during.W)
+	}
 	tt.Advance(time.Second)
 	if _, ok := tt.Find("消息输入框"); ok || !wb.dockFull() {
 		t.Fatal("expanding must hide the chat")
