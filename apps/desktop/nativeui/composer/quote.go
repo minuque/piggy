@@ -74,7 +74,7 @@ func (st *State) chipAttributes(ref session.DraftChip) richtext.Attributes {
 	}
 	face := s.Of(s.Font(family), s.FontSize(size), s.SingleLine(true))
 	label := ui.ShapeText(fitOneLine(ref.ChipLabel(), face, size*quoteLabelEms), face, 0)
-	gap, icon := size*kit.RefGapEms, size*kit.RefIconEms
+	gap, icon := size*kit.RefGapEms, theme.InlineIconSize(size)
 	glyph, width := chipIcon(ref), icon+gap+label.Width
 	_, editable := chipComment(ref)
 	if editable {
@@ -98,7 +98,7 @@ func (st *State) chipAttributes(ref session.DraftChip) richtext.Attributes {
 				return
 			}
 			chip.pencil = ui.Rect{X: r.X + r.W - icon, Y: top, W: icon, H: icon}
-			p.Icon(theme.GlyphSVG("pencil"), chip.pencil, theme.Cyan)
+			p.Icon(theme.StaticSVG("pencil"), chip.pencil, theme.Cyan)
 		},
 	}}
 }

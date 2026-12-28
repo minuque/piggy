@@ -6,7 +6,6 @@ import (
 )
 
 const (
-	RefIconEms   = 0.95
 	RefGapEms    = 0.22
 	RefMiddleEms = 0.35
 )
@@ -34,8 +33,5 @@ func RefIcon(kind, filePath string) *ui.SVG {
 	if name == "" {
 		return nil
 	}
-	if kind == "reply" {
-		return theme.StaticSVG(name)
-	}
-	return theme.GlyphSVG(name)
+	return theme.StaticSVG(name)
 }

@@ -187,7 +187,7 @@ func isWebLink(dest string) bool {
 }
 
 func linkInlineIcon(svg *ui.SVG, color style.Color, size float32) markdown.InlineObject {
-	icon := size * kit.RefIconEms
+	icon := theme.InlineIconSize(size)
 	mid := size * kit.RefMiddleEms
 	return markdown.InlineObject{
 		Width:  icon + size*kit.RefGapEms,
@@ -203,7 +203,7 @@ func partLinkIcon(dest string, size float32) (markdown.InlineObject, bool) {
 	p, ok := parseUserPartDest(dest)
 	if !ok {
 		if isWebLink(dest) {
-			return linkInlineIcon(theme.GlyphSVG("globe"), theme.AccentInk, size), true
+			return linkInlineIcon(theme.StaticSVG("globe"), theme.AccentInk, size), true
 		}
 		return markdown.InlineObject{}, false
 	}
