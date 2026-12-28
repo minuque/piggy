@@ -479,6 +479,12 @@ func (w *Workbench) viewDockHeader(actions workspace.Actions) {
 		style.Padding(0, theme.Space2),
 		style.Gap(theme.Space2),
 		style.Align(style.Center),
+		style.Background(func() style.Color {
+			if w.currentDock() == dockBrowser {
+				return theme.SubtleBg()
+			}
+			return style.Transparent
+		}),
 		style.BorderColor(style.Palette.Border),
 		style.BorderWidth(0, 0, 1, 0),
 	).Children(func() {
