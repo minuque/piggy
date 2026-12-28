@@ -98,7 +98,7 @@ type Workbench struct {
 
 	connError          *ui.Signal[string]
 	header             *header.State
-	shownPanel         panelView
+	dock               dockState
 	keybindingsSig     *ui.Signal[string]
 	activeSessionID    *ui.Signal[string]
 	phase              *ui.Signal[string]
@@ -146,6 +146,7 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		workspace:          workspace.NewState(),
 		connError:          ui.NewSignal(""),
 		header:             header.NewState(),
+		dock:               newDockState(),
 		activeSessionID:    ui.NewSignal(""),
 		phase:              ui.NewSignal("idle"),
 		showMetrics:        ui.NewSignal(false),
@@ -188,7 +189,7 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		RunUI: w.runUI,
 		OpenSession: func(id string) {
 			w.hub.SelectSession(id)
-			w.activatePanelView(panelChat)
+			w.showChat()
 		},
 		OpenExternal: opts.OpenExternal,
 	})

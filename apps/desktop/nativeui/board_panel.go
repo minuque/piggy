@@ -31,7 +31,7 @@ func (w *Workbench) initBoardPanel() {
 			return safeFileName(w.hub.SessionTitle(s))
 		},
 		Cite: func(sessionID, label, text string) {
-			w.activatePanelView(panelChat)
+			w.revealComposer()
 			w.composer.AppendBoardReference(w.hub, sessionID, label, text)
 		},
 		Notify: w.notices.FromHub,
@@ -57,7 +57,7 @@ func (w *Workbench) boardSession() string {
 }
 
 func (w *Workbench) openBoard() {
-	w.activatePanelView(panelBoard)
+	w.openDock(dockBoard)
 }
 
 func (w *Workbench) editMermaid(source string) {

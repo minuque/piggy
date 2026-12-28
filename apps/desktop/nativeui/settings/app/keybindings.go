@@ -31,15 +31,12 @@ var keybindingGroups = []keybindingGroup{
 		{"piggy.sidebar.toggle", locales.KeybindingToggleSidebar, nil},
 		{"piggy.settings.toggle", locales.KeybindingToggleSettings, nil},
 		{"piggy.usage.toggle", locales.KeybindingToggleUsage, nil},
-		{"piggy.view.chat", locales.KeybindingViewChat, nil},
 		{"piggy.view.files", locales.KeybindingViewFiles, nil},
 		{"piggy.view.git", locales.KeybindingViewGit, nil},
 		{"piggy.terminal.toggle", locales.KeybindingToggleTerminal, nil},
 		{"piggy.browser.toggle", locales.KeybindingToggleBrowser, nil},
 		{"piggy.board.toggle", locales.KeybindingToggleBoard, nil},
 		{"piggy.daily.toggle", locales.KeybindingToggleDaily, nil},
-		{"piggy.view.previous", locales.KeybindingViewPrevious, locales.KeybindingViewCycleDesc},
-		{"piggy.view.next", locales.KeybindingViewNext, locales.KeybindingViewCycleDesc},
 	}},
 	{locales.KeybindingGroupSessions, []keybindingSpec{
 		{"piggy.session.new", locales.KeybindingNewSession, nil},
@@ -79,7 +76,7 @@ func keyUsers(bindings []gateway.Keybinding, key, except string) []string {
 	want := normalizedKey(key)
 	var out []string
 	for _, b := range bindings {
-		if b.ID == except || b.Key == "" {
+		if b.ID == except || b.Key == "" || keybindingLabel(b.ID) == b.ID {
 			continue
 		}
 		if normalizedKey(b.Key) == want {
