@@ -34,16 +34,16 @@ describe("KeybindingsStore", () => {
 
     await writeFile(file, JSON.stringify({ "piggy.unknown": "alt+left" }))
 
-    const view = await kb.patch({ id: "piggy.view.next", key: "ctrl+alt+right" })
+    const view = await kb.patch({ id: "piggy.session.nextActive", key: "ctrl+alt+right" })
 
-    expect(keyOf(view, "piggy.view.next")).toBe("ctrl+alt+right")
+    expect(keyOf(view, "piggy.session.nextActive")).toBe("ctrl+alt+right")
     expect(JSON.parse(await readFile(file, "utf-8"))).toEqual({
       "piggy.unknown": "alt+left",
-      "piggy.view.next": "ctrl+alt+right",
+      "piggy.session.nextActive": "ctrl+alt+right",
     })
 
-    await kb.patch({ id: "piggy.view.next", key: null })
-    expect(JSON.parse(await readFile(file, "utf-8"))).not.toHaveProperty("piggy.view.next")
+    await kb.patch({ id: "piggy.session.nextActive", key: null })
+    expect(JSON.parse(await readFile(file, "utf-8"))).not.toHaveProperty("piggy.session.nextActive")
 
     await kb.patch({ id: "piggy.search", key: "ctrl+j" })
     expect(JSON.parse(await readFile(file, "utf-8"))["piggy.search"]).toBe("ctrl+j")

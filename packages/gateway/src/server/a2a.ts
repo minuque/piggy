@@ -225,7 +225,9 @@ export class A2a {
       this.options.service.sessionMetadata(),
       this.options.archives.read(),
     ])
-    return sessions.filter((item) => !item.subagent && archives[item.id] === undefined)
+    return sessions.filter(
+      (item) => !item.subagent && !item.sideChat && archives[item.id] === undefined,
+    )
   }
 
   private async resolve(sessionId: string, targetSessionId: string) {
