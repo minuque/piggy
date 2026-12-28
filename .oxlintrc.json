@@ -49,7 +49,7 @@
     ".ryugi",
     ".show-me",
     ".diagram-design",
-    "release",
+    "/release",
     "coverage",
     ".smoke-ui",
     ".release-install",

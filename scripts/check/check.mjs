@@ -52,7 +52,11 @@ async function fixTouched({ started, verbose }) {
     ).map((args) => ({ name, args }))
   const steps = [
     ...fileSteps("format", ["exec", "oxfmt", "--no-error-on-unmatched-pattern"], FORMATTABLE),
-    ...fileSteps("oxlint", ["exec", "oxlint", "--fix"], LINTABLE),
+    ...fileSteps(
+      "oxlint",
+      ["exec", "oxlint", "--fix", "--no-error-on-unmatched-pattern"],
+      LINTABLE,
+    ),
   ]
   const { results } = await runPool(steps, root, { failFast: false })
 
