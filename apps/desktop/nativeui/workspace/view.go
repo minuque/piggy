@@ -181,11 +181,11 @@ func viewPaneSplit(st *State, rail, main func()) {
 						dx := ev.Window.X - lastX
 						lastX = ev.Window.X
 						st.ResizeTreeBy(dx)
-						target := float32(0)
 						if st.TreeOpen.Peek() {
-							target = st.TreeWidth.Peek()
+							slotAnim.Jump(st.TreeWidth.Peek())
+						} else {
+							dragging = false
 						}
-						slotAnim.Jump(target)
 					}
 				case ui.PointerRelease, ui.PointerCancel:
 					if dragging {

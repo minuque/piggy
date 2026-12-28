@@ -166,11 +166,11 @@ func (w *Workbench) viewFrame(slotAnim *ui.Animated) {
 						dx := ev.Window.X - lastX
 						lastX = ev.Window.X
 						sb.ResizeBy(dx)
-						target := float32(0)
 						if sb.Open.Peek() {
-							target = sb.Width.Peek() + framePad
+							slotAnim.Jump(sb.Width.Peek() + framePad)
+						} else {
+							dragging = false
 						}
-						slotAnim.Jump(target)
 					}
 				case ui.PointerRelease, ui.PointerCancel:
 					if dragging {
