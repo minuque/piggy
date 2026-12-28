@@ -306,6 +306,9 @@ func (w *Workbench) viewMain() {
 				if w.sidebar.Palette.Open.Peek() || w.sidebar.ScopeMenuOpen.Peek() {
 					return
 				}
+				if c := ui.Current(); c == nil || !w.composer.Input.Focused() && (c.FocusTakesText() || c.FocusInOverlay() || c.PopoverMenuOpen()) {
+					return
+				}
 				w.composer.FocusEnd()
 			}
 			ui.Watch(func() bool {
@@ -317,10 +320,7 @@ func (w *Workbench) viewMain() {
 			})
 			ui.AfterFrame(func() {
 				if isHome.Peek() && w.currentDock() == dockNone && !w.composer.DisabledSig.Peek() && w.composer.Input.Valid() && !w.composer.Input.Focused() {
-					c := ui.Current()
-					if c != nil && !c.FocusTakesText() && !c.FocusInOverlay() && !c.PopoverMenuOpen() {
-						focusHomeComposer()
-					}
+					focusHomeComposer()
 				}
 			})
 
