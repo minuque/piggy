@@ -434,7 +434,7 @@ export interface PlatformHttpRoutes {
     response: UsageSummaryResponse
   }
   "GET /api/v1/platform/usage/quotas": {
-    query?: { refresh?: string }
+    query?: { refresh?: string; provider?: string }
     response: UsageQuotasResponse
   }
   "GET /api/v1/platform/usage/settings": {

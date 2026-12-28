@@ -65,6 +65,7 @@ export interface UsageProviderQuota {
   updatedAt: number
   retryAfterMs?: number
   error?: string
+  refreshable?: boolean
 }
 
 export interface UsageQuotasResponse {

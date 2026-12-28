@@ -145,6 +145,7 @@ type UsageProviderQuota struct {
 	Status       string             `json:"status"`
 	UpdatedAt    int64              `json:"updatedAt"`
 	RetryAfterMs *int64             `json:"retryAfterMs,omitempty"`
+	Refreshable  bool               `json:"refreshable,omitempty"`
 	Error        string             `json:"error,omitempty"`
 }
 
@@ -172,4 +173,13 @@ type UsageSummaryResponse struct {
 	Projects           []UsageFilterOption                `json:"projects"`
 	Providers          []UsageFilterOption                `json:"providers"`
 	UnpricedModels     []string                           `json:"unpricedModels"`
+}
+
+type UserUsageView struct {
+	Range        string `json:"range"`
+	ChartKind    string `json:"chartKind"`
+	ChartMetric  string `json:"chartMetric"`
+	HeatmapMode  string `json:"heatmapMode"`
+	BreakdownTab string `json:"breakdownTab"`
+	QuotaMode    string `json:"quotaMode"`
 }

@@ -428,6 +428,7 @@ type UserPreferences struct {
 	ProjectIcons          map[string]ProjectIcon `json:"projectIcons,omitempty"`
 	PinnedProjects        []string               `json:"pinnedProjects,omitempty"`
 	SidebarProjectFilter  []string               `json:"sidebarProjectFilter,omitempty"`
+	UsageView             UserUsageView          `json:"usageView"`
 }
 
 type PreferencesResponse struct {

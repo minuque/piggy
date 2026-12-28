@@ -580,6 +580,19 @@ describe("Usage P2-2 quotas, passive capture, and balance probing", () => {
       source: "magpie",
     })
 
+    expect(byProvider.get("anthropic")?.refreshable).toBe(false)
+    expect(byProvider.get("deepseek")?.refreshable).toBe(true)
+
+    calls.length = 0
+    await svc.getQuotas({ refresh: true, provider: "deepseek" })
+    expect(calls).toEqual(["https://api.deepseek.com/user/balance"])
+    calls.length = 0
+    await svc.getQuotas({ refresh: true, provider: "magpie-codex" })
+    expect(calls).toEqual(["http://127.0.0.1:43123/v1/magpie/quotas"])
+    calls.length = 0
+    await svc.getQuotas({ refresh: true, provider: "my-relay" })
+    expect(calls).toEqual(["https://relay.example.com/api/balance"])
+
     calls.length = 0
     svc.ingestProviderSignal({
       provider: "openrouter",
@@ -591,6 +604,7 @@ describe("Usage P2-2 quotas, passive capture, and balance probing", () => {
     const orEntry = limited.quotas.find((q) => q.provider === "openrouter")
     expect(orEntry?.status).toBe("rate_limited")
     expect(orEntry?.retryAfterMs).toBe(180_000)
+    expect(orEntry?.refreshable).toBe(false)
     expect(calls).not.toContain("https://openrouter.ai/api/v1/credits")
     expect(calls).toContain("https://api.deepseek.com/user/balance")
 

@@ -1,6 +1,8 @@
 package nativeui
 
 import (
+	"encoding/json"
+	"go/ast"
 	"go/parser"
 	"go/token"
 	"os"
@@ -228,6 +230,61 @@ func TestMenuItemIconsAreVendored(t *testing.T) {
 	if err != nil {
 		t.Fatalf("walk nativeui: %v", err)
 	}
+}
+
+func TestEmptyStateIconsAreVendored(t *testing.T) {
+	data, err := os.ReadFile("theme/icons/duotone.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var vendored map[string]json.RawMessage
+	if err := json.Unmarshal(data, &vendored); err != nil {
+		t.Fatal(err)
+	}
+	err = filepath.WalkDir(".", func(path string, d os.DirEntry, walkErr error) error {
+		if walkErr != nil || d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+			return walkErr
+		}
+		file, err := parser.ParseFile(token.NewFileSet(), path, nil, 0)
+		if err != nil {
+			return err
+		}
+		ast.Inspect(file, func(n ast.Node) bool {
+			lit, ok := n.(*ast.CompositeLit)
+			if !ok || !isEmptyStateSpec(lit.Type) {
+				return true
+			}
+			for _, elt := range lit.Elts {
+				kv, ok := elt.(*ast.KeyValueExpr)
+				if !ok {
+					continue
+				}
+				key, _ := kv.Key.(*ast.Ident)
+				value, _ := kv.Value.(*ast.BasicLit)
+				if key == nil || key.Name != "Icon" || value == nil {
+					continue
+				}
+				if name := strings.Trim(value.Value, `"`); vendored[name] == nil {
+					t.Errorf("%s: 空状态图标 %q 不在双色图标集里，画空状态时应用会崩溃；用 scripts/sync-kubai-icons.mjs --duotone %s 补上", path, name, name)
+				}
+			}
+			return true
+		})
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("walk nativeui: %v", err)
+	}
+}
+
+func isEmptyStateSpec(expr ast.Expr) bool {
+	switch e := expr.(type) {
+	case *ast.SelectorExpr:
+		return e.Sel.Name == "EmptyStateSpec"
+	case *ast.Ident:
+		return e.Name == "EmptyStateSpec"
+	}
+	return false
 }
 
 func TestOverlaysUseKitMotion(t *testing.T) {

@@ -83,6 +83,17 @@ export const MARKDOWN_SIZES = [12, 13, 14, 15, 16, 17, 18, 19, 20] as const
 export const CODE_SIZES = [10, 11, 12, 13, 14, 15, 16] as const
 export const CONTRASTS = Array.from({ length: 31 }, (_, index) => 50 + index * 5)
 export const RAIL_SECTIONS = ["environment", "git", "context", "tasks"] as const
+type UserUsageView = UserPreferences["usageView"]
+
+const USAGE_VIEW_OPTIONS: { [K in keyof UserUsageView]: readonly UserUsageView[K][] } = {
+  range: ["today", "7d", "30d", "90d", "all"],
+  chartKind: ["line", "bar"],
+  chartMetric: ["tokens", "cost"],
+  heatmapMode: ["week", "month"],
+  breakdownTab: ["models", "projects", "providers", "sessions"],
+  quotaMode: ["used", "left"],
+}
+
 export const DEFAULT_PREFERENCES: UserPreferences = {
   theme: "auto",
   lightTheme: "piggy-light",
@@ -123,6 +134,14 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   projectIcons: {},
   pinnedProjects: [],
   sidebarProjectFilter: [],
+  usageView: {
+    range: "30d",
+    chartKind: "line",
+    chartMetric: "tokens",
+    heatmapMode: "week",
+    breakdownTab: "models",
+    quotaMode: "used",
+  },
 }
 
 export class PreferencesError extends Error {}
@@ -306,6 +325,27 @@ function railLayout(value: unknown): UserRailLayout {
   return { closed: railSections(raw.closed), hidden: railSections(raw.hidden) }
 }
 
+function usageView(value: unknown): UserUsageView {
+  const raw = typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {}
+  const pick = <K extends keyof UserUsageView>(key: K): UserUsageView[K] =>
+    oneOf(raw[key], USAGE_VIEW_OPTIONS[key], DEFAULT_PREFERENCES.usageView[key])
+  return {
+    range: pick("range"),
+    chartKind: pick("chartKind"),
+    chartMetric: pick("chartMetric"),
+    heatmapMode: pick("heatmapMode"),
+    breakdownTab: pick("breakdownTab"),
+    quotaMode: pick("quotaMode"),
+  }
+}
+
+function requiredUsageView(value: unknown): UserUsageView {
+  const raw = typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {}
+  for (const key of Object.keys(USAGE_VIEW_OPTIONS) as (keyof UserUsageView)[])
+    requiredOneOf(`usageView.${key}`, raw[key], USAGE_VIEW_OPTIONS[key])
+  return usageView(raw)
+}
+
 const FIRST_RUN = { onboarded: false }
 
 function normalizeNotifyPositions(
@@ -396,6 +436,7 @@ function normalizePreferences(raw: Record<string, unknown>): UserPreferences {
     projectIcons: normalizeProjectIcons(raw.projectIcons),
     pinnedProjects: normalizeProjectPaths(raw.pinnedProjects),
     sidebarProjectFilter: normalizeProjectFilter(raw.sidebarProjectFilter),
+    usageView: usageView(raw.usageView),
   }
 }
 
@@ -571,6 +612,8 @@ function pickPatch(input: Record<string, unknown>): UserPreferencesPatch {
 
   if (patchEntry(input, "sidebarProjectFilter"))
     patch.sidebarProjectFilter = requiredProjectFilter(input.sidebarProjectFilter)
+
+  if (patchEntry(input, "usageView")) patch.usageView = requiredUsageView(input.usageView)
   return patch
 }
 

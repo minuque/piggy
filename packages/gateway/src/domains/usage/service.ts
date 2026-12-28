@@ -118,7 +118,10 @@ export class UsageService {
     return res
   }
 
-  getQuotas(options?: { refresh?: boolean }): Promise<UsageQuotasResponse> {
+  getQuotas(options?: {
+    refresh?: boolean
+    provider?: string | undefined
+  }): Promise<UsageQuotasResponse> {
     return this.quotas.getQuotas(options)
   }
 

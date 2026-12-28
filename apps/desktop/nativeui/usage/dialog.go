@@ -19,6 +19,7 @@ type bodyViewKey struct {
 }
 
 func View(ts *theme.ThemeState, st *State, hub *session.Hub, onSelectSession func(string)) {
+	st.watchView(hub)
 	ui.Watch(st.Open.Get, func(open, _ bool) {
 		if open {
 			st.Load(hub)
@@ -51,15 +52,16 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, onSelectSession fun
 			ui.Divider()
 			ui.DynamicOn(func() bodyViewKey {
 				loading := st.Loading.Get()
-				if loading {
-					return bodyViewKey{mode: "loading"}
-				}
 				data := st.Data.Get()
 				errMsg := st.Error.Get()
 				switch {
-				case errMsg != "" && data == nil:
+				case loading:
+					return bodyViewKey{mode: "loading"}
+				case data == nil && errMsg != "":
 					return bodyViewKey{mode: "error", errMsg: errMsg}
-				case data == nil || data.Totals.Requests == 0:
+				case data == nil:
+					return bodyViewKey{mode: "loading"}
+				case data.Totals.Requests == 0:
 					mode := "empty"
 					if st.HasActiveFilter() {
 						mode = "empty-filtered"
@@ -126,6 +128,11 @@ func viewTopBar(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			return
 		}
 		st.Range.Set(rangeKeys[idx])
+	})
+	ui.Watch(st.Range.Get, func(key, _ string) {
+		if want := rangeIndex(key); rangeSel.Peek() != want {
+			rangeSel.Set(want)
+		}
 	})
 
 	ui.Row().Style(

@@ -142,6 +142,42 @@ async function connect(port: number): Promise<TestClient> {
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms))
 
 describe("preferences 接口", () => {
+  it("persists the usage view, repairs damaged values and rejects unknown ones", async () => {
+    const { base, piggyHome } = await startGateway()
+    const usageView = {
+      range: "7d",
+      chartKind: "bar",
+      chartMetric: "cost",
+      heatmapMode: "month",
+      breakdownTab: "sessions",
+      quotaMode: "left",
+    }
+    expect((await patchPreferences(base, { usageView })).usageView).toEqual(usageView)
+    const stored = JSON.parse(await readFile(join(piggyHome, "preferences.json"), "utf-8"))
+    expect(stored.usageView).toEqual(usageView)
+
+    const rejected = await request(base, "/api/v1/platform/preferences", "PATCH", {
+      usageView: { ...usageView, range: "1y" },
+    })
+    expect(rejected.status).toBe(400)
+
+    await writeFile(
+      join(piggyHome, "preferences.json"),
+      JSON.stringify({ ...stored, usageView: { range: "1y", chartKind: "bar" } }),
+    )
+    const repaired = await request(base, "/api/v1/platform/preferences")
+    expect(
+      ((await repaired.json()) as { preferences: UserPreferences }).preferences.usageView,
+    ).toEqual({
+      range: "30d",
+      chartKind: "bar",
+      chartMetric: "tokens",
+      heatmapMode: "week",
+      breakdownTab: "models",
+      quotaMode: "used",
+    })
+  })
+
   it("首次写入的新文件待引导，已有文件缺 onboarded 视为老用户", async () => {
     const { base, piggyHome } = await startGateway()
 

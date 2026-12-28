@@ -91,6 +91,7 @@ func (w *Workbench) buildHubHooks(opts WorkbenchOptions) session.HubHooks {
 			w.settings.SyncPrefs(p)
 			w.notices.SyncPrefs(p)
 			w.showMetrics.Set(p.ShowMetrics)
+			w.usage.RestoreView(p.UsageView)
 			w.syncThemePrefs()
 			w.sidebar.SyncStatus(w.hub)
 			w.sidebar.BumpIcons()

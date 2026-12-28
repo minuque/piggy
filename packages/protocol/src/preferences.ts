@@ -77,6 +77,15 @@ export interface UserRailLayout {
   hidden: UserRailSection[]
 }
 
+export interface UserUsageView {
+  range: "today" | "7d" | "30d" | "90d" | "all"
+  chartKind: "line" | "bar"
+  chartMetric: "tokens" | "cost"
+  heatmapMode: "week" | "month"
+  breakdownTab: "models" | "projects" | "providers" | "sessions"
+  quotaMode: "used" | "left"
+}
+
 export type ProjectIcon =
   | { kind: "glyph"; glyph: string; color: string }
   | { kind: "emoji"; emoji: string }
@@ -122,6 +131,7 @@ export interface UserPreferences {
   projectIcons: Record<string, ProjectIcon>
   pinnedProjects: string[]
   sidebarProjectFilter: string[]
+  usageView: UserUsageView
 }
 
 export type UserPreferencesPatch = Partial<UserPreferences>

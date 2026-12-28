@@ -398,12 +398,15 @@ export class QuotaService {
     this.schedulePersist()
   }
 
-  async getQuotas(options: { refresh?: boolean } = {}): Promise<UsageQuotasResponse> {
+  async getQuotas(
+    options: { refresh?: boolean; provider?: string | undefined } = {},
+  ): Promise<UsageQuotasResponse> {
     this.ensureCacheLoaded()
     const now = this.nowFn()
 
     if (options.refresh) {
-      await this.refreshAll()
+      if (options.provider) await this.refreshProvider(options.provider)
+      else await this.refreshAll()
       return this.snapshot(this.nowFn())
     }
 
@@ -426,6 +429,12 @@ export class QuotaService {
     })
     this.activeRefresh = run
     return run
+  }
+
+  private async refreshProvider(provider: string): Promise<void> {
+    if (this.closed) return
+    if (this.activeRefresh) return this.activeRefresh
+    await this.performRefresh(provider.toLowerCase())
   }
 
   close(): void {
@@ -532,7 +541,7 @@ export class QuotaService {
           this.entries.delete(key)
           continue
         }
-        quotas.push(entry.quota)
+        quotas.push({ ...entry.quota, refreshable: false })
         continue
       }
 
@@ -541,14 +550,15 @@ export class QuotaService {
           ...entry.quota,
           status: "rate_limited",
           retryAfterMs: Math.max(0, entry.backoffUntil - now),
+          refreshable: false,
         })
         continue
       }
 
       if (entry.quota.status === "ok" && age >= BALANCE_QUOTA_TTL_MS) {
-        quotas.push({ ...entry.quota, status: "stale" })
+        quotas.push({ ...entry.quota, status: "stale", refreshable: true })
       } else {
-        quotas.push(entry.quota)
+        quotas.push({ ...entry.quota, refreshable: true })
       }
     }
 
@@ -561,13 +571,14 @@ export class QuotaService {
     return { updatedAt: this.updatedAt || now, quotas }
   }
 
-  private async performRefresh(): Promise<void> {
+  private async performRefresh(only?: string): Promise<void> {
     const now = this.nowFn()
     const creds = loadProviderCredentials(this.agentDir)
     const balanceConfigs = this.pricingStore.read().balanceConfigs
     const tasks: Promise<void>[] = []
 
     for (const [provider, config] of Object.entries(balanceConfigs)) {
+      if (only && provider.toLowerCase() !== only) continue
       if (this.isInBackoff(provider, now)) continue
       const apiKey = creds.apiKeys.get(provider)
       const fp = credentialFingerprint(provider, apiKey)
@@ -575,6 +586,7 @@ export class QuotaService {
     }
 
     for (const [provider, adapter] of Object.entries(DIRECT_QUOTA_ADAPTERS)) {
+      if (only && provider !== only) continue
       if (balanceConfigs[provider]) continue
       const token = resolveAdapterToken(provider, adapter, creds)
       if (!token) {
@@ -588,6 +600,7 @@ export class QuotaService {
     }
 
     for (const origin of creds.loopbackOrigins) {
+      if (only && !this.hasMagpieEntry(origin, only)) continue
       tasks.push(this.probeMagpie(origin, now))
     }
 
@@ -597,6 +610,15 @@ export class QuotaService {
       this.schedulePersist()
       await this.writeQueue
     }
+  }
+
+  private hasMagpieEntry(origin: string, provider: string): boolean {
+    return [...this.entries.values()].some(
+      (entry) =>
+        entry.sourceKind === "magpie" &&
+        (!entry.origin || entry.origin === origin) &&
+        entry.quota.provider.toLowerCase() === provider,
+    )
   }
 
   private credentialStillMatches(

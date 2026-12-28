@@ -19,7 +19,8 @@ export const usageRoutes = {
   "GET /api/v1/platform/usage/quotas": async ({ url, deps }) => {
     const raw = url.searchParams.get("refresh")
     const refresh = raw === "1" || raw === "true"
-    return deps.usage.getQuotas({ refresh })
+    const provider = url.searchParams.get("provider")?.trim() || undefined
+    return deps.usage.getQuotas({ refresh, provider })
   },
 
   "GET /api/v1/platform/usage/settings": async ({ deps }) => deps.usage.getSettings(),

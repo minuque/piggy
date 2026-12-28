@@ -146,24 +146,29 @@ func viewQuotasSection(st *State, hub *session.Hub) {
 					s.Align(s.Stretch),
 				).Children(func() {
 					for _, item := range subs {
-						viewSubscriptionCard(st, item, tickNow)
+						viewSubscriptionCard(st, hub, item, tickNow)
 					}
 				})
 			}
 
 			if len(balances) > 0 || len(unavailable) > 0 {
-				viewBalanceAndUnavailableStrip(st, balances, unavailable)
+				viewBalanceAndUnavailableStrip(st, hub, balances, unavailable)
 			}
 		})
 	})
 }
 
-func viewSubscriptionCard(st *State, item quotaCardItem, tickNow *ui.Signal[int64]) {
+func viewSubscriptionCard(st *State, hub *session.Hub, item quotaCardItem, tickNow *ui.Signal[int64]) {
 	pq := item.quota
 	title := quotaDisplayTitle(pq)
-	peak := quotaPeakUsed(pq.Windows)
+	badge := quotaStatusBadge(pq.Status)
+	if peak := quotaPeakUsed(pq.Windows); badge == nil && peak >= 100 {
+		badge = &quotaBadge{locales.UsageQuotaExhausted(), s.Palette.Danger, theme.DangerSubtle}
+	} else if badge == nil && peak >= 85 {
+		badge = &quotaBadge{locales.UsageQuotaNearLimit(), s.Palette.Warning, theme.WarningSubtle}
+	}
 
-	ui.Column().Key(item.key).Style(
+	ui.Column().Key(item.key).Group().Style(
 		s.Width(s.Fill),
 		s.MinWidth(0),
 		s.Padding(theme.Space3, theme.Space4),
@@ -176,15 +181,11 @@ func viewSubscriptionCard(st *State, item quotaCardItem, tickNow *ui.Signal[int6
 		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(theme.Space2)).Children(func() {
 			theme.VendorLogo(pq.Provider, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
 			ui.Text(title).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightSemibold), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
-			if !viewQuotaStatusBadge(pq.Status, pq.Error) {
-				switch {
-				case peak >= 100:
-					kit.Tag(locales.UsageQuotaExhausted(), s.Palette.Danger, theme.DangerSubtle)
-				case peak >= 85:
-					kit.Tag(locales.UsageQuotaNearLimit(), s.Palette.Warning, theme.WarningSubtle)
-				}
-			}
+			viewQuotaBadge(st, hub, item, badge)
 		})
+		if badge == nil {
+			viewQuotaCornerRefresh(st, hub, item)
+		}
 
 		for _, w := range pq.Windows {
 			viewQuotaWindowRow(st, w, tickNow)
@@ -199,11 +200,11 @@ func viewSubscriptionCard(st *State, item quotaCardItem, tickNow *ui.Signal[int6
 	})
 }
 
-func viewBalanceAndUnavailableStrip(st *State, balances, unavailable []quotaCardItem) {
+func viewBalanceAndUnavailableStrip(st *State, hub *session.Hub, balances, unavailable []quotaCardItem) {
 	ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(theme.Space2), s.Wrap(true)).Children(func() {
 			for _, item := range balances {
-				viewBalanceChip(item)
+				viewBalanceChip(st, hub, item)
 			}
 			if len(unavailable) > 0 {
 				if len(balances) > 0 {
@@ -215,17 +216,18 @@ func viewBalanceAndUnavailableStrip(st *State, balances, unavailable []quotaCard
 
 		if len(unavailable) > 0 {
 			ui.Show(st.QuotaErrExpanded.Get, func() {
-				viewUnavailableDrawer(unavailable)
+				viewUnavailableDrawer(st, hub, unavailable)
 			})
 		}
 	})
 }
 
-func viewBalanceChip(item quotaCardItem) {
+func viewBalanceChip(st *State, hub *session.Hub, item quotaCardItem) {
 	pq := item.quota
 	title := quotaDisplayTitle(pq)
+	badge := quotaStatusBadge(pq.Status)
 
-	ui.Row().Key(item.key).Style(
+	ui.Row().Key(item.key).Group().Style(
 		s.Padding(theme.Space2, theme.Space3),
 		s.Gap(theme.Space2),
 		s.Align(s.Center),
@@ -239,7 +241,10 @@ func viewBalanceChip(item quotaCardItem) {
 		ui.Text(title).Style(theme.Text(theme.TextSM), s.FontWeight(theme.WeightMedium), s.TextColor(s.Palette.Text), s.NoWrap(true))
 		ui.Text(locales.UsageBalanceLabel()).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.NoWrap(true))
 		ui.Text(formatBalance(pq.Balance)).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightSemibold), s.TextColor(s.Palette.Text), s.FontFeatures("tnum"), s.NoWrap(true))
-		viewQuotaStatusBadge(pq.Status, pq.Error)
+		viewQuotaBadge(st, hub, item, badge)
+		if badge == nil {
+			viewQuotaCornerRefresh(st, hub, item)
+		}
 	})
 }
 
@@ -271,7 +276,7 @@ func viewUnavailableToggle(st *State, count int) {
 	})
 }
 
-func viewUnavailableDrawer(items []quotaCardItem) {
+func viewUnavailableDrawer(st *State, hub *session.Hub, items []quotaCardItem) {
 	ui.Column().Key("usage-quota-unavailable-list").Group().Label(locales.UsageQuotaUnavailableCount(formatCount(len(items)))).Style(
 		s.Width(s.Fill),
 		s.Padding(theme.Space3, theme.Space4),
@@ -288,27 +293,62 @@ func viewUnavailableDrawer(items []quotaCardItem) {
 			ui.Row().Key(item.key).Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(theme.Space2)).Children(func() {
 				theme.VendorLogo(pq.Provider, theme.IconMD).Style(theme.TextIcon(theme.TextSM))
 				ui.Text(title).Style(theme.Text(theme.TextSM), s.FontWeight(theme.WeightSemibold), s.TextColor(s.Palette.Text), s.NoWrap(true), s.NoShrink(true))
-				viewQuotaStatusBadge(pq.Status, errMsg)
+				viewQuotaBadge(st, hub, item, quotaStatusBadge(pq.Status))
 				ui.Text(errMsg).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.MinWidth(0), s.SingleLine(true)).Tooltip(errMsg)
 			})
 		}
 	})
 }
 
-func viewQuotaStatusBadge(status, errMsg string) bool {
+type quotaBadge struct {
+	text   string
+	fg, bg s.Color
+}
+
+func quotaStatusBadge(status string) *quotaBadge {
 	switch strings.ToLower(strings.TrimSpace(status)) {
 	case "rate_limited", "limited":
-		kit.Tag(locales.UsageQuotaStatusLimited(), s.Palette.Warning, theme.WarningSubtle)
-		return true
+		return &quotaBadge{locales.UsageQuotaStatusLimited(), s.Palette.Warning, theme.WarningSubtle}
 	case "stale":
-		kit.Tag(locales.UsageQuotaStatusStale(), s.Palette.Warning, theme.WarningSubtle)
-		return true
+		return &quotaBadge{locales.UsageQuotaStatusStale(), s.Palette.Warning, theme.WarningSubtle}
 	case "error":
-		kit.Tag(locales.UsageQuotaStatusError(), s.Palette.Danger, theme.DangerSubtle).Tooltip(errMsg)
-		return true
+		return &quotaBadge{locales.UsageQuotaStatusError(), s.Palette.Danger, theme.DangerSubtle}
 	default:
-		return false
+		return nil
 	}
+}
+
+func viewQuotaBadge(st *State, hub *session.Hub, item quotaCardItem, badge *quotaBadge) {
+	if badge == nil {
+		return
+	}
+	errMsg := strings.TrimSpace(item.quota.Error)
+	tag := func() ui.Element { return kit.Tag(badge.text, badge.fg, badge.bg) }
+	if !item.quota.Refreshable {
+		tag().Tooltip(errMsg)
+		return
+	}
+	tip := locales.CommonRefresh()
+	if errMsg != "" {
+		tip += " · " + errMsg
+	}
+	label, busy, refresh := quotaRefreshAction(st, hub, item)
+	kit.RefreshTag(func() { tag() }, label, tip, busy, refresh).Key("usage-quota-refresh:" + item.key)
+}
+
+func viewQuotaCornerRefresh(st *State, hub *session.Hub, item quotaCardItem) {
+	if !item.quota.Refreshable {
+		return
+	}
+	label, busy, refresh := quotaRefreshAction(st, hub, item)
+	kit.CornerRefreshButton(label, busy, refresh).Key("usage-quota-refresh:" + item.key)
+}
+
+func quotaRefreshAction(st *State, hub *session.Hub, item quotaCardItem) (label string, busy func() bool, refresh func()) {
+	provider, title := item.quota.Provider, quotaDisplayTitle(item.quota)
+	return locales.CommonRefresh() + " " + title,
+		func() bool { return st.QuotaRefreshing.Get()[provider] },
+		func() { st.RefreshQuota(hub, provider, title) }
 }
 
 func viewQuotaWindowRow(st *State, w gateway.UsageQuotaWindow, tickNow *ui.Signal[int64]) {

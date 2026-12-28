@@ -48,11 +48,12 @@ func (c *labClient) ensureUsageQuotasLocked(refresh bool) gateway.UsageQuotasRes
 			UpdatedAt: nowMs,
 			Quotas: []gateway.UsageProviderQuota{
 				{
-					Provider:  "anthropic",
-					Label:     "Anthropic",
-					Kind:      "subscription",
-					Status:    "ok",
-					UpdatedAt: nowMs,
+					Provider:    "anthropic",
+					Label:       "Anthropic",
+					Kind:        "subscription",
+					Refreshable: true,
+					Status:      "ok",
+					UpdatedAt:   nowMs,
 					Windows: []gateway.UsageQuotaWindow{
 						{
 							ID:               "5h",
@@ -73,11 +74,12 @@ func (c *labClient) ensureUsageQuotasLocked(refresh bool) gateway.UsageQuotasRes
 					},
 				},
 				{
-					Provider:  "openai",
-					Label:     "OpenAI",
-					Kind:      "subscription",
-					Status:    "stale",
-					UpdatedAt: nowMs - 12*60*1000,
+					Provider:    "openai",
+					Label:       "OpenAI",
+					Kind:        "subscription",
+					Refreshable: true,
+					Status:      "stale",
+					UpdatedAt:   nowMs - 12*60*1000,
 					Windows: []gateway.UsageQuotaWindow{
 						{
 							ID:               "5h",
@@ -90,11 +92,12 @@ func (c *labClient) ensureUsageQuotasLocked(refresh bool) gateway.UsageQuotasRes
 					},
 				},
 				{
-					Provider:  "deepseek",
-					Label:     "DeepSeek",
-					Kind:      "balance",
-					Status:    "ok",
-					UpdatedAt: nowMs,
+					Provider:    "deepseek",
+					Label:       "DeepSeek",
+					Kind:        "balance",
+					Refreshable: true,
+					Status:      "ok",
+					UpdatedAt:   nowMs,
 					Balance: &gateway.UsageBalanceView{
 						Amount:    48.60,
 						Currency:  "CNY",
@@ -103,12 +106,13 @@ func (c *labClient) ensureUsageQuotasLocked(refresh bool) gateway.UsageQuotasRes
 					},
 				},
 				{
-					Provider:  "google",
-					Label:     "Google",
-					Kind:      "subscription",
-					Status:    "error",
-					UpdatedAt: nowMs,
-					Error:     "未检测到可用配额凭据",
+					Provider:    "google",
+					Label:       "Google",
+					Kind:        "subscription",
+					Refreshable: true,
+					Status:      "error",
+					UpdatedAt:   nowMs,
+					Error:       "未检测到可用配额凭据",
 				},
 			},
 		}
@@ -135,7 +139,15 @@ func (c *labClient) usageRoute(method, route, rawPath string, body any, out any)
 		}
 		u, _ := url.Parse(rawPath)
 		refresh := u.Query().Get("refresh") == "1"
-		return true, roundTrip(c.ensureUsageQuotasLocked(refresh), out)
+		provider := u.Query().Get("provider")
+		quotas := c.ensureUsageQuotasLocked(refresh && provider == "")
+		for i := range quotas.Quotas {
+			if q := &quotas.Quotas[i]; refresh && q.Provider == provider && q.Status == "stale" {
+				q.Status = "ok"
+				q.UpdatedAt = time.Now().UnixMilli()
+			}
+		}
+		return true, roundTrip(quotas, out)
 	case "/api/v1/platform/usage/settings":
 		settings := c.ensureUsageSettingsLocked()
 		if method == http.MethodPatch {

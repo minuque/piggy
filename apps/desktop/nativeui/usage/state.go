@@ -2,10 +2,14 @@ package usage
 
 import (
 	"context"
+	"maps"
 	"net/http"
+	"net/url"
+	"strings"
 	"time"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 )
@@ -31,6 +35,7 @@ type State struct {
 	Data             *ui.Signal[*gateway.UsageSummaryResponse]
 	Quotas           *ui.Signal[*gateway.UsageQuotasResponse]
 	QuotasLoading    *ui.Signal[bool]
+	QuotaRefreshing  *ui.Signal[map[string]bool]
 	QuotaShowLeft    *ui.Signal[bool]
 	QuotaErrExpanded *ui.Signal[bool]
 	PricingBusy      *ui.Signal[bool]
@@ -45,6 +50,8 @@ type State struct {
 	quotasForceRun   bool
 	quotasFetchedAt  int64
 	preloadTimer     *time.Timer
+	viewRestored     bool
+	savedView        gateway.UserUsageView
 }
 
 func NewState() *State {
@@ -67,6 +74,7 @@ func NewState() *State {
 		Data:             ui.NewSignal[*gateway.UsageSummaryResponse](nil),
 		Quotas:           ui.NewSignal[*gateway.UsageQuotasResponse](nil),
 		QuotasLoading:    ui.NewSignal(false),
+		QuotaRefreshing:  ui.NewSignalFunc(map[string]bool{}, maps.Equal[map[string]bool]),
 		QuotaShowLeft:    ui.NewSignal(false),
 		QuotaErrExpanded: ui.NewSignal(false),
 		PricingBusy:      ui.NewSignal(false),
@@ -137,9 +145,9 @@ func (st *State) Load(hub *session.Hub) {
 			if seq != st.reqSeq {
 				return
 			}
-			st.Loading.Set(false)
 			if err != nil {
 				st.Error.Set(err.Error())
+				st.Loading.Set(false)
 				return
 			}
 			st.Error.Set("")
@@ -152,6 +160,7 @@ func (st *State) Load(hub *session.Hub) {
 				}
 			}
 			st.Data.Set(&resp)
+			st.Loading.Set(false)
 		})
 	}()
 }
@@ -221,6 +230,62 @@ func (st *State) LoadQuotas(hub *session.Hub, force bool) {
 			st.Quotas.Set(&resp)
 		})
 	}()
+}
+
+func (st *State) RefreshQuota(hub *session.Hub, provider, title string) {
+	if hub == nil || hub.Client == nil || st.QuotaRefreshing.Peek()[provider] {
+		return
+	}
+	st.setQuotaRefreshing(provider, true)
+	before := st.Quotas.Peek()
+	client := hub.Client
+	path := "/api/v1/platform/usage/quotas?refresh=1&provider=" + url.QueryEscape(provider)
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+		var resp gateway.UsageQuotasResponse
+		err := client.DoJSON(ctx, http.MethodGet, path, nil, &resp)
+		hub.RunUI(func() {
+			st.setQuotaRefreshing(provider, false)
+			if err != nil {
+				hub.Notify("error", title+" · "+err.Error())
+				return
+			}
+			if cur := st.Quotas.Peek(); cur == nil || resp.UpdatedAt >= cur.UpdatedAt {
+				st.Quotas.Set(&resp)
+			}
+			if reason, failed := quotaRefreshFailure(before, &resp, provider); failed {
+				hub.Notify("error", strings.TrimSuffix(title+" · "+locales.UsageQuotaStatusError()+" · "+reason, " · "))
+			}
+		})
+	}()
+}
+
+func (st *State) setQuotaRefreshing(provider string, busy bool) {
+	next := maps.Clone(st.QuotaRefreshing.Peek())
+	if busy {
+		next[provider] = true
+	} else {
+		delete(next, provider)
+	}
+	st.QuotaRefreshing.Set(next)
+}
+
+func quotaRefreshFailure(before, after *gateway.UsageQuotasResponse, provider string) (string, bool) {
+	latest := func(resp *gateway.UsageQuotasResponse) (at int64, reason string) {
+		if resp == nil {
+			return 0, ""
+		}
+		for _, pq := range resp.Quotas {
+			if pq.Provider == provider && pq.UpdatedAt >= at {
+				at, reason = pq.UpdatedAt, strings.TrimSpace(pq.Error)
+			}
+		}
+		return at, reason
+	}
+	prev, _ := latest(before)
+	next, reason := latest(after)
+	return reason, next > 0 && next <= prev
 }
 
 func (st *State) SetCurrency(hub *session.Hub, cur string) {

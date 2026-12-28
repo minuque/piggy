@@ -39,6 +39,18 @@
       }
     ]
   },
+  "database": {
+    "layers": [
+      {
+        "role": "body",
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" width=\"16\" height=\"16\" fill=\"none\"><defs><mask id=\"d-x0\" maskUnits=\"userSpaceOnUse\" x=\"-2\" y=\"-2\" width=\"20\" height=\"20\"><rect x=\"-2\" y=\"-2\" width=\"20\" height=\"20\" fill=\"#fff\"/><path d=\"M1 4.625A18.5 18.5 0 0 0 15 4.625\" fill=\"none\" stroke=\"#000\" stroke-width=\"1\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M1 9.625A18.5 18.5 0 0 0 15 9.625\" fill=\"none\" stroke=\"#000\" stroke-width=\"1\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></mask><clipPath id=\"d-c1\" clipPathUnits=\"userSpaceOnUse\"><path d=\"M-10 -12.5A18 18 0 1 1 26 -12.5A18 18 0 1 1 -10 -12.5Z\"/></clipPath></defs><g data-l=\"0\"><g mask=\"url(#d-x0)\"><path d=\"M2 4.6C2 3.114 2 2.172 2.586 1.586C3.172 1 4.114 1 5.6 1L10.4 1C11.886 1 12.828 1 13.414 1.586C14 2.172 14 3.114 14 4.6L14 11.4C14 12.886 14 13.828 13.414 14.414C12.828 15 11.886 15 10.4 15L5.6 15C4.114 15 3.172 15 2.586 14.414C2 13.828 2 12.886 2 11.4Z\" fill=\"currentColor\"/></g></g></svg>"
+      },
+      {
+        "role": "mark",
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" width=\"16\" height=\"16\" fill=\"none\"><defs><mask id=\"d-x0\" maskUnits=\"userSpaceOnUse\" x=\"-2\" y=\"-2\" width=\"20\" height=\"20\"><rect x=\"-2\" y=\"-2\" width=\"20\" height=\"20\" fill=\"#fff\"/><path d=\"M1 4.625A18.5 18.5 0 0 0 15 4.625\" fill=\"none\" stroke=\"#000\" stroke-width=\"1\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M1 9.625A18.5 18.5 0 0 0 15 9.625\" fill=\"none\" stroke=\"#000\" stroke-width=\"1\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></mask><clipPath id=\"d-c1\" clipPathUnits=\"userSpaceOnUse\"><path d=\"M-10 -12.5A18 18 0 1 1 26 -12.5A18 18 0 1 1 -10 -12.5Z\"/></clipPath></defs><g data-l=\"1\"><g clip-path=\"url(#d-c1)\"><path d=\"M2 4.6C2 3.114 2 2.172 2.586 1.586C3.172 1 4.114 1 5.6 1L10.4 1C11.886 1 12.828 1 13.414 1.586C14 2.172 14 3.114 14 4.6L14 11.4C14 12.886 14 13.828 13.414 14.414C12.828 15 11.886 15 10.4 15L5.6 15C4.114 15 3.172 15 2.586 14.414C2 13.828 2 12.886 2 11.4Z\" fill=\"currentColor\"/></g></g></svg>"
+      }
+    ]
+  },
   "file-code": {
     "layers": [
       {
@@ -212,6 +224,18 @@
       {
         "role": "mark",
         "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" width=\"16\" height=\"16\" fill=\"none\"><g transform=\"translate(8 8) scale(1.083) translate(-8 -8)\"><g data-l=\"2\"><path d=\"M7 11.5L9 11.5L9 13C9 13.552 8.552 14 8 14L8 14C7.448 14 7 13.552 7 13Z\" fill=\"currentColor\"/></g></g></svg>"
+      }
+    ]
+  },
+  "scale": {
+    "layers": [
+      {
+        "role": "body",
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" width=\"16\" height=\"16\" fill=\"none\"><g transform=\"translate(8 8) scale(1.083) translate(-8 -8)\"><g data-l=\"0\"><path d=\"M2 3C2 2.448 2.448 2 3 2L13 2C13.552 2 14 2.448 14 3L14 3C14 3.552 13.552 4 13 4L3 4C2.448 4 2 3.552 2 3Z\" fill=\"currentColor\"/></g><g data-l=\"1\"><path d=\"M7 4L9 4L9 12L7 12ZM4 13C4 12.448 4.448 12 5 12L11 12C11.552 12 12 12.448 12 13L12 13C12 13.552 11.552 14 11 14L5 14C4.448 14 4 13.552 4 13Z\" fill=\"currentColor\"/></g></g></svg>"
+      },
+      {
+        "role": "mark",
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" width=\"16\" height=\"16\" fill=\"none\"><g transform=\"translate(8 8) scale(1.083) translate(-8 -8)\"><g data-l=\"2\"><path d=\"M3.25 8.5L4 5.625M4 5.625L4.75 8.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.154\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g><g data-l=\"3\"><path d=\"M2 8.75L6 8.75L6 8.75C6 9.855 5.105 10.75 4 10.75L4 10.75C2.895 10.75 2 9.855 2 8.75Z\" fill=\"currentColor\"/></g><g data-l=\"4\"><path d=\"M11.25 8.5L12 5.625M12 5.625L12.75 8.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.154\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g><g data-l=\"5\"><path d=\"M10 8.75L14 8.75L14 8.75C14 9.855 13.105 10.75 12 10.75L12 10.75C10.895 10.75 10 9.855 10 8.75Z\" fill=\"currentColor\"/></g></g></svg>"
       }
     ]
   },
