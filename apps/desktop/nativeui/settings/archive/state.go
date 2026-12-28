@@ -82,6 +82,9 @@ func (st *State) Sync(hub *session.Hub) {
 	for _, sub := range hub.Subagents {
 		childBytes[sub.ParentSessionID] += hub.Cards[sub.ID].Bytes
 	}
+	for _, side := range hub.SideChats {
+		childBytes[side.SideChatParentID] += hub.Cards[side.ID].Bytes
+	}
 	var next []entry
 	for _, s := range hub.Sessions {
 		at, archived := hub.Archives[s.ID]

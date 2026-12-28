@@ -293,6 +293,9 @@ func ViewDeleteConfirm(st *State, hub *session.Hub, act shared.Actions) {
 			if removal.Subagents > 0 {
 				ui.Text(locales.DeleteSubagents(removal.Subagents)).Style(s.TextColor(s.Palette.TextMuted))
 			}
+			if removal.SideChats > 0 {
+				ui.Text(locales.DeleteSideChats(removal.SideChats)).Style(s.TextColor(s.Palette.TextMuted))
+			}
 			if removal.Files > 0 {
 				ui.Text(locales.ArchiveDeleteFiles(removal.Files)).Style(s.FontWeight(theme.WeightMedium))
 				if act.OpenPath != nil && removal.Folder != "" {

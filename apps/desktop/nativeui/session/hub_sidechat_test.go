@@ -137,3 +137,83 @@ func TestSideChatForksOnlyOnFirstMessage(t *testing.T) {
 		t.Fatalf("side %q main %q", side.ActiveSessionID, main.ActiveSessionID)
 	}
 }
+
+type familyDeleteClient struct {
+	*sideChatClient
+	detached chan string
+	attached chan string
+	reply    *gateway.DeleteSessionsResponse
+}
+
+func (c *familyDeleteClient) DetachSession(_ context.Context, id string) error {
+	c.detached <- id
+	return nil
+}
+
+func (c *familyDeleteClient) AttachSession(_ context.Context, id, _ string) (*gateway.SessionSnapshot, error) {
+	c.attached <- id
+	return &gateway.SessionSnapshot{ID: id, Attached: true}, nil
+}
+
+func (c *familyDeleteClient) DeleteSessions(context.Context, []string, bool) (*gateway.DeleteSessionsResponse, error) {
+	return c.reply, nil
+}
+
+func deleteParentWithOpenSideChat(t *testing.T, reply *gateway.DeleteSessionsResponse) (*Hub, *Hub, *familyDeleteClient) {
+	t.Helper()
+	main, side, base, _ := sideChatHub(t)
+	client := &familyDeleteClient{sideChatClient: base, detached: make(chan string, 4), attached: make(chan string, 4), reply: reply}
+	main.Client = client
+	calls := make(chan func(), 64)
+	main.Hooks.RunUI = func(fn func()) { calls <- fn }
+	side.mirror()
+	side.ShowSideChat("recent")
+	side.Bucket("recent").Attached = true
+	done := false
+	main.DeleteSessions([]string{"s1"}, false, func(DeleteOutcome) { done = true })
+	for !done {
+		select {
+		case fn := <-calls:
+			fn()
+		case <-time.After(2 * time.Second):
+			t.Fatal("deletion never finished")
+		}
+	}
+	if got := <-client.detached; got != "recent" {
+		t.Fatalf("detached %q, an open side chat blocks deleting its parent until it is released", got)
+	}
+	return main, side, client
+}
+
+func TestDeletingParentForgetsItsSideChats(t *testing.T) {
+	main, side, _ := deleteParentWithOpenSideChat(t, &gateway.DeleteSessionsResponse{Deleted: []string{"old", "recent", "s1"}})
+	if len(main.SideChats) != 1 || main.SideChats[0].ID != "other" || main.HasRememberedSideChat("s1") {
+		t.Fatalf("side chats = %+v, only those of the deleted parent may go", main.SideChats)
+	}
+	if side.ActiveSessionID != "" || side.PeekBucket("recent") != nil {
+		t.Fatal("the side panel must not keep showing a deleted side chat")
+	}
+}
+
+func TestFailedParentDeleteReattachesItsSideChat(t *testing.T) {
+	main, _, client := deleteParentWithOpenSideChat(t, &gateway.DeleteSessionsResponse{Failed: []gateway.SessionFailure{{ID: "s1", Message: "busy"}}})
+	select {
+	case id := <-client.attached:
+		if id != "recent" {
+			t.Fatalf("reattached %q, want the side chat", id)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("a kept side chat must stay connected")
+	}
+	if len(main.SideChats) != 3 {
+		t.Fatalf("side chats = %+v, nothing was deleted", main.SideChats)
+	}
+}
+
+func TestRunningSideChatBlocksDeletingItsParent(t *testing.T) {
+	main, _, _, _ := sideChatHub(t)
+	main.setRunningSince("recent", 1)
+	if main.CanDeleteSession("s1") || !main.CanDeleteSession("s2") {
+		t.Fatal("a parent cannot be deleted while its own side chat is running")
+	}
+}

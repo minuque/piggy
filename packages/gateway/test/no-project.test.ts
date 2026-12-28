@@ -68,6 +68,7 @@ it("目录里有文件时没确认就整批拒删，确认后连目录一起删"
     files: 2,
     folder: full.cwd,
     subagents: 0,
+    sideChats: 0,
   })
   const refused = await post("delete-sessions", { ids })
   expect(refused).toMatchObject({ status: 409, body: { code: "SESSION_FILES" } })
@@ -135,6 +136,7 @@ it("有一个子代理删不掉时，父会话和其他子代理都留下，不�
     files: 1,
     folder: parent.cwd,
     subagents: 2,
+    sideChats: 0,
   })
   const { body } = await post("delete-sessions", { ids: [parent.id], discardFiles: true })
   expect(body.deleted).toEqual([])
@@ -149,6 +151,52 @@ it("有一个子代理删不掉时，父会话和其他子代理都留下，不�
     ).toEqual([]),
   )
   expect(existsSync(parent.cwd)).toBe(false)
+})
+
+it("删父会话时侧聊跟着删，会话目录不会因为侧聊还在用而留下", async () => {
+  const parent = await open()
+  const reply = await gw.request({ command: "create_sidechat", sessionId: parent.id })
+
+  if (!reply.ok || reply.result.command !== "create_sidechat") throw new Error("没有侧聊")
+  const sideChat = reply.result.metadata.id
+
+  await writeFile(join(parent.cwd, "a.txt"), "x")
+  await detach(parent.id)
+  expect((await post("session-removal", { ids: [parent.id] })).body).toEqual({
+    files: 1,
+    folder: parent.cwd,
+    subagents: 0,
+    sideChats: 1,
+  })
+  const refused = await post("delete-sessions", { ids: [parent.id], discardFiles: true })
+  expect(refused.body).toMatchObject({ deleted: [], failed: [{ id: parent.id }] })
+  expect(await known()).toEqual(expect.arrayContaining([parent.id, sideChat]))
+
+  await detach(sideChat)
+  await vi.waitFor(async () =>
+    expect(
+      (await post("delete-sessions", { ids: [parent.id], discardFiles: true })).body.failed,
+    ).toEqual([]),
+  )
+  const left = await known()
+  expect(left).not.toContain(parent.id)
+  expect(left).not.toContain(sideChat)
+  expect(existsSync(parent.cwd)).toBe(false)
+})
+
+it("只删侧聊时父会话和目录都留下", async () => {
+  const parent = await open()
+  const reply = await gw.request({ command: "create_sidechat", sessionId: parent.id })
+
+  if (!reply.ok || reply.result.command !== "create_sidechat") throw new Error("没有侧聊")
+  const sideChat = reply.result.metadata.id
+
+  await detach(sideChat)
+  await vi.waitFor(async () =>
+    expect((await post("delete-sessions", { ids: [sideChat] })).body.deleted).toEqual([sideChat]),
+  )
+  expect(await known()).toContain(parent.id)
+  expect(existsSync(parent.cwd)).toBe(true)
 })
 
 it.runIf(process.platform === "win32")(

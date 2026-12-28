@@ -8,6 +8,7 @@ export interface SessionRemovalPlan {
   files: number
   folder?: string
   subagents: number
+  sideChats: number
 }
 
 function usesFolder(sessions: readonly SessionMetadata[], root: string): boolean {
@@ -21,9 +22,15 @@ export async function planRemoval(
 ): Promise<SessionRemovalPlan> {
   const children = new Map<string, string[]>()
 
-  for (const { id, subagent, parentSessionId } of sessions)
-    if (subagent && parentSessionId)
-      children.set(parentSessionId, [...(children.get(parentSessionId) ?? []), id])
+  const sideChats = new Set<string>()
+
+  for (const { id, subagent, parentSessionId, sideChat, sideChatParentId } of sessions) {
+    const parentId = sideChat ? sideChatParentId : subagent ? parentSessionId : undefined
+
+    if (sideChat) sideChats.add(id)
+    if (parentId) children.set(parentId, [...(children.get(parentId) ?? []), id])
+  }
+
   const order = new Set<string>()
   const visit = (id: string) => {
     if (order.has(id)) return
@@ -50,6 +57,7 @@ export async function planRemoval(
     groups.push(group)
   }
 
+  const included = [...order].filter((id) => !requested.has(id))
   let files = 0
   const filled: string[] = []
 
@@ -64,7 +72,8 @@ export async function planRemoval(
     groups,
     files,
     ...(filled.length === 1 ? { folder: filled[0]! } : {}),
-    subagents: [...order].filter((id) => !requested.has(id)).length,
+    subagents: included.filter((id) => !sideChats.has(id)).length,
+    sideChats: included.filter((id) => sideChats.has(id)).length,
   }
 }
 

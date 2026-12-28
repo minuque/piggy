@@ -20,6 +20,8 @@ func (c *labClient) SessionRemoval(_ context.Context, ids []string) (gateway.Ses
 			}
 		} else if s.meta.Subagent && slices.Contains(ids, s.meta.ParentSessionID) {
 			removal.Subagents++
+		} else if s.meta.SideChat && slices.Contains(ids, s.meta.SideChatParentID) {
+			removal.SideChats++
 		}
 	}
 	return removal, nil
@@ -33,7 +35,8 @@ func (c *labClient) DeleteSessions(ctx context.Context, ids []string, discardFil
 	defer c.mu.Unlock()
 	resp := &gateway.DeleteSessionsResponse{}
 	c.world.sessions = slices.DeleteFunc(c.world.sessions, func(s *labSession) bool {
-		gone := slices.Contains(ids, s.meta.ID) || s.meta.Subagent && slices.Contains(ids, s.meta.ParentSessionID)
+		gone := slices.Contains(ids, s.meta.ID) || s.meta.Subagent && slices.Contains(ids, s.meta.ParentSessionID) ||
+			s.meta.SideChat && slices.Contains(ids, s.meta.SideChatParentID)
 		if gone {
 			resp.Deleted = append(resp.Deleted, s.meta.ID)
 			delete(c.byID, s.meta.ID)

@@ -564,6 +564,14 @@
       }
     }
   },
+  "deleteSideChats": "Includes {count, plural, one {# side chat} other {# side chats}}.",
+  "@deleteSideChats": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "deleteOpenFolder": "Open folder",
   "commonDelete": "Delete",
   "sidebarConnectingGateway": "Connecting to the gateway…",

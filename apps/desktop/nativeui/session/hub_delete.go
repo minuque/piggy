@@ -84,20 +84,14 @@ func (h *Hub) DeleteSessions(ids []string, discardFiles bool, done func(DeleteOu
 		finish(DeleteOutcome{Failed: len(saved)})
 		return
 	}
-	attached := make(map[string]string)
-	for _, id := range saved {
-		if b := h.PeekBucket(id); b != nil && b.Attached {
-			b.Attached = false
-			attached[id] = b.historyAnchor()
-		}
-	}
+	attached := h.detachFamilies(saved)
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), deleteTimeout)
 		defer cancel()
 		resp, err := h.deleteOnGateway(ctx, saved, attached, discardFiles)
 		if err != nil {
-			for id, after := range attached {
-				h.restoreAttachment(id, after)
+			for _, a := range attached {
+				a.hub.restoreAttachment(a.id, a.after)
 			}
 			h.RunUI(func() {
 				finish(DeleteOutcome{Failed: len(saved), Reason: sessionDeleteError(err), FilesRefused: sessionFilesRefused(err)})
@@ -108,8 +102,10 @@ func (h *Hub) DeleteSessions(ids []string, discardFiles bool, done func(DeleteOu
 		for _, failure := range resp.Failed {
 			out.Failed++
 			out.Reason = failure.Message
-			if after, ok := attached[failure.ID]; ok {
-				h.restoreAttachment(failure.ID, after)
+			for _, a := range attached {
+				if a.root == failure.ID {
+					a.hub.restoreAttachment(a.id, a.after)
+				}
 			}
 		}
 		h.RunUI(func() {
@@ -120,9 +116,43 @@ func (h *Hub) DeleteSessions(ids []string, discardFiles bool, done func(DeleteOu
 	}()
 }
 
-func (h *Hub) deleteOnGateway(ctx context.Context, ids []string, attached map[string]string, discardFiles bool) (*gateway.DeleteSessionsResponse, error) {
-	for id := range attached {
-		if err := h.Client.DetachSession(ctx, id); err != nil && !isNotAttachedError(err) {
+type detachedSession struct {
+	hub   *Hub
+	root  string
+	id    string
+	after string
+}
+
+func (h *Hub) detachFamilies(ids []string) []detachedSession {
+	var out []detachedSession
+	detach := func(hub *Hub, root, id string) {
+		if b := hub.PeekBucket(id); b != nil && b.Attached {
+			b.Attached = false
+			out = append(out, detachedSession{hub: hub, root: root, id: id, after: b.historyAnchor()})
+		}
+	}
+	var visit func(root, id string)
+	visit = func(root, id string) {
+		detach(h, root, id)
+		for _, sub := range h.SubagentsOf(id) {
+			visit(root, sub.ID)
+		}
+		if h.side == nil {
+			return
+		}
+		for _, side := range h.SideChatsOf(id) {
+			detach(h.side, root, side.ID)
+		}
+	}
+	for _, id := range ids {
+		visit(id, id)
+	}
+	return out
+}
+
+func (h *Hub) deleteOnGateway(ctx context.Context, ids []string, attached []detachedSession, discardFiles bool) (*gateway.DeleteSessionsResponse, error) {
+	for _, a := range attached {
+		if err := h.Client.DetachSession(ctx, a.id); err != nil && !isNotAttachedError(err) {
 			return nil, err
 		}
 	}
@@ -138,6 +168,7 @@ func (h *Hub) forgetSessions(ids []string) {
 		delete(h.Buckets, id)
 		delete(h.savedDrafts, id)
 		delete(h.Finished, id)
+		delete(h.activeSideChat, id)
 	}
 	deleted := func(s gateway.SessionMetadata) bool {
 		_, ok := gone[s.ID]
@@ -145,6 +176,10 @@ func (h *Hub) forgetSessions(ids []string) {
 	}
 	h.Sessions = slices.DeleteFunc(h.Sessions, deleted)
 	h.Subagents = slices.DeleteFunc(h.Subagents, deleted)
+	h.SideChats = slices.DeleteFunc(h.SideChats, deleted)
+	if h.side != nil {
+		h.side.forgetSessions(ids)
+	}
 	h.scheduleComposerPersist()
 	if _, ok := gone[h.ActiveSessionID]; ok {
 		h.ActiveSessionID = ""

@@ -480,6 +480,9 @@ func viewSessionDeleteConfirm(st *State, hub *session.Hub, act Actions) {
 			if removal.Subagents > 0 {
 				ui.Text(locales.DeleteSubagents(removal.Subagents)).Style(style.TextColor(style.Palette.TextMuted))
 			}
+			if removal.SideChats > 0 {
+				ui.Text(locales.DeleteSideChats(removal.SideChats)).Style(style.TextColor(style.Palette.TextMuted))
+			}
 			if removal.Files > 0 {
 				ui.Text(locales.DeleteSessionFiles(removal.Files)).Style(style.FontWeight(theme.WeightMedium))
 				if act.OpenPath != nil && removal.Folder != "" {

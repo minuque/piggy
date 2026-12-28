@@ -387,6 +387,7 @@
   "sidebarConfirmDelete": "确认删除该会话？",
   "deleteSessionFiles": "会话目录里的 {count} 个文件会一起删除，无法恢复。",
   "deleteSubagents": "包含 {count} 个子代理会话。",
+  "deleteSideChats": "包含 {count} 个侧聊。",
   "deleteOpenFolder": "打开目录",
   "commonDelete": "删除",
   "sidebarConnectingGateway": "正在连接网关…",

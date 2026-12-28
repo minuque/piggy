@@ -240,10 +240,10 @@ const platformRoutes = {
   },
 
   "POST /api/v1/platform/session-removal": async (ctx) => {
-    const { files, folder, subagents } = await ctx.deps.hostService.removalPlan(
+    const { files, folder, subagents, sideChats } = await ctx.deps.hostService.removalPlan(
       sessionIds(await ctx.json()),
     )
-    return { files, ...(folder ? { folder } : {}), subagents }
+    return { files, ...(folder ? { folder } : {}), subagents, sideChats }
   },
 
   "POST /api/v1/platform/delete-sessions": async (ctx) => {

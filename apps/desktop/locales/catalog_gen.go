@@ -4342,6 +4342,18 @@ func (msgs Messages) DeleteSubagents(count int) string {
 	return Catalog.Format(msgs.locale, "deleteSubagents", map[string]any{"count": count})
 }
 
+// DeleteSideChats says "Includes {count, plural, one {# side chat} other {# side chats}}."
+// in the language the app shows.
+func DeleteSideChats(count int) string {
+	return Catalog.Say("deleteSideChats", map[string]any{"count": count})
+}
+
+// DeleteSideChats says "Includes {count, plural, one {# side chat} other {# side chats}}."
+// in the language of msgs.
+func (msgs Messages) DeleteSideChats(count int) string {
+	return Catalog.Format(msgs.locale, "deleteSideChats", map[string]any{"count": count})
+}
+
 // DeleteOpenFolder says "Open folder"
 // in the language the app shows.
 func DeleteOpenFolder() string {

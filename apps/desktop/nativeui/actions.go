@@ -231,6 +231,9 @@ func (w *Workbench) deleteSessions(ids []string, discardFiles bool, done func(se
 		if next := cmp.Or(parent.ID, w.sidebar.FirstID); len(out.Deleted) > 0 && w.hub.ActiveSessionID == "" && next != "" {
 			w.hub.SelectSession(next)
 		}
+		if w.hub.ActiveSessionID == "" {
+			w.followSideChat("")
+		}
 		done(out)
 	})
 }

@@ -19,7 +19,7 @@ type folderClient struct {
 }
 
 func (c *folderClient) SessionRemoval(context.Context, []string) (gateway.SessionRemoval, error) {
-	return gateway.SessionRemoval{Files: 3, Folder: "/home/.piggy/scratch/chat", Subagents: 1}, nil
+	return gateway.SessionRemoval{Files: 3, Folder: "/home/.piggy/scratch/chat", Subagents: 1, SideChats: 2}, nil
 }
 
 func (c *folderClient) DeleteSessions(_ context.Context, ids []string, discardFiles bool) (*gateway.DeleteSessionsResponse, error) {
@@ -85,7 +85,8 @@ func TestDeletingSessionWithFilesAsksFirst(t *testing.T) {
 		_, files := tt.Find(locales.DeleteSessionFiles(3))
 		_, folder := tt.Find(locales.DeleteOpenFolder())
 		_, agents := tt.Find(locales.DeleteSubagents(1))
-		return files && folder && agents
+		_, sides := tt.Find(locales.DeleteSideChats(2))
+		return files && folder && agents && sides
 	})
 	if len(client.discards()) != 0 {
 		t.Fatal("nothing may be deleted before the user confirms")

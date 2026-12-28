@@ -24,7 +24,7 @@ func (h *Hub) CurrentPhase() string {
 }
 
 func (h *Hub) CanDeleteSession(id string) bool {
-	return !h.ShouldStayAttached(id)
+	return !h.ShouldStayAttached(id) && !h.SideChatRunning(id)
 }
 
 func (h *Hub) IsSessionAwaitingAnswer(id string) bool {
