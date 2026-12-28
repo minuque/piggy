@@ -622,6 +622,7 @@ func fullWorld() labWorld {
 		settings: labSettings(),
 		archives: map[string]int64{"s-sub-old": labNow().Add(-30 * time.Minute).UnixMilli()},
 		sessions: append([]*labSession{
+			sideChatSession(),
 			richSession(),
 			streamingSession(),
 			queueSession(),
@@ -673,4 +674,17 @@ func emptyWorld() labWorld {
 
 func failedWorld() labWorld {
 	return labWorld{prefs: labPrefs(), connectErr: "dial tcp 127.0.0.1:47821: connectex: No connection could be made because the target machine actively refused it."}
+}
+
+func sideChatSession() *labSession {
+	m := meta("s-side", "状态来源核对", labCwdMain, 2)
+	m.SideChat, m.SideChatParentID = true, "s-rich"
+	return &labSession{
+		meta: m,
+		history: []gateway.TranscriptItem{
+			userAt("sd-u1", ts(8), "session.Hub 的状态从哪里来？"),
+			assistantAt("sd-a1", ts(9), text("来自网关的快照与进度事件，界面只读 Hub 上的镜像。")),
+		},
+		phase: "idle",
+	}
 }

@@ -46,6 +46,8 @@ func newDockState() dockState {
 
 func (w *Workbench) currentDock() dockView {
 	switch {
+	case w.side.open.Get():
+		return dockSideChat
 	case w.boardPanel.Open.Get():
 		return dockBoard
 	case w.browser != nil && w.browser.Open.Get():
@@ -74,6 +76,9 @@ func (w *Workbench) closeOtherPanels(keep dockView) {
 	if keep != dockNone {
 		w.daily.Close()
 	}
+	if keep != dockSideChat {
+		w.side.open.Set(false)
+	}
 	if keep != dockBoard {
 		w.boardPanel.Close()
 	}
@@ -89,6 +94,10 @@ func (w *Workbench) closeOtherPanels(keep dockView) {
 }
 
 func (w *Workbench) openDock(v dockView) {
+	if v == dockSideChat {
+		w.openSideChat("")
+		return
+	}
 	w.closeOtherPanels(v)
 	switch v {
 	case dockFiles:
@@ -171,6 +180,7 @@ func (w *Workbench) watchDock() {
 		claim(w.workspace.Open.Get, func() dockView { return dockFiles })
 	}
 	claim(w.boardPanel.Open.Get, func() dockView { return dockBoard })
+	claim(w.side.open.Get, func() dockView { return dockSideChat })
 	ui.Watch(w.daily.Open.Get, func(open, _ bool) {
 		if open {
 			w.closeDock()
@@ -215,6 +225,7 @@ func (w *Workbench) viewDockPane(actions workspace.Actions) {
 			w.viewEnter(),
 		).Children(func() {
 			w.viewDockHeader()
+			ui.Show(w.side.open, w.viewSideChat)
 			ui.Show(w.boardPanel.Open, func() {
 				boardpanel.View(w.boardPanel)
 			}, func() {
@@ -262,9 +273,18 @@ func (w *Workbench) viewDockHeader() {
 				title(locales.BrowserToggle)
 			case dockBoard:
 				title(locales.BoardTitle)
+			case dockSideChat:
+				ui.Text(w.side.title.Get).Style(
+					style.FontSize(w.themeState.UISize),
+					style.FontWeight(theme.WeightSemibold),
+					style.SingleLine(true),
+					style.MinWidth(0),
+					style.Shrink(1),
+				)
 			}
 		})
 		ui.Box().Style(style.Grow(1), style.MinWidth(0))
+		ui.Show(w.side.open, w.viewSideChatActions)
 		ui.Show(func() bool { return !w.dockNarrow() }, func() {
 			ui.Show(w.dock.full, func() {
 				dockButton("minimize-2", locales.DockRestore, func() { w.dock.full.Set(false) }).Key("dock-restore")

@@ -270,6 +270,9 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 		h.saveQueueEdit(raw)
 		return
 	}
+	if h.parent != nil && h.CurrentPhase() != "idle" {
+		return
+	}
 	if waiting := h.WaitingGenui(); waiting.CallID != "" {
 		h.replyGenui(waiting.CallID, msg)
 		return
@@ -294,35 +297,35 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 		h.RunReload()
 		return
 	}
-	if msg == "/tree" {
+	if msg == "/tree" && h.parent == nil {
 		h.Draft = ""
 		h.emitComposerReset()
 		h.SaveActiveToBucket()
 		h.OpenTree(sessionID)
 		return
 	}
-	if msg == "/clone" {
+	if msg == "/clone" && h.parent == nil {
 		h.Draft = ""
 		h.emitComposerReset()
 		h.SaveActiveToBucket()
 		h.ForkSession("")
 		return
 	}
-	if msg == "/export" {
+	if msg == "/export" && h.parent == nil {
 		h.Draft = ""
 		h.emitComposerReset()
 		h.SaveActiveToBucket()
 		h.ExportSession(sessionID, "html")
 		return
 	}
-	if msg == "/new" {
+	if msg == "/new" && h.parent == nil {
 		h.Draft = ""
 		h.emitComposerReset()
 		h.SaveActiveToBucket()
 		h.OpenDraftSession("")
 		return
 	}
-	if line, exclude, ok := ParseShellLine(msg); ok && len(h.Attachments) == 0 {
+	if line, exclude, ok := ParseShellLine(msg); ok && len(h.Attachments) == 0 && h.parent == nil {
 		if line == "" {
 			h.Notify("warning", locales.ErrShellEmpty())
 			return
@@ -348,6 +351,10 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 	var draftThinking string
 	if b := h.PeekBucket(sessionID); isDraft && b != nil {
 		draftModel, draftThinking = b.DraftModel, b.DraftThinking
+	}
+	create := h.draftSessionCreator(sessionID, draftCwd)
+	if h.parent != nil {
+		draftModel, draftThinking = gateway.ModelRef{}, ""
 	}
 	echoAttachments := slices.Clone(h.Attachments)
 	req, resend := h.beginSend(sessionID, msg, batch, echoAttachments)
@@ -379,7 +386,7 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 				})
 				return
 			}
-			created, err := h.Client.CreateSession(ctx, draftCwd)
+			created, err := create(ctx)
 			if err != nil {
 				h.RunUI(func() {
 					h.failSubmit(sessionID, echoID, req, sent)

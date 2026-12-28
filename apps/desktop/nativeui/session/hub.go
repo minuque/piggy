@@ -38,6 +38,7 @@ type HubHooks struct {
 	StopTerminal        func(sessionID, termID string)
 	ConfirmStop         func(StopRequest)
 	PreviewWork         func(item WorkItem)
+	OpenSideChat        func(parentID, sideID string)
 }
 
 type Hub struct {
@@ -67,6 +68,10 @@ type Hub struct {
 	StashPulse  uint64
 	Daily       DailyBadge
 	dailyTimer  *time.Timer
+
+	parent         *Hub
+	side           *Hub
+	activeSideChat map[string]string
 }
 
 func NewHub(client gateway.GatewayClient, defaultCwd string, hooks HubHooks) *Hub {
@@ -130,6 +135,7 @@ func (h *Hub) SetHideThinkingBlock(hide bool) {
 }
 
 func (h *Hub) emitSessionsChanged() {
+	h.syncSide()
 	if h.Hooks.OnSessionsChange != nil {
 		h.Hooks.OnSessionsChange()
 	}
@@ -160,6 +166,7 @@ func (h *Hub) emitStreamDelta() {
 }
 
 func (h *Hub) emitStateChanged() {
+	h.syncSide()
 	if h.Hooks.OnStateChange != nil {
 		h.Hooks.OnStateChange()
 	}
@@ -203,11 +210,10 @@ func (h *Hub) BindClientEvents() {
 func (h *Hub) resetConnection(err error) {
 	h.Connected = false
 	h.WatchedSessionID = ""
-	for _, b := range h.Buckets {
-		b.Attached = false
-		if b.Transcript != nil {
-			b.Transcript.Disconnect()
-		}
+	h.detachBuckets()
+	if h.side != nil {
+		h.side.detachBuckets()
+		h.syncSide()
 	}
 	switch {
 	case err == nil:
@@ -216,6 +222,16 @@ func (h *Hub) resetConnection(err error) {
 		h.reconnect(false)
 	default:
 		h.ShowConnectionLost(locales.GatewayDisconnected(err.Error()))
+	}
+}
+
+func (h *Hub) detachBuckets() {
+	h.WatchedSessionID = ""
+	for _, b := range h.Buckets {
+		b.Attached = false
+		if b.Transcript != nil {
+			b.Transcript.Disconnect()
+		}
 	}
 }
 
@@ -257,6 +273,7 @@ func (h *Hub) AttachClient(client gateway.GatewayClient) {
 	if h.Client != nil {
 		h.BindClientEvents()
 	}
+	h.syncSide()
 }
 
 func (h *Hub) Close() {
@@ -329,6 +346,7 @@ func (h *Hub) ApplyPreferences(p gateway.UserPreferences) {
 	p = NormalizePreferences(p)
 	h.Prefs = p
 	h.ThemeOverride = ThemeOverrideFor(p.Theme)
+	h.syncSide()
 	if h.Hooks.OnPrefsChange != nil {
 		h.Hooks.OnPrefsChange(p)
 	}

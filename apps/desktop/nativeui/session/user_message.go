@@ -24,6 +24,7 @@ const (
 	UserPartTerminalRef
 	UserPartBrowserRef
 	UserPartBoardRef
+	UserPartCodeRef
 )
 
 type UserPart struct {

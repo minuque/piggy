@@ -36,6 +36,27 @@ func (c *WSGatewayClient) ForkSession(ctx context.Context, sessionID, entryID st
 	return res.Session, res.EditorText, nil
 }
 
+func (c *WSGatewayClient) CreateSideChat(ctx context.Context, sessionID, entryID string, model *ModelRef, thinkingLevel string) (*SessionSnapshot, *SessionMetadata, error) {
+	cmd := map[string]any{"command": "create_sidechat", "sessionId": sessionID}
+	if entryID != "" {
+		cmd["entryId"] = entryID
+	}
+	if model != nil && model.ID != "" {
+		cmd["model"] = model
+	}
+	if thinkingLevel != "" {
+		cmd["thinkingLevel"] = thinkingLevel
+	}
+	res, err := c.request(ctx, cmd)
+	if err != nil {
+		return nil, nil, err
+	}
+	if res == nil || res.Session == nil || res.Metadata == nil {
+		return nil, nil, errors.New("empty side chat result")
+	}
+	return res.Session, res.Metadata, nil
+}
+
 func (c *WSGatewayClient) SessionTree(ctx context.Context, sessionID string) (*SessionTreeView, error) {
 	res, err := c.request(ctx, map[string]any{"command": "get_tree", "sessionId": sessionID})
 	if err != nil {

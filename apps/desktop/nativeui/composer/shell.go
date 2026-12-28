@@ -37,7 +37,7 @@ func (st *State) setDoc(draft string) {
 }
 
 func (st *State) absorbShellBang() {
-	if st.shellBang == "!!" || st.ReplyingSig.Peek() {
+	if st.Side || st.shellBang == "!!" || st.ReplyingSig.Peek() {
 		return
 	}
 	before := st.PlainDraft()

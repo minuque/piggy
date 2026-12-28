@@ -153,6 +153,12 @@ func (w *Workbench) viewSwitch() {
 			sw.OnClick = func() { w.toggleDock(v) }
 			w.switchButton(sw)
 		}
+		ui.Show(func() bool {
+			w.sidebar.SessionsRev.Get()
+			return w.hub.CanSideChat(w.activeSessionID.Get())
+		}, func() {
+			button(dockSideChat, header.Switch{Key: "view-sidechat", Binding: "piggy.sidechat.toggle", Icon: "messages-square", Static: true, Label: locales.SideChat, Badge: w.viewSideChatDot})
+		})
 		if w.workspace != nil {
 			ui.Show(func() bool { return w.header.CwdPath.Get() != "" }, func() {
 				button(dockFiles, header.Switch{Key: "view-files", Binding: "piggy.view.files", Icon: "folder", Label: locales.WorkspaceFiles})

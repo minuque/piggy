@@ -44,6 +44,9 @@ func (h *Hub) syncRunningSessions(running map[string]int64) {
 }
 
 func (h *Hub) setRunningSince(id string, since int64) {
+	if h.side != nil && h.IsSideChat(id) {
+		defer h.side.setRunningSince(id, since)
+	}
 	previous := h.runningSince[id]
 	if id == "" || previous == since {
 		return
@@ -74,7 +77,7 @@ func (h *Hub) settleFinishedRun(id string) {
 			snap = b.Transcript.Snapshot
 		}
 	}
-	if !h.IsSubagent(id) {
+	if !h.IsSubagent(id) && !h.IsSideChat(id) {
 		h.announceFinishedRun(id, snap)
 	}
 	if b == nil {

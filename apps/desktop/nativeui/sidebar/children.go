@@ -15,6 +15,7 @@ const (
 	ChildTerminal = "term"
 	ChildBrowser  = "tab"
 	ChildSubagent = "subagent"
+	ChildSideChat = "side"
 )
 
 type Child struct {
@@ -30,6 +31,9 @@ func (s *State) childRows(b folderBuilder, parentID string) []RowItem {
 		for _, c := range s.ChildrenOf(parentID) {
 			out = append(out, RowItem{Kind: "child", ChildKind: c.Kind, ChildID: c.ID, ParentID: parentID, Title: c.Label, Indent: 1})
 		}
+	}
+	for _, side := range hub.SideChatsOf(parentID) {
+		out = append(out, RowItem{Kind: "child", ChildKind: ChildSideChat, ChildID: side.ID, ParentID: parentID, Title: hub.SessionTitle(side), Indent: 1})
 	}
 	for _, sub := range b.subagents[parentID] {
 		if _, archived := hub.Archives[sub.ID]; archived && sub.ID != hub.ActiveSessionID {
@@ -75,6 +79,8 @@ func childIcon(kind string) string {
 		return "terminal"
 	case ChildBrowser:
 		return "globe"
+	case ChildSideChat:
+		return "messages-square"
 	default:
 		return "bot"
 	}
@@ -154,6 +160,17 @@ func viewChildTrailing(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 		})
 		return
 	}
+	if item.ChildKind == ChildSideChat {
+		ui.Show(func() bool {
+			st.SessionsRev.Get()
+			return hub.IsSessionRunning(item.ChildID)
+		}, func() {
+			stopRowAction(locales.ComposerStop()).Key("stop-side:" + item.ChildID).OnClick(func() {
+				hub.RequestStop(item.ParentID, session.WorkItem{Kind: session.WorkSubagent, SessionID: item.ChildID, Title: item.Title})
+			})
+		})
+		return
+	}
 	ui.Show(hovered.Get, func() {
 		theme.SmallCloseButton(locales.CommonClose()).Key("close-child:" + item.ChildKind + ":" + item.ChildID).OnClick(func() {
 			if act.CloseChild != nil {
@@ -200,6 +217,10 @@ func inboxBadgeGroups(st *State, hub *session.Hub, act Actions, id string) []bad
 		sid := m.ID
 		sub.entries = append(sub.entries, badgeEntry{label: hub.SessionTitle(m), open: func() { hub.SelectSession(sid) }})
 	}
+	side := badgeGroup{kind: ChildSideChat, icon: "messages-square", label: locales.SideChat()}
+	for _, m := range hub.SideChatsOf(id) {
+		side.entries = append(side.entries, badgeEntry{label: hub.SessionTitle(m), open: openChild(ChildSideChat, m.ID)})
+	}
 	parent := badgeGroup{kind: "parent", icon: "split", label: locales.SidebarOpenParent()}
 	if self, ok := hub.SessionByID(id); ok && self.ParentSessionID != "" {
 		if p, ok := hub.SessionByID(self.ParentSessionID); ok {
@@ -207,7 +228,7 @@ func inboxBadgeGroups(st *State, hub *session.Hub, act Actions, id string) []bad
 		}
 	}
 	var out []badgeGroup
-	for _, g := range []badgeGroup{term, tab, sub, parent} {
+	for _, g := range []badgeGroup{term, tab, side, sub, parent} {
 		if len(g.entries) > 0 {
 			out = append(out, g)
 		}
@@ -241,7 +262,11 @@ func viewInboxBadge(g badgeGroup, id string) {
 		style.Hover(style.Background(style.Palette.Text.Alpha(0.08))),
 	)
 	btn.Children(func() {
-		theme.MutedGlyphFor(btn, g.icon, theme.IconMD)
+		if g.kind == ChildSideChat {
+			theme.StaticIconFor(btn, g.icon, theme.IconMD, style.Palette.TextMuted, style.Palette.Text)
+		} else {
+			theme.MutedGlyphFor(btn, g.icon, theme.IconMD)
+		}
 		if n > 1 {
 			ui.Text(fmt.Sprint(n)).Style(
 				theme.Text(theme.TextXS),
@@ -257,8 +282,12 @@ func viewInboxBadge(g badgeGroup, id string) {
 	}
 	btn.Menu(func(m *ui.Menu) {
 		kit.StyleMenu(m)
+		icon := g.icon
+		if g.kind == ChildSideChat {
+			icon = "message-square"
+		}
 		for _, e := range g.entries {
-			kit.MenuItem(m, e.label, g.icon, e.open)
+			kit.MenuItem(m, e.label, icon, e.open)
 		}
 	})
 }

@@ -122,6 +122,13 @@ type State struct {
 	genui          *genui.Host
 	genuiAnswering *ui.Signal[string]
 	OnNote         func(entryID, quote, comment string, send bool)
+	Side           bool
+	OnAddToChat    func(entryID, text string)
+	OnAskSide      func(entryID, quote, target string)
+	SideTargets    func() []SideTarget
+	OnOpenQuote    func(sessionID, entryID, quote string)
+	OnOpenCode     func(session.CodeQuote)
+	pendingQuote   pendingQuote
 }
 
 func NewState(hub *session.Hub, openExternal func(string)) *State {

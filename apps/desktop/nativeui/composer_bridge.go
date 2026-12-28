@@ -49,17 +49,21 @@ func (w *Workbench) composerStash() bool {
 }
 
 func (w *Workbench) dropSessionReference(meta gateway.SessionMetadata, at ui.Point) {
-	if !w.chatArea.Valid() || !w.chatArea.Bounds().Contains(at) {
+	target, hub := w.composer, w.hub
+	switch {
+	case w.side.open.Peek() && w.side.area.Valid() && w.side.area.Bounds().Contains(at):
+		target, hub = w.side.composer, w.side.hub
+	case !w.chatArea.Valid() || !w.chatArea.Bounds().Contains(at):
 		return
 	}
 	w.sidebar.RestoreSelectionForDrag(w.hub, meta.ID)
-	if meta.ID == w.hub.ActiveSessionID {
+	if meta.ID == hub.ActiveSessionID {
 		return
 	}
 	if cur, ok := w.hub.SessionByID(meta.ID); ok {
 		meta = cur
 	}
-	w.composer.AppendSessionReference(w.hub, meta.ID, w.hub.SessionTitle(meta))
+	target.AppendSessionReference(hub, meta.ID, w.hub.SessionTitle(meta))
 }
 
 func printableKey(ev ui.KeyEvent) bool {

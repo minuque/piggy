@@ -1822,6 +1822,18 @@ func (msgs Messages) ComposerShellExit() string {
 	return Catalog.Format(msgs.locale, "composerShellExit", nil)
 }
 
+// ComposerPlaceholderSide says "Message, / for commands, @ for files…"
+// in the language the app shows.
+func ComposerPlaceholderSide() string {
+	return Catalog.Say("composerPlaceholderSide", nil)
+}
+
+// ComposerPlaceholderSide says "Message, / for commands, @ for files…"
+// in the language of msgs.
+func (msgs Messages) ComposerPlaceholderSide() string {
+	return Catalog.Format(msgs.locale, "composerPlaceholderSide", nil)
+}
+
 // ComposerPlaceholderShell says "Enter a shell command…"
 // in the language the app shows.
 func ComposerPlaceholderShell() string {
@@ -5012,6 +5024,78 @@ func ErrCreateSession(error string) string {
 // in the language of msgs.
 func (msgs Messages) ErrCreateSession(error string) string {
 	return Catalog.Format(msgs.locale, "errCreateSession", map[string]any{"error": error})
+}
+
+// SideChat says "Side chat"
+// in the language the app shows.
+func SideChat() string {
+	return Catalog.Say("sideChat", nil)
+}
+
+// SideChat says "Side chat"
+// in the language of msgs.
+func (msgs Messages) SideChat() string {
+	return Catalog.Format(msgs.locale, "sideChat", nil)
+}
+
+// SideChatAddToChat says "Add to chat"
+// in the language the app shows.
+func SideChatAddToChat() string {
+	return Catalog.Say("sideChatAddToChat", nil)
+}
+
+// SideChatAddToChat says "Add to chat"
+// in the language of msgs.
+func (msgs Messages) SideChatAddToChat() string {
+	return Catalog.Format(msgs.locale, "sideChatAddToChat", nil)
+}
+
+// SideChatAsk says "Ask side chat"
+// in the language the app shows.
+func SideChatAsk() string {
+	return Catalog.Say("sideChatAsk", nil)
+}
+
+// SideChatAsk says "Ask side chat"
+// in the language of msgs.
+func (msgs Messages) SideChatAsk() string {
+	return Catalog.Format(msgs.locale, "sideChatAsk", nil)
+}
+
+// SideChatPick says "Choose side chat"
+// in the language the app shows.
+func SideChatPick() string {
+	return Catalog.Say("sideChatPick", nil)
+}
+
+// SideChatPick says "Choose side chat"
+// in the language of msgs.
+func (msgs Messages) SideChatPick() string {
+	return Catalog.Format(msgs.locale, "sideChatPick", nil)
+}
+
+// SideChatNew says "New side chat"
+// in the language the app shows.
+func SideChatNew() string {
+	return Catalog.Say("sideChatNew", nil)
+}
+
+// SideChatNew says "New side chat"
+// in the language of msgs.
+func (msgs Messages) SideChatNew() string {
+	return Catalog.Format(msgs.locale, "sideChatNew", nil)
+}
+
+// KeybindingToggleSideChat says "Toggle side chat"
+// in the language the app shows.
+func KeybindingToggleSideChat() string {
+	return Catalog.Say("keybindingToggleSideChat", nil)
+}
+
+// KeybindingToggleSideChat says "Toggle side chat"
+// in the language of msgs.
+func (msgs Messages) KeybindingToggleSideChat() string {
+	return Catalog.Format(msgs.locale, "keybindingToggleSideChat", nil)
 }
 
 // ErrForkSession says "Cannot fork the session: {error}"

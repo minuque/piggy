@@ -18,8 +18,12 @@ func (h *Hub) ReattachSessionsAfterConnect() {
 			h.ReattachAfterConnect(id)
 		}
 	}
-	if h.ActiveSessionID != "" {
+	if h.ActiveSessionID != "" && !(h.parent != nil && IsDraftSessionID(h.ActiveSessionID)) {
 		h.ReattachAfterConnect(h.ActiveSessionID)
+	}
+	if h.side != nil {
+		h.side.mirror()
+		h.side.ReattachSessionsAfterConnect()
 	}
 }
 

@@ -95,6 +95,7 @@ type Workbench struct {
 	browser     *browserpanel.State
 	boardPanel  *boardpanel.State
 	daily       *dailynotes.State
+	side        *sideChatState
 
 	connError          *ui.Signal[string]
 	header             *header.State
@@ -253,7 +254,8 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 	w.transcript.OnNote = w.addNote
 	w.composer.Theme = w.themeState
 	w.composer.OnOpenBoard = w.openBoard
-	w.composer.OnOpenQuote = func(q session.ReplyQuote) { w.transcript.OpenQuote(q.SessionID, q.EntryID, q.Quote) }
+	w.composer.OnOpenQuote = func(q session.ReplyQuote) { w.openQuote(q.SessionID, q.EntryID, q.Quote) }
+	w.initSideChat(opts)
 	w.composer.Answers = w.boardAnswers()
 	w.board.KeysLive = func() bool { return w.composer.AnswerSig.Get().Key != "" }
 	w.initHostPanels()
@@ -279,6 +281,7 @@ func (w *Workbench) AttachWindow(win *mygo.Window) {
 		if w.transcript != nil {
 			w.transcript.SyncRows(w.hub)
 		}
+		w.side.transcript.SyncRows(w.side.hub)
 		w.syncHubState()
 	})
 }

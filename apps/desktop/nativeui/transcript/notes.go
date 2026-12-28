@@ -150,6 +150,74 @@ func (s *State) cancelNote() {
 	s.quoteMark.Set(quoteMark{})
 }
 
+type SideTarget struct {
+	ID    string
+	Title string
+}
+
+type pendingQuote struct {
+	sessionID string
+	entryID   string
+	quote     string
+}
+
+func (s *State) requestQuote(sessionID, entryID, quote string) {
+	if s.OnOpenQuote != nil {
+		s.OnOpenQuote(sessionID, entryID, quote)
+		return
+	}
+	s.OpenQuote(sessionID, entryID, quote)
+}
+
+func (s *State) QueueQuote(sessionID, entryID, quote string) {
+	s.pendingQuote = pendingQuote{sessionID, entryID, quote}
+}
+
+func (s *State) applyPendingQuote(p *SessionPane) {
+	q := s.pendingQuote
+	if q.sessionID == "" || s.hub == nil || s.hub.ActiveSessionID != q.sessionID || p.ID != q.sessionID || !p.hydrated || len(p.slots) == 0 || s.hub.LoadingSession {
+		return
+	}
+	s.pendingQuote = pendingQuote{}
+	s.OpenQuote(q.sessionID, q.entryID, q.quote)
+}
+
+func (s *State) askSide(target string) {
+	mark := s.noteSel.mark
+	s.noteBarOpen.Set(false)
+	s.cancelNote()
+	if mark.quote != "" && s.OnAskSide != nil {
+		s.OnAskSide(mark.entryID, mark.quote, target)
+	}
+}
+
+func viewAskSideButtons(st *State) {
+	if st.OnAskSide == nil {
+		return
+	}
+	ask := kit.SmallGhostButton("").Key("note-side").Label(locales.SideChat())
+	ask.Children(func() {
+		theme.StaticIconFor(ask, "messages-square", theme.IconMD, style.Palette.TextMuted, style.Palette.Text).Style(theme.TextIcon(theme.TextSM))
+		ui.Text(locales.SideChat())
+	})
+	ask.OnClick(func() { st.askSide("") })
+	var targets []SideTarget
+	if st.SideTargets != nil {
+		targets = st.SideTargets()
+	}
+	if len(targets) < 2 {
+		return
+	}
+	more := theme.SmallStaticIconButton("chevron-down", locales.SideChatPick()).Key("note-side-more")
+	more.Menu(func(m *ui.Menu) {
+		kit.StyleMenu(m)
+		for _, target := range targets {
+			kit.MenuItem(m, target.Title, "message-square", func() { st.askSide(target.ID) })
+		}
+		kit.MenuItem(m, locales.SideChatNew(), "list-plus", func() { st.askSide(session.NewSideChatTarget) })
+	})
+}
+
 func (s *State) OpenQuote(sessionID, entryID, quote string) {
 	if s.hub != nil && sessionID != "" && sessionID != s.hub.ActiveSessionID {
 		s.hub.SelectSession(sessionID)
@@ -194,7 +262,7 @@ func viewNoteLayer(ts *theme.ThemeState, st *State, root ui.Element) {
 	place := ui.Placement{Side: ui.SideBottom, Align: style.Center, Offset: theme.Space3}
 
 	ui.PopoverBase(anchor, st.noteBarOpen, func(panel ui.Element) {
-		panel.Key("note-bar").Style(theme.PopoverSurface(), style.Radius(theme.RadiusMD), style.Padding(theme.SpaceHalf), kit.PopoverMotion(ui.SideBottom))
+		panel.Key("note-bar").Style(style.Direction(style.Horizontal), style.Align(style.Center), theme.PopoverSurface(), style.Radius(theme.RadiusMD), style.Padding(theme.SpaceHalf), kit.PopoverMotion(ui.SideBottom))
 		panel.Children(func() {
 			btn := kit.SmallGhostButton("").Key("note-add").Label(locales.NoteAdd())
 			btn.Children(func() {
@@ -207,6 +275,7 @@ func viewNoteLayer(ts *theme.ThemeState, st *State, root ui.Element) {
 				st.noteBarOpen.Set(false)
 				st.quoteMark.Set(st.noteSel.mark)
 			})
+			viewAskSideButtons(st)
 		})
 	}, place)
 

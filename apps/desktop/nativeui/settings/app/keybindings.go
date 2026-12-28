@@ -36,6 +36,7 @@ var keybindingGroups = []keybindingGroup{
 		{"piggy.terminal.toggle", locales.KeybindingToggleTerminal, nil},
 		{"piggy.browser.toggle", locales.KeybindingToggleBrowser, nil},
 		{"piggy.board.toggle", locales.KeybindingToggleBoard, nil},
+		{"piggy.sidechat.toggle", locales.KeybindingToggleSideChat, nil},
 		{"piggy.daily.toggle", locales.KeybindingToggleDaily, nil},
 	}},
 	{locales.KeybindingGroupSessions, []keybindingSpec{
