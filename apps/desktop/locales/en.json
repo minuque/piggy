@@ -1851,6 +1851,7 @@
   "keybindingConflictKeep": "Use anyway",
   "terminalToggle": "Terminal",
   "terminalNew": "New terminal",
+  "terminalCiteSide": "Cite to side chat",
   "terminalCite": "Cite to chat",
   "terminalEmpty": "No active terminal",
   "terminalOpenPort": "Open {port}",

@@ -237,13 +237,15 @@ func TestDockOpensWithSmoothSlide(t *testing.T) {
 	}
 }
 
-func TestBrowserTabsShareTheDockHeader(t *testing.T) {
+func TestPanelTabsShareTheDockHeader(t *testing.T) {
 	wb, tt := newDockWorkbench(t, 1400)
-	wb.openDock(dockBrowser)
-	tt.Advance(time.Second)
-	plus := dockBounds(t, tt, locales.BrowserNew())
-	closeBtn := dockBounds(t, tt, locales.DockClose())
-	if mid := plus.Y + plus.H/2; mid < closeBtn.Y || mid > closeBtn.Y+closeBtn.H {
-		t.Fatalf("浏览器标签要和面板按钮同一行：plus=%v close=%v", plus, closeBtn)
+	for dock, add := range map[dockView]string{dockBrowser: locales.BrowserNew(), dockTerminal: locales.TerminalNew()} {
+		wb.openDock(dock)
+		tt.Advance(time.Second)
+		plus := dockBounds(t, tt, add)
+		closeBtn := dockBounds(t, tt, locales.DockClose())
+		if mid := plus.Y + plus.H/2; mid < closeBtn.Y || mid > closeBtn.Y+closeBtn.H {
+			t.Fatalf("%s 要和面板按钮同一行：plus=%v close=%v", add, plus, closeBtn)
+		}
 	}
 }

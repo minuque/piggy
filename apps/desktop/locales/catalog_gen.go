@@ -15514,6 +15514,18 @@ func (msgs Messages) TerminalNew() string {
 	return Catalog.Format(msgs.locale, "terminalNew", nil)
 }
 
+// TerminalCiteSide says "Cite to side chat"
+// in the language the app shows.
+func TerminalCiteSide() string {
+	return Catalog.Say("terminalCiteSide", nil)
+}
+
+// TerminalCiteSide says "Cite to side chat"
+// in the language of msgs.
+func (msgs Messages) TerminalCiteSide() string {
+	return Catalog.Format(msgs.locale, "terminalCiteSide", nil)
+}
+
 // TerminalCite says "Cite to chat"
 // in the language the app shows.
 func TerminalCite() string {

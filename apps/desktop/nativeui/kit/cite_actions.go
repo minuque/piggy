@@ -55,7 +55,7 @@ func SideCiteButton(key, label string, host SideCite, pick func(target string)) 
 
 func SideCiteIconButton(key, label string, host SideCite, pick func(target string)) {
 	sideCiteGroup(key, host, 0, pick, func() {
-		theme.SmallStaticIconButton("messages-square", label).Key(key).OnClick(func() { pick("") })
+		theme.SmallStaticIconButton("message-square-share", label).Key(key).OnClick(func() { pick("") })
 	})
 }
 

@@ -7,6 +7,7 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/boardpanel"
 	"github.com/minuque/piggy/apps/desktop/nativeui/browserpanel"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
+	"github.com/minuque/piggy/apps/desktop/nativeui/terminalpanel"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 	"github.com/minuque/piggy/apps/desktop/nativeui/workspace"
 )
@@ -480,8 +481,11 @@ func (w *Workbench) viewDockHeader(actions workspace.Actions) {
 		style.Gap(theme.Space2),
 		style.Align(style.Center),
 		style.Background(func() style.Color {
-			if w.currentDock() == dockBrowser {
+			switch w.currentDock() {
+			case dockBrowser:
 				return theme.SubtleBg()
+			case dockTerminal:
+				return theme.TerminalBg()
 			}
 			return style.Transparent
 		}),
@@ -500,7 +504,8 @@ func (w *Workbench) viewDockHeader(actions workspace.Actions) {
 			case dockFiles, dockGit:
 				workspace.Header(w.themeState, w.workspace, w.hub)
 			case dockTerminal:
-				title(locales.TerminalToggle)
+				terminalpanel.HeaderTabs(w.themeState, w.terminal, func() string { return w.activeSessionID.Peek() }, w.panelCwd)
+				dockHeaderDivider()
 			case dockBrowser:
 				browserpanel.HeaderTabs(w.themeState, w.browser, func() string { return w.activeSessionID.Peek() })
 				dockHeaderDivider()
@@ -516,7 +521,7 @@ func (w *Workbench) viewDockHeader(actions workspace.Actions) {
 				)
 			}
 		})
-		ui.Show(func() bool { return w.currentDock() != dockBrowser }, func() {
+		ui.Show(func() bool { return w.currentDock() != dockBrowser && w.currentDock() != dockTerminal }, func() {
 			ui.Box().Style(style.Grow(1), style.MinWidth(0))
 		})
 		ui.Show(w.side.open, func() {

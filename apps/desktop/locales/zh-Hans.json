@@ -1318,6 +1318,7 @@
   "keybindingConflictKeep": "仍然使用",
   "terminalToggle": "终端",
   "terminalNew": "新建终端",
+  "terminalCiteSide": "引用到侧聊",
   "terminalCite": "引用到对话",
   "terminalEmpty": "暂无运行中的终端",
   "terminalOpenPort": "打开 {port}",

@@ -20,22 +20,17 @@ func View(ts *theme.ThemeState, st *State, sessionID, cwd func() string) {
 		s.Background(theme.TerminalBg),
 		s.Overflow(s.Clip),
 	).Children(func() {
-		viewTabBar(ts, st, sessionID, cwd)
 		viewBody(ts, st, sessionID, cwd)
 	})
 }
 
-func viewTabBar(ts *theme.ThemeState, st *State, sessionID, cwd func() string) {
+func HeaderTabs(ts *theme.ThemeState, st *State, sessionID, cwd func() string) {
 	ui.Row().Key("terminal-tabs").Style(
-		s.Width(s.Fill),
-		s.Height(theme.ControlLG),
-		s.NoShrink(true),
-		s.Padding(0, theme.Space2),
-		s.Gap(theme.Space1),
+		s.Grow(1),
+		s.MinWidth(0),
+		s.Height(s.Fill),
+		s.Gap(theme.SpaceHalf),
 		s.Align(s.Center),
-		s.Background(theme.TerminalBg),
-		s.BorderColor(s.Palette.Border),
-		s.BorderWidth(0, 0, 1, 0),
 	).Children(func() {
 		kit.PanelTabs(kit.PanelTabsSpec[*Pane]{
 			Key:      "term-tab",
@@ -49,11 +44,6 @@ func viewTabBar(ts *theme.ThemeState, st *State, sessionID, cwd func() string) {
 			OnMove:   func(from, to int) { st.MoveTab(st.ActiveSession.Peek(), from, to) },
 			Content:  func(p *Pane, active bool) { viewTabContent(ts, p, active) },
 		})
-
-		addBtn := theme.SmallIconButton("plus", locales.TerminalNew()).Key("term-new").OnClick(func() {
-			_, _ = st.OpenTab(sessionID(), cwd(), "", "", false, true)
-		})
-		_ = addBtn
 
 		ui.Dynamic(func() {
 			pane := st.ActivePane()
@@ -88,11 +78,14 @@ func viewTabBar(ts *theme.ThemeState, st *State, sessionID, cwd func() string) {
 			}
 		})
 
-		kit.CiteActions(kit.CiteSpec{
-			ChatKey: "term-cite",
-			SideKey: "term-cite-side",
-			Side:    st.Actions.Side,
-			Cite:    st.CiteActive,
+		theme.SmallIconButton("plus", locales.TerminalNew()).Key("term-new").OnClick(func() {
+			_, _ = st.OpenTab(sessionID(), cwd(), "", "", false, true)
+		})
+		theme.SmallStaticIconButton("message-square-plus", locales.TerminalCite()).Key("term-cite").OnClick(func() {
+			st.CiteActive(kit.CiteDest{})
+		})
+		kit.SideCiteIconButton("term-cite-side", locales.TerminalCiteSide(), st.Actions.Side, func(target string) {
+			st.CiteActive(kit.CiteDest{Side: true, Target: target})
 		})
 	})
 }
