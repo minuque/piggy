@@ -185,9 +185,9 @@ func isWebLink(dest string) bool {
 }
 
 const (
-	linkIconEms       = 1.15
-	linkIconGapEms    = 0.25
-	linkIconMiddleEms = 0.36
+	linkIconEms       = 0.95
+	linkIconGapEms    = 0.22
+	linkIconMiddleEms = 0.35
 )
 
 func linkInlineIcon(svg *ui.SVG, color style.Color, size float32) markdown.InlineObject {

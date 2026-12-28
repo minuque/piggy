@@ -266,7 +266,7 @@ var fileGlyphBodies = map[fileGlyph]string{
 	glyphTable:    `<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M12 3v18"/>`,
 	glyphDatabase: `<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/>`,
 	glyphJava:     `<path d="M4 10h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 11h1a3 3 0 0 1 0 6h-1"/><path d="M6 3v3"/><path d="M10.5 3v3"/><path d="M15 3v3"/>`,
-	glyphZig:      `<path d="M3 9.5V5h18L3 19h18v-4.5"/>`,
+	glyphZig:      `<path d="M4 10V6h16L4 18h16v-4"/>`,
 	glyphProject:  `<rect x="3" y="12" width="18" height="9" rx="2"/><path d="M5 8h14"/><path d="M7 4h10"/>`,
 	glyphPlain:    filePage,
 }
@@ -319,7 +319,7 @@ func monogramWidth(letter rune) float64 {
 }
 
 func monogramBody(text string) string {
-	const gap, span, maxScale = 1.5, 20.0, 2.3
+	const gap, span, maxScale = 1.5, 17.6, 2.0
 	width := -gap
 	for _, letter := range text {
 		width += monogramWidth(letter) + gap
