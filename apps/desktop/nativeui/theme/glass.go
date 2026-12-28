@@ -20,6 +20,8 @@ var (
 		{Spread: 1, Color: s.LightDark(s.Transparent, Black.Alpha(0.4))},
 		{Spread: 0.5, Color: s.LightDark(Black.Alpha(0.05), s.Transparent)},
 		{Y: 1, Blur: 2, Color: raisedShadowColor},
+	}
+	glassPaneRim = []s.BoxShadow{
 		{Spread: 1, Color: s.LightDark(s.Transparent, White.Alpha(0.04)), Inset: true},
 		{Y: 1, Color: s.LightDark(White.Alpha(0.45), White.Alpha(0.1)), Inset: true},
 		{Y: -1, Color: s.LightDark(White.Alpha(0.45), White.Alpha(0.14)), Inset: true},
@@ -59,8 +61,10 @@ func GroundColor(showing func() bool) func() s.Color {
 
 const PaneBorder = 1
 
-func GlassPane(material func() bool) s.Attr {
-	return s.Of(
+func GlassPane(pane ui.Element, radius float32, material func() bool) ui.Element {
+	ui.Watch(material, func(_, _ bool) { pane.Repaint() })
+	return pane.Style(
+		s.Radius(radius),
 		s.BorderWidth(PaneBorder),
 		s.BorderColor(func() s.Color {
 			if material() {
@@ -74,7 +78,15 @@ func GlassPane(material func() bool) s.Attr {
 			}
 			return raisedPaneEdge
 		}),
-	)
+	).DrawOver(func(p *ui.Painter, r ui.Rect) {
+		if !material() {
+			return
+		}
+		radii := [4]float32{radius, radius, radius, radius}
+		for _, rim := range glassPaneRim {
+			p.InsetShadowRadii(r, radii, PaneBorder, rim.X, rim.Y, rim.Blur, rim.Spread, rim.Color)
+		}
+	})
 }
 
 func SidebarSelectedBg(material bool) s.Color {

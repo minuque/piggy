@@ -46,11 +46,9 @@ func (w *Workbench) viewMainWithWorkspace(slotW func() float32) {
 			style.MinWidth(0),
 			style.MinHeight(0),
 			style.Background(style.Palette.Background),
-			style.Radius(theme.RadiusXL),
-			theme.GlassPane(theme.GlassMaterial(w.themeState)),
-			style.Padding(0, 0, theme.PaneBorder, 0),
 			style.Overflow(style.Clip),
 		)
+		theme.GlassPane(card, theme.RadiusXL, theme.GlassMaterial(w.themeState))
 		cardSize := card.Size()
 		ui.Watch(func() float32 { return cardSize.Get().Width }, func(width, _ float32) {
 			w.dock.cardW.Set(width)

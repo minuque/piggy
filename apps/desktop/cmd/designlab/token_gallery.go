@@ -459,15 +459,13 @@ func viewMaterialEdgeTokens() {
 					s.Radius(theme.RadiusLG),
 					s.Background(s.Palette.SurfaceHover),
 				).Children(func() {
-					ui.Box().Style(
+					theme.GlassPane(ui.Box().Style(
 						s.Width(s.Fill),
 						s.Height(s.Fill),
-						s.Radius(theme.RadiusXL),
 						s.Background(theme.SurfaceCard),
-						theme.GlassPane(func() bool { return mat }),
 						s.Align(s.Center),
 						s.Justify(s.Center),
-					).Children(func() {
+					), theme.RadiusXL, func() bool { return mat }).Children(func() {
 						ui.Text("主区").Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
 					})
 				})

@@ -231,14 +231,12 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, mo
 		},
 	)
 	ui.Box().Style(s.Grow(1), s.Height(s.Fill), s.Padding(theme.Space2, theme.Space2, theme.Space2, 0)).Children(func() {
-		ui.Column().Style(
+		theme.GlassPane(ui.Column().Style(
 			s.Width(s.Fill),
 			s.Height(s.Fill),
-			s.Radius(theme.RadiusLG),
 			s.Background(s.Palette.Background),
-			theme.GlassPane(theme.GlassMaterial(ts)),
 			s.Overflow(s.Clip),
-		).Children(func() {
+		), theme.RadiusLG, theme.GlassMaterial(ts)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Padding(theme.Space3, theme.Space4, theme.Space3, theme.Space7), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 				ui.Dynamic(func() {
 					mod := tabModuleAt(modules, st.Tab.Get())
