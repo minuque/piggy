@@ -11,6 +11,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 )
 
 const BlankURL = "about:blank"
@@ -67,13 +68,13 @@ type Actions struct {
 	RunUI          func(func())
 	OnHostEvent    func(gateway.HostEvent)
 	OnOpenExternal func(url string)
-	OnCiteElement  func(sessionID, tabID, url, selector, summary string)
+	OnCiteElement  func(sessionID, tabID, url, selector, summary string, dest kit.CiteDest)
+	Side           kit.SideCite
 	IsBusy         func(sessionID string) bool
 }
 
 type State struct {
 	Open          *ui.Signal[bool]
-	CloseConfirm  *ui.Signal[bool]
 	ActiveSession *ui.Signal[string]
 	ActiveTabID   *ui.Signal[string]
 	AddressDraft  *ui.Signal[string]
@@ -92,7 +93,6 @@ type State struct {
 func NewState() *State {
 	return &State{
 		Open:          ui.NewSignal(false),
-		CloseConfirm:  ui.NewSignal(false),
 		ActiveSession: ui.NewSignal(""),
 		ActiveTabID:   ui.NewSignal(""),
 		AddressDraft:  ui.NewSignal(""),

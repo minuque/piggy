@@ -49,7 +49,13 @@ func viewToolbar(st *State) {
 	).Children(func() {
 		ui.DynamicOn(st.Selected.Get, func(count int) {
 			if count > 0 {
-				kit.SmallButton(kit.ButtonSecondary, locales.BoardCite(count)).Key("board-cite").OnClick(st.CiteSelection)
+				kit.CiteActions(kit.CiteSpec{
+					ChatKey:   "board-cite",
+					SideKey:   "board-cite-side",
+					ChatLabel: locales.BoardCite(count),
+					Side:      st.Actions.Side,
+					Cite:      st.CiteSelection,
+				})
 			}
 		})
 		ui.Spacer()

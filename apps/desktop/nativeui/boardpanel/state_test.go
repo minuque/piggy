@@ -14,6 +14,7 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 )
 
 type fakeEngine struct {
@@ -294,8 +295,8 @@ func TestSelectionIsCitedWithIDs(t *testing.T) {
 		t.Fatalf("another session's selection leaked: %v", got)
 	}
 	cited := make(chan string, 1)
-	st.Actions.Cite = func(sessionID, _, text string) { cited <- sessionID + "\n" + text }
-	st.CiteSelection()
+	st.Actions.Cite = func(sessionID, _, text string, _ kit.CiteDest) { cited <- sessionID + "\n" + text }
+	st.CiteSelection(kit.CiteDest{})
 	want := "s1\n- a rectangle at 0,0 size 160x80 · \"客户端\"\n- e arrow at 0,0 size 0x0 · a -> (free)"
 	if got := <-cited; got != want {
 		t.Fatalf("cited = %q", got)

@@ -9,6 +9,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 )
 
 const requestLimit = 25 * time.Second
@@ -29,7 +30,8 @@ type Actions struct {
 	OpenExternal func(url string)
 	SaveFile     func(defaultName, filterName, ext string, data []byte) error
 	FileName     func(sessionID string) string
-	Cite         func(sessionID, label, text string)
+	Cite         func(sessionID, label, text string, dest kit.CiteDest)
+	Side         kit.SideCite
 	Notify       func(kind, text string)
 }
 

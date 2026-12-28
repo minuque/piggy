@@ -7,8 +7,10 @@ import (
 
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/nativeui/boardpanel"
+	"github.com/minuque/piggy/apps/desktop/nativeui/composer"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/header"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 )
 
@@ -30,10 +32,12 @@ func (w *Workbench) initBoardPanel() {
 			s, _ := w.hub.SessionByID(sessionID)
 			return safeFileName(w.hub.SessionTitle(s))
 		},
-		Cite: func(sessionID, label, text string) {
-			w.revealComposer()
-			w.composer.AppendBoardReference(w.hub, sessionID, label, text)
+		Cite: func(sessionID, label, text string, dest kit.CiteDest) {
+			w.citeInto(dest, func(c *composer.State, hub *session.Hub) {
+				c.AppendBoardReference(hub, sessionID, label, text)
+			})
 		},
+		Side:   w.sideCite(),
 		Notify: w.notices.FromHub,
 	}
 }

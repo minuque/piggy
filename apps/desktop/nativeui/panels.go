@@ -5,7 +5,9 @@ import (
 	"strings"
 
 	"github.com/minuque/piggy/apps/desktop/nativeui/browserpanel"
+	"github.com/minuque/piggy/apps/desktop/nativeui/composer"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/sidebar"
 	"github.com/minuque/piggy/apps/desktop/nativeui/terminalpanel"
@@ -41,12 +43,12 @@ func (w *Workbench) initHostPanels() {
 		IsBusy: func(sessionID string) bool {
 			return w.hub.IsSessionRunning(sessionID)
 		},
-		OnCiteElement: func(sessionID, tabID, pageURL, selector, summary string) {
-			w.revealComposer()
-			if w.composer != nil {
-				w.composer.AppendBrowserReference(w.hub, sessionID, tabID, pageURL, selector, summary)
-			}
+		OnCiteElement: func(sessionID, tabID, pageURL, selector, summary string, dest kit.CiteDest) {
+			w.citeInto(dest, func(c *composer.State, hub *session.Hub) {
+				c.AppendBrowserReference(hub, sessionID, tabID, pageURL, selector, summary)
+			})
 		},
+		Side: w.sideCite(),
 	}
 
 	w.terminal = terminalpanel.NewState()
@@ -67,12 +69,12 @@ func (w *Workbench) initHostPanels() {
 				w.openExternal(raw)
 			}
 		},
-		OnCiteTerminal: func(sessionID, termID, title, text string) {
-			w.revealComposer()
-			if w.composer != nil {
-				w.composer.AppendTerminalReference(w.hub, sessionID, termID, title, text)
-			}
+		OnCiteTerminal: func(sessionID, termID, title, text string, dest kit.CiteDest) {
+			w.citeInto(dest, func(c *composer.State, hub *session.Hub) {
+				c.AppendTerminalReference(hub, sessionID, termID, title, text)
+			})
 		},
+		Side: w.sideCite(),
 	}
 	w.initBoardPanel()
 	w.sidebar.ChildrenOf = w.sessionChildren

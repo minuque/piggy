@@ -16,6 +16,7 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/header"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/notices"
+	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/terminalpanel"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 	"github.com/minuque/piggy/apps/desktop/nativeui/transcript"
@@ -116,9 +117,10 @@ func (w *Workbench) headerInset(bar ui.TitleBar, slotW float32) float32 {
 func (w *Workbench) workspaceActions() workspace.Actions {
 	return workspace.Actions{
 		CiteFile: func(relPath string) {
-			w.revealComposer()
-			w.composer.AppendReference(w.hub, relPath)
+			w.citeInto(kit.CiteDest{}, func(c *composer.State, hub *session.Hub) { c.AppendReference(hub, relPath) })
 		},
+		CiteCode: w.citeCode,
+		Side:     w.sideCite(),
 		CopyText: func(text string) {
 			mygo.Clipboard.WriteText(text)
 		},

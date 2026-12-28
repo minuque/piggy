@@ -322,18 +322,22 @@ func viewContentSearchResults(ts *theme.ThemeState, st *State, hub *session.Hub,
 	})
 }
 
+const readerNarrowW = 420
+
 func viewFileReaderHead(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actions) {
-	ui.Row().Style(
+	head := ui.Column().Style(
 		style.Width(style.Fill),
-		style.Height(paneHeadH),
-		style.Padding(0, theme.Space2, 0, theme.Space3),
-		style.Gap(theme.SpaceHalf),
-		style.Align(style.Center),
 		style.BorderColor(theme.BorderSubtle),
 		style.BorderWidth(0, 0, 1, 0),
 		style.NoShrink(true),
-	).Children(func() {
-		ui.Row().Style(style.Grow(1), style.MinWidth(0), style.Height(style.Fill), style.Align(style.Center)).Children(func() {
+	)
+	ui.AfterFrame(func() {
+		if w := head.Bounds().W; w > 0 {
+			st.readerNarrow.Set(w < readerNarrowW && len(st.OpenFiles.Peek()) > 0)
+		}
+	})
+	tabs := func() {
+		ui.Row().Style(style.Grow(1), style.MinWidth(0), style.Height(paneHeadH), style.Align(style.Center)).Children(func() {
 			kit.PanelTabs(kit.PanelTabsSpec[string]{
 				Key:      "ws-file-tab",
 				Label:    locales.WorkspaceFiles(),
@@ -358,6 +362,8 @@ func viewFileReaderHead(ts *theme.ThemeState, st *State, hub *session.Hub, actio
 				},
 			})
 		})
+	}
+	tools := func() {
 		ui.Toolbar(func() {
 			ui.Dynamic(func() {
 				relPath := st.FileSelectedPath.Get()
@@ -392,6 +398,29 @@ func viewFileReaderHead(ts *theme.ThemeState, st *State, hub *session.Hub, actio
 			})
 			viewFilesRefresh(st, hub)
 		}).Label(locales.WorkspaceFiles()).Style(style.Gap(theme.SpaceHalf), style.Padding(0), style.NoShrink(true))
+	}
+	row := func(children func()) ui.Element {
+		el := ui.Row().Style(
+			style.Width(style.Fill),
+			style.Height(paneHeadH),
+			style.NoShrink(true),
+			style.Padding(0, theme.Space2, 0, theme.Space3),
+			style.Gap(theme.SpaceHalf),
+			style.Align(style.Center),
+		)
+		el.Children(children)
+		return el
+	}
+	head.Children(func() {
+		ui.Show(st.readerNarrow, func() {
+			row(tabs)
+			row(tools).Style(style.Height(theme.ControlLG), style.Justify(style.End))
+		}, func() {
+			row(func() {
+				tabs()
+				tools()
+			})
+		})
 	})
 }
 
@@ -464,6 +493,12 @@ func viewFileReader(ts *theme.ThemeState, st *State, hub *session.Hub, actions A
 						style.BorderWidth(0, 0, 0, 1),
 					)
 				})
+				viewFileSelectionCite(st.fileSelected, ed, relPath, func() float32 {
+					if wide.Get() {
+						return theme.Space3 + minimapW
+					}
+					return theme.Space3
+				}, actions)
 			})
 		})
 	})

@@ -1,12 +1,14 @@
 package nativeui
 
 import (
+	"slices"
 	"testing"
 	"time"
 
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 )
 
 func newDockWorkbench(t *testing.T, width float32) (*Workbench, *ui.Tester) {
@@ -142,11 +144,11 @@ func TestCitingFromTheDockKeepsItOpen(t *testing.T) {
 	wb, tt := newDockWorkbench(t, 1400)
 	cites := map[dockView]func(){
 		dockFiles:    func() { wb.workspaceActions().CiteFile("a.go") },
-		dockTerminal: func() { wb.terminal.Actions.OnCiteTerminal("s1", "t1", "终端", "输出") },
+		dockTerminal: func() { wb.terminal.Actions.OnCiteTerminal("s1", "t1", "终端", "输出", kit.CiteDest{}) },
 		dockBrowser: func() {
-			wb.browser.Actions.OnCiteElement("s1", "b1", "https://example.com", "#a", "链接")
+			wb.browser.Actions.OnCiteElement("s1", "b1", "https://example.com", "#a", "链接", kit.CiteDest{})
 		},
-		dockBoard: func() { wb.boardPanel.Actions.Cite("s1", "框", "内容") },
+		dockBoard: func() { wb.boardPanel.Actions.Cite("s1", "框", "内容", kit.CiteDest{}) },
 	}
 	for v, cite := range cites {
 		wb.openDock(v)
@@ -178,5 +180,21 @@ func TestRetiredViewBindingsAreIgnored(t *testing.T) {
 	run := wb.keyActions()["piggy.view.files"].run
 	if !run() || wb.currentDock() != dockFiles || !run() || wb.currentDock() != dockNone {
 		t.Fatal("the files shortcut must toggle the dock")
+	}
+}
+
+func TestFileTabsReorderInHalfWidthDock(t *testing.T) {
+	wb, tt := newDockWorkbench(t, 1280)
+	wb.header.CwdPath.Set(dropCwd)
+	wb.workspace.Cwd.Set(dropCwd)
+	wb.openDock(dockFiles)
+	wb.workspace.OpenFiles.Set([]string{"a.go", "b.go"})
+	wb.workspace.FileSelectedPath.Set("a.go")
+	tt.Advance(time.Second)
+	from, to := dockBounds(t, tt, "a.go"), dockBounds(t, tt, "b.go")
+	tt.Drag(ui.Point{X: from.X + from.W/2, Y: from.Y + from.H/2}, ui.Point{X: to.X + to.W - 2, Y: to.Y + to.H/2})
+	tt.Advance(time.Second)
+	if wb.dockFull() || !slices.Equal(wb.workspace.OpenFiles.Peek(), []string{"b.go", "a.go"}) {
+		t.Fatalf("tabs = %v", wb.workspace.OpenFiles.Peek())
 	}
 }

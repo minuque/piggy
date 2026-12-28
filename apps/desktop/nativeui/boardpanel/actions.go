@@ -10,6 +10,7 @@ import (
 
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 )
 
@@ -60,7 +61,7 @@ func citation(elements []gateway.BoardElement) (label, text string) {
 	return label, strings.Join(lines, "\n")
 }
 
-func (s *State) CiteSelection() {
+func (s *State) CiteSelection(dest kit.CiteDest) {
 	sessionID := s.Session.Peek()
 	ids := s.selectedIDs(sessionID)
 	client, err := s.port()
@@ -82,7 +83,7 @@ func (s *State) CiteSelection() {
 		s.runUI(func() {
 			if len(elements) > 0 && s.Session.Peek() == sessionID && s.Actions.Cite != nil {
 				label, text := citation(elements)
-				s.Actions.Cite(sessionID, label, text)
+				s.Actions.Cite(sessionID, label, text, dest)
 			}
 		})
 	}()
