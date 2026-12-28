@@ -1,8 +1,9 @@
 import { existsSync } from "node:fs"
-import { mkdir, writeFile } from "node:fs/promises"
+import { mkdir, open as openFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import type { SessionSnapshot } from "@piggy/protocol"
 import { afterAll, beforeAll, expect, it, vi } from "vitest"
+import type { PiHostSession } from "../src/domains/session/session-runtime.js"
 import { canonicalizePath } from "../src/infra/directory.js"
 import { startFauxGateway, type FauxGateway } from "./faux-gateway.js"
 
@@ -63,7 +64,11 @@ it("目录里有文件时没确认就整批拒删，确认后连目录一起删"
   await writeFile(join(full.cwd, "src", "a.txt"), "x")
   await writeFile(join(full.cwd, "b.txt"), "x")
   await Promise.all(ids.map(detach))
-  expect((await post("session-removal", { ids })).body).toEqual({ files: 2, subagents: 0 })
+  expect((await post("session-removal", { ids })).body).toEqual({
+    files: 2,
+    folder: full.cwd,
+    subagents: 0,
+  })
   const refused = await post("delete-sessions", { ids })
   expect(refused).toMatchObject({ status: 409, body: { code: "SESSION_FILES" } })
   expect(await known()).toEqual(expect.arrayContaining(ids))
@@ -107,6 +112,75 @@ it("批量删除时正在用的会话留下并说明原因，其余照删", asyn
   expect(body.deleted).toEqual([idle.id])
   expect(await known()).toContain(busy.id)
 })
+
+it("有一个子代理删不掉时，父会话和其他子代理都留下，不拆散一家", async () => {
+  const parent = await open()
+  const { activeSessions } = gw.service as unknown as {
+    activeSessions: Map<string, PiHostSession>
+  }
+  const spawn = async (name: string) =>
+    gw.service.createSubagent(activeSessions.get(parent.id)!, {
+      name,
+      context: "fresh",
+      cwd: parent.cwd,
+      model: parent.model,
+      thinkingLevel: "off",
+    } as never)
+  const [busy, idle] = [await spawn("busy"), await spawn("idle")]
+
+  await writeFile(join(parent.cwd, "a.txt"), "x")
+  await detach(parent.id)
+  await gw.request({ command: "attach_session", sessionId: busy })
+  expect((await post("session-removal", { ids: [parent.id] })).body).toEqual({
+    files: 1,
+    folder: parent.cwd,
+    subagents: 2,
+  })
+  const { body } = await post("delete-sessions", { ids: [parent.id], discardFiles: true })
+  expect(body.deleted).toEqual([])
+  expect(body.failed).toEqual([{ id: parent.id, message: expect.any(String) as string }])
+  expect(await known()).toEqual(expect.arrayContaining([parent.id, busy, idle]))
+  expect(existsSync(join(parent.cwd, "a.txt"))).toBe(true)
+
+  await detach(busy)
+  await vi.waitFor(async () =>
+    expect(
+      (await post("delete-sessions", { ids: [parent.id], discardFiles: true })).body.failed,
+    ).toEqual([]),
+  )
+  expect(existsSync(parent.cwd)).toBe(false)
+})
+
+it.runIf(process.platform === "win32")(
+  "目录里的文件被占用时会话和文件都留下，不能报删除成功",
+  async () => {
+    const { id, cwd } = await open()
+
+    await writeFile(join(cwd, "a.txt"), "x")
+    await writeFile(join(cwd, "locked.txt"), "x")
+    await detach(id)
+    const lock = await openFile(join(cwd, "locked.txt"), "r+")
+
+    try {
+      await vi.waitFor(async () => {
+        const { body } = await post("delete-sessions", { ids: [id], discardFiles: true })
+        expect(body).toMatchObject({
+          deleted: [],
+          failed: [{ id, message: expect.stringContaining("in use by another program") as string }],
+        })
+      })
+      expect(await known()).toContain(id)
+      expect(existsSync(join(cwd, "a.txt"))).toBe(true)
+    } finally {
+      await lock.close()
+    }
+
+    expect((await post("delete-sessions", { ids: [id], discardFiles: true })).body.failed).toEqual(
+      [],
+    )
+    expect(existsSync(cwd)).toBe(false)
+  },
+)
 
 it("home 在 Git 仓库里时不显示外层仓库，会话目录自己建的仓库照常显示", async () => {
   const { cwd } = await open()

@@ -180,3 +180,34 @@ func TestSidebarArchiveLinksToTheFullPage(t *testing.T) {
 		t.Fatal("the sidebar only lists recent archives, so it must lead to the archive page")
 	}
 }
+
+func TestArchiveBulkDeleteSkipsRunningSessions(t *testing.T) {
+	wb, tt, client := openArchivePage(t, 3)
+	wb.hub.ApplyServerSnapshot(gateway.ServerSnapshot{Sessions: wb.hub.Sessions, RunningSessions: map[string]int64{"a1": 1}})
+	tt.Advance(time.Second)
+	clickText(t, tt, locales.ArchiveSelectAll())
+	clickText(t, tt, locales.CommonDelete())
+	if !tt.HasText(locales.ArchiveDeleteTitle(2)) || !tt.HasText(locales.ArchiveDeleteSkipped(1)) {
+		t.Fatal("the dialog must count only what is deleted and name the running session it skips")
+	}
+	pressDialogDelete(t, tt)
+	frameUntil(t, tt, "idle sessions must be deleted", func() bool { return len(wb.hub.Sessions) == 1 })
+	if slices.Contains(client.deleted, "a1") {
+		t.Fatal("a running session must not be sent for deletion")
+	}
+}
+
+func TestArchiveUndoSkipsSessionsDeletedMeanwhile(t *testing.T) {
+	wb, tt, client := openArchivePage(t, 2)
+	clickText(t, tt, "归档会话1号")
+	clickText(t, tt, locales.SidebarRestoreShort())
+	frameUntil(t, tt, "restoring must take the session out of the archive", func() bool { return len(wb.hub.Archives) == 1 })
+	wb.hub.Sessions = slices.DeleteFunc(wb.hub.Sessions, func(s gateway.SessionMetadata) bool { return s.ID == "a1" })
+	clickText(t, tt, locales.CommonUndo())
+	time.Sleep(50 * time.Millisecond)
+	client.mu.Lock()
+	defer client.mu.Unlock()
+	if _, ghost := client.archives["a1"]; ghost {
+		t.Fatal("undo must not archive a session that no longer exists")
+	}
+}

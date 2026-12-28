@@ -12,7 +12,6 @@ import (
 
 func Module(host *shared.Host, st *State) shared.TabModule {
 	st.Host = host
-	st.sort.Set(locales.ArchiveSortRecent())
 	return shared.TabModule{
 		Key:      "archive",
 		Icon:     "archive",

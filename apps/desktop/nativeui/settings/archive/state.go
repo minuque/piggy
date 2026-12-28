@@ -18,13 +18,25 @@ const (
 	oldAfter    = 30 * 24 * time.Hour
 )
 
+type sortOrder int
+
+const (
+	sortRecent sortOrder = iota
+	sortOldest
+	sortLargest
+)
+
+func sortLabels() []string {
+	return []string{locales.ArchiveSortRecent(), locales.ArchiveSortOldest(), locales.ArchiveSortLargest()}
+}
+
 type entry struct {
 	id          string
 	title       string
 	project     string
 	projectName string
 	projectDir  string
-	folder      string
+	running     bool
 	archivedAt  int64
 	bytes       int64
 }
@@ -40,11 +52,12 @@ type State struct {
 	*shared.Host
 	project     *ui.Signal[string]
 	query       *ui.Signal[string]
-	sort        *ui.Signal[string]
+	sort        *ui.Signal[sortOrder]
 	selected    *ui.Set[string]
 	entries     *ui.Signal[[]entry]
 	pending     *ui.Signal[[]entry]
 	removal     *ui.Signal[gateway.SessionRemoval]
+	running     *ui.Signal[int]
 	confirmOpen *ui.Signal[bool]
 	deleting    *ui.Signal[bool]
 }
@@ -53,11 +66,12 @@ func NewState() *State {
 	return &State{
 		project:     ui.NewSignal(allProjects),
 		query:       ui.NewSignal(""),
-		sort:        ui.NewSignal(""),
+		sort:        ui.NewSignal(sortRecent),
 		selected:    ui.NewSet[string](),
 		entries:     ui.NewSignalFunc([]entry(nil), slices.Equal[[]entry]),
 		pending:     ui.NewSignalFunc([]entry(nil), slices.Equal[[]entry]),
 		removal:     ui.NewSignal(gateway.SessionRemoval{}),
+		running:     ui.NewSignal(0),
 		confirmOpen: ui.NewSignal(false),
 		deleting:    ui.NewSignal(false),
 	}
@@ -81,7 +95,7 @@ func (st *State) Sync(hub *session.Hub) {
 			project:     session.CanonicalProjectKey(dir),
 			projectName: session.ProjectName(dir),
 			projectDir:  dir,
-			folder:      s.Cwd,
+			running:     !hub.CanDeleteSession(s.ID),
 			archivedAt:  at,
 			bytes:       hub.Cards[s.ID].Bytes + childBytes[s.ID],
 		})
@@ -123,9 +137,9 @@ func (st *State) visible() []entry {
 	slices.SortFunc(out, func(a, b entry) int {
 		first := cmp.Compare(b.archivedAt, a.archivedAt)
 		switch order {
-		case locales.ArchiveSortOldest():
+		case sortOldest:
 			first = cmp.Compare(a.archivedAt, b.archivedAt)
-		case locales.ArchiveSortLargest():
+		case sortLargest:
 			first = cmp.Compare(b.bytes, a.bytes)
 		}
 		return cmp.Or(first, cmp.Compare(a.id, b.id))
@@ -158,9 +172,12 @@ func (st *State) picked() []entry {
 }
 
 func (st *State) requestDelete(hub *session.Hub, list []entry) {
-	if len(list) == 0 || st.deleting.Peek() {
+	idle := deletable(list)
+	if len(idle) == 0 || st.deleting.Peek() {
 		return
 	}
+	st.running.Set(len(list) - len(idle))
+	list = idle
 	st.pending.Set(list)
 	st.removal.Set(gateway.SessionRemoval{})
 	st.confirmOpen.Set(true)
@@ -185,7 +202,7 @@ func (st *State) confirmDelete(hub *session.Hub, act shared.Actions) {
 			return
 		}
 		if out.Failed > 0 {
-			st.Toast("settings-archive", "error", locales.ArchiveDeleteFailed(out.Failed), out.Reason)
+			st.Toast("settings-archive", "error", locales.ArchiveDeleteFailed(out.Failed), session.ErrorText(out.Reason))
 			return
 		}
 		st.Toast("settings-archive", "success", locales.ArchiveDeleted(len(list)), "")
@@ -219,6 +236,10 @@ func olderThan(entries []entry, now time.Time) []string {
 		}
 	}
 	return ids
+}
+
+func deletable(entries []entry) []entry {
+	return slices.DeleteFunc(slices.Clone(entries), func(e entry) bool { return e.running })
 }
 
 func idsOf(entries []entry) []string {

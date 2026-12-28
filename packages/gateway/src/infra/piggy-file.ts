@@ -17,7 +17,7 @@ export function scratchDir(sessionDir?: string, piggyHome?: string): string {
   return canonicalizePath(piggyHomeFile("scratch", sessionDir, piggyHome))
 }
 
-async function renameAside(from: string, to: string): Promise<void> {
+export async function renameWhenFree(from: string, to: string): Promise<void> {
   for (let attempt = 0; ; attempt += 1) {
     try {
       await rename(from, to)
@@ -42,7 +42,7 @@ export async function writeTextAtomic(
 
   try {
     await writeFile(temp, content, options.mode === undefined ? undefined : { mode: options.mode })
-    await renameAside(temp, path)
+    await renameWhenFree(temp, path)
   } catch (error) {
     await rm(temp, { force: true })
     throw error

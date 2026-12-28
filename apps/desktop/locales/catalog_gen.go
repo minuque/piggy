@@ -8350,6 +8350,18 @@ func (msgs Messages) ReasonFolderOpen() string {
 	return Catalog.Format(msgs.locale, "reasonFolderOpen", nil)
 }
 
+// ReasonFilesInUse says "files in its folder are in use by another program"
+// in the language the app shows.
+func ReasonFilesInUse() string {
+	return Catalog.Say("reasonFilesInUse", nil)
+}
+
+// ReasonFilesInUse says "files in its folder are in use by another program"
+// in the language of msgs.
+func (msgs Messages) ReasonFilesInUse() string {
+	return Catalog.Format(msgs.locale, "reasonFilesInUse", nil)
+}
+
 // ReasonFolderBusy says "another session is writing in this folder"
 // in the language the app shows.
 func ReasonFolderBusy() string {
@@ -11240,6 +11252,18 @@ func ArchiveDeleteBody(size string) string {
 // in the language of msgs.
 func (msgs Messages) ArchiveDeleteBody(size string) string {
 	return Catalog.Format(msgs.locale, "archiveDeleteBody", map[string]any{"size": size})
+}
+
+// ArchiveDeleteSkipped says "{count, plural, one {# more is still running and stays} other {# more are still running and stay}}."
+// in the language the app shows.
+func ArchiveDeleteSkipped(count int) string {
+	return Catalog.Say("archiveDeleteSkipped", map[string]any{"count": count})
+}
+
+// ArchiveDeleteSkipped says "{count, plural, one {# more is still running and stays} other {# more are still running and stay}}."
+// in the language of msgs.
+func (msgs Messages) ArchiveDeleteSkipped(count int) string {
+	return Catalog.Format(msgs.locale, "archiveDeleteSkipped", map[string]any{"count": count})
 }
 
 // ArchiveDeleteFiles says "Includes {count, plural, one {# file} other {# files}} in the session folders."

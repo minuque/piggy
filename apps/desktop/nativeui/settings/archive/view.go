@@ -118,7 +118,10 @@ func toolbarRow(children func()) {
 func viewTools(st *State, rows func() []entry) {
 	toolbarRow(func() {
 		kit.SearchField(st.query, locales.ArchiveSearch(), "archive-search").Style(s.Grow(1), s.MinWidth(0))
-		kit.Select(st.sort, []string{locales.ArchiveSortRecent(), locales.ArchiveSortOldest(), locales.ArchiveSortLargest()}).
+		labels := sortLabels()
+		picked := ui.NewSignal(labels[st.sort.Peek()])
+		ui.Watch(picked.Get, func(label, _ string) { st.sort.Set(sortOrder(slices.Index(labels, label))) })
+		kit.Select(picked, labels).
 			Key("archive-sort").Label(locales.ArchiveSort())
 		ui.Show(func() bool { return len(olderThan(rows(), time.Now())) > 0 }, func() {
 			kit.SecondaryButton(locales.ArchiveSelectOld()).Key("archive-select-old").OnClick(func() {
@@ -139,7 +142,7 @@ func viewSelectionBar(st *State, hub *session.Hub) {
 		kit.SecondaryButton(locales.SidebarRestoreShort()).Key("archive-restore").Disabled(st.deleting.Get).OnClick(func() {
 			hub.RestoreSessions(idsOf(st.picked()))
 		})
-		kit.DangerButton(locales.CommonDelete()).Key("archive-delete").Disabled(st.deleting.Get).OnClick(func() {
+		kit.DangerButton(locales.CommonDelete()).Key("archive-delete").Disabled(func() bool { return st.deleting.Get() || len(deletable(st.picked())) == 0 }).OnClick(func() {
 			st.requestDelete(hub, st.picked())
 		})
 	})
@@ -171,6 +174,9 @@ func viewSelectAll(st *State, rows func() []entry) {
 		ui.Spacer()
 		ui.Text(func() string {
 			list := rows()
+			if len(list) == len(st.entries.Get()) {
+				return ""
+			}
 			return locales.ArchiveSummary(len(list), kit.FormatSize(bytesOf(list)))
 		}).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"))
 	})
@@ -196,7 +202,7 @@ func viewList(st *State, hub *session.Hub, act shared.Actions, rows *ui.Memo[[]e
 	list.Key("archive-list")
 	list.Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Gap(theme.SpaceHalf))
 	ui.Watch(func() string {
-		return strings.Join([]string{st.project.Get(), st.query.Get(), st.sort.Get()}, "\x00")
+		return strings.Join([]string{st.project.Get(), st.query.Get(), strconv.Itoa(int(st.sort.Get()))}, "\x00")
 	}, func(_, _ string) {
 		if len(rows.Peek()) > 0 {
 			list.ScrollTo(0, s.Start)
@@ -221,7 +227,7 @@ func viewSessionRow(st *State, hub *session.Hub, e entry, row ui.ListRow, open f
 		kit.MenuItem(m, locales.SidebarRestore(), "rotate-ccw", func() { hub.RestoreSessions([]string{e.id}) })
 		m.Separator()
 		kit.DangerItem(m, locales.SidebarDeleteSession(), "trash", func() { st.requestDelete(hub, []entry{e}) }).
-			Disabled(!hub.CanDeleteSession(e.id))
+			Disabled(e.running)
 	})
 	line.Children(func() {
 		ui.Box().Style(s.Width(checkWidth), s.NoShrink(true)).IgnoreInput(true).Children(func() {
@@ -238,7 +244,7 @@ func viewSessionRow(st *State, hub *session.Hub, e entry, row ui.ListRow, open f
 			})
 			rowAction("archive-delete:"+e.id, "trash", locales.CommonDelete(), s.Palette.Danger, func() {
 				st.requestDelete(hub, []entry{e})
-			})
+			}).Disabled(e.running)
 		}, func() {
 			rowMeta(session.FormatAge(e.archivedAt, time.Now()))
 			size := ""
@@ -262,9 +268,9 @@ func rowMeta(text string) {
 	)
 }
 
-func rowAction(key, icon, label string, hover s.Color, onClick func()) {
+func rowAction(key, icon, label string, hover s.Color, onClick func()) ui.Element {
 	btn := kit.SquareButton(label, theme.ControlMD).Key(key).Tooltip(label).OnClick(onClick)
-	btn.Children(func() { theme.ToneGlyphFor(btn, icon, theme.IconMD, hover) })
+	return btn.Children(func() { theme.ToneGlyphFor(btn, icon, theme.IconMD, hover) })
 }
 
 func ViewDeleteConfirm(st *State, hub *session.Hub, act shared.Actions) {
@@ -280,16 +286,19 @@ func ViewDeleteConfirm(st *State, hub *session.Hub, act shared.Actions) {
 				ui.Text(list[0].title).Style(s.TextColor(s.Palette.TextMuted))
 			}
 			ui.Text(locales.ArchiveDeleteBody(kit.FormatSize(bytesOf(list)))).Style(s.TextColor(s.Palette.TextMuted))
+			if running := st.running.Get(); running > 0 {
+				ui.Text(locales.ArchiveDeleteSkipped(running)).Style(s.TextColor(s.Palette.TextMuted))
+			}
 			removal := st.removal.Get()
 			if removal.Subagents > 0 {
 				ui.Text(locales.DeleteSubagents(removal.Subagents)).Style(s.TextColor(s.Palette.TextMuted))
 			}
 			if removal.Files > 0 {
 				ui.Text(locales.ArchiveDeleteFiles(removal.Files)).Style(s.FontWeight(theme.WeightMedium))
-				if len(list) == 1 && act.OpenPath != nil {
+				if act.OpenPath != nil && removal.Folder != "" {
 					kit.SmallButton(kit.ButtonSecondary, locales.DeleteOpenFolder()).Key("archive-open-folder").
 						Style(s.AlignSelf(s.Start)).
-						OnClick(func() { act.OpenPath(list[0].folder) })
+						OnClick(func() { act.OpenPath(removal.Folder) })
 				}
 			}
 		})

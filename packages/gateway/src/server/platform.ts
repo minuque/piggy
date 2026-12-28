@@ -76,25 +76,28 @@ async function removeSessions(
 
   if (plan.files > 0 && !discardFiles)
     throw new HttpError(409, "SESSION_FILES", `会话目录里还有 ${plan.files} 个文件`)
-  const failed = new Map<string, string>()
-  const ready: string[] = []
+  const failures = new Map<readonly string[], string>()
 
-  for (const id of plan.ids) {
-    const parent = plan.parentOf.get(id)
-
+  for (const group of plan.groups) {
     try {
-      if (!failed.has(id)) {
-        await deps.sessions.evictSession(id)
-        ready.push(id)
-      }
+      for (const id of group) await deps.sessions.evictSession(id)
     } catch (error) {
       if (!(error instanceof GatewayError)) throw error
-      failed.set(id, error.message)
+      failures.set(group, error.message)
     }
-
-    const message = failed.get(id)
-    if (parent !== undefined && message !== undefined) failed.set(parent, message)
   }
+
+  const blocked = await deps.hostService.discardFolders(
+    plan.groups.filter((group) => !failures.has(group)).flat(),
+    { discardFiles },
+  )
+
+  for (const group of plan.groups) {
+    const id = group.find((member) => blocked.has(member))
+    if (id !== undefined) failures.set(group, blocked.get(id)!)
+  }
+
+  const ready = plan.groups.filter((group) => !failures.has(group)).flat()
 
   if (ready.length > 0) await deps.hostService.deleteSessions(ready, { discardFiles })
   await deps.sessionArchives.remove(ready)
@@ -105,7 +108,14 @@ async function removeSessions(
     await deps.boards.forget(id)
   }
 
-  return { deleted: ready, failed: [...failed].map(([id, message]) => ({ id, message })) }
+  const requested = new Set(ids)
+
+  return {
+    deleted: ready,
+    failed: [...failures].flatMap(([group, message]) =>
+      group.filter((id) => requested.has(id)).map((id) => ({ id, message })),
+    ),
+  }
 }
 
 const platformRoutes = {
@@ -230,10 +240,10 @@ const platformRoutes = {
   },
 
   "POST /api/v1/platform/session-removal": async (ctx) => {
-    const { files, subagents } = await ctx.deps.hostService.removalPlan(
+    const { files, folder, subagents } = await ctx.deps.hostService.removalPlan(
       sessionIds(await ctx.json()),
     )
-    return { files, subagents }
+    return { files, ...(folder ? { folder } : {}), subagents }
   },
 
   "POST /api/v1/platform/delete-sessions": async (ctx) => {

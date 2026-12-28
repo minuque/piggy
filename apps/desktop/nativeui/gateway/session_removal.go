@@ -1,8 +1,9 @@
 package gateway
 
 type SessionRemoval struct {
-	Files     int `json:"files"`
-	Subagents int `json:"subagents"`
+	Files     int    `json:"files"`
+	Folder    string `json:"folder"`
+	Subagents int    `json:"subagents"`
 }
 
 type SessionFailure struct {

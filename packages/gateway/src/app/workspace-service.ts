@@ -18,7 +18,9 @@ import {
   type WorktreeHandoff,
 } from "../domains/workspace/index.js"
 import { canonicalizePath, isPathWithin } from "../infra/directory.js"
-import { piggyHomeFile, scratchDir } from "../infra/piggy-file.js"
+import { piggyHomeFile, renameWhenFree, scratchDir } from "../infra/piggy-file.js"
+
+const DOOMED_SUFFIX = ".deleting"
 
 export interface WorkspaceServiceOptions {
   sessionDir?: string | undefined
@@ -169,7 +171,22 @@ export class WorkspaceService {
         "invalid_request",
         `${path} still holds ${files} file(s); force discards them`,
       )
-    await rm(key, { recursive: true, force: true, maxRetries: 5 })
+    const doomed = `${key}${DOOMED_SUFFIX}`
+
+    try {
+      await renameWhenFree(key, doomed)
+    } catch (error) {
+      const { code } = error as NodeJS.ErrnoException
+
+      if (code === "ENOENT") return
+      if (code === "EBUSY" || code === "EPERM" || code === "EACCES")
+        throw new SessionBusyError(`Files in ${path} are in use by another program`)
+      throw error
+    }
+
+    await rm(doomed, { recursive: true, force: true, maxRetries: 5 }).catch((error: unknown) =>
+      console.error(`could not clear ${doomed}:`, error),
+    )
   }
 
   async reclaimable(cwd: string): Promise<string | undefined> {

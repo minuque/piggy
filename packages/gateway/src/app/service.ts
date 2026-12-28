@@ -77,12 +77,18 @@ import {
   WorkspaceGitStore,
   workspaceGitFile,
 } from "../domains/workspace/index.js"
-import { canonicalizePath, isPathWithin } from "../infra/directory.js"
+import { canonicalizePath } from "../infra/directory.js"
 import { createSharedEventBus } from "../infra/event-bus.js"
 import { piggyHomeFile } from "../infra/piggy-file.js"
 import { ExtensionAllowlist, extensionKey } from "../store/extension-allowlist.js"
 import { createDefaultRuntime, listSession, type ListedSession } from "./service-support.js"
 import { occupancyMode, reachesMcp, sessionToolOptions } from "./session-tools.js"
+import {
+  discardFolders,
+  planRemoval,
+  usesFolder,
+  type SessionRemovalPlan,
+} from "./session-removal.js"
 import { WorkspaceService, type WorkspaceGrant } from "./workspace-service.js"
 
 export type Runtime = Awaited<ReturnType<typeof ModelRuntime.create>>
@@ -104,17 +110,6 @@ export interface PiHostServiceOptions {
   events?: EventBus
   experimentalExtensions?: boolean
   worktreeBase?: string
-}
-
-export interface SessionRemovalPlan {
-  ids: string[]
-  parentOf: ReadonlyMap<string, string>
-  files: number
-  subagents: number
-}
-
-function usesFolder(sessions: readonly SessionMetadata[], root: string): boolean {
-  return sessions.some(({ cwd }) => cwd !== undefined && isPathWithin(root, cwd))
 }
 
 export interface SubagentOptions extends Omit<SubagentSpec, "sessionId" | "parentSessionId"> {
@@ -679,40 +674,14 @@ export class PiHostService implements SessionService {
   }
 
   async removalPlan(sessionIds: readonly string[]): Promise<SessionRemovalPlan> {
-    const sessions = await this.sessionMetadata()
-    const children = new Map<string, string[]>()
+    return planRemoval(await this.sessionMetadata(), sessionIds, this.workspace)
+  }
 
-    for (const { id, subagent, parentSessionId } of sessions)
-      if (subagent && parentSessionId)
-        children.set(parentSessionId, [...(children.get(parentSessionId) ?? []), id])
-    const order = new Set<string>()
-    const visit = (id: string) => {
-      if (order.has(id)) return
-      for (const child of children.get(id) ?? []) visit(child)
-      order.add(id)
-    }
-
-    for (const id of sessionIds) visit(id)
-    const requested = new Set(sessionIds)
-    const doomed = sessions.filter(({ id }) => order.has(id))
-    const kept = sessions.filter(({ id }) => !order.has(id))
-    const folders = new Set(
-      doomed.flatMap(({ cwd }) => (cwd && this.workspace.isScratch(cwd) ? [cwd] : [])),
-    )
-    let files = 0
-
-    for (const folder of folders)
-      if (!usesFolder(kept, folder)) files += await this.workspace.scratchFiles(folder)
-    return {
-      ids: [...order],
-      parentOf: new Map(
-        doomed.flatMap(({ id, subagent, parentSessionId }) =>
-          subagent && parentSessionId ? [[id, parentSessionId] as const] : [],
-        ),
-      ),
-      files,
-      subagents: [...order].filter((id) => !requested.has(id)).length,
-    }
+  async discardFolders(
+    sessionIds: readonly string[],
+    options: { discardFiles?: boolean } = {},
+  ): Promise<Map<string, string>> {
+    return discardFolders(await this.sessionMetadata(), sessionIds, this.workspace, options)
   }
 
   async deleteSessions(

@@ -19,7 +19,7 @@ type folderClient struct {
 }
 
 func (c *folderClient) SessionRemoval(context.Context, []string) (gateway.SessionRemoval, error) {
-	return gateway.SessionRemoval{Files: 3, Subagents: 1}, nil
+	return gateway.SessionRemoval{Files: 3, Folder: "/home/.piggy/scratch/chat", Subagents: 1}, nil
 }
 
 func (c *folderClient) DeleteSessions(_ context.Context, ids []string, discardFiles bool) (*gateway.DeleteSessionsResponse, error) {

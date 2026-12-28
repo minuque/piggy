@@ -29,6 +29,7 @@ var errorReasons = []struct {
 	{regexp.MustCompile(`A merge is already under way`), locales.ReasonMerging},
 	{regexp.MustCompile(`^(?:Task \S+|The session) is still running|^Session is busy`), locales.ReasonStillRunning},
 	{regexp.MustCompile(`^Session \S+ is still open in`), locales.ReasonFolderOpen},
+	{regexp.MustCompile(`^Files in .+ are in use by another program`), locales.ReasonFilesInUse},
 	{regexp.MustCompile(`^Another session is writing in`), locales.ReasonFolderBusy},
 	{regexp.MustCompile(`^Not a Git repository|^Git state is unreadable`), locales.ReasonNotGit},
 	{regexp.MustCompile(`^The repository has no commits yet`), locales.ReasonNoCommits},

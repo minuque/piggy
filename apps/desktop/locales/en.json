@@ -994,6 +994,7 @@
   "reasonWorktreeFailed": "Git could not create the worktree",
   "reasonStillRunning": "it is still running; wait for it or stop it first",
   "reasonFolderOpen": "a session is still using this folder",
+  "reasonFilesInUse": "files in its folder are in use by another program",
   "reasonFolderBusy": "another session is writing in this folder",
   "reasonNotGit": "this folder is not a Git repository",
   "reasonNoCommits": "the repository has no commits yet",
@@ -1381,6 +1382,14 @@
     "placeholders": {
       "size": {
         "type": "String"
+      }
+    }
+  },
+  "archiveDeleteSkipped": "{count, plural, one {# more is still running and stays} other {# more are still running and stay}}.",
+  "@archiveDeleteSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
       }
     }
   },

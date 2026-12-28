@@ -482,10 +482,10 @@ func viewSessionDeleteConfirm(st *State, hub *session.Hub, act Actions) {
 			}
 			if removal.Files > 0 {
 				ui.Text(locales.DeleteSessionFiles(removal.Files)).Style(style.FontWeight(theme.WeightMedium))
-				if act.OpenPath != nil {
+				if act.OpenPath != nil && removal.Folder != "" {
 					kit.SmallButton(kit.ButtonSecondary, locales.DeleteOpenFolder()).Key("delete-open-folder").
 						Style(style.AlignSelf(style.Start)).
-						OnClick(func() { act.OpenPath(sess.Cwd) })
+						OnClick(func() { act.OpenPath(removal.Folder) })
 				}
 			}
 		})

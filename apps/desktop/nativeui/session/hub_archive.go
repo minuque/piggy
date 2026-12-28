@@ -2,6 +2,7 @@ package session
 
 import (
 	"context"
+	"maps"
 	"time"
 
 	"github.com/minuque/piggy/apps/desktop/locales"
@@ -70,6 +71,13 @@ func (h *Hub) RestoreSessions(ids []string) {
 			text = locales.ArchiveRestored(len(restored))
 		}
 		h.actionNotice(text, func() {
+			maps.DeleteFunc(archivedAt, func(id string, _ int64) bool {
+				_, exists := h.SessionByID(id)
+				return !exists
+			})
+			if len(archivedAt) == 0 {
+				return
+			}
 			h.patchArchives(func(ctx context.Context) (map[string]int64, error) {
 				return h.Client.RearchiveSessions(ctx, archivedAt)
 			}, func() { h.Notify("success", locales.SessionArchived()) })

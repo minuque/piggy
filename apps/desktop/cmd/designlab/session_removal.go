@@ -15,6 +15,9 @@ func (c *labClient) SessionRemoval(_ context.Context, ids []string) (gateway.Ses
 	for _, s := range c.world.sessions {
 		if slices.Contains(ids, s.meta.ID) {
 			removal.Files += s.folderFiles
+			if s.folderFiles > 0 {
+				removal.Folder = s.meta.Cwd
+			}
 		} else if s.meta.Subagent && slices.Contains(ids, s.meta.ParentSessionID) {
 			removal.Subagents++
 		}
