@@ -462,7 +462,6 @@ func viewMaterialEdgeTokens() {
 					theme.GlassPane(ui.Box().Style(
 						s.Width(s.Fill),
 						s.Height(s.Fill),
-						s.Background(theme.SurfaceCard),
 						s.Align(s.Center),
 						s.Justify(s.Center),
 					), theme.RadiusXL, func() bool { return mat }).Children(func() {

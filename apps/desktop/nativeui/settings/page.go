@@ -234,7 +234,6 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, mo
 		theme.GlassPane(ui.Column().Style(
 			s.Width(s.Fill),
 			s.Height(s.Fill),
-			s.Background(s.Palette.Background),
 			s.Overflow(s.Clip),
 		), theme.RadiusLG, theme.GlassMaterial(ts)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Padding(theme.Space3, theme.Space4, theme.Space3, theme.Space7), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {

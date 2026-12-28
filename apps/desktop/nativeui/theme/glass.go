@@ -1,6 +1,8 @@
 package theme
 
 import (
+	"math"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
@@ -65,6 +67,7 @@ func GlassPane(pane ui.Element, radius float32, material func() bool) ui.Element
 	ui.Watch(material, func(_, _ bool) { pane.Repaint() })
 	return pane.Style(
 		s.Radius(radius),
+		s.Background(s.Palette.Background),
 		s.BorderWidth(PaneBorder),
 		s.BorderColor(func() s.Color {
 			if material() {
@@ -82,6 +85,9 @@ func GlassPane(pane ui.Element, radius float32, material func() bool) ui.Element
 		if !material() {
 			return
 		}
+		px := float64(PaneBorder * p.Scale())
+		rimEnd := float32(math.Round(px)+math.Ceil(px)) / p.Scale()
+		p.Border(r, s.Palette.Background, rimEnd, radius)
 		radii := [4]float32{radius, radius, radius, radius}
 		for _, rim := range glassPaneRim {
 			p.InsetShadowRadii(r, radii, PaneBorder, rim.X, rim.Y, rim.Blur, rim.Spread, rim.Color)
