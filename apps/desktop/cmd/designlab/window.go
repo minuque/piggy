@@ -6,12 +6,12 @@ import (
 )
 
 var (
-	labWidth    int
-	labHeight   int
-	labScale    = 1
-	labNoState  bool
-	labHeadless bool
-	labHidden   bool
+	labWidth      int
+	labHeight     int
+	labScale      = 1
+	labNoState    bool
+	labHeadless   bool
+	labHidden     bool
 	labBare       bool
 	labPartFilter string
 	labControl    string

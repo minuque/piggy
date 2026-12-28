@@ -125,7 +125,7 @@ func viewExtPathLink(ts *theme.ThemeState, extPath, subtitle string, openPath fu
 	target := filepath.Dir(subtitle)
 	btn := ui.ButtonBase().
 		Group().
-		Key("ext-open-loc:" + extPath).
+		Key("ext-open-loc:"+extPath).
 		Label(subtitle).
 		Tooltip(locales.ExtOpenLocation()).
 		Style(

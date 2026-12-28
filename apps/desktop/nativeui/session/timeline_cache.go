@@ -175,11 +175,11 @@ type timelineKey struct {
 }
 
 type Timeline struct {
-	state   *TranscriptState
-	rev     uint64
-	items   []gateway.TranscriptItem
-	key     timelineKey
-	memo    timelineMemo
+	state *TranscriptState
+	rev   uint64
+	items []gateway.TranscriptItem
+	key   timelineKey
+	memo  timelineMemo
 
 	rows    []TimelineRow
 	settled int

@@ -100,7 +100,7 @@ func viewPositionPicker(
 							return notifyPositionLabel(pos)
 						}
 						spot := ui.ButtonBase().
-							Key(keyPrefix + ":" + pos).
+							Key(keyPrefix+":"+pos).
 							Role(ui.RoleRadio).
 							Label(tip).
 							Tooltip(tip).

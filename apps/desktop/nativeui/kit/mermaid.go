@@ -18,14 +18,14 @@ import (
 )
 
 const (
-	mermaidRenderTimeout  = 1500 * time.Millisecond
+	mermaidRenderTimeout   = 1500 * time.Millisecond
 	DefaultMermaidCacheCap = 64
-	mermaidDefaultMaxW    = 740.0
-	mermaidDefaultPadPx   = 12.0
-	mermaidFontSize       = 14.0
-	mermaidRadiusPx       = "4"
-	mermaidColorMixPrefix = "color-mix(in srgb,var(--_a) "
-	mermaidColorMixSuffix = "%,var(--_bg))"
+	mermaidDefaultMaxW     = 740.0
+	mermaidDefaultPadPx    = 12.0
+	mermaidFontSize        = 14.0
+	mermaidRadiusPx        = "4"
+	mermaidColorMixPrefix  = "color-mix(in srgb,var(--_a) "
+	mermaidColorMixSuffix  = "%,var(--_bg))"
 )
 
 var mermaidDialectHeaders = map[string]string{

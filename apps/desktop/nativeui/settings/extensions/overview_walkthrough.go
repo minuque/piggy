@@ -233,7 +233,7 @@ func viewSandboxChoices(ov *extOverviewState, extPath string, sb *gateway.Extens
 		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 			canSubmit := selectedID != "" || strings.TrimSpace(ov.SandboxCustom.Get()) != ""
 			kit.PrimaryButton(locales.ExtOverviewSubmit()).
-				Key("ext-sb-submit:"+extPath).
+				Key("ext-sb-submit:" + extPath).
 				Disabled(!canSubmit).
 				OnClick(func() {
 					if selectedID == "" && strings.TrimSpace(ov.SandboxCustom.Peek()) == "" {
@@ -242,7 +242,7 @@ func viewSandboxChoices(ov *extOverviewState, extPath string, sb *gateway.Extens
 					ov.SandboxSubmitted.Set(true)
 				})
 			kit.GhostButton(locales.ExtOverviewReset()).
-				Key("ext-sb-reset:"+extPath).
+				Key("ext-sb-reset:" + extPath).
 				OnClick(func() {
 					ov.SandboxSelected.Set("")
 					ov.SandboxCustom.Set("")
@@ -303,7 +303,7 @@ func viewSandboxActions(ov *extOverviewState, extPath string, sb *gateway.Extens
 		if activeID != "" {
 			ui.Row().Style(s.Width(s.Fill), s.Justify(s.End)).Children(func() {
 				kit.GhostButton(locales.ExtOverviewReset()).
-					Key("ext-sb-act-reset:"+extPath).
+					Key("ext-sb-act-reset:" + extPath).
 					OnClick(func() {
 						ov.SandboxActionID.Set("")
 					})
