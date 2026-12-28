@@ -70,6 +70,7 @@ export async function branchSideChat(
     parentSessionId: sessionId,
     ...(leafId ? { forkedFromEntryId: leafId } : {}),
   } satisfies SideChatSpec)
+  if (manager.getSessionName()) manager.appendSessionInfo("")
   if (model) manager.appendModelChange(model.provider, model.id)
   manager.appendThinkingLevelChange(thinkingLevel)
   return manager

@@ -131,8 +131,10 @@ export async function runWorkspaceScenario(binPath) {
         await app.pressKey("view-files")
         await app.waitForKey("workspace-panel")
         await app.waitForNoKey("board-panel")
+        await app.waitForNoKey("ws-file-filter")
 
         await app.pressKey("ws-tree-toggle")
+        await app.waitForKey("ws-file-filter")
         await app.focusKey("ws-file-filter")
         await app.type("? workspace_sentinel_token")
         await app.waitForText("L4", 10_000)

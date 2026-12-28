@@ -32,7 +32,8 @@ const (
 	paneHeadH          float32 = 40
 	minimapW           float32 = 72
 	minimapMinRowW     float32 = 560
-	treeAutoFoldW      float32 = 620
+	treeAutoFoldW      float32 = 540
+	treeAutoExpandW    float32 = 700
 	DefaultCommitsH    float32 = 210
 	minCommitsH        float32 = 96
 	minRailTreeH       float32 = 120

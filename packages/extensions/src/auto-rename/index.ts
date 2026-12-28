@@ -3,7 +3,9 @@ import {
   SettingsManager,
   type ExtensionAPI,
   type ExtensionContext,
+  type SessionEntry,
 } from "@earendil-works/pi-coding-agent"
+import { SIDECHAT_ENTRY } from "@piggy/protocol"
 
 import { loadAutoRenameConfig, type AutoRenameConfig, type AutoRenameLanguage } from "./config.ts"
 import { configuredModel, extractMessageText, usableModel } from "../model-call.ts"
@@ -16,11 +18,25 @@ function truncate(text: string, limit: number): string {
   return text.length > limit ? `${text.slice(0, limit)}…` : text
 }
 
+function scopedBranch(ctx: Pick<ExtensionContext, "sessionManager">): readonly SessionEntry[] {
+  const branch = ctx.sessionManager.getBranch()
+
+  for (let index = branch.length - 1; index >= 0; index -= 1) {
+    const entry = branch[index]!
+
+    if (entry.type === "custom" && entry.customType === SIDECHAT_ENTRY) {
+      return branch.slice(index + 1)
+    }
+  }
+
+  return branch
+}
+
 export function collectSnippet(
   ctx: Pick<ExtensionContext, "sessionManager">,
   options: { includeAssistant: boolean; fallbackUserText?: string },
 ): { userCount: number; snippet: string } {
-  const branch = ctx.sessionManager.getBranch()
+  const branch = scopedBranch(ctx)
   const users: string[] = []
   const assistants: string[] = []
 
@@ -54,14 +70,12 @@ export function collectSnippet(
 }
 
 function hasAssistantReply(ctx: Pick<ExtensionContext, "sessionManager">): boolean {
-  return ctx.sessionManager
-    .getBranch()
-    .some(
-      (entry) =>
-        entry.type === "message" &&
-        entry.message.role === "assistant" &&
-        extractMessageText(entry.message.content) !== "",
-    )
+  return scopedBranch(ctx).some(
+    (entry) =>
+      entry.type === "message" &&
+      entry.message.role === "assistant" &&
+      extractMessageText(entry.message.content) !== "",
+  )
 }
 
 export function buildTitlePrompt(

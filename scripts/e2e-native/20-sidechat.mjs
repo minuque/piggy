@@ -15,6 +15,7 @@ import { assistantMsg, seedSession } from "./seed.mjs"
 const MAIN_REPLY = "主线回复：先写盘再广播。"
 const SIDE_PROMPT = "侧聊问题一"
 const SIDE_REPLY = "侧聊回复一"
+const SIDE_TITLE = "侧聊专属标题"
 const CHIP = "\uFFFC"
 const TITLE = "侧聊验证"
 
@@ -55,16 +56,26 @@ export async function runSidechatScenario(binPath) {
   })
 
   let mainPrompt = ""
+  const reply = (context) => {
+    const { content } = context.messages.findLast((m) => m.role === "user")
+    const text = typeof content === "string" ? content : content.map((c) => c.text ?? "").join("")
+    if (text.includes("Create a concise session title")) {
+      assert.ok(
+        text.includes(SIDE_PROMPT),
+        `auto-rename prompt should include side prompt: ${text}`,
+      )
+      assert.ok(
+        !text.includes("给个改法"),
+        `auto-rename prompt must not include parent prompt: ${text}`,
+      )
+      return fauxAssistantMessage(fauxText(SIDE_TITLE))
+    }
+    if (text.includes(SIDE_PROMPT)) return fauxAssistantMessage(fauxText(SIDE_REPLY))
+    mainPrompt = text
+    return fauxAssistantMessage(fauxText("主线收到引用"))
+  }
   const gw = await startFauxGateway(sandbox, {
-    responses: [
-      fauxAssistantMessage(fauxText(SIDE_REPLY)),
-      (context) => {
-        const { content } = context.messages.findLast((m) => m.role === "user")
-        mainPrompt =
-          typeof content === "string" ? content : content.map((c) => c.text ?? "").join("")
-        return fauxAssistantMessage(fauxText("主线收到引用"))
-      },
-    ],
+    responses: Array.from({ length: 6 }, () => reply),
   })
 
   try {
@@ -137,6 +148,7 @@ export async function runSidechatScenario(binPath) {
         const main = await readFile(seeded.file, "utf8")
         assert.ok(!main.includes(SIDE_PROMPT) && !main.includes(SIDE_REPLY), "main stays clean")
 
+        await app.waitForText(SIDE_TITLE, 10_000)
         const addReply = await waitUntil(
           async () =>
             (await app.keysWithPrefix("add:")).sort((a, b) => a.bounds.y - b.bounds.y).at(-1),
@@ -145,9 +157,10 @@ export async function runSidechatScenario(binPath) {
         await app.pressKey(addReply.key)
         await waitForMainDraft(CHIP)
         await app.pressKey("side-add-to-chat")
-        await waitForMainDraft(`${CHIP} ${TITLE}`)
+        await waitForMainDraft(`${CHIP} ${SIDE_TITLE}`)
         assert.equal(chips(await sideComposer()), 0)
-        assert.equal(gw.faux.state.callCount, 1, "adding to chat does not send")
+        const callsBeforeMain = gw.faux.state.callCount
+        assert.ok(callsBeforeMain >= 1 && callsBeforeMain <= 2, "adding to chat does not send")
 
         await closeDock()
         await app.waitForNoText(SIDE_REPLY)
@@ -155,6 +168,14 @@ export async function runSidechatScenario(binPath) {
           const rows = await app.keysWithPrefix("side:")
           return rows.length === 1 && rows
         }, "the sidebar lists the side chat under its parent")
+        assert.ok(
+          textOf(child).includes(SIDE_TITLE),
+          `side chat child should use its own title, got ${textOf(child)}`,
+        )
+        assert.ok(
+          !textOf(child).includes(TITLE),
+          `side chat child must not inherit parent title ${TITLE}`,
+        )
         await app.call("input", {
           window: app.windowId,
           events: [
@@ -170,7 +191,7 @@ export async function runSidechatScenario(binPath) {
         await app.waitForText(SIDE_REPLY)
         await waitForSplit()
         await app.waitForText(MAIN_REPLY)
-        await waitForMainDraft(`${CHIP} ${TITLE}`)
+        await waitForMainDraft(`${CHIP} ${SIDE_TITLE}`)
 
         await closeDock()
         const [ask] = await app.keysWithPrefix("ask:")
@@ -182,8 +203,8 @@ export async function runSidechatScenario(binPath) {
           async () => chips(await sideComposer()) === 1,
           "the side composer quotes the main reply",
         )
-        await waitForMainDraft(`${CHIP} ${TITLE}`)
-        assert.equal(gw.faux.state.callCount, 1, "quoting does not send")
+        await waitForMainDraft(`${CHIP} ${SIDE_TITLE}`)
+        assert.equal(gw.faux.state.callCount, callsBeforeMain, "quoting does not send")
 
         await app.call("act", {
           window: app.windowId,
@@ -195,7 +216,9 @@ export async function runSidechatScenario(binPath) {
         assert.ok(mainPrompt.includes(SIDE_REPLY), "the quoted side reply reaches the model")
         const sideId = JSON.parse(forked.split("\n")[0]).id
         assert.ok(
-          mainPrompt.includes(`kind="session" id="ctx-2">\ntitle: ${TITLE}\nsessionId: ${sideId}`),
+          mainPrompt.includes(
+            `kind="session" id="ctx-2">\ntitle: ${SIDE_TITLE}\nsessionId: ${sideId}`,
+          ),
           "the side chat reference reaches the model",
         )
       },

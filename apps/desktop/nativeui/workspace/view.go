@@ -91,11 +91,13 @@ func (st *State) syncTreeAutoFold(width float32, canFold bool) {
 		}
 		return
 	}
-	st.treePinnedNarrow = false
-	if st.treeAutoHidden {
-		st.treeAutoHidden = false
-		if !st.TreeOpen.Peek() {
-			st.TreeOpen.Set(true)
+	if width >= treeAutoExpandW || !canFold {
+		st.treePinnedNarrow = false
+		if st.treeAutoHidden {
+			st.treeAutoHidden = false
+			if !st.TreeOpen.Peek() {
+				st.TreeOpen.Set(true)
+			}
 		}
 	}
 }

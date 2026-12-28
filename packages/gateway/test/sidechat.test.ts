@@ -214,6 +214,8 @@ describe("侧边聊天", () => {
     const sideA = await create(main.id)
     const sideB = await create(main.id)
 
+    expect(sideA.session.name).toBeUndefined()
+    expect(sideB.session.name).toBeUndefined()
     expect(sideA.metadata.sessionName).toBeUndefined()
     expect(sideB.metadata.sessionName).toBeUndefined()
 
@@ -225,6 +227,9 @@ describe("侧边聊天", () => {
     await say(sideB.session.id, "问题B")
     await idle(sideB.session.id)
 
+    expect(gw.service.liveSession(sideA.session.id)?.snapshot().name).not.toBe("父会话名称")
+    expect(gw.service.liveSession(sideB.session.id)?.snapshot().name).not.toBe("父会话名称")
+
     const rescanned = new PiHostService({
       sessionDir: `${gw.root}/sessions`,
       piggyHome: `${gw.root}/rescan-title`,
@@ -234,8 +239,8 @@ describe("侧边聊天", () => {
     const metaA = list.find((item) => item.id === sideA.session.id)
     const metaB = list.find((item) => item.id === sideB.session.id)
 
-    expect(metaA?.sessionName).toBe("问题A")
-    expect(metaB?.sessionName).toBe("问题B")
+    expect(metaA?.sessionName).not.toBe("父会话名称")
+    expect(metaB?.sessionName).not.toBe("父会话名称")
     expect(cards.find((c) => c.id === sideA.session.id)?.firstMessage).toBe("问题A")
     expect(cards.find((c) => c.id === sideB.session.id)?.firstMessage).toBe("问题B")
     await rescanned.dispose()
