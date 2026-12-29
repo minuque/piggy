@@ -40,14 +40,19 @@ func lightboxSourceKey(raw string) string {
 
 func (s *State) imageRef(spec ToolThumbSpec) kit.ImageRef {
 	ref := s.transcriptImage(spec.Data, spec.MimeType)
-	if spec.File == "" {
+	filePath := strings.TrimSpace(spec.File)
+	if filePath == "" || kit.IsBlockedLocalPath(filePath) {
 		return ref
+	}
+	diskPath := filePath
+	if resolved, ok := kit.ResolveLocalPath(filePath, s.activeCwd()); ok {
+		diskPath = resolved
 	}
 	inline := ref.Fetch
 	return kit.ImageRef{
-		Key: spec.File + "\x00" + ref.Key,
+		Key: diskPath + "\x00" + ref.Key,
 		Fetch: func(ctx context.Context) (kit.EncodedImage, error) {
-			if enc, err := kit.ReadImageFile(spec.File); err == nil {
+			if enc, err := kit.ReadImageFile(diskPath); err == nil {
 				return enc, nil
 			}
 			return inline(ctx)

@@ -138,12 +138,66 @@ func TestGeneratedImagesExcludedFromGroupHeaderThumbs(t *testing.T) {
 		},
 	}
 	thumbs := collectToolGroupThumbs(row)
-	if len(thumbs) != 1 || thumbs[0].Data != "data:image/png;base64,AA==" {
-		t.Fatalf("expected only read image in group header thumbs, got %+v", thumbs)
+	if len(thumbs) != 1 || thumbs[0].Data != "data:image/png;base64,AA==" || !thumbs[0].Attachable {
+		t.Fatalf("expected only attachable read image in group header thumbs, got %+v", thumbs)
 	}
 	gen := collectGeneratedImages(row)
-	if len(gen) != 1 || gen[0].kind != genImageReady {
-		t.Fatalf("expected 1 generated image item, got %+v", gen)
+	if len(gen) != 1 || gen[0].kind != genImageReady || !gen[0].spec.Attachable {
+		t.Fatalf("expected 1 attachable generated image item, got %+v", gen)
+	}
+}
+
+func TestAllImageProducerScenariosRouteToGeneratedImagesCard(t *testing.T) {
+	row := session.TimelineRow{
+		ID:   "g-all-img",
+		Role: "tools",
+		Steps: []session.ToolStep{
+			{Kind: "tool", Tool: &session.ToolCallEntry{
+				CallID:          "c-mcp",
+				ToolName:        "mcp__magpie__magpie_image__generate_image",
+				Target:          "poster",
+				ImageFiles:      []string{`C:\tmp\poster.png`},
+				GeneratedImages: true,
+			}},
+			{Kind: "tool", Tool: &session.ToolCallEntry{
+				CallID:          "c-cm",
+				ToolName:        "codemode",
+				Target:          "screenshot",
+				Images:          []gateway.ContentPart{{Type: "image", MimeType: "image/png", Data: "data:image/png;base64,AA=="}, {Type: "image", MimeType: "image/png", Data: "data:image/png;base64,BB=="}},
+				ImageFiles:      []string{`C:\tmp\shot1.png`},
+				IsError:         true,
+				GeneratedImages: true,
+			}},
+			{Kind: "tool", Tool: &session.ToolCallEntry{
+				CallID:          "c-run",
+				ToolName:        "mcp__magpie__magpie_image__generate_image",
+				Running:         true,
+				StartedAt:       1000,
+				GeneratedImages: true,
+			}},
+			{Kind: "tool", Tool: &session.ToolCallEntry{
+				CallID:   "c-read",
+				ToolName: "read",
+				Images:   []gateway.ContentPart{{Type: "image", MimeType: "image/png", Data: "data:image/png;base64,CC=="}},
+			}},
+		},
+	}
+	thumbs := collectToolGroupThumbs(row)
+	if len(thumbs) != 1 || thumbs[0].Data != "data:image/png;base64,CC==" || !thumbs[0].Attachable {
+		t.Fatalf("expected only attachable read image in group header, got %+v", thumbs)
+	}
+	gen := collectGeneratedImages(row)
+	if len(gen) != 4 {
+		t.Fatalf("expected 4 items (1 mcp + 2 codemode + 1 running), got %d: %+v", len(gen), gen)
+	}
+	if gen[0].kind != genImageReady || gen[0].spec.File != `C:\tmp\poster.png` || !gen[0].spec.Attachable {
+		t.Fatalf("unexpected mcp item: %+v", gen[0])
+	}
+	if gen[1].kind != genImageReady || gen[1].spec.File != `C:\tmp\shot1.png` || gen[2].kind != genImageReady || gen[2].spec.Data != "data:image/png;base64,BB==" {
+		t.Fatalf("codemode images lost or misbound: %+v %+v", gen[1], gen[2])
+	}
+	if gen[3].kind != genImageRunning {
+		t.Fatalf("expected running placeholder for mcp generator, got %+v", gen[3])
 	}
 }
 

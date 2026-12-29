@@ -62,6 +62,7 @@ func sameToolMeta(a, b *session.ToolCallEntry) bool {
 		a.Truncated == b.Truncated &&
 		a.ItemID == b.ItemID &&
 		a.ImageTotal() == b.ImageTotal() &&
+		a.GeneratedImages == b.GeneratedImages &&
 		slices.EqualFunc(a.Images, b.Images, func(x, y gateway.ContentPart) bool { return reflect.DeepEqual(x, y) }) &&
 		slices.Equal(a.ImageFiles, b.ImageFiles) &&
 		bytes.Equal(a.Details, b.Details)

@@ -141,7 +141,7 @@ function collectSavedImagePaths(texts: string[]): string[] {
 function collectTextImagePaths(texts: string[]): string[] {
   const paths: string[] = []
   for (const text of texts) {
-    const cleaned = text.replace(/https?:\/\/\S+/gi, " ")
+    const cleaned = text.replace(/https?:\/\/\S+/gi, " ").replace(/(?:\\\\|\/\/)\S+/g, " ")
     IMAGE_PATH_TOKEN_RE.lastIndex = 0
     for (const match of cleaned.matchAll(IMAGE_PATH_TOKEN_RE)) {
       const candidate = match[0]?.trim()

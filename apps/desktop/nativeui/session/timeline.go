@@ -27,9 +27,10 @@ type ToolCallEntry struct {
 	Removed    int
 	StartedAt  int64
 	EndedAt    int64
-	Images     []gateway.ContentPart
-	ImageFiles []string
-	Genui      *GenuiCard
+	Images          []gateway.ContentPart
+	ImageFiles      []string
+	GeneratedImages bool
+	Genui           *GenuiCard
 	cutShort   bool
 	args       map[string]any
 }

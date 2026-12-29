@@ -39,7 +39,7 @@ func collectGeneratedImages(row session.TimelineRow) []genImageItem {
 	var out []genImageItem
 	for idx, step := range row.Steps {
 		entry := step.Tool
-		if entry == nil || entry.ToolName != "generate_images" {
+		if entry == nil || !entry.IsGeneratedImages() {
 			continue
 		}
 		keyPrefix := fmt.Sprintf("%s:tl:%d", row.ID, idx)
@@ -50,7 +50,7 @@ func collectGeneratedImages(row session.TimelineRow) []genImageItem {
 				kind:      genImageRunning,
 				startedAt: entry.StartedAt,
 			})
-		case entry.IsError:
+		case entry.IsError && entry.ImageTotal() == 0:
 			subj, _ := session.ModelToolOf(entry)
 			reason := cmp.Or(session.FirstLine(strings.TrimSpace(subj.ErrorMessage)), session.FirstLine(strings.TrimSpace(entry.Output)), entry.Target)
 			out = append(out, genImageItem{
