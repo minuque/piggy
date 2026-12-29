@@ -14,11 +14,14 @@ import (
 )
 
 type ToolThumbSpec struct {
-	Key      string
-	Data     string
-	MimeType string
-	Title    string
-	File     string
+	Key        string
+	Data       string
+	MimeType   string
+	Title      string
+	File       string
+	Attachable bool
+	FileName   string
+	SourceKey  string
 }
 
 func collectToolGroupThumbs(row session.TimelineRow) []ToolThumbSpec {
@@ -35,7 +38,13 @@ func collectToolGroupThumbs(row session.TimelineRow) []ToolThumbSpec {
 func imageThumbs(keyPrefix, title string, images []gateway.ContentPart) []ToolThumbSpec {
 	out := make([]ToolThumbSpec, len(images))
 	for i, img := range images {
-		out[i] = ToolThumbSpec{Key: fmt.Sprintf("%s:%d", keyPrefix, i), Data: img.Data, MimeType: img.MimeType, Title: title}
+		out[i] = ToolThumbSpec{
+			Key:       fmt.Sprintf("%s:%d", keyPrefix, i),
+			Data:      img.Data,
+			MimeType:  img.MimeType,
+			Title:     title,
+			SourceKey: lightboxSourceKey(img.Data),
+		}
 	}
 	return out
 }
@@ -145,7 +154,11 @@ func viewToolMiniThumbs(ts *theme.ThemeState, st *State, keyPrefix string, specs
 
 func viewImageThumbnails(st *State, keyPrefix string, images []gateway.ContentPart, title string, thumbW, thumbH float32, fit ui.Fit, alignEnd bool) {
 	displayTitle := cmp.Or(strings.TrimSpace(title), locales.ImageLabel())
-	viewThumbnails(st, keyPrefix, imageThumbs(keyPrefix, displayTitle, images), thumbW, thumbH, fit, alignEnd)
+	specs := imageThumbs(keyPrefix, displayTitle, images)
+	for i := range specs {
+		specs[i].Attachable = true
+	}
+	viewThumbnails(st, keyPrefix, specs, thumbW, thumbH, fit, alignEnd)
 }
 
 func viewThumbnails(st *State, keyPrefix string, specs []ToolThumbSpec, thumbW, thumbH float32, fit ui.Fit, alignEnd bool) {

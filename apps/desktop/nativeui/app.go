@@ -37,6 +37,7 @@ type WorkbenchOptions struct {
 	SaveFile       func(defaultName, filterName, ext string, data []byte) error
 	OpenExternal   func(string)
 	OpenPath       func(string)
+	RevealPath     func(string)
 	DefaultCwd     string
 	OnCloseGuard   func(bool)
 	ForceClose     func()
@@ -68,6 +69,7 @@ type Workbench struct {
 	saveFile          func(defaultName, filterName, ext string, data []byte) error
 	openExternal      func(string)
 	openPath          func(string)
+	revealPath        func(string)
 	runtimeSetup      RuntimeSetupPort
 	updater           UpdaterPort
 	updateInfo        *ui.Signal[AppUpdateInfo]
@@ -125,6 +127,7 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		saveFile:           opts.SaveFile,
 		openExternal:       opts.OpenExternal,
 		openPath:           opts.OpenPath,
+		revealPath:         opts.RevealPath,
 		runtimeSetup:       opts.RuntimeSetup,
 		updater:            opts.Updater,
 		updateInfo:         ui.NewSignal(initialUpdateInfo(opts.Updater)),
@@ -201,6 +204,15 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 	w.transcript = transcript.NewState(w.hub, opts.OpenExternal)
 	w.composer.Images = w.transcript.Images
 	w.transcript.OnOpenFile = func(p string, line int) { w.workspace.OpenFile(w.hub, p, line) }
+	w.transcript.OpenPath = opts.OpenPath
+	w.transcript.RevealPath = opts.RevealPath
+	w.transcript.CanAttach = func() bool {
+		if w.hub == nil || w.hub.ActiveSessionID == "" {
+			return false
+		}
+		a := w.composer.AnswerSig.Get()
+		return a.Key == "" || a.AllowAttachments
+	}
 	w.transcript.OnOpenTerminal = func(id string) { w.openSessionChild(w.hub.ActiveSessionID, sidebar.ChildTerminal, id) }
 	w.transcript.HasTerminal = func(id string) bool { return w.terminal.HasPane(w.activeSessionID.Get(), id) }
 	w.transcript.ReadTerminalMeta = func(id string) (session.TerminalSnapshot, bool) {

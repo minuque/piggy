@@ -35,7 +35,7 @@ func TestDecodeImageFileRejectsUnsafeFiles(t *testing.T) {
 	if err := os.WriteFile(big, nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Truncate(big, imageFileMaxBytes+1); err != nil {
+	if err := os.Truncate(big, ImageFileMaxBytes+1); err != nil {
 		t.Fatal(err)
 	}
 	for _, path := range []string{"", "a.png", dir, big, filepath.Join(dir, "missing.png"), `\\127.0.0.1\share\a.png`} {

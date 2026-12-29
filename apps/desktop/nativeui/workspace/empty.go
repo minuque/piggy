@@ -76,12 +76,27 @@ func viewFileReaderErrorOrUnsupported(st *State, hub *session.Hub, actions Actio
 			title = locales.WorkspaceDiffTooLarge()
 		}
 		var openExt *kit.EmptyAction
-		if actions.OpenPath != nil && st.Cwd.Peek() != "" {
+		if st.Cwd.Peek() != "" {
 			diskPath := filepath.Join(st.Cwd.Peek(), filepath.FromSlash(relPath))
-			openExt = &kit.EmptyAction{
-				Label:   locales.EmptyOpenExternal(),
-				Key:     "ws-file-open-ext",
-				OnClick: func() { actions.OpenPath(diskPath) },
+			switch {
+			case kit.CanOpenExternally(diskPath) && actions.OpenPath != nil:
+				openExt = &kit.EmptyAction{
+					Label:   locales.EmptyOpenExternal(),
+					Key:     "ws-file-open-ext",
+					OnClick: func() { actions.OpenPath(diskPath) },
+				}
+			case actions.RevealPath != nil:
+				openExt = &kit.EmptyAction{
+					Label:   locales.RevealInFolder(),
+					Key:     "ws-file-reveal",
+					OnClick: func() { actions.RevealPath(diskPath) },
+				}
+			case actions.OpenPath != nil:
+				openExt = &kit.EmptyAction{
+					Label:   locales.RevealInFolder(),
+					Key:     "ws-file-reveal",
+					OnClick: func() { actions.OpenPath(diskPath) },
+				}
 			}
 		}
 		kit.EmptyState(kit.EmptyStateSpec{

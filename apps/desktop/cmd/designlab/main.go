@@ -15,6 +15,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/minuque/piggy/apps/desktop/nativeui"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
@@ -355,8 +356,27 @@ func openScenario(sc scenario) {
 	opts := nativeui.WorkbenchOptions{
 		DefaultCwd:     labCwdMain,
 		WindowControls: runtime.GOOS != "darwin",
-		OpenExternal:   func(raw string) { _ = mygo.Shell.OpenExternal(raw) },
-		OpenPath:       func(path string) { _ = mygo.Shell.OpenPath(path) },
+		OpenExternal: func(raw string) { _ = mygo.Shell.OpenExternal(raw) },
+		OpenPath: func(path string) {
+			norm, ok := kit.NormalizeLocalPath(path)
+			if !ok {
+				return
+			}
+			info, err := os.Stat(norm)
+			if err != nil {
+				return
+			}
+			if info.IsDir() || kit.CanOpenExternally(norm) {
+				_ = mygo.Shell.OpenPath(norm)
+				return
+			}
+			_ = mygo.Shell.RevealItem(norm)
+		},
+		RevealPath: func(path string) {
+			if norm, ok := kit.NormalizeLocalPath(path); ok {
+				_ = mygo.Shell.RevealItem(norm)
+			}
+		},
 		PickDirectory:  func() (string, error) { return labCwdOther, nil },
 		PickFiles: func() ([]string, error) {
 			return mygo.Dialog.Open(mygo.OpenDialogOptions{Multiple: true})

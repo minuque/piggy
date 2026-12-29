@@ -1,11 +1,14 @@
 package transcript
 
 import (
+	"os"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
 
 	"github.com/egoist/mygo/ui/markdown/parser"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 )
 
 var (
@@ -231,4 +234,75 @@ func linkFileCodeSpans(d *parser.Document, b *strings.Builder, from, to, start, 
 		}
 	}
 	b.WriteString(src[last:end])
+}
+
+type localLinkTarget struct {
+	path    string
+	line    int
+	column  int
+	endLine int
+	isDir   bool
+}
+
+func pathExistsOnDisk(p string) (os.FileInfo, bool) {
+	info, err := os.Stat(p)
+	if err != nil {
+		return nil, false
+	}
+	return info, true
+}
+
+func parseMarkdownLocalLink(dest, cwd string) (localLinkTarget, bool) {
+	s := strings.TrimSpace(dest)
+	if s == "" || strings.HasPrefix(s, "#") || isWebLink(s) || kit.HasNonFileScheme(s) {
+		return localLinkTarget{}, false
+	}
+	slashed, ok := kit.UnescapeAndStripFileScheme(s)
+	if !ok {
+		return localLinkTarget{}, false
+	}
+	isDirHint := strings.HasSuffix(slashed, "/")
+	hadFileScheme := len(s) >= 5 && strings.EqualFold(s[:5], "file:")
+	hadTilde := slashed == "~" || strings.HasPrefix(slashed, "~/")
+	hadRelativePrefix := strings.HasPrefix(slashed, "./") || strings.HasPrefix(slashed, "../")
+	hadAbsPrefix := strings.HasPrefix(slashed, "/") || fileWindowsAbs.MatchString(slashed)
+
+	fp := parseFilePosition(slashed)
+	hasPosition := fp.line > 0
+	norm, ok := kit.NormalizeLocalPath(fp.path)
+	if !ok {
+		return localLinkTarget{}, false
+	}
+	resolved, ok := kit.ResolveLocalPath(norm, cwd)
+	if !ok {
+		return localLinkTarget{}, false
+	}
+	info, exists := pathExistsOnDisk(resolved)
+	explicit := hadFileScheme || hadTilde || hadRelativePrefix || hadAbsPrefix
+	bareSlash := filepath.ToSlash(norm)
+	base := fileBasename(bareSlash)
+	first, _, _ := strings.Cut(bareSlash, "/")
+
+	if !explicit && !exists {
+		if strings.EqualFold(first, "localhost") || fileNumericDotted.MatchString(first) {
+			return localLinkTarget{}, false
+		}
+		if looksLikeHostname(first, hasPosition) {
+			return localLinkTarget{}, false
+		}
+		if !hasPosition && !isDirHint && !strings.Contains(bareSlash, "/") && !fileExtension.MatchString(base) && !extensionlessFiles[base] {
+			return localLinkTarget{}, false
+		}
+	}
+	isDir := isDirHint || (exists && info.IsDir())
+	if !explicit && !exists && !isDir && !hasPosition && !strings.Contains(bareSlash, "/") && !fileExtension.MatchString(base) && !extensionlessFiles[base] {
+		return localLinkTarget{}, false
+	}
+	return localLinkTarget{
+		path:    resolved,
+		line:    fp.line,
+		column:  fp.column,
+		endLine: fp.endLine,
+		isDir:   isDir,
+	}, true
 }

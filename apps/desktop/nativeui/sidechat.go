@@ -39,6 +39,11 @@ func (w *Workbench) initSideChat(opts WorkbenchOptions) {
 	view.Side = true
 	view.Images = main.Images
 	view.OnOpenFile = main.OnOpenFile
+	view.OpenPath = main.OpenPath
+	view.RevealPath = main.RevealPath
+	view.CanAttach = func() bool {
+		return side.hub != nil && side.hub.ActiveSessionID != ""
+	}
 	view.OnOpenTerminal = main.OnOpenTerminal
 	view.HasTerminal = main.HasTerminal
 	view.ReadTerminalMeta = main.ReadTerminalMeta

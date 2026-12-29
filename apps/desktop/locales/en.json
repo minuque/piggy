@@ -393,7 +393,9 @@
   "activityWorking": "Working",
   "activityAwaiting": "Waiting for Pi",
   "linkCopy": "Copy link",
-  "linkOpen": "Open link",
+  "linkOpen": "Open in system browser",
+  "linkOpenBuiltin": "Open in built-in browser",
+  "revealInFolder": "Reveal in folder",
   "activityCompactingReason": "Compacting the context ({reason})",
   "activityCompacting": "Compacting the context",
   "activityRetrying": "Retrying",
@@ -459,6 +461,12 @@
   "lightboxPrev": "Previous image",
   "lightboxNext": "Next image",
   "lightboxClose": "Close preview",
+  "lightboxAddToChat": "Add to chat",
+  "lightboxAddedToChat": "Added to chat",
+  "lightboxAlreadyAttached": "Already attached to this draft",
+  "lightboxAttachTooLarge": "Attachment exceeds the {limit} limit",
+  "lightboxAttachBatchFull": "Draft attachment limit reached (8 items)",
+  "lightboxAttachFailed": "Could not add attachment: {error}",
   "lightboxGoTo": "Go to image {index}",
   "@lightboxGoTo": {
     "placeholders": {

@@ -3,7 +3,9 @@ package transcript
 import (
 	"cmp"
 	"context"
+	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"strings"
 	"time"
 
@@ -13,10 +15,26 @@ import (
 )
 
 type LightboxImage struct {
-	Source  ui.ImageSource
-	Ref     kit.ImageRef
-	Title   string
-	Diagram bool
+	Source     ui.ImageSource
+	Ref        kit.ImageRef
+	Title      string
+	Diagram    bool
+	Attachable bool
+	FileName   string
+	MimeType   string
+	SourceKey  string
+}
+
+func lightboxSourceKey(raw string) string {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return ""
+	}
+	if strings.HasPrefix(trimmed, "data:") || len(trimmed) > 256 {
+		sum := sha256.Sum256([]byte(trimmed))
+		return "sha256:" + hex.EncodeToString(sum[:])
+	}
+	return trimmed
 }
 
 func (s *State) imageRef(spec ToolThumbSpec) kit.ImageRef {
@@ -73,7 +91,18 @@ func parseImageText(text, mimeType string) (kit.EncodedImage, error) {
 func (s *State) lightboxImages(specs []ToolThumbSpec) []LightboxImage {
 	out := make([]LightboxImage, len(specs))
 	for i, spec := range specs {
-		out[i] = LightboxImage{Ref: s.imageRef(spec), Title: spec.Title}
+		sourceKey := spec.SourceKey
+		if sourceKey == "" {
+			sourceKey = cmp.Or(lightboxSourceKey(spec.File), lightboxSourceKey(spec.Data), spec.Key)
+		}
+		out[i] = LightboxImage{
+			Ref:        s.imageRef(spec),
+			Title:      spec.Title,
+			Attachable: spec.Attachable,
+			FileName:   spec.FileName,
+			MimeType:   spec.MimeType,
+			SourceKey:  sourceKey,
+		}
 	}
 	return out
 }

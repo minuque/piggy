@@ -3334,16 +3334,40 @@ func (msgs Messages) LinkCopy() string {
 	return Catalog.Format(msgs.locale, "linkCopy", nil)
 }
 
-// LinkOpen says "Open link"
+// LinkOpen says "Open in system browser"
 // in the language the app shows.
 func LinkOpen() string {
 	return Catalog.Say("linkOpen", nil)
 }
 
-// LinkOpen says "Open link"
+// LinkOpen says "Open in system browser"
 // in the language of msgs.
 func (msgs Messages) LinkOpen() string {
 	return Catalog.Format(msgs.locale, "linkOpen", nil)
+}
+
+// LinkOpenBuiltin says "Open in built-in browser"
+// in the language the app shows.
+func LinkOpenBuiltin() string {
+	return Catalog.Say("linkOpenBuiltin", nil)
+}
+
+// LinkOpenBuiltin says "Open in built-in browser"
+// in the language of msgs.
+func (msgs Messages) LinkOpenBuiltin() string {
+	return Catalog.Format(msgs.locale, "linkOpenBuiltin", nil)
+}
+
+// RevealInFolder says "Reveal in folder"
+// in the language the app shows.
+func RevealInFolder() string {
+	return Catalog.Say("revealInFolder", nil)
+}
+
+// RevealInFolder says "Reveal in folder"
+// in the language of msgs.
+func (msgs Messages) RevealInFolder() string {
+	return Catalog.Format(msgs.locale, "revealInFolder", nil)
 }
 
 // ActivityCompactingReason says "Compacting the context ({reason})"
@@ -3668,6 +3692,78 @@ func LightboxClose() string {
 // in the language of msgs.
 func (msgs Messages) LightboxClose() string {
 	return Catalog.Format(msgs.locale, "lightboxClose", nil)
+}
+
+// LightboxAddToChat says "Add to chat"
+// in the language the app shows.
+func LightboxAddToChat() string {
+	return Catalog.Say("lightboxAddToChat", nil)
+}
+
+// LightboxAddToChat says "Add to chat"
+// in the language of msgs.
+func (msgs Messages) LightboxAddToChat() string {
+	return Catalog.Format(msgs.locale, "lightboxAddToChat", nil)
+}
+
+// LightboxAddedToChat says "Added to chat"
+// in the language the app shows.
+func LightboxAddedToChat() string {
+	return Catalog.Say("lightboxAddedToChat", nil)
+}
+
+// LightboxAddedToChat says "Added to chat"
+// in the language of msgs.
+func (msgs Messages) LightboxAddedToChat() string {
+	return Catalog.Format(msgs.locale, "lightboxAddedToChat", nil)
+}
+
+// LightboxAlreadyAttached says "Already attached to this draft"
+// in the language the app shows.
+func LightboxAlreadyAttached() string {
+	return Catalog.Say("lightboxAlreadyAttached", nil)
+}
+
+// LightboxAlreadyAttached says "Already attached to this draft"
+// in the language of msgs.
+func (msgs Messages) LightboxAlreadyAttached() string {
+	return Catalog.Format(msgs.locale, "lightboxAlreadyAttached", nil)
+}
+
+// LightboxAttachTooLarge says "Attachment exceeds the {limit} limit"
+// in the language the app shows.
+func LightboxAttachTooLarge(limit string) string {
+	return Catalog.Say("lightboxAttachTooLarge", map[string]any{"limit": limit})
+}
+
+// LightboxAttachTooLarge says "Attachment exceeds the {limit} limit"
+// in the language of msgs.
+func (msgs Messages) LightboxAttachTooLarge(limit string) string {
+	return Catalog.Format(msgs.locale, "lightboxAttachTooLarge", map[string]any{"limit": limit})
+}
+
+// LightboxAttachBatchFull says "Draft attachment limit reached (8 items)"
+// in the language the app shows.
+func LightboxAttachBatchFull() string {
+	return Catalog.Say("lightboxAttachBatchFull", nil)
+}
+
+// LightboxAttachBatchFull says "Draft attachment limit reached (8 items)"
+// in the language of msgs.
+func (msgs Messages) LightboxAttachBatchFull() string {
+	return Catalog.Format(msgs.locale, "lightboxAttachBatchFull", nil)
+}
+
+// LightboxAttachFailed says "Could not add attachment: {error}"
+// in the language the app shows.
+func LightboxAttachFailed(error string) string {
+	return Catalog.Say("lightboxAttachFailed", map[string]any{"error": error})
+}
+
+// LightboxAttachFailed says "Could not add attachment: {error}"
+// in the language of msgs.
+func (msgs Messages) LightboxAttachFailed(error string) string {
+	return Catalog.Format(msgs.locale, "lightboxAttachFailed", map[string]any{"error": error})
 }
 
 // LightboxGoTo says "Go to image {index}"

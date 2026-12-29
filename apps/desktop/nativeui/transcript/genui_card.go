@@ -1,6 +1,8 @@
 package transcript
 
 import (
+	"path/filepath"
+
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
@@ -14,7 +16,13 @@ func (s *State) genuiHost(ts *theme.ThemeState, hub *session.Hub) *genui.Host {
 		s.genui = genui.NewHost(ts)
 		s.genui.HoldPlace = s.HoldPlace
 		s.genui.OpenImage = func(image kit.ImageRef, title string) {
-			s.OpenLightbox([]LightboxImage{{Ref: image, Title: title}}, 0)
+			s.OpenLightbox([]LightboxImage{{
+				Ref:        image,
+				Title:      title,
+				Attachable: true,
+				FileName:   filepath.Base(image.Key),
+				SourceKey:  lightboxSourceKey(image.Key),
+			}}, 0)
 		}
 		s.genui.Answering = s.genuiAnswering
 		s.genui.Respond = hub.RespondGenui

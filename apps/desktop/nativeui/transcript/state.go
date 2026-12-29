@@ -103,6 +103,10 @@ type State struct {
 	mdCodeSize       float32
 	mdThemeReady     bool
 	OnOpenFile       func(path string, line int)
+	OpenPath         func(path string)
+	RevealPath       func(path string)
+	CanAttach        func() bool
+	attachingLight   *ui.Signal[bool]
 	OnOpenTerminal   func(id string)
 	HasTerminal      func(id string) bool
 	ReadTerminalMeta func(id string) (session.TerminalSnapshot, bool)
@@ -160,6 +164,7 @@ func NewState(hub *session.Hub, openExternal func(string)) *State {
 		ForkOpen:         ui.NewSignal(false),
 		LightboxImages:   ui.NewSignalFunc([]LightboxImage(nil), nil),
 		LightboxIndex:    ui.NewSignal(0),
+		attachingLight:   ui.NewSignal(false),
 		hub:              hub,
 		Images:           kit.NewImageStore(),
 		openExternal:     openExternal,
@@ -429,29 +434,43 @@ func loadMarkdownImage(hub *session.Hub, rawURL string) (ui.ImageSource, error) 
 		if err != nil {
 			return nil, err
 		}
+		if len(data) > kit.ImageFileMaxBytes {
+			return nil, os.ErrInvalid
+		}
 		if strings.Contains(mimeType, "svg") {
 			return ui.ParseSVG(data)
 		}
 		return ui.DecodeBitmap(data)
 	}
+	cwd := ""
+	if hub != nil {
+		cwd = hub.ActiveCwd()
+	}
+	return loadMarkdownImageFromRoots(rawURL, cwd, kit.PiggyAttachmentDirs())
+}
+
+func loadMarkdownImageFromRoots(rawURL, cwd string, allowedAttachmentDirs []string) (ui.ImageSource, error) {
 	if strings.HasPrefix(rawURL, "data:") {
 		return kit.DecodeDataURL(rawURL)
 	}
-	if strings.Contains(rawURL, "://") {
+	if kit.HasNonFileScheme(rawURL) {
 		return nil, os.ErrNotExist
 	}
-	p := strings.TrimPrefix(rawURL, "file:")
-	if !filepath.IsAbs(p) && hub != nil {
-		if cwd := hub.ActiveCwd(); cwd != "" {
-			p = filepath.Join(cwd, filepath.FromSlash(p))
-		}
+	p, ok := kit.ResolveLocalPath(rawURL, cwd)
+	if !ok || !filepath.IsAbs(p) {
+		return nil, os.ErrPermission
 	}
-	data, err := os.ReadFile(p)
+	allowed := make([]string, 0, len(allowedAttachmentDirs)+1)
+	if strings.TrimSpace(cwd) != "" {
+		allowed = append(allowed, cwd)
+	}
+	allowed = append(allowed, allowedAttachmentDirs...)
+	if !kit.IsPathWithinAny(p, allowed) {
+		return nil, os.ErrPermission
+	}
+	enc, err := kit.ReadImageFile(p)
 	if err != nil {
 		return nil, err
 	}
-	if strings.EqualFold(filepath.Ext(p), ".svg") {
-		return ui.ParseSVG(data)
-	}
-	return ui.DecodeBitmap(data)
+	return kit.DecodeImage(enc.Data, enc.MimeType)
 }

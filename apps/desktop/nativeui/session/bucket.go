@@ -17,15 +17,17 @@ type pendingEcho struct {
 }
 
 type StagedAttachment struct {
-	Key      string
-	ID       string
-	Name     string
-	MimeType string
-	Size     int
-	Owner    string
-	Error    string
-	Retrying bool
-	Queued   bool
+	Key         string
+	ID          string
+	Name        string
+	MimeType    string
+	Size        int
+	Owner       string
+	SourceKey   string
+	ContentHash string
+	Error       string
+	Retrying    bool
+	Queued      bool
 }
 
 type Bucket struct {

@@ -19,7 +19,7 @@ const (
 	miniMaxSide       = 256
 	thumbBudget       = 24 << 20
 	svgThumbBytes     = 64 << 10
-	imageFileMaxBytes = 32 << 20
+	ImageFileMaxBytes = 32 << 20
 	imageFileMaxSide  = 4096
 )
 
@@ -224,22 +224,23 @@ func DecodeDataURL(rawURL string) (ui.ImageSource, error) {
 }
 
 func ReadImageFile(path string) (EncodedImage, error) {
-	if !filepath.IsAbs(path) || len(filepath.VolumeName(path)) > len("C:") {
+	norm, ok := NormalizeLocalPath(path)
+	if !ok || !filepath.IsAbs(norm) || len(filepath.VolumeName(norm)) > len("C:") {
 		return EncodedImage{}, os.ErrInvalid
 	}
-	info, err := os.Stat(path)
+	info, err := os.Stat(norm)
 	if err != nil {
 		return EncodedImage{}, err
 	}
-	if !info.Mode().IsRegular() || info.Size() > imageFileMaxBytes {
+	if !info.Mode().IsRegular() || info.Size() > ImageFileMaxBytes {
 		return EncodedImage{}, os.ErrInvalid
 	}
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(norm)
 	if err != nil {
 		return EncodedImage{}, err
 	}
 	enc := EncodedImage{Data: data, MaxSide: imageFileMaxSide}
-	if strings.EqualFold(filepath.Ext(path), ".svg") {
+	if strings.EqualFold(filepath.Ext(norm), ".svg") {
 		enc.MimeType = "image/svg+xml"
 	}
 	return enc, nil

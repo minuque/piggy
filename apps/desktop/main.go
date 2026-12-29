@@ -16,6 +16,7 @@ import (
 	appruntime "github.com/minuque/piggy/apps/desktop/internal/runtime"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/resources"
 )
 
@@ -274,6 +275,30 @@ func (a *AppController) launchNativeAfterSetup() error {
 	return nil
 }
 
+func openLocalPathSafely(raw string) {
+	norm, ok := kit.NormalizeLocalPath(raw)
+	if !ok {
+		return
+	}
+	info, err := os.Stat(norm)
+	if err != nil {
+		return
+	}
+	if info.IsDir() || kit.CanOpenExternally(norm) {
+		_ = mygo.Shell.OpenPath(norm)
+		return
+	}
+	_ = mygo.Shell.RevealItem(norm)
+}
+
+func revealLocalPathSafely(raw string) {
+	norm, ok := kit.NormalizeLocalPath(raw)
+	if !ok {
+		return
+	}
+	_ = mygo.Shell.RevealItem(norm)
+}
+
 func (a *AppController) createNativeWindow(origin, token string) *nativeui.Workbench {
 	cwd, _ := os.Getwd()
 	var client nativeui.GatewayClient
@@ -303,11 +328,8 @@ func (a *AppController) createNativeWindow(origin, token string) *nativeui.Workb
 				_ = mygo.Shell.OpenExternal(raw)
 			}
 		},
-		OpenPath: func(path string) {
-			if strings.TrimSpace(path) != "" {
-				_ = mygo.Shell.OpenPath(path)
-			}
-		},
+		OpenPath:   openLocalPathSafely,
+		RevealPath: revealLocalPathSafely,
 		DefaultCwd:     cwd,
 		OnCloseGuard:   a.setCloseGuard,
 		ForceClose:     a.forceClose,

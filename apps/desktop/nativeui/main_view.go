@@ -127,6 +127,7 @@ func (w *Workbench) workspaceActions() workspace.Actions {
 		},
 		OpenExternal:  w.openExternal,
 		OpenPath:      w.openPath,
+		RevealPath:    w.revealPath,
 		PickDirectory: w.pickAndAddWorkspace,
 		Enter:         w.viewEnter,
 	}

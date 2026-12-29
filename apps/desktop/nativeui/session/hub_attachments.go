@@ -2,9 +2,12 @@ package session
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"mime"
+	"net/http"
 	"os"
 	"path/filepath"
 	"slices"
@@ -15,10 +18,20 @@ import (
 )
 
 const (
-	localImageCap       = 48
-	sentImagesCap       = 8
-	sentImagesClockSkew = 5000
-	transcriptImageRef  = "/api/v1/"
+	MaxAttachmentFileBytes  = 25 * 1024 * 1024
+	MaxAttachmentImageBytes = 3 * 1024 * 1024
+	MaxAttachmentBatchItems = 8
+	localImageCap           = 48
+	sentImagesCap           = 8
+	sentImagesClockSkew     = 5000
+	transcriptImageRef      = "/api/v1/"
+)
+
+var (
+	ErrAttachmentEmpty     = errors.New("attachment empty")
+	ErrAttachmentTooLarge  = errors.New("attachment too large")
+	ErrAttachmentBatchFull = errors.New("attachment batch full")
+	ErrAttachmentDuplicate = errors.New("attachment duplicate")
 )
 
 type localImage struct {
@@ -43,7 +56,116 @@ func IsImageMime(mimeType string) bool {
 	return strings.HasPrefix(strings.ToLower(mimeType), "image/")
 }
 
+func attachmentHash(data []byte) string {
+	sum := sha256.Sum256(data)
+	return hex.EncodeToString(sum[:])
+}
+
+func normalizeAttachmentMime(name, mimeType string, data []byte) string {
+	mt := strings.TrimSpace(mimeType)
+	if semi := strings.IndexByte(mt, ';'); semi >= 0 {
+		mt = strings.TrimSpace(mt[:semi])
+	}
+	mt = strings.ToLower(mt)
+	if mt != "" && mt != "application/octet-stream" {
+		return mt
+	}
+	if ext := strings.TrimSpace(filepath.Ext(name)); ext != "" {
+		if byExt := mime.TypeByExtension(ext); byExt != "" {
+			if semi := strings.IndexByte(byExt, ';'); semi >= 0 {
+				byExt = strings.TrimSpace(byExt[:semi])
+			}
+			return strings.ToLower(byExt)
+		}
+	}
+	if len(data) > 0 {
+		detected := http.DetectContentType(data)
+		if semi := strings.IndexByte(detected, ';'); semi >= 0 {
+			detected = strings.TrimSpace(detected[:semi])
+		}
+		if detected != "" {
+			return strings.ToLower(detected)
+		}
+	}
+	return "application/octet-stream"
+}
+
+func (h *Hub) attachmentOwner() string {
+	if h.Hooks.AttachmentOwner != nil {
+		return h.Hooks.AttachmentOwner()
+	}
+	return ""
+}
+
+func (h *Hub) hasDuplicateAttachment(owner, name, sourceKey, hash string, size int) bool {
+	for _, a := range h.Attachments {
+		if a.Queued || a.Owner != owner {
+			continue
+		}
+		if sourceKey != "" && a.SourceKey != "" && a.SourceKey == sourceKey {
+			return true
+		}
+		if a.Name != name || a.Size != size {
+			continue
+		}
+		existingHash := a.ContentHash
+		if existingHash == "" {
+			if raw, ok := h.stagedBytes[a.Key]; ok && len(raw) > 0 {
+				existingHash = attachmentHash(raw)
+			}
+		}
+		if existingHash != "" && existingHash == hash {
+			return true
+		}
+	}
+	return false
+}
+
+func (h *Hub) draftAttachmentCount(owner string) int {
+	n := 0
+	for _, a := range h.Attachments {
+		if !a.Queued && a.Owner == owner {
+			n++
+		}
+	}
+	return n
+}
+
+func (h *Hub) StageAttachmentChecked(name, mimeType, sourceKey string, data []byte) error {
+	if h.Client == nil {
+		return errors.New("gateway disconnected")
+	}
+	if len(data) == 0 {
+		return ErrAttachmentEmpty
+	}
+	mt := normalizeAttachmentMime(name, mimeType, data)
+	limit := MaxAttachmentFileBytes
+	if IsImageMime(mt) {
+		limit = MaxAttachmentImageBytes
+	}
+	if len(data) > limit {
+		return ErrAttachmentTooLarge
+	}
+	owner := h.attachmentOwner()
+	if h.draftAttachmentCount(owner) >= MaxAttachmentBatchItems {
+		return ErrAttachmentBatchFull
+	}
+	hash := attachmentHash(data)
+	if h.hasDuplicateAttachment(owner, name, sourceKey, hash, len(data)) {
+		return ErrAttachmentDuplicate
+	}
+	h.stageBytesWithMeta(name, mt, sourceKey, hash, data)
+	return nil
+}
+
 func (h *Hub) StageBytes(name, mimeType string, data []byte) {
+	if h.Client == nil || len(data) == 0 {
+		return
+	}
+	h.stageBytesWithMeta(name, mimeType, "", attachmentHash(data), data)
+}
+
+func (h *Hub) stageBytesWithMeta(name, mimeType, sourceKey, hash string, data []byte) {
 	if h.Client == nil || len(data) == 0 {
 		return
 	}
@@ -51,10 +173,7 @@ func (h *Hub) StageBytes(name, mimeType string, data []byte) {
 		h.AttachmentBatch = fmt.Sprintf("batch-%d", time.Now().UnixNano())
 	}
 	batch := h.AttachmentBatch
-	owner := ""
-	if h.Hooks.AttachmentOwner != nil {
-		owner = h.Hooks.AttachmentOwner()
-	}
+	owner := h.attachmentOwner()
 	h.attachmentSeq++
 	key := fmt.Sprintf("local-attachment:%d", h.attachmentSeq)
 	h.rememberStagedBytes(key, data, mimeType)
@@ -64,11 +183,13 @@ func (h *Hub) StageBytes(name, mimeType string, data []byte) {
 	}
 	h.uploads[key] = up
 	h.Attachments = append(h.Attachments, StagedAttachment{
-		Key:      key,
-		Name:     name,
-		MimeType: mimeType,
-		Size:     len(data),
-		Owner:    owner,
+		Key:         key,
+		Name:        name,
+		MimeType:    mimeType,
+		Size:        len(data),
+		Owner:       owner,
+		SourceKey:   sourceKey,
+		ContentHash: hash,
 	})
 	h.SaveActiveToBucket()
 	h.emitStateChanged()

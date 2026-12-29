@@ -455,12 +455,23 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 			)
 		})
 
-		viewLightboxControl("lightbox-close", locales.LightboxClose(), "x", isDiagram, func() {
-			st.CloseLightbox()
-		}).Style(
+		ui.Row().Style(
 			style.Position(style.Absolute),
 			style.Top(func() style.Length { return style.Px(topSafe()) }),
 			style.Right(16),
-		)
+			style.Gap(theme.Space2),
+			style.Align(style.Center),
+		).Children(func() {
+			ui.Show(func() bool {
+				return st.canAttachLightboxImage(st.currentLightboxImage())
+			}, func() {
+				viewLightboxControl("lightbox-add-to-chat", locales.LightboxAddToChat(), "paperclip", isDiagram, func() {
+					st.attachCurrentLightboxImage(c)
+				})
+			})
+			viewLightboxControl("lightbox-close", locales.LightboxClose(), "x", isDiagram, func() {
+				st.CloseLightbox()
+			})
+		})
 	})
 }

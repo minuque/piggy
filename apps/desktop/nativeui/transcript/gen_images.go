@@ -59,6 +59,7 @@ func collectGeneratedImages(row session.TimelineRow) []genImageItem {
 			})
 		default:
 			for _, sp := range collectToolStepThumbs(keyPrefix, entry) {
+				sp.Attachable = true
 				out = append(out, genImageItem{
 					key:  sp.Key,
 					kind: genImageReady,

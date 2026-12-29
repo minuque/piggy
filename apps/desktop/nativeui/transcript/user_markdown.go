@@ -157,8 +157,20 @@ func (s *State) openPartLink(dest string) bool {
 		return true
 	case "file":
 		if s.OnOpenFile != nil {
-			fp := parseFilePosition(p.payload)
-			s.OnOpenFile(fp.path, fp.line)
+			target, ok := parseMarkdownLocalLink(p.payload, s.activeCwd())
+			if !ok {
+				if kit.IsBlockedLocalPath(p.payload) {
+					return true
+				}
+				fp := parseFilePosition(p.payload)
+				norm, normOK := kit.NormalizeLocalPath(fp.path)
+				if !normOK {
+					return true
+				}
+				s.OnOpenFile(norm, fp.line)
+				return true
+			}
+			s.OnOpenFile(target.path, target.line)
 			return true
 		}
 	}
@@ -219,8 +231,51 @@ func partLinkIcon(dest string, size float32) (markdown.InlineObject, bool) {
 	return linkInlineIcon(svg, color, size), true
 }
 
+func (s *State) activeCwd() string {
+	if s.hub == nil {
+		return ""
+	}
+	return s.hub.ActiveCwd()
+}
+
+func (s *State) localLinkMenu(m *ui.Menu, target localLinkTarget) {
+	kit.MenuItem(m, locales.CommonCopyPath(), "", func() { mygo.Clipboard.WriteText(target.path) })
+	if !target.isDir && kit.CanOpenExternally(target.path) && s.OpenPath != nil {
+		kit.MenuItem(m, locales.EmptyOpenExternal(), "", func() { s.OpenPath(target.path) })
+	}
+	if s.RevealPath != nil {
+		kit.MenuItem(m, locales.RevealInFolder(), "folder-open", func() { s.RevealPath(target.path) })
+	}
+}
+
 func (s *State) linkMenu(m *ui.Menu, dest string) {
-	if _, ok := parseUserPartDest(dest); ok {
+	if p, ok := parseUserPartDest(dest); ok {
+		switch p.kind {
+		case "file", "attachment", "dir":
+			if target, valid := parseMarkdownLocalLink(p.payload, s.activeCwd()); valid {
+				if p.kind == "dir" {
+					target.isDir = true
+				}
+				s.localLinkMenu(m, target)
+			}
+		}
+		return
+	}
+	if strings.HasPrefix(dest, "#") || kit.IsBlockedLocalPath(dest) {
+		return
+	}
+	if target, ok := parseMarkdownLocalLink(dest, s.activeCwd()); ok {
+		s.localLinkMenu(m, target)
+		return
+	}
+	if isWebLink(dest) {
+		kit.MenuItem(m, locales.LinkCopy(), "", func() { mygo.Clipboard.WriteText(dest) })
+		if s.OpenURL != nil {
+			kit.MenuItem(m, locales.LinkOpenBuiltin(), "globe", func() { s.OpenURL(dest) })
+		}
+		if s.openExternal != nil {
+			kit.MenuItem(m, locales.LinkOpen(), "", func() { s.openExternal(dest) })
+		}
 		return
 	}
 	kit.MenuItem(m, locales.LinkCopy(), "", func() { mygo.Clipboard.WriteText(dest) })
@@ -233,7 +288,43 @@ func (s *State) onLink(dest string) bool {
 	if s.openPartLink(dest) {
 		return true
 	}
-	if strings.HasPrefix(dest, "#") || s.openExternal == nil {
+	if strings.HasPrefix(dest, "#") {
+		return false
+	}
+	if isWebLink(dest) {
+		if s.openExternal == nil {
+			return false
+		}
+		s.openExternal(dest)
+		return true
+	}
+	if kit.IsBlockedLocalPath(dest) {
+		return true
+	}
+	if target, ok := parseMarkdownLocalLink(dest, s.activeCwd()); ok {
+		if target.isDir {
+			if s.OpenPath != nil {
+				s.OpenPath(target.path)
+			} else if s.RevealPath != nil {
+				s.RevealPath(target.path)
+			}
+			return true
+		}
+		if s.OnOpenFile != nil {
+			s.OnOpenFile(target.path, target.line)
+			return true
+		}
+		if kit.CanOpenExternally(target.path) && s.OpenPath != nil {
+			s.OpenPath(target.path)
+			return true
+		}
+		if s.RevealPath != nil {
+			s.RevealPath(target.path)
+			return true
+		}
+		return true
+	}
+	if s.openExternal == nil {
 		return false
 	}
 	s.openExternal(dest)

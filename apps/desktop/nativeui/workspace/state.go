@@ -52,6 +52,7 @@ type Actions struct {
 	CopyText      func(text string)
 	OpenExternal  func(url string)
 	OpenPath      func(path string)
+	RevealPath    func(path string)
 	PaneWidth     func() float32
 	PickDirectory func()
 	Enter         func() style.Attr

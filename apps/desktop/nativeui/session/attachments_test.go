@@ -234,3 +234,42 @@ func TestUploadFailureAfterSendRestoresFailedAttachment(t *testing.T) {
 		t.Fatal("retry after restore should keep the draft and batch")
 	}
 }
+
+func TestStageAttachmentCheckedLimitsAndDedup(t *testing.T) {
+	client := &stubUploadClient{}
+	hub := NewHub(client, "", HubHooks{RunUI: func(fn func()) { fn() }})
+	hub.ActiveSessionID = "s1"
+	hub.Bucket("s1")
+
+	img := []byte("png-data")
+	if err := hub.StageAttachmentChecked("shot.png", "image/png", "src-1", img); err != nil {
+		t.Fatalf("first image stage failed: %v", err)
+	}
+	if err := hub.StageAttachmentChecked("other.png", "image/png", "src-1", []byte("different")); !errors.Is(err, ErrAttachmentDuplicate) {
+		t.Fatalf("same sourceKey should be duplicate, got %v", err)
+	}
+	if err := hub.StageAttachmentChecked("shot.png", "image/png", "src-2", img); !errors.Is(err, ErrAttachmentDuplicate) {
+		t.Fatalf("same name/size/hash should be duplicate, got %v", err)
+	}
+	if err := hub.StageAttachmentChecked("huge.png", "image/png", "src-big-img", make([]byte, MaxAttachmentImageBytes+1)); !errors.Is(err, ErrAttachmentTooLarge) {
+		t.Fatalf("oversized image should fail, got %v", err)
+	}
+	if err := hub.StageAttachmentChecked("huge.bin", "application/octet-stream", "src-big-file", make([]byte, MaxAttachmentFileBytes+1)); !errors.Is(err, ErrAttachmentTooLarge) {
+		t.Fatalf("oversized file should fail, got %v", err)
+	}
+
+	legacyData := []byte("legacy-image")
+	hub.StageBytes("legacy.png", "image/png", legacyData)
+	if err := hub.StageAttachmentChecked("legacy.png", "image/png", "src-legacy", legacyData); !errors.Is(err, ErrAttachmentDuplicate) {
+		t.Fatalf("legacy duplicate should be detected, got %v", err)
+	}
+
+	for i := len(hub.Attachments); i < MaxAttachmentBatchItems; i++ {
+		if err := hub.StageAttachmentChecked(fmt.Sprintf("f-%d.png", i), "image/png", fmt.Sprintf("src-%d", i), []byte{byte(i + 1)}); err != nil {
+			t.Fatalf("fill batch item %d failed: %v", i, err)
+		}
+	}
+	if err := hub.StageAttachmentChecked("extra.png", "image/png", "src-extra", []byte("extra")); !errors.Is(err, ErrAttachmentBatchFull) {
+		t.Fatalf("exceeding batch limit should fail, got %v", err)
+	}
+}

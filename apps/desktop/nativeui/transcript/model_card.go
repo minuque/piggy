@@ -3,6 +3,7 @@ package transcript
 import (
 	"cmp"
 	"fmt"
+	"path/filepath"
 	"strings"
 
 	"github.com/minuque/piggy/apps/desktop/locales"
@@ -25,6 +26,8 @@ func collectToolStepThumbs(key string, entry *session.ToolCallEntry) []ToolThumb
 		out[i].Key = fmt.Sprintf("%s:toolimg:%d", key, i)
 		out[i].Title = title
 		out[i].File = file
+		out[i].FileName = filepath.Base(file)
+		out[i].SourceKey = lightboxSourceKey(file)
 	}
 	return out
 }
