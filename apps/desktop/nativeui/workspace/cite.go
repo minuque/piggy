@@ -102,6 +102,64 @@ func (s *commentStore) removeComment(id int) {
 	s.touch()
 }
 
+func fileCommentScope(cwd, relPath string) string {
+	return "file:" + cwd + "\x00" + relPath
+}
+
+func (s *commentStore) addFileComment(scope string, line int, code, body string) *lineComment {
+	s.commentSeq++
+	c := &lineComment{
+		id:    s.commentSeq,
+		scope: scope,
+		start: line,
+		end:   line,
+		code:  code,
+		body:  body,
+	}
+	s.comments = append(s.comments, c)
+	s.touch()
+	return c
+}
+
+func (s *commentStore) commentsAtLine(scope string, line int) []*lineComment {
+	var out []*lineComment
+	for _, c := range s.comments {
+		if c.scope == scope && line >= c.start && line <= c.end {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+func (s *commentStore) fileGutterMarks(scope string) []editor.GutterMark {
+	if scope == "" || len(s.comments) == 0 {
+		return nil
+	}
+	seen := map[int]string{}
+	var order []int
+	for _, c := range s.comments {
+		if c.scope != scope {
+			continue
+		}
+		if prev, ok := seen[c.start]; ok {
+			seen[c.start] = prev + "\n" + c.body
+			continue
+		}
+		seen[c.start] = c.body
+		order = append(order, c.start)
+	}
+	out := make([]editor.GutterMark, 0, len(order))
+	for _, line := range order {
+		out = append(out, editor.GutterMark{
+			Line:    line,
+			Color:   theme.Cyan,
+			Icon:    editor.GutterInfo,
+			Tooltip: seen[line],
+		})
+	}
+	return out
+}
+
 func (s *commentStore) annotations(scope string) []editor.DiffAnnotation {
 	var out []editor.DiffAnnotation
 	add := func(c lineComment, fallback float32) {

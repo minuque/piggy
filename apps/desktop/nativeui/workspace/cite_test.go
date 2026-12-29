@@ -118,12 +118,14 @@ func TestDiffSelectionCites(t *testing.T) {
 func TestFileSelectionBecomesCodeQuote(t *testing.T) {
 	st, tt, got := citeWorkspace(t, TabFiles)
 	st.FileSelectedPath.Set("a.go")
-	st.FileContent.Set(&gateway.FileTextResponse{Content: "first\nsecond\nthird\n"})
+	st.File.Path.Set("a.go")
+	st.File.DisplayPath.Set("a.go")
+	st.File.SetText("first\nsecond\nthird\n")
 	tt.Advance(time.Second)
 	if _, ok := tt.Find(locales.CiteChat()); ok {
 		t.Fatal("no selection, no cite actions")
 	}
-	st.fileEd.Select(6, 13)
+	st.File.CurrentEditor().Select(6, 13)
 	tt.Frame()
 	tt.Advance(time.Second)
 	if err := tt.Click(locales.CiteChat()); err != nil {

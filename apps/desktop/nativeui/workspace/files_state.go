@@ -2,18 +2,13 @@ package workspace
 
 import (
 	"context"
-	"errors"
-	"net/http"
-	"path"
 	"slices"
 	"strings"
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"github.com/egoist/mygo/ui/editor"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
-	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
 func (s *State) EnsureDirLoaded(hub *session.Hub, dirPath string) {
@@ -60,71 +55,27 @@ func (s *State) loadDir(hub *session.Hub, dirPath string, force bool) {
 }
 
 func (s *State) OpenFile(hub *session.Hub, relPath string, line int) {
-	relPath = strings.TrimPrefix(strings.ReplaceAll(strings.TrimSpace(relPath), "\\", "/"), "./")
-	if root := strings.TrimSuffix(strings.ReplaceAll(s.Cwd.Peek(), "\\", "/"), "/") + "/"; len(root) > 1 &&
-		len(relPath) > len(root) && strings.EqualFold(relPath[:len(root)], root) {
-		relPath = relPath[len(root):]
+	resolved := resolveFileTarget(s.Cwd.Peek(), relPath)
+	tabPath := resolved.target
+	if tabPath == "" {
+		tabPath = resolved.display
 	}
-	if relPath == "" {
+	if tabPath == "" {
 		return
 	}
 	s.ActiveTab.Set(TabFiles)
 	s.Open.Set(true)
-	if open := s.OpenFiles.Peek(); !slices.Contains(open, relPath) {
-		s.OpenFiles.Set(append(slices.Clone(open), relPath))
+	if open := s.OpenFiles.Peek(); !slices.Contains(open, tabPath) {
+		s.OpenFiles.Set(append(slices.Clone(open), tabPath))
 	}
-	s.selectFile(relPath)
-	s.FileHighlightLine.Set(line)
-	s.FileMdSource.Set(line > 0)
-	s.FileError.Set("")
-	s.EnsureDirLoaded(hub, ".")
-
-	if hub == nil || hub.Client == nil {
-		return
+	s.selectFile(tabPath)
+	if !resolved.isOutside {
+		s.EnsureDirLoaded(hub, ".")
 	}
-	cwd := s.Cwd.Peek()
-	if cwd == "" {
-		return
-	}
-	s.mu.Lock()
-	s.fileSeq++
-	seq := s.fileSeq
-	s.fileEd = nil
-	s.fileEdSig = ""
-	s.mu.Unlock()
-	s.FileLoading.Set(true)
-
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
-		defer cancel()
-		resp, err := hub.Client.ReadFileText(ctx, cwd, relPath)
-		resolved := ""
-		if httpErr := (*gateway.HTTPError)(nil); errors.As(err, &httpErr) && httpErr.Status == http.StatusNotFound {
-			if entries, searchErr := hub.Client.SearchFiles(ctx, cwd, relPath); searchErr == nil {
-				resolved = uniqueSuffixMatch(entries, relPath)
-			}
-		}
-		hub.RunUI(func() {
-			s.mu.Lock()
-			stale := seq != s.fileSeq || cwd != s.Cwd.Peek()
-			s.mu.Unlock()
-			if stale {
-				return
-			}
-			if resolved != "" {
-				s.retargetFileTab(relPath, resolved)
-				s.OpenFile(hub, resolved, line)
-				return
-			}
-			s.FileLoading.Set(false)
-			if err != nil {
-				s.FileContent.Set(nil)
-				s.FileError.Set(err.Error())
-				return
-			}
-			s.FileContent.Set(resp)
-		})
-	}()
+	s.File.OpenWithResolved(hub, s.Cwd.Peek(), relPath, line, 0, func(from, to string) {
+		s.retargetFileTab(from, to)
+		s.OpenFile(hub, to, line)
+	})
 }
 
 func uniqueSuffixMatch(entries []gateway.FileSearchEntry, relPath string) string {
@@ -185,13 +136,7 @@ func (s *State) CloseFileTab(hub *session.Hub, relPath string) {
 
 func (s *State) CloseOpenFile() {
 	s.selectFile("")
-	s.FileContent.Set(nil)
-	s.FileError.Set("")
-	s.FileHighlightLine.Set(0)
-	s.mu.Lock()
-	s.fileEd = nil
-	s.fileEdSig = ""
-	s.mu.Unlock()
+	s.File.Clear()
 }
 
 func (s *State) ScheduleFileQuery(hub *session.Hub, raw string) {
@@ -275,45 +220,4 @@ func (s *State) ScheduleFileQuery(hub *session.Hub, raw string) {
 		})
 	})
 	s.mu.Unlock()
-}
-
-func (s *State) fileEditorState(relPath, content string, line int, font editor.Font, edTheme *editor.Theme, dark bool) *editor.State {
-	darkKey := "0"
-	if dark {
-		darkKey = "1"
-	}
-	sig := relPath + "\x00" + darkKey + "\x00" + font.Family + "\x00" + content
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.fileEd != nil && s.fileEdSig == sig {
-		s.fileEd.Font = font
-		s.fileEd.Theme = edTheme
-		return s.fileEd
-	}
-	buf := editor.NewBuffer(content)
-	if lang := editor.LanguageForText(relPath, content); lang != nil {
-		buf.SetLanguage(lang)
-	}
-	ed := &editor.State{
-		Buffer:          buf,
-		Font:            font,
-		LineHeight:      theme.CodeLineHeight,
-		TabSize:         2,
-		LineNumbers:     editor.LineNumbersOn,
-		GutterDigits:    3,
-		ReadOnly:        true,
-		NoScrollPastEnd: true,
-		Theme:           edTheme,
-	}
-	if line > 0 {
-		ed.GoTo(editor.Pos{Line: line - 1, Col: 0})
-	}
-	s.fileEd = ed
-	s.fileEdSig = sig
-	return ed
-}
-
-func isMarkdownPath(p string) bool {
-	ext := strings.ToLower(path.Ext(p))
-	return ext == ".md" || ext == ".markdown" || ext == ".mdx"
 }

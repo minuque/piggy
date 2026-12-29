@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -17,8 +16,8 @@ func TestTreeSlideLaysOutReaderOnce(t *testing.T) {
 	hub := session.NewHub(nil, "", session.HubHooks{})
 	st.Cwd.Set("/w/piggy")
 	st.OpenFile(hub, "docs/a.md", 0)
-	st.FileContent.Set(&gateway.FileTextResponse{Content: "body " + strings.Repeat("word ", 400)})
-	st.FileLoading.Set(false)
+	st.File.SetText("body " + strings.Repeat("word ", 400))
+	st.File.Loading.Set(false)
 	ts := theme.NewThemeState()
 	tt := ui.NewTester(func() { Body(ts, st, hub, Actions{}) }, 1200, 800)
 	defer tt.Close()

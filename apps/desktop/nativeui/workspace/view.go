@@ -40,7 +40,9 @@ func Body(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actions) {
 		style.MinHeight(0),
 		actions.enter(),
 	).Children(func() {
-		ui.Show(func() bool { return st.Cwd.Get() == "" }, func() {
+		ui.Show(func() bool {
+			return st.Cwd.Get() == "" && !(st.ActiveTab.Get() == TabFiles && st.File.IsOutside.Get())
+		}, func() {
 			var pick *kit.EmptyAction
 			if actions.PickDirectory != nil {
 				pick = &kit.EmptyAction{
@@ -376,7 +378,7 @@ func viewFilesRefresh(st *State, hub *session.Hub) {
 		st.EnsureDirLoaded(hub, ".")
 		st.RefreshGitSummary(hub)
 		if cur := st.FileSelectedPath.Peek(); cur != "" {
-			st.OpenFile(hub, cur, st.FileHighlightLine.Peek())
+			st.OpenFile(hub, cur, st.File.TargetLine.Peek())
 		}
 	})
 }

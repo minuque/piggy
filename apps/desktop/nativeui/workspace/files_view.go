@@ -2,13 +2,12 @@ package workspace
 
 import (
 	"path"
+	"path/filepath"
 	"strconv"
 	"strings"
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"github.com/egoist/mygo/ui/editor"
-	"github.com/egoist/mygo/ui/markdown"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
@@ -377,13 +376,17 @@ func FileHeaderActions(st *State, hub *session.Hub, actions Actions) {
 			if relPath == "" {
 				return
 			}
-			if isMarkdownPath(relPath) {
+			isOutside := st.File.IsOutside.Get()
+			if isOutside {
+				kit.Tag(locales.WorkspaceFileOutsideReadonly(), style.Palette.Warning, theme.WarningSubtle).Key("ws-outside-tag")
+			}
+			if isPreviewablePath(relPath) {
 				icon, label := "code", locales.WorkspaceFileSource()
-				if st.FileMdSource.Get() {
+				if st.File.SourceMode.Get() {
 					icon, label = "eye", locales.WorkspaceFilePreview()
 				}
 				theme.SmallIconButton(icon, label).Key("ws-md-toggle").OnClick(func() {
-					st.FileMdSource.Set(!st.FileMdSource.Peek())
+					st.File.SourceMode.Set(!st.File.SourceMode.Peek())
 				})
 			}
 			if actions.CopyText != nil {
@@ -391,7 +394,7 @@ func FileHeaderActions(st *State, hub *session.Hub, actions Actions) {
 					actions.CopyText(relPath)
 				}).Key("ws-copy-path")
 			}
-			if actions.CiteFile != nil {
+			if !isOutside && actions.CiteFile != nil {
 				theme.SmallIconButton("at-sign", locales.WorkspaceFileCite()).Key("ws-cite-file").OnClick(func() {
 					actions.CiteFile(relPath, false)
 				})
@@ -441,7 +444,6 @@ func viewFileReaderHead(ts *theme.ThemeState, st *State, hub *session.Hub, actio
 }
 
 func viewFileReader(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actions) {
-	c := ui.Current()
 	ui.Column().Style(
 		style.Width(style.Fill),
 		style.Height(style.Fill),
@@ -462,59 +464,23 @@ func viewFileReader(ts *theme.ThemeState, st *State, hub *session.Hub, actions A
 				})
 				return
 			}
-			isMd := isMarkdownPath(relPath)
-
-			if st.FileLoading.Get() {
-				kit.Skeleton(kit.SkeletonCode)
-				return
-			}
-			if viewFileReaderErrorOrUnsupported(st, hub, actions, relPath) {
-				return
-			}
-			resp := st.FileContent.Get()
-			if isMd && !st.FileMdSource.Get() {
-				ui.ScrollView().Key("ws-md:"+relPath).Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0)).Children(func() {
-					ui.Box().Style(style.Width(style.Fill), style.Padding(theme.Space4, theme.Space5)).Children(func() {
-						ui.Dynamic(func() {
-							markdown.View(resp.Content, ts.MarkdownOptions(c.Theme()))
-						})
-					})
-				})
-				return
-			}
-			font := editor.Font{Family: ts.MonoFont(), Size: ts.CodeSize.Get()}
-			edTheme := theme.CodeEditorTheme(c.Theme())
-			ed := st.fileEditorState(relPath, resp.Content, st.FileHighlightLine.Get(), font, edTheme, c.Theme().Dark)
-			row := ui.Row().Key("ws-ed:"+relPath).Style(
-				style.Width(style.Fill),
-				style.Grow(1),
-				style.MinHeight(0),
-				style.Align(style.Stretch),
-			)
-			rowW := row.Size()
-			wide := ui.NewMemo(func() bool { return rowW.Get().Width >= minimapMinRowW })
-			row.Children(func() {
-				ui.Dynamic(func() {
-					withMap := wide.Get()
-					ed.NoScrollbars = withMap
-					editor.View(ed).Style(style.Grow(1), style.MinWidth(0), style.Height(style.Fill))
-					if !withMap {
-						return
+			ViewFileViewer(ts, st.File, FileViewerOptions{
+				KeyPrefix:    "ws",
+				CiteCode:     actions.CiteCode,
+				Side:         actions.Side,
+				CopyText:     actions.CopyText,
+				OpenPath:     actions.OpenPath,
+				RevealPath:   actions.RevealPath,
+				Comments:     &st.commentStore,
+				CommentScope: fileCommentScope(st.Cwd.Peek(), relPath),
+				OnClose:      func() { st.CloseFileTab(hub, relPath) },
+				OnRetry:      func() { st.OpenFile(hub, relPath, st.File.TargetLine.Peek()) },
+				ResolveDiskPath: func(p string) string {
+					if st.Cwd.Peek() == "" {
+						return ""
 					}
-					editor.Minimap(ed).Key("ws-minimap").Style(
-						style.Width(minimapW),
-						style.NoShrink(true),
-						style.Height(style.Fill),
-						style.BorderColor(theme.BorderSubtle),
-						style.BorderWidth(0, 0, 0, 1),
-					)
-				})
-				viewFileSelectionCite(st.fileSelected, ed, relPath, func() float32 {
-					if wide.Get() {
-						return theme.Space3 + minimapW
-					}
-					return theme.Space3
-				}, actions)
+					return filepath.Join(st.Cwd.Peek(), filepath.FromSlash(p))
+				},
 			})
 		})
 	})

@@ -12430,6 +12430,42 @@ func (msgs Messages) WorkspaceFileOpenInTree() string {
 	return Catalog.Format(msgs.locale, "workspaceFileOpenInTree", nil)
 }
 
+// WorkspaceFileOutsideReadonly says "Outside workspace · Read-only"
+// in the language the app shows.
+func WorkspaceFileOutsideReadonly() string {
+	return Catalog.Say("workspaceFileOutsideReadonly", nil)
+}
+
+// WorkspaceFileOutsideReadonly says "Outside workspace · Read-only"
+// in the language of msgs.
+func (msgs Messages) WorkspaceFileOutsideReadonly() string {
+	return Catalog.Format(msgs.locale, "workspaceFileOutsideReadonly", nil)
+}
+
+// WorkspaceFileOpenInPanel says "Open in panel"
+// in the language the app shows.
+func WorkspaceFileOpenInPanel() string {
+	return Catalog.Say("workspaceFileOpenInPanel", nil)
+}
+
+// WorkspaceFileOpenInPanel says "Open in panel"
+// in the language of msgs.
+func (msgs Messages) WorkspaceFileOpenInPanel() string {
+	return Catalog.Format(msgs.locale, "workspaceFileOpenInPanel", nil)
+}
+
+// WorkspaceFileLocalPathUnsafe says "Cannot open this path: network shares and invalid local paths are blocked."
+// in the language the app shows.
+func WorkspaceFileLocalPathUnsafe() string {
+	return Catalog.Say("workspaceFileLocalPathUnsafe", nil)
+}
+
+// WorkspaceFileLocalPathUnsafe says "Cannot open this path: network shares and invalid local paths are blocked."
+// in the language of msgs.
+func (msgs Messages) WorkspaceFileLocalPathUnsafe() string {
+	return Catalog.Format(msgs.locale, "workspaceFileLocalPathUnsafe", nil)
+}
+
 // WorkspaceSearchPrompt says "Type a query after ? to search file contents"
 // in the language the app shows.
 func WorkspaceSearchPrompt() string {

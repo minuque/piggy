@@ -109,18 +109,13 @@ type State struct {
 	FileSelectedPath  *ui.Signal[string]
 	OpenFiles         *ui.Signal[[]string]
 	FileTreeChosen    *ui.Signal[string]
-	FileContent       *ui.Signal[*gateway.FileTextResponse]
-	FileLoading       *ui.Signal[bool]
-	FileError         *ui.Signal[string]
-	FileMdSource      *ui.Signal[bool]
-	FileHighlightLine *ui.Signal[int]
+	File              *FileViewerState
 	FileFilterEntries *ui.Signal[[]gateway.FileSearchEntry]
 	SearchMatches     *ui.Signal[[]gateway.ContentSearchMatch]
 	SearchTruncated   *ui.Signal[bool]
 	SearchLoading     *ui.Signal[bool]
 
 	commentStore
-	fileSelected     *ui.Signal[fileSelection]
 	treeAutoHidden   bool
 	treePinnedNarrow bool
 	paneWidth        float32
@@ -130,11 +125,8 @@ type State struct {
 	dirNodes         map[string][]*FileTreeNode
 	gitIndex         *gitIndex
 	dirLoading       map[string]bool
-	fileEd           *editor.State
-	fileEdSig        string
 	gitSeq           uint64
 	commitSeq        uint64
-	fileSeq          uint64
 	searchSeq        uint64
 	searchTimer      *time.Timer
 	saveTimer        *time.Timer
@@ -248,17 +240,12 @@ func NewState() *State {
 		FileSelectedPath:  ui.NewSignal(""),
 		OpenFiles:         ui.NewSignalFunc[[]string](nil, nil),
 		FileTreeChosen:    ui.NewSignal(""),
-		FileContent:       ui.NewSignalFunc((*gateway.FileTextResponse)(nil), nil),
-		FileLoading:       ui.NewSignal(false),
-		FileError:         ui.NewSignal(""),
-		FileMdSource:      ui.NewSignal(false),
-		FileHighlightLine: ui.NewSignal(0),
+		File:              NewFileViewerState(),
 		FileFilterEntries: ui.NewSignalFunc([]gateway.FileSearchEntry(nil), nil),
 		SearchMatches:     ui.NewSignalFunc([]gateway.ContentSearchMatch(nil), nil),
 		SearchTruncated:   ui.NewSignal(false),
 		SearchLoading:     ui.NewSignal(false),
 		commentStore:      newCommentStore(),
-		fileSelected:      ui.NewSignal(fileSelection{}),
 		gitFiles:          make(map[string]*gitFileEntry),
 		dirNodes:          make(map[string][]*FileTreeNode),
 		dirLoading:        make(map[string]bool),
@@ -273,7 +260,6 @@ func (s *State) SyncWorkspace(hub *session.Hub, cwd string) {
 		return
 	}
 	s.Cwd.Set(cwd)
-	s.resetComments()
 	s.pendingReveal = ""
 	s.closeGitSearch()
 	s.GitBase.Set("")
@@ -289,9 +275,7 @@ func (s *State) SyncWorkspace(hub *session.Hub, cwd string) {
 	s.GitTreeExpanded.Set(ui.NewSet[string]())
 	s.selectFile("")
 	s.OpenFiles.Set(nil)
-	s.FileContent.Set(nil)
-	s.FileError.Set("")
-	s.FileHighlightLine.Set(0)
+	s.File.Clear()
 	s.FileFilterEntries.Set(nil)
 	s.SearchMatches.Set(nil)
 	s.SearchTruncated.Set(false)
@@ -300,8 +284,6 @@ func (s *State) SyncWorkspace(hub *session.Hub, cwd string) {
 	clear(s.gitFiles)
 	clear(s.dirNodes)
 	clear(s.dirLoading)
-	s.fileEd = nil
-	s.fileEdSig = ""
 	s.mu.Unlock()
 	s.GitFileCacheRev.Set(s.GitFileCacheRev.Peek() + 1)
 	s.FileTreeRev.Set(s.FileTreeRev.Peek() + 1)
