@@ -3,7 +3,6 @@ package transcript
 import (
 	"net/url"
 	"os"
-	"path/filepath"
 	"strings"
 	"unicode"
 
@@ -322,27 +321,7 @@ func (s *State) activeCwd() string {
 }
 
 func localRelPath(cwd, fullPath string) (string, bool) {
-	cwd = strings.TrimSpace(cwd)
-	if cwd == "" || fullPath == "" || !kit.IsPathWithin(fullPath, cwd) {
-		return "", false
-	}
-	absCwd, err := filepath.Abs(cwd)
-	if err != nil {
-		return "", false
-	}
-	absFull, err := filepath.Abs(fullPath)
-	if err != nil {
-		return "", false
-	}
-	rel, err := filepath.Rel(absCwd, absFull)
-	if err != nil {
-		return "", false
-	}
-	relSlash := filepath.ToSlash(rel)
-	if relSlash == "" {
-		return ".", true
-	}
-	return relSlash, true
+	return kit.RelPathWithin(fullPath, cwd)
 }
 
 func attachmentFileExists(rawPath string) (string, bool) {

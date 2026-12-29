@@ -115,6 +115,29 @@ func TestIsPathWithinBlocksTraversalAndSymlinkEscape(t *testing.T) {
 			t.Fatal("expected symlink escaping root to be rejected")
 		}
 	}
+
+	brokenEscape := filepath.Join(root, "broken-escape-link.png")
+	if err := os.Symlink(filepath.Join(outside, "missing.png"), brokenEscape); err == nil {
+		if IsPathWithin(brokenEscape, root) {
+			t.Fatal("expected broken symlink escaping root to be rejected")
+		}
+	}
+
+	missingInside := filepath.Join(root, "newdir", "App.go")
+	if rel, ok := RelPathWithin(missingInside, root); !ok || rel != "newdir/App.go" {
+		t.Fatalf("RelPathWithin(missingInside, root) = (%q, %v); want (newdir/App.go, true)", rel, ok)
+	}
+
+	aliasDir := filepath.Join(t.TempDir(), "ws-alias")
+	if err := os.Symlink(root, aliasDir); err == nil {
+		aliasedMissing := filepath.Join(aliasDir, "src", "App.go")
+		if rel, ok := RelPathWithin(aliasedMissing, aliasDir); !ok || rel != "src/App.go" {
+			t.Fatalf("RelPathWithin(aliasedMissing, aliasDir) = (%q, %v); want (src/App.go, true)", rel, ok)
+		}
+		if rel, ok := RelPathWithin(aliasedMissing, root); !ok || rel != "src/App.go" {
+			t.Fatalf("RelPathWithin(aliasedMissing, root) = (%q, %v); want (src/App.go, true)", rel, ok)
+		}
+	}
 }
 
 func TestCanOpenExternallyWhitelist(t *testing.T) {

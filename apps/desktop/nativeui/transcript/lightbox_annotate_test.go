@@ -101,6 +101,33 @@ func TestAnnotateTextStrokeContrast(t *testing.T) {
 	}
 }
 
+func hostRendersText(sample string) bool {
+	img := ui.RenderDraw(80, 48, 1, func(p *ui.Painter, _ ui.Rect) {
+		p.Glyphs(ui.Shape(sample, ui.Font{Size: 22}), 4, 30, theme.White)
+	})
+	for y := 0; y < 48; y++ {
+		for x := 0; x < 80; x++ {
+			c := img.RGBAAt(x, y)
+			if c.R > 210 && c.G > 210 && c.B > 210 {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func hasWhiteTextPixels(out *image.RGBA) bool {
+	for y := 75; y < 110; y++ {
+		for x := 38; x < 200; x++ {
+			c := out.RGBAAt(x, y)
+			if c.R > 210 && c.G > 210 && c.B > 210 {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func TestAnnotateRenderAndEncodeExport(t *testing.T) {
 	base := image.NewRGBA(image.Rect(0, 0, 240, 160))
 	for y := range 160 {
@@ -133,7 +160,7 @@ func TestAnnotateRenderAndEncodeExport(t *testing.T) {
 		{
 			kind:  annotateOpText,
 			color: theme.White,
-			text:  "中文标注测试",
+			text:  "NOTE",
 			at:    annotatePoint{X: 40, Y: 80},
 			size:  22,
 		},
@@ -145,7 +172,6 @@ func TestAnnotateRenderAndEncodeExport(t *testing.T) {
 	}
 	redFound := false
 	greenFound := false
-	whiteFound := false
 	for y := 30; y < 50; y++ {
 		for x := 30; x < 70; x++ {
 			c := out.RGBAAt(x, y)
@@ -162,23 +188,33 @@ func TestAnnotateRenderAndEncodeExport(t *testing.T) {
 			}
 		}
 	}
-	for y := 75; y < 110; y++ {
-		for x := 38; x < 200; x++ {
-			c := out.RGBAAt(x, y)
-			if c.R > 210 && c.G > 210 && c.B > 210 {
-				whiteFound = true
-			}
-		}
-	}
 	if !redFound {
 		t.Fatal("expected rendered output to contain red stroke pixels")
 	}
 	if !greenFound {
 		t.Fatal("expected rendered output to contain green arrow pixels")
 	}
-	if !whiteFound {
-		t.Fatal("expected rendered output to contain rendered Chinese text pixels")
+	if hostRendersText("A") && !hasWhiteTextPixels(out) {
+		t.Fatal("expected rendered output to contain rendered text pixels")
 	}
+
+	t.Run("cjk", func(t *testing.T) {
+		if !hostRendersText("中") {
+			t.Skip("host has no CJK font")
+		}
+		cjkOut := renderAnnotatedImage(src, 240, 160, []annotateOp{
+			{
+				kind:  annotateOpText,
+				color: theme.White,
+				text:  "中文标注测试",
+				at:    annotatePoint{X: 40, Y: 80},
+				size:  22,
+			},
+		})
+		if !hasWhiteTextPixels(cjkOut) {
+			t.Fatal("expected rendered output to contain rendered Chinese text pixels")
+		}
+	})
 
 	mimeType, data, err := encodeAnnotatedImage(out, 3*1024*1024)
 	if err != nil || mimeType != "image/png" {

@@ -235,16 +235,9 @@ func resolveFileTarget(cwd, rawPath string) resolvedFileTarget {
 		if !ok {
 			return resolvedFileTarget{display: trimmed, isOutside: true, blocked: true}
 		}
-		if cwd != "" && kit.IsPathWithin(norm, cwd) {
-			if absCwd, err := filepath.Abs(cwd); err == nil {
-				if absNorm, err := filepath.Abs(norm); err == nil {
-					if rel, err := filepath.Rel(absCwd, absNorm); err == nil {
-						relSlash := filepath.ToSlash(rel)
-						if relSlash != "." && relSlash != "" {
-							return resolvedFileTarget{target: relSlash, display: relSlash}
-						}
-					}
-				}
+		if cwd != "" {
+			if relSlash, ok := kit.RelPathWithin(norm, cwd); ok && relSlash != "." && relSlash != "" {
+				return resolvedFileTarget{target: relSlash, display: relSlash}
 			}
 		}
 		slashed := strings.ReplaceAll(strings.TrimSpace(rawPath), "\\", "/")

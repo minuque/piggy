@@ -1,6 +1,7 @@
 package kit
 
 import (
+	"errors"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -10,7 +11,10 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-const maxUnescapePasses = 8
+const (
+	maxUnescapePasses = 8
+	maxSymlinkHops    = 16
+)
 
 var safeOpenExtensions = map[string]bool{
 	".pdf": true, ".doc": true, ".docx": true, ".xls": true, ".xlsx": true,
@@ -270,7 +274,51 @@ func ResolveLocalPath(raw, cwd string) (string, bool) {
 	return joined, true
 }
 
-func canonicalForCompare(p string) (string, bool) {
+func evalSymlinksBestEffort(abs string, depth int) string {
+	if depth <= 0 {
+		return abs
+	}
+	if real, err := filepath.EvalSymlinks(abs); err == nil {
+		return real
+	}
+	cur := abs
+	var tail []string
+	for {
+		fi, err := os.Lstat(cur)
+		if err == nil {
+			if fi.Mode()&os.ModeSymlink != 0 {
+				if linkTarget, rerr := os.Readlink(cur); rerr == nil {
+					if !filepath.IsAbs(linkTarget) {
+						linkTarget = filepath.Join(filepath.Dir(cur), linkTarget)
+					}
+					next := filepath.Clean(linkTarget)
+					for i := len(tail) - 1; i >= 0; i-- {
+						next = filepath.Join(next, tail[i])
+					}
+					return evalSymlinksBestEffort(filepath.Clean(next), depth-1)
+				}
+			}
+			return abs
+		}
+		if !errors.Is(err, os.ErrNotExist) {
+			return abs
+		}
+		parent := filepath.Dir(cur)
+		if parent == cur {
+			return abs
+		}
+		tail = append(tail, filepath.Base(cur))
+		cur = parent
+		if real, err := filepath.EvalSymlinks(cur); err == nil {
+			for i := len(tail) - 1; i >= 0; i-- {
+				real = filepath.Join(real, tail[i])
+			}
+			return real
+		}
+	}
+}
+
+func canonicalPath(p string) (string, bool) {
 	norm, ok := NormalizeLocalPath(p)
 	if !ok {
 		return "", false
@@ -279,39 +327,62 @@ func canonicalForCompare(p string) (string, bool) {
 	if err != nil {
 		return "", false
 	}
-	if real, err := filepath.EvalSymlinks(abs); err == nil {
-		abs = real
-	}
+	abs = evalSymlinksBestEffort(abs, maxSymlinkHops)
 	if strings.ContainsRune(abs, 0) || strings.HasPrefix(filepath.ToSlash(abs), "//") || len(filepath.VolumeName(abs)) > len("C:") {
 		return "", false
 	}
-	abs = filepath.Clean(abs)
+	return filepath.Clean(abs), true
+}
+
+func pathCompareKey(p string) string {
 	if runtime.GOOS == "windows" {
-		abs = strings.ToLower(abs)
+		return strings.ToLower(p)
 	}
-	return abs, true
+	return p
+}
+
+func trailingRelComponents(absPath string, count int) string {
+	parts := make([]string, count)
+	cur := absPath
+	for i := count - 1; i >= 0; i-- {
+		parts[i] = filepath.Base(cur)
+		cur = filepath.Dir(cur)
+	}
+	return strings.Join(parts, "/")
+}
+
+func RelPathWithin(target, base string) (string, bool) {
+	if strings.TrimSpace(target) == "" || strings.TrimSpace(base) == "" {
+		return "", false
+	}
+	targetReal, ok := canonicalPath(target)
+	if !ok {
+		return "", false
+	}
+	baseReal, ok := canonicalPath(base)
+	if !ok {
+		return "", false
+	}
+	rel, err := filepath.Rel(pathCompareKey(baseReal), pathCompareKey(targetReal))
+	if err != nil {
+		return "", false
+	}
+	if rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return "", false
+	}
+	if rel == "." || rel == "" {
+		return ".", true
+	}
+	if runtime.GOOS != "windows" {
+		return filepath.ToSlash(rel), true
+	}
+	parts := strings.Split(filepath.ToSlash(rel), "/")
+	return trailingRelComponents(targetReal, len(parts)), true
 }
 
 func IsPathWithin(target, base string) bool {
-	if strings.TrimSpace(target) == "" || strings.TrimSpace(base) == "" {
-		return false
-	}
-	targetReal, ok := canonicalForCompare(target)
-	if !ok {
-		return false
-	}
-	baseReal, ok := canonicalForCompare(base)
-	if !ok {
-		return false
-	}
-	rel, err := filepath.Rel(baseReal, targetReal)
-	if err != nil {
-		return false
-	}
-	if rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-		return false
-	}
-	return true
+	_, ok := RelPathWithin(target, base)
+	return ok
 }
 
 func IsPathWithinAny(target string, bases []string) bool {
