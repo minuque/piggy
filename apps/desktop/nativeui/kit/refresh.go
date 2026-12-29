@@ -6,67 +6,26 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-func RefreshTag(tag func(), label, tip string, busy func() bool, onClick func()) ui.Element {
-	btn := ui.ButtonBase().Group().Label(label).Tooltip(tip).Disabled(busy).Style(
-		s.NoShrink(true),
-		s.Radius(theme.RadiusXS),
-		s.Cursor(s.CursorPointer),
-		s.Hover(s.Background(theme.HoverBg)),
-	).OnClick(onClick)
-	return btn.Children(func() {
-		ui.Box().Style(
-			s.Opacity(func() float32 {
-				if busy() || btn.Focused() {
-					return 0
-				}
-				return 1
-			}),
-			s.GroupHover(s.Opacity(0)),
-		).Children(tag)
-		ui.Box().Style(
-			s.Position(s.Absolute),
-			s.Top(0),
-			s.Right(0),
-			s.Bottom(0),
-			s.Left(0),
-			s.Align(s.Center),
-			s.Justify(s.Center),
-			s.Opacity(func() float32 {
-				if busy() || btn.Focused() {
-					return 1
-				}
-				return 0
-			}),
-			s.GroupHover(s.Opacity(1)),
-		).Children(func() {
-			spinningReloadGlyph(theme.IconMD, s.Palette.Text, busy).Style(theme.TextIcon(theme.TextSM))
-		})
-	})
-}
-
-func CornerRefreshButton(label string, busy func() bool, onClick func()) ui.Element {
-	return ui.ButtonBase().Label(label).Tooltip(label).Disabled(busy).Style(
-		s.Position(s.Absolute),
-		s.Top(-7),
-		s.Right(-7),
-		s.Width(20),
-		s.Height(20),
-		s.Radius(theme.RadiusLG),
+func InlineRefreshButton(label, tip string, busy func() bool, onClick func()) ui.Element {
+	if tip == "" {
+		tip = label
+	}
+	btn := ui.ButtonBase().Label(label).Tooltip(tip).Disabled(busy).Style(
+		s.Width(theme.ControlSM),
+		s.Height(theme.ControlSM),
+		s.Radius(theme.RadiusSM),
 		s.Justify(s.Center),
 		s.Align(s.Center),
-		s.Background(theme.SurfaceCard),
-		s.BorderWidth(1),
-		s.BorderColor(s.Palette.Border),
+		s.NoShrink(true),
 		s.Cursor(s.CursorPointer),
-		s.Opacity(func() float32 {
-			if busy() {
-				return 1
-			}
-			return 0
-		}),
-		s.GroupHover(s.Opacity(1)),
-		s.FocusWithin(s.Opacity(1)),
-	).OnClick(onClick).Children(func() {
-		spinningReloadGlyph(theme.IconSM, s.Palette.Text, busy)
+		s.Hover(s.Background(theme.HoverBg)),
+		s.Pressed(s.Background(s.Palette.SurfacePressed)),
+	).OnClick(onClick)
+	return btn.Children(func() {
+		ui.Show(busy, func() {
+			Spinner(theme.IconMD, theme.Cyan).Style(theme.TextIcon(theme.TextSM))
+		}, func() {
+			theme.StaticIconFor(btn, "rotate-cw", theme.IconMD, s.Palette.TextMuted, s.Palette.Text).Style(theme.TextIcon(theme.TextSM))
+		})
 	})
 }

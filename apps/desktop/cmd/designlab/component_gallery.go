@@ -211,6 +211,40 @@ func (st *componentGalleryState) partStates() {
 	})
 }
 
+func (st *componentGalleryState) partImageWait() {
+	ui.Row().Style(s.Gap(theme.Space4), s.Align(s.Center)).Children(func() {
+		for _, spec := range []struct {
+			w, h  float32
+			label string
+		}{
+			{120, 90, "4s"},
+			{180, 180, "1024 × 1024"},
+		} {
+			w, h, lbl := spec.w, spec.h, spec.label
+			ui.Box().Style(
+				s.Width(w),
+				s.Height(h),
+				s.Radius(theme.RadiusMD),
+				s.Background(s.Palette.Surface),
+				s.Overflow(s.Clip),
+				s.NoShrink(true),
+			).Children(func() {
+				kit.ImageWaitCanvas()
+				ui.Box().Style(
+					s.Position(s.Absolute),
+					s.Right(theme.Space2),
+					s.Top(theme.Space2),
+					s.Padding(theme.SpaceHalf, theme.Space2),
+					s.Radius(theme.RadiusFull),
+					s.Background(s.Palette.Surface.Alpha(0.88)),
+				).Children(func() {
+					ui.Text(lbl).Style(s.Font("monospace"), theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.NoWrap(true))
+				})
+			})
+		}
+	})
+}
+
 func (st *componentGalleryState) partNumbers() {
 	countText := func() string {
 		v := st.liveCount.Get()

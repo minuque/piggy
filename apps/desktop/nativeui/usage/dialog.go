@@ -276,69 +276,80 @@ func viewKpiCards(st *State, data *gateway.UsageSummaryResponse) {
 	t := data.Totals
 	primary, secondary := displayCost(data.CostMode, t.BilledMicroUsd, t.EquivMicroUsd)
 
-	viewKpiCardReactive(locales.UsageKpiCost(), func() string {
-		return formatMoney(primary, st.Currency.Get(), st.CnyRate.Get())
-	}, func() {
-		if secondary > 0 {
-			ui.Dynamic(func() {
-				kit.Tag(locales.UsageKpiCostEquiv(formatMoney(secondary, st.Currency.Get(), st.CnyRate.Get())), theme.Cyan, theme.CyanSubtle)
-			})
-		}
-		if t.UnpricedRequests > 0 {
-			kit.Tag(locales.UsageKpiUnpriced(formatCount(t.UnpricedRequests)), s.Palette.Warning, theme.WarningSubtle)
-		}
-	})
-
-	viewKpiCard(locales.UsageKpiTokens(), formatTokens(t.TotalTokens), func() {
-		ui.Text(locales.UsageKpiTokensBreakdown(formatTokens(t.InputTokens), formatTokens(t.OutputTokens))).
-			Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
-		if t.ReasoningTokens > 0 {
-			ui.Text(locales.UsageKpiReasoning(formatTokens(t.ReasoningTokens))).
-				Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
-		}
-	})
-
-	hitRate := formatCacheHit(t.CacheKnownReadTokens, t.CacheKnownPromptTokens)
-	viewKpiCard(locales.UsageKpiCacheRead(), formatTokens(t.CacheReadTokens), func() {
-		ui.Text(locales.UsageKpiCacheHit(hitRate)).
-			Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
-	})
-
-	viewKpiCard(locales.UsageKpiRequests(), formatCount(t.Requests), func() {
-		ui.Text(locales.UsageKpiSessions(formatCount(t.Sessions))).
-			Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
-		if t.MedianTps != nil && *t.MedianTps > 0 {
-			ui.Text(locales.UsageKpiMedianTps(formatCount(*t.MedianTps))).
-				Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
-		} else if t.ActiveSeconds > 0 {
-			ui.Text(formatDuration(t.ActiveSeconds)).
-				Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
-		}
-		if t.Failed > 0 {
-			ui.Text(locales.UsageKpiFailures(formatCount(t.Failed))).
-				Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.Danger), s.FontFeatures("tnum"), s.MaxLines(1))
-		} else if t.Canceled > 0 {
-			ui.Text(locales.UsageKpiCanceled(formatCount(t.Canceled))).
-				Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
-		}
-	})
-}
-
-func viewKpiCard(label, value string, sub func()) {
-	viewKpiCardReactive(label, func() string { return value }, sub)
-}
-
-func viewKpiCardReactive(label string, value func() string, sub func()) {
-	ui.Column().Style(
+	ui.Box().Style(
+		s.ColumnSpan(-1),
 		s.Width(s.Fill),
-		s.MinWidth(0),
-		s.Padding(theme.Space4),
-		s.Gap(theme.Space2),
+		s.Columns(s.Repeat(4, s.Fr(1))),
 		s.Radius(theme.RadiusLG),
 		s.Background(theme.SurfaceCard),
 		s.BorderWidth(1),
 		s.BorderColor(theme.BorderSubtle),
+		s.Overflow(s.Clip),
 	).Children(func() {
+		viewKpiCardReactive(true, locales.UsageKpiCost(), func() string {
+			return formatMoney(primary, st.Currency.Get(), st.CnyRate.Get())
+		}, func() {
+			if secondary > 0 {
+				ui.Dynamic(func() {
+					kit.Tag(locales.UsageKpiCostEquiv(formatMoney(secondary, st.Currency.Get(), st.CnyRate.Get())), theme.Cyan, theme.CyanSubtle)
+				})
+			}
+			if t.UnpricedRequests > 0 {
+				kit.Tag(locales.UsageKpiUnpriced(formatCount(t.UnpricedRequests)), s.Palette.Warning, theme.WarningSubtle)
+			}
+		})
+
+		viewKpiCard(false, locales.UsageKpiTokens(), formatTokens(t.TotalTokens), func() {
+			ui.Text(locales.UsageKpiTokensBreakdown(formatTokens(t.InputTokens), formatTokens(t.OutputTokens))).
+				Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
+			if t.ReasoningTokens > 0 {
+				ui.Text(locales.UsageKpiReasoning(formatTokens(t.ReasoningTokens))).
+					Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
+			}
+		})
+
+		hitRate := formatCacheHit(t.CacheKnownReadTokens, t.CacheKnownPromptTokens)
+		viewKpiCard(false, locales.UsageKpiCacheRead(), formatTokens(t.CacheReadTokens), func() {
+			ui.Text(locales.UsageKpiCacheHit(hitRate)).
+				Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
+		})
+
+		viewKpiCard(false, locales.UsageKpiRequests(), formatCount(t.Requests), func() {
+			ui.Text(locales.UsageKpiSessions(formatCount(t.Sessions))).
+				Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
+			if t.MedianTps != nil && *t.MedianTps > 0 {
+				ui.Text(locales.UsageKpiMedianTps(formatCount(*t.MedianTps))).
+					Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
+			} else if t.ActiveSeconds > 0 {
+				ui.Text(formatDuration(t.ActiveSeconds)).
+					Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
+			}
+			if t.Failed > 0 {
+				ui.Text(locales.UsageKpiFailures(formatCount(t.Failed))).
+					Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.Danger), s.FontFeatures("tnum"), s.MaxLines(1))
+			} else if t.Canceled > 0 {
+				ui.Text(locales.UsageKpiCanceled(formatCount(t.Canceled))).
+					Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
+			}
+		})
+	})
+}
+
+func viewKpiCard(first bool, label, value string, sub func()) {
+	viewKpiCardReactive(first, label, func() string { return value }, sub)
+}
+
+func viewKpiCardReactive(first bool, label string, value func() string, sub func()) {
+	attrs := []s.Attr{
+		s.Width(s.Fill),
+		s.MinWidth(0),
+		s.Padding(theme.Space4),
+		s.Gap(theme.Space2),
+	}
+	if !first {
+		attrs = append(attrs, s.BorderWidth(0, 0, 0, 1), s.BorderColor(theme.BorderSubtle))
+	}
+	ui.Column().Style(attrs...).Children(func() {
 		ui.Text(label).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
 		kit.NumberText(kit.NumberPushed, value).
 			Style(theme.DisplayText(), theme.OpticalTrim(), s.FontWeight(theme.WeightSemibold), s.MaxLines(1))
