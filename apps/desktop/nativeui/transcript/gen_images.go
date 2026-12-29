@@ -107,30 +107,36 @@ func viewGeneratedImagesBox(ts *theme.ThemeState, st *State, slot *RowSlot) {
 						switch it.kind {
 						case genImageRunning:
 							startedAt := it.startedAt
-							ui.Row().Key(it.key).Style(
+							ui.Box().Key(it.key).Style(
 								style.Width(genImageTileW),
 								style.Height(genImageTileH),
-								style.Radius(theme.RadiusSM),
-								style.Background(theme.SurfaceCard),
-								style.BorderWidth(1),
-								style.BorderColor(theme.BorderSubtle),
-								style.Align(style.Center),
-								style.Justify(style.Center),
-								style.Gap(theme.Space2),
+								style.Radius(theme.RadiusMD),
+								style.Background(style.Palette.Surface),
+								style.Overflow(style.Clip),
 								style.NoShrink(true),
 							).Children(func() {
-								kit.Spinner(theme.IconMD, theme.Cyan).Style(theme.TextIcon(theme.TextSM))
-								ui.Text(func() string {
-									if startedAt > 0 {
-										return formatElapsedSec(max(int64(0), st.ClockSig.Get()-startedAt))
-									}
-									return locales.TaskGenerating()
-								}).Style(
-									style.Font(ts.BodyFont),
-									theme.Text(theme.TextSM),
-									style.TextColor(style.Palette.TextMuted),
-									style.FontFeatures("tnum"),
-								)
+								kit.ImageWaitCanvas()
+								ui.Box().Style(
+									style.Position(style.Absolute),
+									style.Right(theme.Space1),
+									style.Top(theme.Space1),
+									style.Padding(theme.SpaceHalf, theme.Space2),
+									style.Radius(theme.RadiusFull),
+									style.Background(style.Palette.Surface.Alpha(0.88)),
+								).Children(func() {
+									ui.Text(func() string {
+										if startedAt > 0 {
+											return formatElapsedSec(max(int64(0), st.ClockSig.Get()-startedAt))
+										}
+										return locales.TaskGenerating()
+									}).Style(
+										style.Font(ts.MonoFont),
+										theme.Text(theme.TextXS),
+										style.TextColor(style.Palette.TextMuted),
+										style.FontFeatures("tnum"),
+										style.NoWrap(true),
+									)
+								})
 							})
 						case genImageFailed:
 							ui.Column().Key(it.key).Style(
@@ -190,7 +196,12 @@ func viewGeneratedImagesBox(ts *theme.ThemeState, st *State, slot *RowSlot) {
 										st.OpenLightboxFrom(st.lightboxImages(ready), slices.IndexFunc(ready, func(sp ToolThumbSpec) bool { return sp.Key == it.spec.Key }), btn.Bounds())
 									}).
 									Children(func() {
-										ui.Image(src).Fit(ui.Cover).Style(style.Width(genImageTileW), style.Height(genImageTileH))
+										ui.Image(src).Fit(ui.Cover).Style(
+											style.Width(genImageTileW),
+											style.Height(genImageTileH),
+											ui.Animate(kit.FadeTx),
+											style.Enter(style.Opacity(0)),
+										)
 									})
 							})
 						}

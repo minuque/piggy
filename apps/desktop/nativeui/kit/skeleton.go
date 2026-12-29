@@ -157,22 +157,33 @@ func Skeleton(kind SkeletonKind) {
 	case SkeletonUsage:
 		ui.Column().Role(ui.RoleNone).Style(s.Width(s.Fill), s.Grow(1), s.Padding(theme.Space4, theme.Space5, theme.Space6, theme.Space5), s.Gap(theme.Space4)).Children(func() {
 			ui.Box().Style(s.Width(s.Fill), s.Columns(s.Repeat(4, s.Fr(1))), s.Gap(theme.Space3), s.Align(s.Stretch)).Children(func() {
-				for i := 0; i < 4; i++ {
-					ui.Column().Style(
-						s.Width(s.Fill),
-						s.MinWidth(0),
-						s.Padding(theme.Space4),
-						s.Gap(theme.Space2),
-						s.Radius(theme.RadiusLG),
-						s.Background(theme.SurfaceCard),
-						s.BorderWidth(1),
-						s.BorderColor(theme.BorderSubtle),
-					).Children(func() {
-						skeletonBar(s.Px(64), 11, 4)
-						skeletonBar(s.Px(96), 24, 6)
-						skeletonBar(s.Percent(72), 10, 4)
-					})
-				}
+				ui.Box().Style(
+					s.ColumnSpan(-1),
+					s.Width(s.Fill),
+					s.Columns(s.Repeat(4, s.Fr(1))),
+					s.Radius(theme.RadiusLG),
+					s.Background(theme.SurfaceCard),
+					s.BorderWidth(1),
+					s.BorderColor(theme.BorderSubtle),
+					s.Overflow(s.Clip),
+				).Children(func() {
+					for i := 0; i < 4; i++ {
+						attrs := []s.Attr{
+							s.Width(s.Fill),
+							s.MinWidth(0),
+							s.Padding(theme.Space4),
+							s.Gap(theme.Space2),
+						}
+						if i > 0 {
+							attrs = append(attrs, s.BorderWidth(0, 0, 0, 1), s.BorderColor(theme.BorderSubtle))
+						}
+						ui.Column().Style(attrs...).Children(func() {
+							skeletonBar(s.Px(64), 11, 4)
+							skeletonBar(s.Px(96), 24, 6)
+							skeletonBar(s.Percent(72), 10, 4)
+						})
+					}
+				})
 				ui.Column().Style(
 					s.ColumnSpan(3),
 					s.Width(s.Fill),

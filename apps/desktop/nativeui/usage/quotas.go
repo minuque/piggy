@@ -168,24 +168,22 @@ func viewSubscriptionCard(st *State, hub *session.Hub, item quotaCardItem, tickN
 		badge = &quotaBadge{locales.UsageQuotaNearLimit(), s.Palette.Warning, theme.WarningSubtle}
 	}
 
-	ui.Column().Key(item.key).Group().Style(
+	ui.Column().Key(item.key).Style(
 		s.Width(s.Fill),
 		s.MinWidth(0),
 		s.Padding(theme.Space3, theme.Space4),
 		s.Gap(theme.Space2),
 		s.Radius(theme.RadiusLG),
-		s.Background(theme.SurfaceCard),
-		s.BorderWidth(1),
-		s.BorderColor(theme.BorderSubtle),
+		s.Background(s.Palette.Surface),
 	).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(theme.Space2)).Children(func() {
 			theme.VendorLogo(pq.Provider, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
 			ui.Text(title).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightSemibold), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
-			viewQuotaBadge(st, hub, item, badge)
+			ui.Row().Style(s.Align(s.Center), s.Gap(theme.Space1), s.NoShrink(true)).Children(func() {
+				viewQuotaRefreshButton(st, hub, item)
+				viewQuotaBadge(item, badge)
+			})
 		})
-		if badge == nil {
-			viewQuotaCornerRefresh(st, hub, item)
-		}
 
 		for _, w := range pq.Windows {
 			viewQuotaWindowRow(st, w, tickNow)
@@ -227,24 +225,20 @@ func viewBalanceChip(st *State, hub *session.Hub, item quotaCardItem) {
 	title := quotaDisplayTitle(pq)
 	badge := quotaStatusBadge(pq.Status)
 
-	ui.Row().Key(item.key).Group().Style(
-		s.Padding(theme.Space2, theme.Space3),
+	ui.Row().Key(item.key).Style(
+		s.Padding(theme.Space1, theme.Space3),
 		s.Gap(theme.Space2),
 		s.Align(s.Center),
 		s.Radius(theme.RadiusMD),
-		s.Background(theme.SurfaceCard),
-		s.BorderWidth(1),
-		s.BorderColor(theme.BorderSubtle),
+		s.Background(s.Palette.Surface),
 		s.NoShrink(true),
 	).Children(func() {
 		theme.VendorLogo(pq.Provider, theme.IconMD).Style(theme.TextIcon(theme.TextSM))
 		ui.Text(title).Style(theme.Text(theme.TextSM), s.FontWeight(theme.WeightMedium), s.TextColor(s.Palette.Text), s.NoWrap(true))
 		ui.Text(locales.UsageBalanceLabel()).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.NoWrap(true))
 		ui.Text(formatBalance(pq.Balance)).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightSemibold), s.TextColor(s.Palette.Text), s.FontFeatures("tnum"), s.NoWrap(true))
-		viewQuotaBadge(st, hub, item, badge)
-		if badge == nil {
-			viewQuotaCornerRefresh(st, hub, item)
-		}
+		viewQuotaRefreshButton(st, hub, item)
+		viewQuotaBadge(item, badge)
 	})
 }
 
@@ -252,12 +246,10 @@ func viewUnavailableToggle(st *State, count int) {
 	label := locales.UsageQuotaUnavailableCount(formatCount(count))
 	ui.ButtonBase().Key("usage-quota-unavailable-toggle").Label(label).Style(
 		s.Direction(s.Horizontal),
-		s.Padding(theme.Space1, theme.Space3),
+		s.Padding(theme.Space1, theme.Space2),
 		s.Gap(theme.Space1),
 		s.Align(s.Center),
 		s.Radius(theme.RadiusMD),
-		s.BorderWidth(1),
-		s.BorderColor(theme.BorderSubtle),
 		s.Background(s.Transparent),
 		s.Cursor(s.CursorPointer),
 		s.Hover(s.Background(theme.HoverBg)),
@@ -277,14 +269,12 @@ func viewUnavailableToggle(st *State, count int) {
 }
 
 func viewUnavailableDrawer(st *State, hub *session.Hub, items []quotaCardItem) {
-	ui.Column().Key("usage-quota-unavailable-list").Group().Label(locales.UsageQuotaUnavailableCount(formatCount(len(items)))).Style(
+	ui.Column().Key("usage-quota-unavailable-list").Label(locales.UsageQuotaUnavailableCount(formatCount(len(items)))).Style(
 		s.Width(s.Fill),
 		s.Padding(theme.Space3, theme.Space4),
 		s.Gap(theme.Space2),
 		s.Radius(theme.RadiusMD),
-		s.Background(theme.SurfaceCard),
-		s.BorderWidth(1),
-		s.BorderColor(theme.BorderSubtle),
+		s.Background(s.Palette.Surface),
 	).Children(func() {
 		for _, item := range items {
 			pq := item.quota
@@ -293,7 +283,8 @@ func viewUnavailableDrawer(st *State, hub *session.Hub, items []quotaCardItem) {
 			ui.Row().Key(item.key).Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(theme.Space2)).Children(func() {
 				theme.VendorLogo(pq.Provider, theme.IconMD).Style(theme.TextIcon(theme.TextSM))
 				ui.Text(title).Style(theme.Text(theme.TextSM), s.FontWeight(theme.WeightSemibold), s.TextColor(s.Palette.Text), s.NoWrap(true), s.NoShrink(true))
-				viewQuotaBadge(st, hub, item, quotaStatusBadge(pq.Status))
+				viewQuotaRefreshButton(st, hub, item)
+				viewQuotaBadge(item, quotaStatusBadge(pq.Status))
 				ui.Text(errMsg).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.MinWidth(0), s.SingleLine(true)).Tooltip(errMsg)
 			})
 		}
@@ -318,30 +309,27 @@ func quotaStatusBadge(status string) *quotaBadge {
 	}
 }
 
-func viewQuotaBadge(st *State, hub *session.Hub, item quotaCardItem, badge *quotaBadge) {
-	if badge == nil {
+func viewQuotaRefreshButton(st *State, hub *session.Hub, item quotaCardItem) {
+	if !item.quota.Refreshable {
 		return
 	}
 	errMsg := strings.TrimSpace(item.quota.Error)
-	tag := func() ui.Element { return kit.Tag(badge.text, badge.fg, badge.bg) }
-	if !item.quota.Refreshable {
-		tag().Tooltip(errMsg)
-		return
-	}
 	tip := locales.CommonRefresh()
 	if errMsg != "" {
 		tip += " · " + errMsg
 	}
 	label, busy, refresh := quotaRefreshAction(st, hub, item)
-	kit.RefreshTag(func() { tag() }, label, tip, busy, refresh).Key("usage-quota-refresh:" + item.key)
+	kit.InlineRefreshButton(label, tip, busy, refresh).Key("usage-quota-refresh:" + item.key)
 }
 
-func viewQuotaCornerRefresh(st *State, hub *session.Hub, item quotaCardItem) {
-	if !item.quota.Refreshable {
+func viewQuotaBadge(item quotaCardItem, badge *quotaBadge) {
+	if badge == nil {
 		return
 	}
-	label, busy, refresh := quotaRefreshAction(st, hub, item)
-	kit.CornerRefreshButton(label, busy, refresh).Key("usage-quota-refresh:" + item.key)
+	tag := kit.Tag(badge.text, badge.fg, badge.bg)
+	if errMsg := strings.TrimSpace(item.quota.Error); errMsg != "" {
+		tag.Tooltip(errMsg)
+	}
 }
 
 func quotaRefreshAction(st *State, hub *session.Hub, item quotaCardItem) (label string, busy func() bool, refresh func()) {
