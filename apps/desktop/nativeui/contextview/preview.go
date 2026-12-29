@@ -277,7 +277,7 @@ func viewPreviewNavBar(ts *theme.ThemeState, st *State, preview *ui.Signal[*gate
 		toggleBtn.Children(func() {
 			theme.MutedGlyphFor(toggleBtn, "sidebar", theme.IconLG)
 		})
-		ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Overflow(s.ScrollX), s.Align(s.Center)).Children(func() {
+		kit.ScrollFadeX(theme.SurfaceCard, func() {
 			tabs := ui.TabsBase(sel)
 			tabs.List.Key("context-preview-tabs").Label(locales.ContextPreviewTabScope()).
 				Style(s.Direction(s.Horizontal), s.Gap(theme.Space1), s.Align(s.Center)).

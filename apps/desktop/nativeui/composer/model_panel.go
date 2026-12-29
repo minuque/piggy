@@ -229,7 +229,7 @@ func initialModelScope(hub *session.Hub, cur gateway.ModelRef) string {
 func viewModelScopeBar(hub *session.Hub, sp ModelPickerSpec, scope *ui.Signal[string]) {
 	k := sp.KeyPrefix
 	ui.Row().Style(s.Width(s.Fill), s.Padding(theme.Space1, theme.Space2), s.Gap(theme.Space1), s.Align(s.Center)).Children(func() {
-		ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Overflow(s.ScrollX)).Children(func() {
+		kit.ScrollFadeX(theme.SurfaceCard, func() {
 			ui.DynamicOn(func() string {
 				sp.Rev()
 				return strings.Join(modelProviders(hub.AvailableModels()), "\x00")

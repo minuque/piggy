@@ -376,7 +376,7 @@ func viewFontCombobox(
 				kit.OptionPanel(),
 				style.Overflow(style.Clip),
 			)
-			ui.ScrollView().Style(style.MaxHeight(kit.OptionListHeight), style.Width(style.Fill)).Children(func() {
+			kit.ScrollFadeY(kit.OptionListHeight, theme.SurfaceCard, func() {
 				ui.Column().Style(style.Width(style.Fill), style.Gap(theme.SpaceHalf)).Children(func() {
 					ui.Dynamic(func() {
 						st.FontsRev.Get()
