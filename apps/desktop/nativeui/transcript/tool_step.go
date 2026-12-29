@@ -76,6 +76,12 @@ func viewStepFileLink(ts *theme.ThemeState, st *State, masked bool, key string, 
 		).
 		OnHover(hovered.Set).
 		OnFocus(focused.Set).
+		ContextMenu(func(m *ui.Menu) {
+			if p := filePath(); p != "" {
+				kit.StyleMenu(m)
+				st.linkMenu(m, userPartDest("file", p))
+			}
+		}).
 		OnClick(func() {
 			if p := filePath(); p != "" {
 				st.openPartLink(userPartDest("file", p))

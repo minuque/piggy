@@ -203,7 +203,20 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 	w.sidebar.BetaEntries = opts.BetaEntries
 	w.transcript = transcript.NewState(w.hub, opts.OpenExternal)
 	w.composer.Images = w.transcript.Images
-	w.transcript.OnOpenFile = func(p string, line int) { w.workspace.OpenFile(w.hub, p, line) }
+	w.transcript.OnOpenFile = func(p string, line int) { w.workspace.OpenFilePreview(w.hub, p, line, 0) }
+	w.transcript.OnOpenFileRange = func(p string, line, endLine int) { w.workspace.OpenFilePreview(w.hub, p, line, endLine) }
+	w.transcript.OnOpenFilePanel = func(p string, line int) {
+		w.closeOtherPanels(dockFiles)
+		w.workspace.OpenFile(w.hub, p, line)
+	}
+	w.transcript.OnOpenDir = w.openDir
+	w.transcript.OnOpenAttachment = func(p string) { w.workspace.OpenAttachmentPreview(w.hub, w.hub, p) }
+	w.transcript.OnAttachFile = func(p string) {
+		workspace.AttachLocalFile(w.hub, p, w.transcript.CanAttach, w.notifyToast)
+	}
+	w.transcript.OnCiteFile = func(relPath string, dir bool) {
+		w.citeInto(kit.CiteDest{}, func(c *composer.State, hub *session.Hub) { c.AppendReference(hub, relPath, dir) })
+	}
 	w.transcript.OpenPath = opts.OpenPath
 	w.transcript.RevealPath = opts.RevealPath
 	w.transcript.CanAttach = func() bool {

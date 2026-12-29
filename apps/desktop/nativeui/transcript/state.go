@@ -103,6 +103,12 @@ type State struct {
 	mdCodeSize       float32
 	mdThemeReady     bool
 	OnOpenFile       func(path string, line int)
+	OnOpenFileRange  func(path string, line, endLine int)
+	OnOpenFilePanel  func(path string, line int)
+	OnOpenDir        func(path string)
+	OnOpenAttachment func(path string)
+	OnAttachFile     func(path string)
+	OnCiteFile       func(path string, dir bool)
 	OpenPath         func(path string)
 	RevealPath       func(path string)
 	CanAttach        func() bool

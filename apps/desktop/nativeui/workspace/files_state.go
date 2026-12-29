@@ -8,6 +8,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 )
 
@@ -55,6 +56,10 @@ func (s *State) loadDir(hub *session.Hub, dirPath string, force bool) {
 }
 
 func (s *State) OpenFile(hub *session.Hub, relPath string, line int) {
+	s.OpenFileWithMode(hub, relPath, line, 0, line > 0)
+}
+
+func (s *State) OpenFileWithMode(hub *session.Hub, relPath string, line, endLine int, sourceMode bool) {
 	resolved := resolveFileTarget(s.Cwd.Peek(), relPath)
 	tabPath := resolved.target
 	if tabPath == "" {
@@ -72,10 +77,50 @@ func (s *State) OpenFile(hub *session.Hub, relPath string, line int) {
 	if !resolved.isOutside {
 		s.EnsureDirLoaded(hub, ".")
 	}
-	s.File.OpenWithResolved(hub, s.Cwd.Peek(), relPath, line, 0, func(from, to string) {
+	s.File.openWithResolvedMode(hub, s.Cwd.Peek(), relPath, line, endLine, sourceMode, false, func(from, to string) {
 		s.retargetFileTab(from, to)
-		s.OpenFile(hub, to, line)
+		s.OpenFileWithMode(hub, to, line, endLine, sourceMode)
 	})
+}
+
+func (s *State) OpenDir(hub *session.Hub, rawPath string) bool {
+	cwd := strings.TrimSpace(s.Cwd.Peek())
+	trimmed := strings.TrimSpace(rawPath)
+	if cwd == "" || trimmed == "" || kit.IsBlockedLocalPath(trimmed) {
+		return false
+	}
+	resolved := resolveFileTarget(cwd, trimmed)
+	if resolved.blocked || resolved.isOutside {
+		return false
+	}
+	rel := strings.Trim(strings.ReplaceAll(resolved.target, "\\", "/"), "/")
+	s.ActiveTab.Set(TabFiles)
+	s.Open.Set(true)
+	s.EnsureDirLoaded(hub, ".")
+	if rel == "" || rel == "." {
+		s.FileTreeChosen.Set("")
+		s.FileTreeRev.Set(s.FileTreeRev.Peek() + 1)
+		return true
+	}
+	parts := strings.Split(rel, "/")
+	exp := s.FileTreeExpanded.Peek()
+	cur := ""
+	for _, seg := range parts {
+		if seg == "" || seg == "." {
+			continue
+		}
+		if cur == "" {
+			cur = seg
+		} else {
+			cur = cur + "/" + seg
+		}
+		exp.Add(cur)
+		s.EnsureDirLoaded(hub, cur)
+	}
+	s.FileTreeExpanded.Set(exp)
+	s.FileTreeChosen.Set(cur)
+	s.FileTreeRev.Set(s.FileTreeRev.Peek() + 1)
+	return true
 }
 
 func uniqueSuffixMatch(entries []gateway.FileSearchEntry, relPath string) string {

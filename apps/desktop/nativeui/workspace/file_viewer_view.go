@@ -31,6 +31,7 @@ type FileViewerOptions struct {
 	CommentScope    string
 	ResolveDiskPath func(p string) string
 	Notify          func(kind, text string)
+	OnLink          func(dest string) bool
 }
 
 func ViewFileViewer(ts *theme.ThemeState, v *FileViewerState, opts FileViewerOptions) {
@@ -82,7 +83,11 @@ func ViewFileViewer(ts *theme.ThemeState, v *FileViewerState, opts FileViewerOpt
 				ui.ScrollView().Key(prefix + "-md:" + activePath).Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0)).Children(func() {
 					ui.Box().Style(style.Width(style.Fill), style.Padding(theme.Space4, theme.Space5)).Children(func() {
 						ui.Dynamic(func() {
-							markdown.View(content, ts.MarkdownOptions(c.Theme()))
+							mdOpts := ts.MarkdownOptions(c.Theme())
+							if opts.OnLink != nil {
+								mdOpts.OnLink = opts.OnLink
+							}
+							markdown.View(content, mdOpts)
 						})
 					})
 				})
@@ -200,6 +205,26 @@ func viewFileViewerHeader(ts *theme.ThemeState, v *FileViewerState, opts FileVie
 
 func viewFileViewerErrorOrUnsupported(v *FileViewerState, opts FileViewerOptions, prefix, activePath string, isOutside bool) bool {
 	if errText := v.Error.Get(); errText != "" {
+		if v.IsAttachment.Get() && kit.ClassifyError(errText) == kit.ErrNotFound {
+			var closeAction *kit.EmptyAction
+			if opts.OnClose != nil {
+				closeAction = &kit.EmptyAction{
+					Label:   locales.CommonClose(),
+					Key:     prefix + "-att-close-missing",
+					OnClick: opts.OnClose,
+				}
+			}
+			kit.EmptyState(kit.EmptyStateSpec{
+				Key:         prefix + "-att-missing",
+				Size:        kit.EmptyPage,
+				Kind:        kit.EmptyFirstUse,
+				Icon:        "file-text",
+				Title:       locales.WorkspaceAttachmentMissingTitle(),
+				Description: locales.WorkspaceAttachmentMissingDesc(),
+				Secondary:   closeAction,
+			})
+			return true
+		}
 		if kit.ClassifyError(errText) == kit.ErrPermission {
 			wf := theme.WireframeLocked
 			var openDir *kit.EmptyAction

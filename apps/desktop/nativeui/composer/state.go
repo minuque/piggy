@@ -134,6 +134,7 @@ type State struct {
 	OnOpenQuote          func(session.ReplyQuote)
 	OnOpenBoard          func()
 	OnOpenFile           func(path string, line int)
+	OnOpenDir            func(path string)
 	quoteEdit            quoteEdit
 	Queue                queueTray
 	shellBang            string

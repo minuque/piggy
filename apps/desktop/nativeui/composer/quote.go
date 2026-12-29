@@ -297,7 +297,13 @@ func (st *State) openLink(url string) {
 	}
 	switch q := ref.(type) {
 	case session.FileChip:
-		if st.OnOpenFile != nil && !q.IsDir() {
+		if q.IsDir() {
+			if st.OnOpenDir != nil {
+				st.OnOpenDir(q.Path)
+			}
+			return
+		}
+		if st.OnOpenFile != nil {
 			st.OnOpenFile(q.Path, 0)
 		}
 		return

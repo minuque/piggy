@@ -29,6 +29,7 @@ type FileViewerState struct {
 	Path          *ui.Signal[string]
 	DisplayPath   *ui.Signal[string]
 	IsOutside     *ui.Signal[bool]
+	IsAttachment  *ui.Signal[bool]
 	Loading       *ui.Signal[bool]
 	Error         *ui.Signal[string]
 	Content       *ui.Signal[string]
@@ -45,15 +46,19 @@ type FileViewerState struct {
 	noteText    *ui.Signal[string]
 	noteLine    *ui.Signal[int]
 	noteAt      *ui.Signal[ui.Point]
+	findOpen    *ui.Signal[bool]
+	findClose   func()
 	lastClickPt ui.Point
 
-	mu        sync.Mutex
-	ed        *editor.State
-	edSig     string
-	seq       uint64
-	lastCwd   string
-	readLocal func(string) (*gateway.FileTextResponse, string, error)
-	runUI     func(func())
+	mu               sync.Mutex
+	ed               *editor.State
+	edSig            string
+	seq              uint64
+	scrollSeq        uint64
+	appliedScrollSeq uint64
+	lastCwd          string
+	readLocal        func(string) (*gateway.FileTextResponse, string, error)
+	runUI            func(func())
 }
 
 func NewFileViewerState() *FileViewerState {
@@ -61,6 +66,7 @@ func NewFileViewerState() *FileViewerState {
 		Path:          ui.NewSignal(""),
 		DisplayPath:   ui.NewSignal(""),
 		IsOutside:     ui.NewSignal(false),
+		IsAttachment:  ui.NewSignal(false),
 		Loading:       ui.NewSignal(false),
 		Error:         ui.NewSignal(""),
 		Content:       ui.NewSignal(""),
@@ -76,12 +82,15 @@ func NewFileViewerState() *FileViewerState {
 		noteText:      ui.NewSignal(""),
 		noteLine:      ui.NewSignal(-1),
 		noteAt:        ui.NewSignal(ui.Point{}),
+		findOpen:      ui.NewSignal(false),
 	}
 }
 
 func (v *FileViewerState) Clear() {
 	v.mu.Lock()
 	v.seq++
+	v.scrollSeq++
+	v.appliedScrollSeq = 0
 	v.ed = nil
 	v.edSig = ""
 	v.lastCwd = ""
@@ -90,6 +99,7 @@ func (v *FileViewerState) Clear() {
 	v.Path.Set("")
 	v.DisplayPath.Set("")
 	v.IsOutside.Set(false)
+	v.IsAttachment.Set(false)
 	v.Loading.Set(false)
 	v.Error.Set("")
 	v.Content.Set("")
@@ -104,6 +114,8 @@ func (v *FileViewerState) Clear() {
 	v.noteOpen.Set(false)
 	v.noteText.Set("")
 	v.noteLine.Set(-1)
+	v.findOpen.Set(false)
+	v.findClose = nil
 }
 
 func (v *FileViewerState) SetResponse(resp *gateway.FileTextResponse) {
@@ -271,7 +283,43 @@ func (v *FileViewerState) Open(hub *session.Hub, cwd, rawPath string, line, endL
 	v.OpenWithResolved(hub, cwd, rawPath, line, endLine, nil)
 }
 
+func (v *FileViewerState) RevealLine(line, endLine int) {
+	if endLine > 0 && endLine < line {
+		endLine = line
+	}
+	v.TargetLine.Set(line)
+	v.TargetEndLine.Set(endLine)
+	if line > 0 {
+		v.SourceMode.Set(true)
+	}
+	v.mu.Lock()
+	v.scrollSeq++
+	ed := v.ed
+	v.mu.Unlock()
+	if ed != nil {
+		v.applyTargetLine(ed)
+	}
+}
+
+func (v *FileViewerState) DismissOverlay() bool {
+	if v.noteOpen.Peek() {
+		v.noteOpen.Set(false)
+		v.noteText.Set("")
+		return true
+	}
+	if v.findOpen.Peek() && v.findClose != nil {
+		closeFn := v.findClose
+		closeFn()
+		return true
+	}
+	return false
+}
+
 func (v *FileViewerState) OpenWithResolved(hub *session.Hub, cwd, rawPath string, line, endLine int, onResolved func(from, to string)) {
+	v.openWithResolvedMode(hub, cwd, rawPath, line, endLine, line > 0, false, onResolved)
+}
+
+func (v *FileViewerState) openWithResolvedMode(hub *session.Hub, cwd, rawPath string, line, endLine int, sourceMode, isAttachment bool, onResolved func(from, to string)) {
 	resolved := resolveFileTarget(cwd, rawPath)
 	if resolved.display == "" {
 		return
@@ -281,6 +329,7 @@ func (v *FileViewerState) OpenWithResolved(hub *session.Hub, cwd, rawPath string
 	}
 	v.mu.Lock()
 	v.seq++
+	v.scrollSeq++
 	seq := v.seq
 	v.ed = nil
 	v.edSig = ""
@@ -290,13 +339,16 @@ func (v *FileViewerState) OpenWithResolved(hub *session.Hub, cwd, rawPath string
 	v.noteOpen.Set(false)
 	v.noteText.Set("")
 	v.noteLine.Set(-1)
+	v.findOpen.Set(false)
+	v.findClose = nil
 	v.selected.Set(fileSelection{})
 	v.Path.Set(resolved.target)
 	v.DisplayPath.Set(resolved.display)
 	v.IsOutside.Set(resolved.isOutside)
+	v.IsAttachment.Set(isAttachment)
 	v.TargetLine.Set(line)
 	v.TargetEndLine.Set(endLine)
-	v.SourceMode.Set(line > 0)
+	v.SourceMode.Set(sourceMode || line > 0)
 	v.SetResponse(nil)
 
 	if resolved.blocked {
@@ -377,6 +429,39 @@ func (v *FileViewerState) OpenWithResolved(hub *session.Hub, cwd, rawPath string
 	}()
 }
 
+func (v *FileViewerState) applyTargetLine(ed *editor.State) {
+	line := v.TargetLine.Peek()
+	endLine := v.TargetEndLine.Peek()
+	maxLine := ed.Buffer.LineCount()
+	if line > 0 && line <= maxLine {
+		end := endLine
+		if end < line {
+			end = line
+		}
+		if end > maxLine {
+			end = maxLine
+		}
+		want := []editor.LineBackground{{First: line - 1, Last: end - 1, Color: theme.AccentSubtle}}
+		changed := len(ed.LineBackgrounds) != 1 || ed.LineBackgrounds[0] != want[0]
+		ed.LineBackgrounds = want
+		if changed {
+			ed.Refresh()
+		}
+	} else if len(ed.LineBackgrounds) > 0 {
+		ed.LineBackgrounds = nil
+		ed.Refresh()
+	}
+	v.mu.Lock()
+	needScroll := v.appliedScrollSeq != v.scrollSeq
+	if needScroll {
+		v.appliedScrollSeq = v.scrollSeq
+	}
+	v.mu.Unlock()
+	if needScroll && line > 0 && line <= maxLine {
+		ed.GoTo(editor.Pos{Line: line - 1, Col: 0})
+	}
+}
+
 func (v *FileViewerState) EditorState(filePath, content string, line int, font editor.Font, edTheme *editor.Theme, dark bool) *editor.State {
 	darkKey := "0"
 	if dark {
@@ -384,11 +469,13 @@ func (v *FileViewerState) EditorState(filePath, content string, line int, font e
 	}
 	sig := filePath + "\x00" + darkKey + "\x00" + font.Family + "\x00" + content
 	v.mu.Lock()
-	defer v.mu.Unlock()
 	if v.ed != nil && v.edSig == sig {
-		v.ed.Font = font
-		v.ed.Theme = edTheme
-		return v.ed
+		ed := v.ed
+		ed.Font = font
+		ed.Theme = edTheme
+		v.mu.Unlock()
+		v.applyTargetLine(ed)
+		return ed
 	}
 	buf := editor.NewBuffer(content)
 	if lang := editor.LanguageForText(filePath, content); lang != nil {
@@ -405,11 +492,19 @@ func (v *FileViewerState) EditorState(filePath, content string, line int, font e
 		NoScrollPastEnd: true,
 		Theme:           edTheme,
 	}
-	if line > 0 {
-		ed.GoTo(editor.Pos{Line: line - 1, Col: 0})
+	ed.RenderFindBar = func(bar ui.Element, f *editor.FindBar) {
+		v.findOpen.Set(true)
+		v.findClose = f.Close
+		ui.OnCleanup(func() {
+			v.findOpen.Set(false)
+			v.findClose = nil
+		})
+		editor.DefaultFindBar(bar, f)
 	}
 	v.ed = ed
 	v.edSig = sig
+	v.mu.Unlock()
+	v.applyTargetLine(ed)
 	return ed
 }
 

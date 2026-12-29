@@ -110,6 +110,7 @@ type State struct {
 	OpenFiles         *ui.Signal[[]string]
 	FileTreeChosen    *ui.Signal[string]
 	File              *FileViewerState
+	Preview           *PreviewDialogState
 	FileFilterEntries *ui.Signal[[]gateway.FileSearchEntry]
 	SearchMatches     *ui.Signal[[]gateway.ContentSearchMatch]
 	SearchTruncated   *ui.Signal[bool]
@@ -241,6 +242,7 @@ func NewState() *State {
 		OpenFiles:         ui.NewSignalFunc[[]string](nil, nil),
 		FileTreeChosen:    ui.NewSignal(""),
 		File:              NewFileViewerState(),
+		Preview:           NewPreviewDialogState(),
 		FileFilterEntries: ui.NewSignalFunc([]gateway.FileSearchEntry(nil), nil),
 		SearchMatches:     ui.NewSignalFunc([]gateway.ContentSearchMatch(nil), nil),
 		SearchTruncated:   ui.NewSignal(false),

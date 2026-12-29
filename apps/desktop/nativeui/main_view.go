@@ -133,6 +133,66 @@ func (w *Workbench) workspaceActions() workspace.Actions {
 	}
 }
 
+func (w *Workbench) previewDialogActions() workspace.PreviewActions {
+	return workspace.PreviewActions{
+		OpenInFilePanel: func(relPath string, line, endLine int, sourceMode bool) {
+			w.closeOtherPanels(dockFiles)
+			w.workspace.OpenFileWithMode(w.hub, relPath, line, endLine, sourceMode)
+		},
+		OpenInGitPanel: func(relPath string) {
+			w.closeOtherPanels(dockGit)
+			w.workspace.FocusAndExpandGitFile(w.hub, relPath)
+		},
+		OpenDirInPanel: w.openDir,
+		CanAttach: func(target *session.Hub) bool {
+			if target == nil || target.ActiveSessionID == "" {
+				return false
+			}
+			if w.side != nil && target == w.side.hub {
+				return true
+			}
+			a := w.composer.AnswerSig.Get()
+			return a.Key == "" || a.AllowAttachments
+		},
+		CiteFile: func(relPath string, dir bool) {
+			w.citeInto(kit.CiteDest{}, func(c *composer.State, hub *session.Hub) { c.AppendReference(hub, relPath, dir) })
+		},
+		CiteCode: w.citeCode,
+		Side:     w.sideCite(),
+		CopyText: func(text string) {
+			mygo.Clipboard.WriteText(text)
+		},
+		OpenExternal: w.openExternal,
+		OpenPath:     w.openPath,
+		RevealPath:   w.revealPath,
+		Notify:       w.notifyToast,
+	}
+}
+
+func (w *Workbench) openDir(p string) {
+	if w.workspace != nil && w.workspace.OpenDir(w.hub, p) {
+		w.closeOtherPanels(dockFiles)
+		return
+	}
+	if w.openPath != nil {
+		w.openPath(p)
+		return
+	}
+	if w.revealPath != nil {
+		w.revealPath(p)
+	}
+}
+
+func (w *Workbench) notifyToast(kind, title string) {
+	if w.uiCtx != nil {
+		w.uiCtx.AddToast(ui.Toast{Title: title, Type: kind})
+		return
+	}
+	if w.hub != nil {
+		w.hub.Notify(kind, title)
+	}
+}
+
 func (w *Workbench) viewSwitch() {
 	ui.Row().Key("view-switch").Style(
 		style.Padding(theme.SpaceHalf),

@@ -11,6 +11,7 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 	"github.com/minuque/piggy/apps/desktop/nativeui/transcript"
+	"github.com/minuque/piggy/apps/desktop/nativeui/workspace"
 )
 
 type sideChatState struct {
@@ -39,6 +40,16 @@ func (w *Workbench) initSideChat(opts WorkbenchOptions) {
 	view.Side = true
 	view.Images = main.Images
 	view.OnOpenFile = main.OnOpenFile
+	view.OnOpenFileRange = main.OnOpenFileRange
+	view.OnOpenFilePanel = main.OnOpenFilePanel
+	view.OnOpenDir = main.OnOpenDir
+	view.OnOpenAttachment = func(p string) { w.workspace.OpenAttachmentPreview(w.hub, side.hub, p) }
+	view.OnAttachFile = func(p string) {
+		workspace.AttachLocalFile(side.hub, p, view.CanAttach, w.notifyToast)
+	}
+	view.OnCiteFile = func(relPath string, dir bool) {
+		w.citeInto(kit.CiteDest{Side: true}, func(c *composer.State, hub *session.Hub) { c.AppendReference(hub, relPath, dir) })
+	}
 	view.OpenPath = main.OpenPath
 	view.RevealPath = main.RevealPath
 	view.CanAttach = func() bool {
@@ -73,7 +84,9 @@ func (w *Workbench) initSideChat(opts WorkbenchOptions) {
 	side.composer.OnOpenQuote = w.composer.OnOpenQuote
 	side.composer.OnOpenCode = w.openCode
 	side.composer.OnOpenFile = main.OnOpenFile
+	side.composer.OnOpenDir = main.OnOpenDir
 	w.composer.OnOpenFile = main.OnOpenFile
+	w.composer.OnOpenDir = main.OnOpenDir
 	w.composer.OnOpenCode = w.openCode
 }
 
@@ -263,12 +276,10 @@ func (w *Workbench) openCode(ref session.CodeQuote) {
 		return
 	}
 	if ref.DiffSide != "" && w.workspace.GitRepo.Peek() {
-		w.openDock(dockGit)
-		w.workspace.FocusAndExpandGitFile(w.hub, ref.Path)
+		w.workspace.OpenDiffPreview(w.hub, ref.Path)
 		return
 	}
-	w.openDock(dockFiles)
-	w.workspace.OpenFile(w.hub, ref.Path, ref.StartLine)
+	w.workspace.OpenFilePreview(w.hub, ref.Path, ref.StartLine, ref.EndLine)
 }
 
 func (w *Workbench) viewSideChatActions() {

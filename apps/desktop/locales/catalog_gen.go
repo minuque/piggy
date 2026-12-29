@@ -12454,6 +12454,126 @@ func (msgs Messages) WorkspaceFileOpenInPanel() string {
 	return Catalog.Format(msgs.locale, "workspaceFileOpenInPanel", nil)
 }
 
+// WorkspaceFileOpenInGitPanel says "Open in Git panel"
+// in the language the app shows.
+func WorkspaceFileOpenInGitPanel() string {
+	return Catalog.Say("workspaceFileOpenInGitPanel", nil)
+}
+
+// WorkspaceFileOpenInGitPanel says "Open in Git panel"
+// in the language of msgs.
+func (msgs Messages) WorkspaceFileOpenInGitPanel() string {
+	return Catalog.Format(msgs.locale, "workspaceFileOpenInGitPanel", nil)
+}
+
+// WorkspaceFileOpenWithSystem says "Open with system app"
+// in the language the app shows.
+func WorkspaceFileOpenWithSystem() string {
+	return Catalog.Say("workspaceFileOpenWithSystem", nil)
+}
+
+// WorkspaceFileOpenWithSystem says "Open with system app"
+// in the language of msgs.
+func (msgs Messages) WorkspaceFileOpenWithSystem() string {
+	return Catalog.Format(msgs.locale, "workspaceFileOpenWithSystem", nil)
+}
+
+// WorkspaceFileCopyRelativePath says "Copy relative path"
+// in the language the app shows.
+func WorkspaceFileCopyRelativePath() string {
+	return Catalog.Say("workspaceFileCopyRelativePath", nil)
+}
+
+// WorkspaceFileCopyRelativePath says "Copy relative path"
+// in the language of msgs.
+func (msgs Messages) WorkspaceFileCopyRelativePath() string {
+	return Catalog.Format(msgs.locale, "workspaceFileCopyRelativePath", nil)
+}
+
+// WorkspaceFileCopyFullPath says "Copy full path"
+// in the language the app shows.
+func WorkspaceFileCopyFullPath() string {
+	return Catalog.Say("workspaceFileCopyFullPath", nil)
+}
+
+// WorkspaceFileCopyFullPath says "Copy full path"
+// in the language of msgs.
+func (msgs Messages) WorkspaceFileCopyFullPath() string {
+	return Catalog.Format(msgs.locale, "workspaceFileCopyFullPath", nil)
+}
+
+// WorkspaceFileCiteToInput says "Cite in composer"
+// in the language the app shows.
+func WorkspaceFileCiteToInput() string {
+	return Catalog.Say("workspaceFileCiteToInput", nil)
+}
+
+// WorkspaceFileCiteToInput says "Cite in composer"
+// in the language of msgs.
+func (msgs Messages) WorkspaceFileCiteToInput() string {
+	return Catalog.Format(msgs.locale, "workspaceFileCiteToInput", nil)
+}
+
+// WorkspaceAttachmentAlreadyAttached says "This file is already attached to this draft"
+// in the language the app shows.
+func WorkspaceAttachmentAlreadyAttached() string {
+	return Catalog.Say("workspaceAttachmentAlreadyAttached", nil)
+}
+
+// WorkspaceAttachmentAlreadyAttached says "This file is already attached to this draft"
+// in the language of msgs.
+func (msgs Messages) WorkspaceAttachmentAlreadyAttached() string {
+	return Catalog.Format(msgs.locale, "workspaceAttachmentAlreadyAttached", nil)
+}
+
+// WorkspaceAttachmentMissingTitle says "File expired or deleted"
+// in the language the app shows.
+func WorkspaceAttachmentMissingTitle() string {
+	return Catalog.Say("workspaceAttachmentMissingTitle", nil)
+}
+
+// WorkspaceAttachmentMissingTitle says "File expired or deleted"
+// in the language of msgs.
+func (msgs Messages) WorkspaceAttachmentMissingTitle() string {
+	return Catalog.Format(msgs.locale, "workspaceAttachmentMissingTitle", nil)
+}
+
+// WorkspaceAttachmentMissingDesc says "The original file for this attachment could not be found. It may have been moved, cleaned up, or deleted."
+// in the language the app shows.
+func WorkspaceAttachmentMissingDesc() string {
+	return Catalog.Say("workspaceAttachmentMissingDesc", nil)
+}
+
+// WorkspaceAttachmentMissingDesc says "The original file for this attachment could not be found. It may have been moved, cleaned up, or deleted."
+// in the language of msgs.
+func (msgs Messages) WorkspaceAttachmentMissingDesc() string {
+	return Catalog.Format(msgs.locale, "workspaceAttachmentMissingDesc", nil)
+}
+
+// WorkspaceFilePreviewTitle says "File preview"
+// in the language the app shows.
+func WorkspaceFilePreviewTitle() string {
+	return Catalog.Say("workspaceFilePreviewTitle", nil)
+}
+
+// WorkspaceFilePreviewTitle says "File preview"
+// in the language of msgs.
+func (msgs Messages) WorkspaceFilePreviewTitle() string {
+	return Catalog.Format(msgs.locale, "workspaceFilePreviewTitle", nil)
+}
+
+// WorkspaceDiffPreviewTitle says "Diff preview"
+// in the language the app shows.
+func WorkspaceDiffPreviewTitle() string {
+	return Catalog.Say("workspaceDiffPreviewTitle", nil)
+}
+
+// WorkspaceDiffPreviewTitle says "Diff preview"
+// in the language of msgs.
+func (msgs Messages) WorkspaceDiffPreviewTitle() string {
+	return Catalog.Format(msgs.locale, "workspaceDiffPreviewTitle", nil)
+}
+
 // WorkspaceFileLocalPathUnsafe says "Cannot open this path: network shares and invalid local paths are blocked."
 // in the language the app shows.
 func WorkspaceFileLocalPathUnsafe() string {

@@ -15,6 +15,7 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/telemetry"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 	"github.com/minuque/piggy/apps/desktop/nativeui/usage"
+	"github.com/minuque/piggy/apps/desktop/nativeui/workspace"
 )
 
 const WindowVibrancy = mygo.VibrancyGlass
@@ -59,6 +60,7 @@ func (w *Workbench) View() {
 		})
 		sessiontree.View(w.themeState, w.sessionTree, w.hub)
 		changelog.View(w.themeState, w.changelog, func() string { return w.updateInfo.Peek().Version })
+		workspace.ViewPreviewDialog(w.themeState, w.workspace, w.hub, w.previewDialogActions())
 	})
 	w.notices.View(w.themeState, w.toastInset, mainLead)
 

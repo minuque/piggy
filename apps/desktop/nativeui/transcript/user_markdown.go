@@ -2,6 +2,8 @@ package transcript
 
 import (
 	"net/url"
+	"os"
+	"path/filepath"
 	"strings"
 	"unicode"
 
@@ -134,6 +136,43 @@ func hardLineBreaks(src string) string {
 	return strings.Join(lines, "\n")
 }
 
+func (s *State) openFileTarget(target localLinkTarget) bool {
+	if s.OnOpenFileRange != nil {
+		s.OnOpenFileRange(target.path, target.line, target.endLine)
+		return true
+	}
+	if s.OnOpenFile != nil {
+		s.OnOpenFile(target.path, target.line)
+		return true
+	}
+	return false
+}
+
+func (s *State) openDirTarget(target localLinkTarget) {
+	if s.OnOpenDir != nil {
+		s.OnOpenDir(target.path)
+		return
+	}
+	if s.OpenPath != nil {
+		s.OpenPath(target.path)
+		return
+	}
+	if s.RevealPath != nil {
+		s.RevealPath(target.path)
+	}
+}
+
+func (s *State) openAttachmentTarget(rawPath string) bool {
+	if kit.IsBlockedLocalPath(rawPath) {
+		return true
+	}
+	if s.OnOpenAttachment != nil {
+		s.OnOpenAttachment(rawPath)
+		return true
+	}
+	return false
+}
+
 func (s *State) openPartLink(dest string) bool {
 	p, ok := parseUserPartDest(dest)
 	if !ok {
@@ -155,8 +194,23 @@ func (s *State) openPartLink(dest string) bool {
 			}
 		}
 		return true
+	case "attachment":
+		if s.openAttachmentTarget(p.payload) {
+			return true
+		}
+	case "dir":
+		if kit.IsBlockedLocalPath(p.payload) {
+			return true
+		}
+		if target, ok := parseMarkdownLocalLink(p.payload, s.activeCwd()); ok {
+			target.isDir = true
+			if s.OnOpenDir != nil || s.OpenPath != nil || s.RevealPath != nil {
+				s.openDirTarget(target)
+				return true
+			}
+		}
 	case "file":
-		if s.OnOpenFile != nil {
+		if s.OnOpenFileRange != nil || s.OnOpenFile != nil {
 			target, ok := parseMarkdownLocalLink(p.payload, s.activeCwd())
 			if !ok {
 				if kit.IsBlockedLocalPath(p.payload) {
@@ -167,10 +221,14 @@ func (s *State) openPartLink(dest string) bool {
 				if !normOK {
 					return true
 				}
-				s.OnOpenFile(norm, fp.line)
+				s.openFileTarget(localLinkTarget{path: norm, line: fp.line, endLine: fp.endLine})
 				return true
 			}
-			s.OnOpenFile(target.path, target.line)
+			if target.isDir {
+				s.openDirTarget(target)
+				return true
+			}
+			s.openFileTarget(target)
 			return true
 		}
 	}
@@ -238,25 +296,119 @@ func (s *State) activeCwd() string {
 	return s.hub.ActiveCwd()
 }
 
+func localRelPath(cwd, fullPath string) (string, bool) {
+	cwd = strings.TrimSpace(cwd)
+	if cwd == "" || fullPath == "" || !kit.IsPathWithin(fullPath, cwd) {
+		return "", false
+	}
+	absCwd, err := filepath.Abs(cwd)
+	if err != nil {
+		return "", false
+	}
+	absFull, err := filepath.Abs(fullPath)
+	if err != nil {
+		return "", false
+	}
+	rel, err := filepath.Rel(absCwd, absFull)
+	if err != nil {
+		return "", false
+	}
+	relSlash := filepath.ToSlash(rel)
+	if relSlash == "" {
+		return ".", true
+	}
+	return relSlash, true
+}
+
+func attachmentFileExists(rawPath string) (string, bool) {
+	norm, ok := kit.NormalizeLocalPath(rawPath)
+	if !ok {
+		return "", false
+	}
+	info, err := os.Stat(norm)
+	if err != nil || info.IsDir() {
+		return norm, false
+	}
+	return norm, true
+}
+
+func (s *State) attachmentMenu(m *ui.Menu, rawPath string) {
+	if kit.IsBlockedLocalPath(rawPath) {
+		return
+	}
+	norm, exists := attachmentFileExists(rawPath)
+	copyPath := rawPath
+	if norm != "" {
+		copyPath = norm
+	}
+	if s.OnOpenAttachment != nil {
+		kit.MenuItem(m, locales.WorkspaceFilePreview(), "eye", func() { s.openAttachmentTarget(rawPath) })
+	}
+	if exists && s.OnAttachFile != nil && (s.CanAttach == nil || s.CanAttach()) {
+		kit.MenuItem(m, locales.LightboxAddToChat(), "plus", func() { s.OnAttachFile(copyPath) })
+	}
+	kit.MenuItem(m, locales.CommonCopyPath(), "copy", func() { mygo.Clipboard.WriteText(copyPath) })
+}
+
 func (s *State) localLinkMenu(m *ui.Menu, target localLinkTarget) {
-	kit.MenuItem(m, locales.CommonCopyPath(), "", func() { mygo.Clipboard.WriteText(target.path) })
-	if !target.isDir && kit.CanOpenExternally(target.path) && s.OpenPath != nil {
-		kit.MenuItem(m, locales.EmptyOpenExternal(), "", func() { s.OpenPath(target.path) })
+	relPath, inWorkspace := localRelPath(s.activeCwd(), target.path)
+	if target.isDir {
+		if s.OnOpenDir != nil {
+			dirArg := target.path
+			if inWorkspace && relPath != "" {
+				dirArg = relPath
+			}
+			kit.MenuItem(m, locales.WorkspaceFileOpenInPanel(), "panel-right", func() { s.OnOpenDir(dirArg) })
+		}
+		if s.RevealPath != nil {
+			kit.MenuItem(m, locales.RevealInFolder(), "folder-open", func() { s.RevealPath(target.path) })
+		}
+		if inWorkspace && relPath != "" {
+			kit.MenuItem(m, locales.WorkspaceFileCopyRelativePath(), "copy", func() { mygo.Clipboard.WriteText(relPath) })
+		}
+		kit.MenuItem(m, locales.WorkspaceFileCopyFullPath(), "copy", func() { mygo.Clipboard.WriteText(target.path) })
+		return
+	}
+	if s.OnOpenFileRange != nil || s.OnOpenFile != nil {
+		kit.MenuItem(m, locales.WorkspaceFilePreview(), "eye", func() { s.openFileTarget(target) })
+	}
+	if inWorkspace && relPath != "" && s.OnOpenFilePanel != nil {
+		kit.MenuItem(m, locales.WorkspaceFileOpenInPanel(), "panel-right", func() { s.OnOpenFilePanel(relPath, target.line) })
+	}
+	if kit.CanOpenExternally(target.path) && s.OpenPath != nil {
+		kit.MenuItem(m, locales.WorkspaceFileOpenWithSystem(), "", func() { s.OpenPath(target.path) })
 	}
 	if s.RevealPath != nil {
 		kit.MenuItem(m, locales.RevealInFolder(), "folder-open", func() { s.RevealPath(target.path) })
+	}
+	if inWorkspace && relPath != "" {
+		kit.MenuItem(m, locales.WorkspaceFileCopyRelativePath(), "copy", func() { mygo.Clipboard.WriteText(relPath) })
+	}
+	kit.MenuItem(m, locales.WorkspaceFileCopyFullPath(), "copy", func() { mygo.Clipboard.WriteText(target.path) })
+	if inWorkspace && relPath != "" && s.OnCiteFile != nil {
+		kit.MenuItem(m, locales.WorkspaceFileCiteToInput(), "at-sign", func() { s.OnCiteFile(relPath, false) })
 	}
 }
 
 func (s *State) linkMenu(m *ui.Menu, dest string) {
 	if p, ok := parseUserPartDest(dest); ok {
 		switch p.kind {
-		case "file", "attachment", "dir":
+		case "attachment":
+			s.attachmentMenu(m, p.payload)
+		case "file", "dir":
+			if kit.IsBlockedLocalPath(p.payload) {
+				return
+			}
 			if target, valid := parseMarkdownLocalLink(p.payload, s.activeCwd()); valid {
 				if p.kind == "dir" {
 					target.isDir = true
 				}
 				s.localLinkMenu(m, target)
+				return
+			}
+			fp := parseFilePosition(p.payload)
+			if norm, ok := kit.NormalizeLocalPath(fp.path); ok {
+				s.localLinkMenu(m, localLinkTarget{path: norm, line: fp.line, endLine: fp.endLine, isDir: p.kind == "dir"})
 			}
 		}
 		return
@@ -303,15 +455,10 @@ func (s *State) onLink(dest string) bool {
 	}
 	if target, ok := parseMarkdownLocalLink(dest, s.activeCwd()); ok {
 		if target.isDir {
-			if s.OpenPath != nil {
-				s.OpenPath(target.path)
-			} else if s.RevealPath != nil {
-				s.RevealPath(target.path)
-			}
+			s.openDirTarget(target)
 			return true
 		}
-		if s.OnOpenFile != nil {
-			s.OnOpenFile(target.path, target.line)
+		if s.openFileTarget(target) {
 			return true
 		}
 		if kit.CanOpenExternally(target.path) && s.OpenPath != nil {
