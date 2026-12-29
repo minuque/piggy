@@ -95,10 +95,10 @@ func menuParts() []labPart {
 		kit.StyleMenu(m)
 		kit.MenuItem(m, "重命名", "pencil", func() { picked.Set("重命名") })
 		kit.MenuItem(m, "复制路径", "copy", func() { picked.Set("复制路径") })
-		kit.MenuItem(m, "无图标项", "", func() { picked.Set("无图标项") })
+		kit.MenuItem(m, "打开链接", "external-link", func() { picked.Set("打开链接") })
 		kit.MenuItem(m, "禁用项", "archive", func() {}).Disabled(true)
 		m.Separator()
-		kit.DangerItem(m, "删除", "trash-2", func() { picked.Set("删除") })
+		kit.DangerItem(m, "删除", "trash", func() { picked.Set("删除") })
 	}
 	result := func() string {
 		if v := picked.Get(); v != "" {

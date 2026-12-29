@@ -385,7 +385,7 @@ func (s *State) localLinkMenu(m *ui.Menu, target localLinkTarget) {
 		kit.MenuItem(m, locales.WorkspaceFileOpenInPanel(), "panel-right", func() { s.OnOpenFilePanel(relPath, target.line) })
 	}
 	if kit.CanOpenExternally(target.path) && s.OpenPath != nil {
-		kit.MenuItem(m, locales.WorkspaceFileOpenWithSystem(), "", func() { s.OpenPath(target.path) })
+		kit.MenuItem(m, locales.WorkspaceFileOpenWithSystem(), "external-link", func() { s.OpenPath(target.path) })
 	}
 	if s.RevealPath != nil {
 		kit.MenuItem(m, locales.RevealInFolder(), "folder-open", func() { s.RevealPath(target.path) })
@@ -430,18 +430,18 @@ func (s *State) linkMenu(m *ui.Menu, dest string) {
 		return
 	}
 	if isWebLink(dest) {
-		kit.MenuItem(m, locales.LinkCopy(), "", func() { mygo.Clipboard.WriteText(dest) })
+		kit.MenuItem(m, locales.LinkCopy(), "copy", func() { mygo.Clipboard.WriteText(dest) })
 		if s.OpenURL != nil {
 			kit.MenuItem(m, locales.LinkOpenBuiltin(), "globe", func() { s.OpenURL(dest) })
 		}
 		if s.openExternal != nil {
-			kit.MenuItem(m, locales.LinkOpen(), "", func() { s.openExternal(dest) })
+			kit.MenuItem(m, locales.LinkOpen(), "external-link", func() { s.openExternal(dest) })
 		}
 		return
 	}
-	kit.MenuItem(m, locales.LinkCopy(), "", func() { mygo.Clipboard.WriteText(dest) })
+	kit.MenuItem(m, locales.LinkCopy(), "copy", func() { mygo.Clipboard.WriteText(dest) })
 	if s.openExternal != nil {
-		kit.MenuItem(m, locales.LinkOpen(), "", func() { s.openExternal(dest) })
+		kit.MenuItem(m, locales.LinkOpen(), "external-link", func() { s.openExternal(dest) })
 	}
 }
 

@@ -59,13 +59,13 @@ func panelTabMenu[T any](sp PanelTabsSpec[T], item T, m *ui.Menu) {
 	}
 	count := len(sp.Items())
 	MenuItem(m, locales.CommonClose(), "x", func() { sp.OnClose(item) })
-	MenuItem(m, locales.TabCloseOthers(), "", func() {
+	MenuItem(m, locales.TabCloseOthers(), "squares-exclude", func() {
 		closeTabs(sp, item, func(i, at int) bool { return i != at })
 	}).Disabled(count < 2)
-	MenuItem(m, locales.TabCloseRight(), "", func() {
+	MenuItem(m, locales.TabCloseRight(), "arrow-right-from-line", func() {
 		closeTabs(sp, item, func(i, at int) bool { return i > at })
 	}).Disabled(slices.IndexFunc(sp.Items(), func(t T) bool { return sp.ID(t) == sp.ID(item) }) >= count-1)
-	MenuItem(m, locales.TabCloseAll(), "", func() {
+	MenuItem(m, locales.TabCloseAll(), "list-x", func() {
 		closeTabs(sp, item, func(int, int) bool { return true })
 	})
 }

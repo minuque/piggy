@@ -236,7 +236,7 @@ func (s *State) OpenTab(sessionID, cwd, title, command string, byAgent, reveal b
 				return
 			}
 			m.Separator()
-			kit.MenuItem(m, locales.TerminalCite(), "", func() { s.citePane(pane, kit.CiteDest{}) })
+			m.Item(locales.TerminalCite()).OnClick(func() { s.citePane(pane, kit.CiteDest{}) })
 		},
 		OnExit: func(code int) {
 			s.handlePaneExit(pane, code)

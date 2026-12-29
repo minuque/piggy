@@ -240,26 +240,53 @@ func TestKubaiIconsAreVendored(t *testing.T) {
 	}
 }
 
+func isKitMenuItemCall(call *ast.CallExpr, dir string) bool {
+	switch fn := call.Fun.(type) {
+	case *ast.SelectorExpr:
+		id, ok := fn.X.(*ast.Ident)
+		return ok && id.Name == "kit" && (fn.Sel.Name == "MenuItem" || fn.Sel.Name == "DangerItem")
+	case *ast.Ident:
+		return dir == "kit" && (fn.Name == "MenuItem" || fn.Name == "DangerItem")
+	}
+	return false
+}
+
 func TestMenuItemIconsAreVendored(t *testing.T) {
-	item := regexp.MustCompile(`\bkit\.(?:MenuItem|DangerItem)\(.*?, "([^"]+)", `)
+	fset := token.NewFileSet()
 	err := filepath.WalkDir(".", func(path string, d os.DirEntry, walkErr error) error {
 		if walkErr != nil || d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
 			return walkErr
 		}
-		src, err := os.ReadFile(path)
-		if err != nil {
-			return err
+		dir := filepath.ToSlash(filepath.Dir(path))
+		file, parseErr := parser.ParseFile(fset, path, nil, 0)
+		if parseErr != nil {
+			return parseErr
 		}
-		for _, m := range item.FindAllStringSubmatch(string(src), -1) {
+		ast.Inspect(file, func(n ast.Node) bool {
+			call, ok := n.(*ast.CallExpr)
+			if !ok || len(call.Args) < 3 || !isKitMenuItemCall(call, dir) {
+				return true
+			}
+			lit, ok := call.Args[2].(*ast.BasicLit)
+			if !ok || lit.Kind != token.STRING {
+				return true
+			}
+			name := strings.Trim(lit.Value, `"`)
+			pos := fset.Position(lit.Pos())
+			if name == "" {
+				t.Errorf("%s:%d: kit.MenuItem / kit.DangerItem 必须传非空图标名，避免同一菜单出现缺图标断层；若要追加到原生纯文字菜单，改用 m.Item", path, pos.Line)
+				return true
+			}
 			func() {
 				defer func() {
 					if recover() != nil {
-						t.Errorf("%s: 菜单图标 %q 不在 kubai 图标集里，打开菜单时应用会崩溃", path, m[1])
+						t.Errorf("%s:%d: 菜单图标 %q 不在 kubai 图标集里，打开菜单时应用会崩溃", path, pos.Line, name)
 					}
 				}()
-				theme.GlyphSVG(m[1])
+				theme.GlyphSVG(name)
 			}()
-		}
+			return true
+		})
 		return nil
 	})
 	if err != nil {
