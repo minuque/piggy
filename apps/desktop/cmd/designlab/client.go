@@ -476,7 +476,10 @@ func (c *labClient) GitCommits(context.Context, string, int) (*gateway.GitCommit
 	}, nil
 }
 
-func (c *labClient) GitFileDiff(context.Context, string, string, string, string) (*gateway.GitFileDiffResponse, error) {
+func (c *labClient) GitFileDiff(_ context.Context, _, relPath, _, _ string) (*gateway.GitFileDiffResponse, error) {
+	if oldText, newText, ok := labPreviewGitDiff(relPath); ok {
+		return &gateway.GitFileDiffResponse{OldContent: oldText, NewContent: newText}, nil
+	}
 	return &gateway.GitFileDiffResponse{
 		OldContent: "package nativeui\n\nfunc viewMain() {}\n",
 		NewContent: "package nativeui\n\nfunc viewMain() {\n\tviewWorkspace()\n}\n",
@@ -507,6 +510,9 @@ func (c *labClient) ListDirectory(_ context.Context, _, relPath string) ([]gatew
 func (c *labClient) ReadFileText(_ context.Context, _, relPath string) (*gateway.FileTextResponse, error) {
 	if c.world.failReads {
 		return nil, errLabDenied
+	}
+	if content, ok := labPreviewFileContent(relPath); ok {
+		return &gateway.FileTextResponse{Content: content, Size: int64(len(content))}, nil
 	}
 	content := "# " + relPath + "\n\nPreview content from designlab.\n"
 	return &gateway.FileTextResponse{Content: content, Size: int64(len(content))}, nil

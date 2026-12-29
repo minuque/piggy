@@ -175,7 +175,7 @@ func viewPreviewFileBody(ts *theme.ThemeState, st *State, pv *PreviewDialogState
 						actions.OpenInFilePanel(rel, line, endLine, src)
 					})
 					btn.Children(func() {
-						theme.StaticIconFor(btn, "panel-right", theme.IconMD, style.Palette.TextMuted, style.Palette.Text).Style(theme.TextIcon(theme.TextSM))
+						theme.MutedGlyphFor(btn, "panel-right", theme.IconMD).Style(theme.TextIcon(theme.TextSM))
 						ui.Text(locales.WorkspaceFileOpenInPanel())
 					})
 				}
@@ -244,6 +244,15 @@ func viewPreviewFileBody(ts *theme.ThemeState, st *State, pv *PreviewDialogState
 
 func viewPreviewDiffBody(ts *theme.ThemeState, st *State, pv *PreviewDialogState, hub *session.Hub, actions PreviewActions) {
 	c := ui.Current()
+	view := ui.NewMemo(func() gitEntryView {
+		relPath := pv.DiffPath.Get()
+		st.GitFileCacheRev.Get()
+		e := st.cachedGitDiffEntry(relPath)
+		if e == nil {
+			return gitEntryView{}
+		}
+		return gitEntryView{entry: e, loading: e.loading, errText: e.errText, resp: e.resp}
+	})
 	ui.Row().Key("preview-diff-head").Style(
 		style.Width(style.Fill),
 		style.Height(paneHeadH),
@@ -264,9 +273,10 @@ func viewPreviewDiffBody(ts *theme.ThemeState, st *State, pv *PreviewDialogState
 			})
 			if f, ok := findGitDiffFile(st.GitDiff.Get(), p); ok {
 				viewDiffCounts(ts, f)
-			} else if d := pv.CurrentDiffState(); d != nil {
-				add, del := d.Stats()
-				viewDiffCounts(ts, gateway.GitDiffFile{Path: p, Added: &add, Deleted: &del})
+			} else if cur := view.Get(); cur.entry != nil {
+				if add, del, ok := pv.diffPreviewStats(cur.entry, p); ok {
+					viewDiffCounts(ts, gateway.GitDiffFile{Path: p, Added: &add, Deleted: &del})
+				}
 			}
 			ui.Toolbar(func() {
 				theme.SmallIconButtonFunc(
@@ -300,15 +310,6 @@ func viewPreviewDiffBody(ts *theme.ThemeState, st *State, pv *PreviewDialogState
 		})
 	})
 
-	view := ui.NewMemo(func() gitEntryView {
-		relPath := pv.DiffPath.Get()
-		st.GitFileCacheRev.Get()
-		e := st.cachedGitDiffEntry(relPath)
-		if e == nil {
-			return gitEntryView{}
-		}
-		return gitEntryView{entry: e, loading: e.loading, errText: e.errText, resp: e.resp}
-	})
 	ui.Column().Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0)).Children(func() {
 		ui.Dynamic(func() {
 			relPath := pv.DiffPath.Get()
@@ -349,7 +350,8 @@ func viewPreviewDiffBody(ts *theme.ThemeState, st *State, pv *PreviewDialogState
 				})
 			default:
 				font := editor.Font{Family: ts.MonoFont(), Size: ts.CodeSize.Get()}
-				d := pv.diffPreviewState(cur.entry, relPath, pv.DiffSplit.Get(), font, theme.CodeEditorTheme(c.Theme()), c.Theme().Dark)
+				split := pv.DiffSplit.Get()
+				d := pv.diffPreviewState(cur.entry, relPath, split, font, theme.CodeEditorTheme(c.Theme()), c.Theme().Dark)
 				if d == nil {
 					kit.Skeleton(kit.SkeletonCode)
 					return
@@ -359,7 +361,11 @@ func viewPreviewDiffBody(ts *theme.ThemeState, st *State, pv *PreviewDialogState
 					CiteCode: actions.CiteCode,
 					Side:     actions.Side,
 				})
-				editor.DiffView(d).Key("preview-dv:"+relPath).Style(
+				layoutKey := "u"
+				if split {
+					layoutKey = "s"
+				}
+				editor.DiffView(d).Key("preview-dv:"+relPath+":"+layoutKey).Style(
 					style.Width(style.Fill),
 					style.Grow(1),
 					style.MinHeight(0),

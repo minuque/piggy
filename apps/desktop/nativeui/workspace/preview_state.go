@@ -65,7 +65,9 @@ type PreviewDialogState struct {
 	attachHub      *session.Hub
 	diffState      *editor.DiffState
 	diffSig        string
-	diffHunkJumped bool
+	diffStatsEntry *gitFileEntry
+	diffStatsAdd   int
+	diffStatsDel   int
 	readAttachment func(string) ([]byte, string, error)
 	onAttachToast  func(kind, title string)
 }
@@ -97,7 +99,9 @@ func (pv *PreviewDialogState) clearDiffState() {
 	pv.mu.Lock()
 	pv.diffState = nil
 	pv.diffSig = ""
-	pv.diffHunkJumped = false
+	pv.diffStatsEntry = nil
+	pv.diffStatsAdd = 0
+	pv.diffStatsDel = 0
 	pv.mu.Unlock()
 	pv.diffFindOpen.Set(false)
 	pv.diffFindClose = nil
@@ -536,17 +540,49 @@ func (pv *PreviewDialogState) diffPreviewState(entry *gitFileEntry, relPath stri
 		})
 		editor.DefaultFindBar(bar, f)
 	}
-	shouldJump := !pv.diffHunkJumped
+	shouldJump := pv.diffState == nil || pv.diffState.Layout != layout
 	pv.diffState = d
 	pv.diffSig = sig
-	if shouldJump {
-		pv.diffHunkJumped = true
-	}
 	pv.mu.Unlock()
 	if shouldJump && len(d.Hunks()) > 0 {
 		d.GoToHunk(0)
 	}
 	return d
+}
+
+func (pv *PreviewDialogState) diffPreviewStats(entry *gitFileEntry, relPath string) (int, int, bool) {
+	if entry == nil || entry.resp == nil || entry.resp.Binary || entry.resp.TooLarge {
+		return 0, 0, false
+	}
+	pv.mu.Lock()
+	if pv.diffStatsEntry == entry {
+		a, del := pv.diffStatsAdd, pv.diffStatsDel
+		pv.mu.Unlock()
+		return a, del, true
+	}
+	cur := pv.diffState
+	curSig := pv.diffSig
+	pv.mu.Unlock()
+	if cur != nil && strings.HasPrefix(curSig, relPath+"\x00") {
+		a, del := cur.Stats()
+		pv.mu.Lock()
+		pv.diffStatsEntry = entry
+		pv.diffStatsAdd = a
+		pv.diffStatsDel = del
+		pv.mu.Unlock()
+		return a, del, true
+	}
+	d := &editor.DiffState{
+		Old: editor.NewBuffer(entry.resp.OldContent),
+		New: editor.NewBuffer(entry.resp.NewContent),
+	}
+	a, del := d.Stats()
+	pv.mu.Lock()
+	pv.diffStatsEntry = entry
+	pv.diffStatsAdd = a
+	pv.diffStatsDel = del
+	pv.mu.Unlock()
+	return a, del, true
 }
 
 func (pv *PreviewDialogState) CurrentDiffState() *editor.DiffState {

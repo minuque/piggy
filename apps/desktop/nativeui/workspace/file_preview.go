@@ -8,7 +8,6 @@ import (
 	"path"
 	"strconv"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -140,17 +139,17 @@ func parseDelimitedTable(content string, delimiter rune) parsedTable {
 	}
 	widths := make([]float32, maxCols)
 	for col := range maxCols {
-		chars := 1
+		units := 1
 		if col < len(headers) {
-			chars = max(chars, utf8.RuneCountInString(headers[col]))
+			units = max(units, tableDisplayUnits(headers[col]))
 		}
 		limit := min(len(rows), csvColSampleLimit)
 		for i := range limit {
 			if col < len(rows[i].cells) {
-				chars = max(chars, utf8.RuneCountInString(rows[i].cells[col]))
+				units = max(units, tableDisplayUnits(rows[i].cells[col]))
 			}
 		}
-		est := float32(chars*8 + 24)
+		est := float32(units*8 + 28)
 		widths[col] = min(csvMaxColWidth, max(csvMinColWidth, est))
 	}
 	return parsedTable{
@@ -159,6 +158,18 @@ func parseDelimitedTable(content string, delimiter rune) parsedTable {
 		ColCount:  maxCols,
 		ColWidths: widths,
 	}
+}
+
+func tableDisplayUnits(s string) int {
+	units := 0
+	for _, r := range s {
+		if r > 0x7f {
+			units += 2
+		} else {
+			units++
+		}
+	}
+	return units
 }
 
 func drawCheckerboard(p *ui.Painter, r ui.Rect) {

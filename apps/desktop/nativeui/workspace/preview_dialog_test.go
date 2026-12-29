@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/editor"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
@@ -97,10 +98,18 @@ func TestPreviewDialogLineHighlightAndRescroll(t *testing.T) {
 
 	ts := theme.NewThemeState()
 	tt := ui.NewTester(func() {
-		ViewPreviewDialog(ts, st, nil, PreviewActions{})
+		ViewPreviewDialog(ts, st, nil, PreviewActions{
+			CopyText:        func(string) {},
+			CiteFile:        func(string, bool) {},
+			OpenInFilePanel: func(string, int, int, bool) {},
+		})
 	}, 1200, 800)
 	defer tt.Close()
 	tt.Advance(time.Second)
+
+	if _, ok := tt.Find(locales.WorkspaceFileOpenInPanel()); !ok {
+		t.Fatal("workspace file preview header must render open-in-panel button")
+	}
 
 	ed := st.Preview.File.CurrentEditor()
 	if ed == nil {
@@ -260,9 +269,13 @@ func TestDiffPreviewDefaultsExpandedAndMinimalHeader(t *testing.T) {
 	if err := tt.Click(locales.WorkspaceSplitDiff()); err != nil {
 		t.Fatal(err)
 	}
-	tt.Frame()
+	tt.Advance(time.Second)
 	if !st.Preview.DiffSplit.Peek() {
 		t.Fatal("split button must toggle DiffSplit")
+	}
+	splitDiff := st.Preview.CurrentDiffState()
+	if splitDiff == nil || splitDiff.Layout != editor.DiffSplit {
+		t.Fatalf("expected split DiffState after toggle, got %+v", splitDiff)
 	}
 	if err := tt.Click(locales.WorkspaceFileCiteToInput()); err != nil {
 		t.Fatal(err)
@@ -419,5 +432,34 @@ func TestOpenDirExpandsAncestors(t *testing.T) {
 	}
 	if st.OpenDir(nil, filepath.Join(t.TempDir(), "outside")) {
 		t.Fatal("outside directory must not open in workspace tree")
+	}
+}
+
+func TestDiffPreviewShowsReactiveStatsWithoutGitDiffSummary(t *testing.T) {
+	t.Setenv("PIGGY_HOME", t.TempDir())
+	st := NewState()
+	st.Cwd.Set("/repo")
+
+	key := st.gitFileCacheKey("/repo", "", "", "app.go")
+	st.gitFiles[key] = &gitFileEntry{
+		resp: &gateway.GitFileDiffResponse{
+			OldContent: "a\nb\nc\n",
+			NewContent: "a\nb1\nb2\nc\n",
+		},
+	}
+
+	st.Preview.DiffPath.Set("app.go")
+	st.Preview.Mode.Set(PreviewDiff)
+	st.Preview.ensureOpen()
+
+	ts := theme.NewThemeState()
+	tt := ui.NewTester(func() {
+		ViewPreviewDialog(ts, st, nil, PreviewActions{})
+	}, 1200, 800)
+	defer tt.Close()
+	tt.Advance(time.Second)
+
+	if !tt.HasText("+2") || !tt.HasText("-1") {
+		t.Fatal("diff preview header must compute reactive +add -del even when GitDiff summary is nil")
 	}
 }

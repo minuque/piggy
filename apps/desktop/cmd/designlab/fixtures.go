@@ -667,6 +667,7 @@ func fullWorld() labWorld {
 	archives["s-sub-old"] = labNow().Add(-30 * time.Minute).UnixMilli()
 	sessions := slices.Concat([]*labSession{
 		sideChatSession(),
+		previewSession(),
 		richSession(),
 		streamingSession(),
 		queueSession(),
