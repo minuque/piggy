@@ -215,6 +215,8 @@ export type {
   PiggyUiKvItem,
   PiggyUiNoticeCard,
   PiggyUiTone,
+  PiggyUiTurnArtifact,
+  PiggyUiTurnArtifactKind,
 } from "./extension-ui.js"
 
 export type {

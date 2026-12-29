@@ -223,4 +223,93 @@ describe("details.piggyUi 受控卡片协议校验", () => {
     })
     expect(withCard.kind === "extension_message" && withCard.card?.kind).toBe("notice_card")
   })
+
+  it("diff_summary 兼容仅 files、仅 artifacts、两者并存，并过滤非法项与截断超限", () => {
+    const legacy = parsePiggyUiCard({
+      piggyUi: {
+        version: 1,
+        kind: "diff_summary",
+        title: "本轮改动",
+        files: [{ path: "src/a.ts", add: 3, del: 1 }],
+      },
+    })
+    expect(legacy).toEqual({
+      version: 1,
+      kind: "diff_summary",
+      title: "本轮改动",
+      files: [{ path: "src/a.ts", add: 3, del: 1 }],
+    })
+
+    const onlyArtifacts = parsePiggyUiCard({
+      piggyUi: {
+        version: 1,
+        kind: "diff_summary",
+        title: "本轮产物",
+        files: [],
+        artifacts: [
+          { kind: "image", label: "\u001b[1mhero.png\u001b[0m", target: "out/hero.png" },
+          { kind: "board", label: "会话画板", target: "s1" },
+          { kind: "invalid", label: "忽略", target: "bad" },
+          { kind: "file", label: "   ", target: "empty-label" },
+          { kind: "file", label: "缺目标", target: "" },
+        ],
+      },
+    })
+    expect(onlyArtifacts).toEqual({
+      version: 1,
+      kind: "diff_summary",
+      title: "本轮产物",
+      files: [],
+      artifacts: [
+        { kind: "image", label: "hero.png", target: "out/hero.png" },
+        { kind: "board", label: "会话画板", target: "s1" },
+      ],
+    })
+
+    const both = parsePiggyUiCard({
+      piggyUi: {
+        version: 1,
+        kind: "diff_summary",
+        title: "本轮产物",
+        files: [{ path: "a.ts", add: 2, del: 0 }],
+        artifacts: [{ kind: "file", label: "flow.mmd", target: "docs/flow.mmd" }],
+        detail: "摘要详情",
+      },
+    })
+    expect(both).toEqual({
+      version: 1,
+      kind: "diff_summary",
+      title: "本轮产物",
+      files: [{ path: "a.ts", add: 2, del: 0 }],
+      artifacts: [{ kind: "file", label: "flow.mmd", target: "docs/flow.mmd" }],
+      detail: "摘要详情",
+    })
+
+    const oversized = parsePiggyUiCard({
+      piggyUi: {
+        version: 1,
+        kind: "diff_summary",
+        title: "本轮产物",
+        files: [],
+        artifacts: Array.from({ length: 35 }, (_, i) => ({
+          kind: "image",
+          label: `img-${i}.png`,
+          target: `out/img-${i}.png`,
+        })),
+      },
+    })
+    expect(oversized?.kind === "diff_summary" && oversized.artifacts).toHaveLength(30)
+
+    expect(
+      parsePiggyUiCard({
+        piggyUi: {
+          version: 1,
+          kind: "diff_summary",
+          title: "空产物",
+          files: [],
+          artifacts: [{ kind: "unknown", label: "x", target: "y" }],
+        },
+      }),
+    ).toBeUndefined()
+  })
 })

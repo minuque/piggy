@@ -1,0 +1,227 @@
+{
+  "summary": {
+    "zh": "每轮结束后把 AI 显式编辑或生成的文件、图片与画板收成一张「本轮产物」卡片，纯聊天回合保持静默。",
+    "en": "Collects files, images, and board updates explicitly produced during a turn into a single card, staying silent on plain chat."
+  },
+  "interactive": {
+    "kind": "walkthrough",
+    "steps": [
+      {
+        "id": "collect",
+        "label": {
+          "zh": "1. 收集工具产物",
+          "en": "1. Collect outputs"
+        },
+        "title": {
+          "zh": "只监听显式编辑与生成工具",
+          "en": "Watches only explicit edit and generation tools"
+        },
+        "description": {
+          "zh": "在 tool_result 中记录 edit、write、generate_images 和画板写入结果，忽略只读调用与报错调用。",
+          "en": "Records edit, write, generate_images, and board write calls in tool_result while ignoring read-only and failed calls."
+        },
+        "preview": {
+          "kind": "chat",
+          "header": {
+            "zh": "本轮工具调用",
+            "en": "Tool calls in turn"
+          },
+          "badge": {
+            "zh": "显式",
+            "en": "EXPLICIT"
+          },
+          "badgeTone": "accent",
+          "lines": [
+            {
+              "text": {
+                "zh": "edit src/app.ts（已记录）",
+                "en": "edit src/app.ts (recorded)"
+              },
+              "meta": "files",
+              "tone": "accent",
+              "selected": true
+            },
+            {
+              "text": {
+                "zh": "generate_images hero.png（已记录）",
+                "en": "generate_images hero.png (recorded)"
+              },
+              "meta": "image",
+              "tone": "cyan"
+            },
+            {
+              "text": {
+                "zh": "read README.md（忽略）",
+                "en": "read README.md (ignored)"
+              },
+              "meta": "skip",
+              "tone": "neutral"
+            }
+          ]
+        }
+      },
+      {
+        "id": "emit",
+        "label": {
+          "zh": "2. 去重发卡",
+          "en": "2. Emit card"
+        },
+        "title": {
+          "zh": "回合结束时发一张汇总卡片",
+          "en": "Sends one deduplicated card at turn end"
+        },
+        "description": {
+          "zh": "按路径与目标去重，在 Git 仓库里补充增删行数（失败或非 Git 目录静默降级为 0/0），通过受控卡片协议展示。",
+          "en": "Deduplicates by path or target, enriches Git line counts (silently falling back to 0/0), and emits a structured diff_summary card."
+        },
+        "preview": {
+          "kind": "doc",
+          "header": {
+            "zh": "本轮产物",
+            "en": "Turn outputs"
+          },
+          "badge": "diff_summary",
+          "badgeTone": "success",
+          "lines": [
+            {
+              "text": {
+                "zh": "src/app.ts (+12 -4)",
+                "en": "src/app.ts (+12 -4)"
+              },
+              "meta": "file",
+              "tone": "success",
+              "selected": true
+            },
+            {
+              "text": {
+                "zh": "hero.png",
+                "en": "hero.png"
+              },
+              "meta": "image",
+              "tone": "cyan"
+            },
+            {
+              "text": {
+                "zh": "会话画板",
+                "en": "Session board"
+              },
+              "meta": "board",
+              "tone": "warning"
+            }
+          ]
+        }
+      }
+    ],
+    "sandbox": {
+      "kind": "actions",
+      "header": {
+        "zh": "不同回合怎么处理",
+        "en": "How turns are handled"
+      },
+      "prompt": {
+        "zh": "选择一种回合：",
+        "en": "Pick a turn:"
+      },
+      "options": [
+        {
+          "id": "chat",
+          "label": {
+            "zh": "纯聊天 / 只读",
+            "en": "Chat / read-only"
+          },
+          "description": {
+            "zh": "没有编辑或生成工具成功",
+            "en": "No edit or generation tool succeeded"
+          },
+          "resultTitle": {
+            "zh": "保持静默",
+            "en": "Stay silent"
+          },
+          "resultText": {
+            "zh": "不发任何卡片，不打扰对话流。",
+            "en": "No card is sent, keeping the transcript clean."
+          },
+          "resultTone": "neutral"
+        },
+        {
+          "id": "nongit",
+          "label": {
+            "zh": "非 Git 目录改文件",
+            "en": "Edits outside Git"
+          },
+          "description": {
+            "zh": "目录不是 Git 仓库",
+            "en": "Working directory is not a Git repo"
+          },
+          "resultTitle": {
+            "zh": "静默降级为 0/0",
+            "en": "Degrade to 0/0"
+          },
+          "resultText": {
+            "zh": "照常列出改动文件，不报错也不中断。",
+            "en": "Lists changed files without throwing or interrupting."
+          },
+          "resultTone": "success"
+        }
+      ]
+    }
+  },
+  "architecture": {
+    "title": {
+      "zh": "单轮产物汇总流",
+      "en": "Per-turn summary flow"
+    },
+    "caption": {
+      "zh": "每轮开始清空缓存，结束时若有产物则发出一张受控 diff_summary 卡片。",
+      "en": "Clears state on agent_start and emits one diff_summary card on agent_end when artifacts exist."
+    },
+    "mermaid": {
+      "zh": "flowchart LR\n  A[\"agent_start 清空状态\"] --> B[\"tool_result 采集显式产物\"]\n  B --> C{\"agent_end 有产物?\"}\n  C -->|\"否\"| D[\"静默跳过\"]\n  C -->|\"是\"| E[\"去重并可选统计 Git 行数\"]\n  E --> F[\"发送 diff_summary 卡片\"]",
+      "en": "flowchart LR\n  A[\"agent_start reset\"] --> B[\"tool_result collect\"]\n  B --> C{\"agent_end has outputs?\"}\n  C -->|\"No\"| D[\"Stay silent\"]\n  C -->|\"Yes\"| E[\"Deduplicate and Git numstat\"]\n  E --> F[\"Emit diff_summary card\"]"
+    }
+  },
+  "highlights": [
+    {
+      "kicker": {
+        "zh": "低噪音",
+        "en": "Low noise"
+      },
+      "title": {
+        "zh": "纯聊天零打扰",
+        "en": "Silent when idle"
+      },
+      "description": {
+        "zh": "只有真正改了文件、生了图或更新了画板才发卡片。",
+        "en": "Emits a card only when files, images, or boards were actually produced."
+      }
+    },
+    {
+      "kicker": {
+        "zh": "边界清晰",
+        "en": "Scoped"
+      },
+      "title": {
+        "zh": "不扫 bash 与全仓",
+        "en": "No bash or full-repo scan"
+      },
+      "description": {
+        "zh": "只信工具显式输出，避免把无关改动或临时命令混进本轮结果。",
+        "en": "Trusts explicit tool outputs so unrelated dirty files never leak into the summary."
+      }
+    },
+    {
+      "kicker": {
+        "zh": "可随时关闭",
+        "en": "Toggleable"
+      },
+      "title": {
+        "zh": "公开 API 零耦合",
+        "en": "Public API only"
+      },
+      "description": {
+        "zh": "完全基于 Pi 公开 Extension API 实现，可在设置页直接开关。",
+        "en": "Built solely on the public Pi Extension API and can be toggled in settings."
+      }
+    }
+  ]
+}

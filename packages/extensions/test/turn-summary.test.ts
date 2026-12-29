@@ -1,0 +1,179 @@
+import { execFileSync } from "node:child_process"
+import { mkdtemp, rm, writeFile } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent"
+import {
+  BOARD_ADD_TOOL,
+  BOARD_MERMAID_TOOL,
+  BOARD_READ_TOOL,
+  BOARD_UPDATE_TOOL,
+  BOARD_VIEW_TOOL,
+  GENERATE_IMAGES_TOOL,
+} from "@piggy/protocol/source"
+import { afterEach, describe, expect, it, vi } from "vitest"
+
+import turnSummary from "../src/turn-summary/index.ts"
+
+const tempDirs: string[] = []
+
+async function makeTempDir(prefix: string): Promise<string> {
+  const dir = await mkdtemp(join(tmpdir(), prefix))
+  tempDirs.push(dir)
+  return dir
+}
+
+afterEach(async () => {
+  await Promise.all(tempDirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })))
+})
+
+function harness(cwd: string, sessionId = "sess-1") {
+  const handlers = new Map<string, (event: unknown, ctx: ExtensionContext) => unknown>()
+  const sendMessage = vi.fn()
+  const ctx = {
+    cwd,
+    sessionManager: {
+      getSessionId: () => sessionId,
+    },
+  } as unknown as ExtensionContext
+
+  turnSummary({
+    on: (name: string, handler: (event: unknown, ctx: ExtensionContext) => unknown) => {
+      handlers.set(name, handler)
+    },
+    sendMessage,
+  } as unknown as ExtensionAPI)
+
+  const emit = async (name: string, event: object = {}) => handlers.get(name)?.(event, ctx)
+
+  return { emit, sendMessage }
+}
+
+describe("turn-summary", () => {
+  it("纯聊天或只读工具回合静默不发卡片", async () => {
+    const cwd = await makeTempDir("piggy-turn-summary-empty-")
+    const h = harness(cwd)
+
+    await h.emit("agent_start")
+    await h.emit("tool_result", { toolName: "read", input: { path: "a.ts" }, isError: false })
+    await h.emit("tool_result", { toolName: BOARD_READ_TOOL, input: {}, isError: false })
+    await h.emit("tool_result", { toolName: BOARD_VIEW_TOOL, input: {}, isError: false })
+    await h.emit("tool_result", { toolName: "bash", input: { command: "touch x" }, isError: false })
+    await h.emit("tool_result", { toolName: "write", input: { path: "fail.ts" }, isError: true })
+    await h.emit("agent_end")
+
+    expect(h.sendMessage).not.toHaveBeenCalled()
+  })
+
+  it("单轮多文件 edit/write 去重，并在非 Git 目录静默降级为 0/0", async () => {
+    const cwd = await makeTempDir("piggy-turn-summary-nongit-")
+    await writeFile(join(cwd, "a.ts"), "export const a = 1\n")
+    await writeFile(join(cwd, "flow.mmd"), "flowchart LR\n  A-->B\n")
+    const h = harness(cwd)
+
+    await h.emit("agent_start")
+    await h.emit("tool_result", { toolName: "edit", input: { path: "a.ts" }, isError: false })
+    await h.emit("tool_result", {
+      toolName: "write",
+      input: { path: join(cwd, "a.ts") },
+      isError: false,
+    })
+    await h.emit("tool_result", { toolName: "write", input: { path: "flow.mmd" }, isError: false })
+    await h.emit("agent_end")
+
+    expect(h.sendMessage).toHaveBeenCalledTimes(1)
+    const [message, options] = h.sendMessage.mock.calls[0]!
+    expect(options).toEqual({ triggerTurn: false })
+    expect(message).toMatchObject({
+      customType: "turn-summary",
+      display: true,
+      details: {
+        piggyUi: {
+          version: 1,
+          kind: "diff_summary",
+          title: "本轮产物",
+          files: [
+            { path: "a.ts", add: 0, del: 0 },
+            { path: "flow.mmd", add: 0, del: 0 },
+          ],
+        },
+      },
+    })
+    expect(message.details.piggyUi.artifacts).toBeUndefined()
+  })
+
+  it("Git 仓库内补充已跟踪 diff 与未跟踪文件行数", async () => {
+    const cwd = await makeTempDir("piggy-turn-summary-git-")
+    execFileSync("git", ["init"], { cwd, windowsHide: true })
+    execFileSync("git", ["config", "user.email", "test@example.com"], { cwd, windowsHide: true })
+    execFileSync("git", ["config", "user.name", "Test"], { cwd, windowsHide: true })
+    await writeFile(join(cwd, "tracked.ts"), "line1\nline2\n")
+    execFileSync("git", ["add", "tracked.ts"], { cwd, windowsHide: true })
+    execFileSync("git", ["commit", "-m", "init"], { cwd, windowsHide: true })
+    await writeFile(join(cwd, "tracked.ts"), "line1\nline2-mod\nline3\n")
+    await writeFile(join(cwd, "new.ts"), "a\nb\nc\n")
+
+    const h = harness(cwd)
+    await h.emit("agent_start")
+    await h.emit("tool_result", { toolName: "edit", input: { path: "tracked.ts" }, isError: false })
+    await h.emit("tool_result", { toolName: "write", input: { path: "new.ts" }, isError: false })
+    await h.emit("agent_end")
+
+    expect(h.sendMessage).toHaveBeenCalledTimes(1)
+    expect(h.sendMessage.mock.calls[0]![0].details.piggyUi.files).toEqual([
+      { path: "tracked.ts", add: 2, del: 1 },
+      { path: "new.ts", add: 3, del: 0 },
+    ])
+  })
+
+  it("收集并去重 generate_images 图片与画板写入产物", async () => {
+    const cwd = await makeTempDir("piggy-turn-summary-artifacts-")
+    const imgPath = join(cwd, "out", "hero.png")
+    const h = harness(cwd, "sess-board-1")
+
+    await h.emit("agent_start")
+    await h.emit("tool_result", {
+      toolName: GENERATE_IMAGES_TOOL,
+      input: {},
+      details: {
+        subject: {
+          images: [
+            { path: imgPath, mimeType: "image/png" },
+            { path: "out/hero.png", mimeType: "image/png" },
+            { path: "out/detail.png", mimeType: "image/png" },
+          ],
+        },
+      },
+      isError: false,
+    })
+    await h.emit("tool_result", { toolName: BOARD_ADD_TOOL, input: {}, isError: false })
+    await h.emit("tool_result", { toolName: BOARD_UPDATE_TOOL, input: {}, isError: false })
+    await h.emit("tool_result", { toolName: BOARD_MERMAID_TOOL, input: {}, isError: false })
+    await h.emit("agent_end")
+
+    expect(h.sendMessage).toHaveBeenCalledTimes(1)
+    expect(h.sendMessage.mock.calls[0]![0].details.piggyUi).toEqual({
+      version: 1,
+      kind: "diff_summary",
+      title: "本轮产物",
+      files: [],
+      artifacts: [
+        { kind: "image", label: "hero.png", target: "out/hero.png" },
+        { kind: "image", label: "detail.png", target: "out/detail.png" },
+        { kind: "board", label: "会话画板", target: "sess-board-1" },
+      ],
+    })
+  })
+
+  it("下一轮开始会清空上一轮记录，避免串轮", async () => {
+    const cwd = await makeTempDir("piggy-turn-summary-reset-")
+    const h = harness(cwd)
+
+    await h.emit("agent_start")
+    await h.emit("tool_result", { toolName: "write", input: { path: "old.ts" }, isError: false })
+    await h.emit("agent_start")
+    await h.emit("agent_end")
+
+    expect(h.sendMessage).not.toHaveBeenCalled()
+  })
+})

@@ -1,17 +1,27 @@
 import { stripVTControlCharacters } from "node:util"
-import type { PiggyUiCard, PiggyUiDiffFile, PiggyUiKvItem, PiggyUiTone } from "@piggy/protocol"
+import type {
+  PiggyUiCard,
+  PiggyUiDiffFile,
+  PiggyUiKvItem,
+  PiggyUiTone,
+  PiggyUiTurnArtifact,
+  PiggyUiTurnArtifactKind,
+} from "@piggy/protocol"
 
 const TONES = new Set<PiggyUiTone>(["default", "info", "success", "warning", "danger"])
+const ARTIFACT_KINDS = new Set<PiggyUiTurnArtifactKind>(["file", "image", "board"])
 const CONTROL_CHARS = /[\u0000-\u0008\u000b-\u001f\u007f]/g
 const TITLE_LIMIT = 140
 const BADGE_LIMIT = 40
 const LABEL_LIMIT = 60
+const ARTIFACT_LABEL_LIMIT = 140
 const VALUE_LIMIT = 140
 const DETAIL_LIMIT = 800
 const BODY_LIMIT = 1200
 const PATH_LIMIT = 240
 const MAX_KV_ITEMS = 12
 const MAX_DIFF_FILES = 30
+const MAX_ARTIFACTS = 30
 
 function asRecord(value: unknown): Record<string, unknown> | undefined {
   return value && typeof value === "object" && !Array.isArray(value)
@@ -85,6 +95,26 @@ function parseDiffFiles(raw: unknown): PiggyUiDiffFile[] | undefined {
   return files.length > 0 ? files : undefined
 }
 
+function parseArtifacts(raw: unknown): PiggyUiTurnArtifact[] | undefined {
+  if (!Array.isArray(raw) || raw.length === 0) return undefined
+  const artifacts: PiggyUiTurnArtifact[] = []
+
+  for (const entry of raw.slice(0, MAX_ARTIFACTS)) {
+    const rec = asRecord(entry)
+    if (!rec) continue
+    const kind =
+      typeof rec.kind === "string" && ARTIFACT_KINDS.has(rec.kind as PiggyUiTurnArtifactKind)
+        ? (rec.kind as PiggyUiTurnArtifactKind)
+        : undefined
+    const label = cleanLine(rec.label, ARTIFACT_LABEL_LIMIT)
+    const target = cleanLine(rec.target, PATH_LIMIT)
+    if (!kind || !label || !target) continue
+    artifacts.push({ kind, label, target })
+  }
+
+  return artifacts.length > 0 ? artifacts : undefined
+}
+
 export function parsePiggyUiCard(details: unknown): PiggyUiCard | undefined {
   const raw = asRecord(asRecord(details)?.piggyUi)
   if (!raw || raw.version !== 1) return undefined
@@ -110,14 +140,16 @@ export function parsePiggyUiCard(details: unknown): PiggyUiCard | undefined {
     }
 
     case "diff_summary": {
-      const files = parseDiffFiles(raw.files)
-      if (!files) return undefined
+      const files = parseDiffFiles(raw.files) ?? []
+      const artifacts = parseArtifacts(raw.artifacts)
+      if (files.length === 0 && !artifacts) return undefined
       const detail = cleanBlock(raw.detail, DETAIL_LIMIT)
       return {
         version: 1,
         kind: "diff_summary",
         title,
         files,
+        ...(artifacts ? { artifacts } : {}),
         ...(detail ? { detail } : {}),
       }
     }

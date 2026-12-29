@@ -166,6 +166,7 @@ else console.log(${JSON.stringify(join(root, "npm-global"))})
         ["board", "builtin", true, false],
         ["genui", "builtin", true, false],
         ["prompt-suggestion", "builtin", true, false],
+        ["turn-summary", "builtin", true, false],
         ["terminal", "builtin", false, false],
         ["subagent", "builtin", false, false],
         ["agent-to-agent", "builtin", false, false],
@@ -231,6 +232,33 @@ else console.log(${JSON.stringify(join(root, "npm-global"))})
       const find = async () =>
         (await listExtensions({ agentDir, piggyDir }, allowlist.read())).piggy.find(
           (item) => item.name === "prompt-suggestion",
+        )!
+      const view = await find()
+
+      expect(view.enabled).toBe(true)
+      expect(view.experimental).toBeUndefined()
+      expect(
+        loadedPaths(await createResourceLoader(cwd, { agentDir, piggyDir, allowlist })),
+      ).toContain(view.path)
+      await allowlist.set(view.path, false, onByDefault(view, allowlist.read()))
+      expect((await find()).enabled).toBe(false)
+      expect(
+        loadedPaths(await createResourceLoader(cwd, { agentDir, piggyDir, allowlist })),
+      ).not.toContain(view.path)
+      await allowlist.set(view.path, true, onByDefault(view, allowlist.read()))
+      expect((await find()).enabled).toBe(true)
+    }
+  })
+
+  it("本轮产物默认开启，可以单独关掉，重新打开后恢复加载", async () => {
+    for (const experimental of [false, true]) {
+      const allowlist = new ExtensionAllowlist(
+        join(root, `turn-summary-${experimental}.json`),
+        experimental,
+      )
+      const find = async () =>
+        (await listExtensions({ agentDir, piggyDir }, allowlist.read())).piggy.find(
+          (item) => item.name === "turn-summary",
         )!
       const view = await find()
 

@@ -33,6 +33,7 @@ export const OPTIONAL_BUILTIN_EXTENSIONS = [
   "board",
   "genui",
   "prompt-suggestion",
+  "turn-summary",
 ].map(resolveBuiltinEntry)
 
 export const EXPERIMENTAL_EXTENSIONS = [
