@@ -1517,6 +1517,23 @@
   "workspaceFilePreviewTitle": "File preview",
   "workspaceDiffPreviewTitle": "Diff preview",
   "workspaceFileLocalPathUnsafe": "Cannot open this path: network shares and invalid local paths are blocked.",
+  "workspaceImageTooLargeDims": "Image dimensions exceed preview limit (max {maxSide} px, ≤ {maxPixels} pixels)",
+  "@workspaceImageTooLargeDims": {
+    "placeholders": { "maxSide": { "type": "int" }, "maxPixels": { "type": "int" } }
+  },
+  "workspaceImageTooManyFrames": "GIF frame count exceeds preview limit (max {maxFrames} frames)",
+  "@workspaceImageTooManyFrames": { "placeholders": { "maxFrames": { "type": "int" } } },
+  "workspaceImageDecodeFailed": "Unable to decode this image",
+  "workspaceSvgParseFailed": "Unable to render SVG preview; switch to source to inspect",
+  "workspaceCsvFallbackBanner": "Exceeds table preview limit (max {maxRows} rows / {maxCols} columns); showing source view",
+  "@workspaceCsvFallbackBanner": {
+    "placeholders": { "maxRows": { "type": "int" }, "maxCols": { "type": "int" } }
+  },
+  "workspaceCsvParseFailedBanner": "Failed to parse table; showing source view",
+  "turnSummaryFilesGroup": "Code and file changes",
+  "turnSummaryArtifactsGroup": "Docs, images, and board",
+  "turnSummaryPreviewDiff": "Preview diff",
+  "turnSummaryViewFullFile": "View full file",
   "workspaceSearchPrompt": "Type a query after ? to search file contents",
   "workspaceSearching": "Searching…",
   "workspaceSearchEmpty": "No matches found",

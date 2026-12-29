@@ -69,29 +69,53 @@ func ViewFileViewer(ts *theme.ThemeState, v *FileViewerState, opts FileViewerOpt
 				activePath = display
 			}
 			isOutside := v.IsOutside.Get()
-			previewable := isPreviewablePath(activePath)
+			kind := classifyFilePreview(activePath)
 
 			if v.Loading.Get() {
 				kit.Skeleton(kit.SkeletonCode)
 				return
 			}
-			if viewFileViewerErrorOrUnsupported(v, opts, prefix, activePath, isOutside) {
+			if viewFileViewerErrorOrUnsupported(v, opts, prefix, activePath, isOutside, kind) {
+				return
+			}
+			if kind == PreviewKindImage {
+				viewPreviewImage(v, prefix, activePath)
 				return
 			}
 			content := v.Content.Get()
-			if previewable && !v.SourceMode.Get() {
-				ui.ScrollView().Key(prefix + "-md:" + activePath).Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0)).Children(func() {
-					ui.Box().Style(style.Width(style.Fill), style.Padding(theme.Space4, theme.Space5)).Children(func() {
-						ui.Dynamic(func() {
-							mdOpts := ts.MarkdownOptions(c.Theme())
-							if opts.OnLink != nil {
-								mdOpts.OnLink = opts.OnLink
-							}
-							markdown.View(content, mdOpts)
+			fallbackReason := ""
+			if kind != PreviewKindHTML && !v.SourceMode.Get() {
+				switch kind {
+				case PreviewKindMarkdown:
+					ui.ScrollView().Key(prefix + "-md:" + activePath).Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0)).Children(func() {
+						ui.Box().Style(style.Width(style.Fill), style.Padding(theme.Space4, theme.Space5)).Children(func() {
+							ui.Dynamic(func() {
+								mdOpts := ts.MarkdownOptions(c.Theme())
+								if opts.OnLink != nil {
+									mdOpts.OnLink = opts.OnLink
+								}
+								markdown.View(content, mdOpts)
+							})
 						})
 					})
-				})
-				return
+					return
+				case PreviewKindSVG:
+					viewPreviewSVG(v, prefix, activePath, content)
+					return
+				case PreviewKindMermaid:
+					viewPreviewMermaid(ts, v, prefix, activePath, content)
+					return
+				case PreviewKindTable:
+					parsed := parseDelimitedTable(content, delimitedRune(activePath))
+					if !parsed.Fallback {
+						viewPreviewTable(ts, prefix, activePath, parsed)
+						return
+					}
+					fallbackReason = parsed.FallbackReason
+				}
+			}
+			if fallbackReason != "" {
+				viewPreviewFallbackBanner(prefix, fallbackReason)
 			}
 			font := editor.Font{Family: ts.MonoFont(), Size: ts.CodeSize.Get()}
 			edTheme := theme.CodeEditorTheme(c.Theme())
@@ -203,7 +227,7 @@ func viewFileViewerHeader(ts *theme.ThemeState, v *FileViewerState, opts FileVie
 	})
 }
 
-func viewFileViewerErrorOrUnsupported(v *FileViewerState, opts FileViewerOptions, prefix, activePath string, isOutside bool) bool {
+func viewFileViewerErrorOrUnsupported(v *FileViewerState, opts FileViewerOptions, prefix, activePath string, isOutside bool, kind FilePreviewKind) bool {
 	if errText := v.Error.Get(); errText != "" {
 		if v.IsAttachment.Get() && kit.ClassifyError(errText) == kit.ErrNotFound {
 			var closeAction *kit.EmptyAction
@@ -291,7 +315,8 @@ func viewFileViewerErrorOrUnsupported(v *FileViewerState, opts FileViewerOptions
 	}
 	isBinary := v.Binary.Get()
 	isTooLarge := v.TooLarge.Get()
-	if isBinary || isTooLarge {
+	ignoreBinary := kind == PreviewKindImage || (kind == PreviewKindSVG && v.Content.Get() != "")
+	if (isBinary && !ignoreBinary) || isTooLarge {
 		title := locales.WorkspaceDiffBinary()
 		if isTooLarge {
 			title = locales.WorkspaceDiffTooLarge()

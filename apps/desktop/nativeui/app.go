@@ -209,6 +209,12 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		w.closeOtherPanels(dockFiles)
 		w.workspace.OpenFile(w.hub, p, line)
 	}
+	w.transcript.OnOpenDiffPreview = func(p string) { w.workspace.OpenDiffPreview(w.hub, p) }
+	w.transcript.OnOpenGitPanel = func(p string) {
+		w.closeOtherPanels(dockFiles)
+		w.workspace.FocusAndExpandGitFile(w.hub, p)
+	}
+	w.transcript.IsGitRepo = func() bool { return w.workspace != nil && w.workspace.GitRepo.Peek() }
 	w.transcript.OnOpenDir = w.openDir
 	w.transcript.OnOpenAttachment = func(p string) { w.workspace.OpenAttachmentPreview(w.hub, w.hub, p) }
 	w.transcript.OnAttachFile = func(p string) {

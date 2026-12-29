@@ -42,6 +42,9 @@ func (w *Workbench) initSideChat(opts WorkbenchOptions) {
 	view.OnOpenFile = main.OnOpenFile
 	view.OnOpenFileRange = main.OnOpenFileRange
 	view.OnOpenFilePanel = main.OnOpenFilePanel
+	view.OnOpenDiffPreview = main.OnOpenDiffPreview
+	view.OnOpenGitPanel = main.OnOpenGitPanel
+	view.IsGitRepo = main.IsGitRepo
 	view.OnOpenDir = main.OnOpenDir
 	view.OnOpenAttachment = func(p string) { w.workspace.OpenAttachmentPreview(w.hub, side.hub, p) }
 	view.OnAttachFile = func(p string) {

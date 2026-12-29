@@ -244,7 +244,6 @@ func viewPreviewFileBody(ts *theme.ThemeState, st *State, pv *PreviewDialogState
 
 func viewPreviewDiffBody(ts *theme.ThemeState, st *State, pv *PreviewDialogState, hub *session.Hub, actions PreviewActions) {
 	c := ui.Current()
-	relPath := pv.DiffPath.Get()
 	ui.Row().Key("preview-diff-head").Style(
 		style.Width(style.Fill),
 		style.Height(paneHeadH),
@@ -302,6 +301,7 @@ func viewPreviewDiffBody(ts *theme.ThemeState, st *State, pv *PreviewDialogState
 	})
 
 	view := ui.NewMemo(func() gitEntryView {
+		relPath := pv.DiffPath.Get()
 		st.GitFileCacheRev.Get()
 		e := st.cachedGitDiffEntry(relPath)
 		if e == nil {
@@ -311,6 +311,7 @@ func viewPreviewDiffBody(ts *theme.ThemeState, st *State, pv *PreviewDialogState
 	})
 	ui.Column().Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0)).Children(func() {
 		ui.Dynamic(func() {
+			relPath := pv.DiffPath.Get()
 			cur := view.Get()
 			switch {
 			case cur.entry == nil || cur.loading:

@@ -297,30 +297,6 @@ type ExtensionUIRequest struct {
 	Mode        string   `json:"mode,omitempty"`
 }
 
-type PiggyUIKvItem struct {
-	Label string `json:"label"`
-	Value string `json:"value"`
-	Tone  string `json:"tone,omitempty"`
-}
-
-type PiggyUIDiffFile struct {
-	Path string `json:"path"`
-	Add  int    `json:"add"`
-	Del  int    `json:"del"`
-}
-
-type PiggyUICard struct {
-	Version int               `json:"version"`
-	Kind    string            `json:"kind"`
-	Title   string            `json:"title"`
-	Badge   string            `json:"badge,omitempty"`
-	Tone    string            `json:"tone,omitempty"`
-	Items   []PiggyUIKvItem   `json:"items,omitempty"`
-	Files   []PiggyUIDiffFile `json:"files,omitempty"`
-	Body    string            `json:"body,omitempty"`
-	Detail  string            `json:"detail,omitempty"`
-}
-
 type ExtensionUIWidget struct {
 	Key       string   `json:"key"`
 	Lines     []string `json:"lines"`

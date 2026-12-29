@@ -7,7 +7,6 @@ import (
 	"io"
 	"net/http"
 	"os"
-	"path"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -40,6 +39,8 @@ type FileViewerState struct {
 	SourceMode    *ui.Signal[bool]
 	TargetLine    *ui.Signal[int]
 	TargetEndLine *ui.Signal[int]
+	ImageSrc      *ui.Signal[ui.ImageSource]
+	ImageMeta     *ui.Signal[kit.PreviewImageMeta]
 
 	selected    *ui.Signal[fileSelection]
 	noteOpen    *ui.Signal[bool]
@@ -53,11 +54,16 @@ type FileViewerState struct {
 	mu               sync.Mutex
 	ed               *editor.State
 	edSig            string
+	svgKey           string
+	svgDoc           *ui.SVG
+	svgErr           error
+	mermaidCache     *kit.MermaidCache
 	seq              uint64
 	scrollSeq        uint64
 	appliedScrollSeq uint64
 	lastCwd          string
 	readLocal        func(string) (*gateway.FileTextResponse, string, error)
+	readImage        func(string) (*ui.Bitmap, kit.PreviewImageMeta, string, error)
 	runUI            func(func())
 }
 
@@ -77,6 +83,9 @@ func NewFileViewerState() *FileViewerState {
 		SourceMode:    ui.NewSignal(false),
 		TargetLine:    ui.NewSignal(0),
 		TargetEndLine: ui.NewSignal(0),
+		ImageSrc:      ui.NewSignal[ui.ImageSource](nil),
+		ImageMeta:     ui.NewSignal(kit.PreviewImageMeta{}),
+		mermaidCache:  kit.NewMermaidCache(8),
 		selected:      ui.NewSignal(fileSelection{}),
 		noteOpen:      ui.NewSignal(false),
 		noteText:      ui.NewSignal(""),
@@ -93,6 +102,9 @@ func (v *FileViewerState) Clear() {
 	v.appliedScrollSeq = 0
 	v.ed = nil
 	v.edSig = ""
+	v.svgKey = ""
+	v.svgDoc = nil
+	v.svgErr = nil
 	v.lastCwd = ""
 	v.mu.Unlock()
 
@@ -110,6 +122,8 @@ func (v *FileViewerState) Clear() {
 	v.SourceMode.Set(false)
 	v.TargetLine.Set(0)
 	v.TargetEndLine.Set(0)
+	v.ImageSrc.Set(nil)
+	v.ImageMeta.Set(kit.PreviewImageMeta{})
 	v.selected.Set(fileSelection{})
 	v.noteOpen.Set(false)
 	v.noteText.Set("")
@@ -333,9 +347,13 @@ func (v *FileViewerState) openWithResolvedMode(hub *session.Hub, cwd, rawPath st
 	seq := v.seq
 	v.ed = nil
 	v.edSig = ""
+	v.svgKey = ""
+	v.svgDoc = nil
+	v.svgErr = nil
 	v.lastCwd = cwd
 	v.mu.Unlock()
 
+	kind := classifyFilePreview(resolved.display)
 	v.noteOpen.Set(false)
 	v.noteText.Set("")
 	v.noteLine.Set(-1)
@@ -349,6 +367,8 @@ func (v *FileViewerState) openWithResolvedMode(hub *session.Hub, cwd, rawPath st
 	v.TargetLine.Set(line)
 	v.TargetEndLine.Set(endLine)
 	v.SourceMode.Set(sourceMode || line > 0)
+	v.ImageSrc.Set(nil)
+	v.ImageMeta.Set(kit.PreviewImageMeta{})
 	v.SetResponse(nil)
 
 	if resolved.blocked {
@@ -357,6 +377,50 @@ func (v *FileViewerState) openWithResolvedMode(hub *session.Hub, cwd, rawPath st
 		return
 	}
 	v.Error.Set("")
+
+	if kind == PreviewKindImage {
+		diskPath := resolved.target
+		if !resolved.isOutside {
+			if strings.TrimSpace(cwd) == "" {
+				v.Loading.Set(false)
+				return
+			}
+			diskPath = filepath.Join(cwd, filepath.FromSlash(resolved.target))
+		}
+		v.Loading.Set(true)
+		reader := v.imageReader()
+		go func() {
+			bmp, meta, norm, err := reader(diskPath)
+			v.dispatch(hub, func() {
+				v.mu.Lock()
+				stale := seq != v.seq || cwd != v.lastCwd
+				v.mu.Unlock()
+				if stale {
+					return
+				}
+				v.Loading.Set(false)
+				if resolved.isOutside && norm != "" {
+					v.Path.Set(norm)
+					v.DisplayPath.Set(norm)
+				}
+				if err != nil {
+					v.ImageSrc.Set(nil)
+					v.ImageMeta.Set(kit.PreviewImageMeta{})
+					v.SetResponse(nil)
+					v.Error.Set(err.Error())
+					return
+				}
+				v.Error.Set("")
+				v.ImageSrc.Set(bmp)
+				v.ImageMeta.Set(meta)
+				v.Size.Set(meta.Size)
+				v.Binary.Set(false)
+				v.TooLarge.Set(false)
+				v.HasData.Set(true)
+			})
+		}()
+		return
+	}
 
 	if resolved.isOutside {
 		v.Loading.Set(true)
@@ -397,6 +461,12 @@ func (v *FileViewerState) openWithResolvedMode(hub *session.Hub, cwd, rawPath st
 		ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
 		defer cancel()
 		resp, err := hub.Client.ReadFileText(ctx, cwd, relPath)
+		if err == nil && resp != nil && resp.Binary && resp.Content == "" && kind == PreviewKindSVG {
+			diskPath := filepath.Join(cwd, filepath.FromSlash(relPath))
+			if localResp, _, localErr := readLocalFileText(diskPath); localErr == nil && localResp != nil && localResp.Content != "" {
+				resp = localResp
+			}
+		}
 		matched := ""
 		if httpErr := (*gateway.HTTPError)(nil); errors.As(err, &httpErr) && httpErr.Status == http.StatusNotFound {
 			if entries, searchErr := hub.Client.SearchFiles(ctx, cwd, relPath); searchErr == nil {
@@ -506,13 +576,4 @@ func (v *FileViewerState) EditorState(filePath, content string, line int, font e
 	v.mu.Unlock()
 	v.applyTargetLine(ed)
 	return ed
-}
-
-func isPreviewablePath(p string) bool {
-	return isMarkdownPath(p)
-}
-
-func isMarkdownPath(p string) bool {
-	ext := strings.ToLower(path.Ext(p))
-	return ext == ".md" || ext == ".markdown" || ext == ".mdx"
 }

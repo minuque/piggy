@@ -12586,6 +12586,126 @@ func (msgs Messages) WorkspaceFileLocalPathUnsafe() string {
 	return Catalog.Format(msgs.locale, "workspaceFileLocalPathUnsafe", nil)
 }
 
+// WorkspaceImageTooLargeDims says "Image dimensions exceed preview limit (max {maxSide} px, ≤ {maxPixels} pixels)"
+// in the language the app shows.
+func WorkspaceImageTooLargeDims(maxSide int, maxPixels int) string {
+	return Catalog.Say("workspaceImageTooLargeDims", map[string]any{"maxSide": maxSide, "maxPixels": maxPixels})
+}
+
+// WorkspaceImageTooLargeDims says "Image dimensions exceed preview limit (max {maxSide} px, ≤ {maxPixels} pixels)"
+// in the language of msgs.
+func (msgs Messages) WorkspaceImageTooLargeDims(maxSide int, maxPixels int) string {
+	return Catalog.Format(msgs.locale, "workspaceImageTooLargeDims", map[string]any{"maxSide": maxSide, "maxPixels": maxPixels})
+}
+
+// WorkspaceImageTooManyFrames says "GIF frame count exceeds preview limit (max {maxFrames} frames)"
+// in the language the app shows.
+func WorkspaceImageTooManyFrames(maxFrames int) string {
+	return Catalog.Say("workspaceImageTooManyFrames", map[string]any{"maxFrames": maxFrames})
+}
+
+// WorkspaceImageTooManyFrames says "GIF frame count exceeds preview limit (max {maxFrames} frames)"
+// in the language of msgs.
+func (msgs Messages) WorkspaceImageTooManyFrames(maxFrames int) string {
+	return Catalog.Format(msgs.locale, "workspaceImageTooManyFrames", map[string]any{"maxFrames": maxFrames})
+}
+
+// WorkspaceImageDecodeFailed says "Unable to decode this image"
+// in the language the app shows.
+func WorkspaceImageDecodeFailed() string {
+	return Catalog.Say("workspaceImageDecodeFailed", nil)
+}
+
+// WorkspaceImageDecodeFailed says "Unable to decode this image"
+// in the language of msgs.
+func (msgs Messages) WorkspaceImageDecodeFailed() string {
+	return Catalog.Format(msgs.locale, "workspaceImageDecodeFailed", nil)
+}
+
+// WorkspaceSvgParseFailed says "Unable to render SVG preview; switch to source to inspect"
+// in the language the app shows.
+func WorkspaceSvgParseFailed() string {
+	return Catalog.Say("workspaceSvgParseFailed", nil)
+}
+
+// WorkspaceSvgParseFailed says "Unable to render SVG preview; switch to source to inspect"
+// in the language of msgs.
+func (msgs Messages) WorkspaceSvgParseFailed() string {
+	return Catalog.Format(msgs.locale, "workspaceSvgParseFailed", nil)
+}
+
+// WorkspaceCsvFallbackBanner says "Exceeds table preview limit (max {maxRows} rows / {maxCols} columns); showing source view"
+// in the language the app shows.
+func WorkspaceCsvFallbackBanner(maxRows int, maxCols int) string {
+	return Catalog.Say("workspaceCsvFallbackBanner", map[string]any{"maxRows": maxRows, "maxCols": maxCols})
+}
+
+// WorkspaceCsvFallbackBanner says "Exceeds table preview limit (max {maxRows} rows / {maxCols} columns); showing source view"
+// in the language of msgs.
+func (msgs Messages) WorkspaceCsvFallbackBanner(maxRows int, maxCols int) string {
+	return Catalog.Format(msgs.locale, "workspaceCsvFallbackBanner", map[string]any{"maxRows": maxRows, "maxCols": maxCols})
+}
+
+// WorkspaceCsvParseFailedBanner says "Failed to parse table; showing source view"
+// in the language the app shows.
+func WorkspaceCsvParseFailedBanner() string {
+	return Catalog.Say("workspaceCsvParseFailedBanner", nil)
+}
+
+// WorkspaceCsvParseFailedBanner says "Failed to parse table; showing source view"
+// in the language of msgs.
+func (msgs Messages) WorkspaceCsvParseFailedBanner() string {
+	return Catalog.Format(msgs.locale, "workspaceCsvParseFailedBanner", nil)
+}
+
+// TurnSummaryFilesGroup says "Code and file changes"
+// in the language the app shows.
+func TurnSummaryFilesGroup() string {
+	return Catalog.Say("turnSummaryFilesGroup", nil)
+}
+
+// TurnSummaryFilesGroup says "Code and file changes"
+// in the language of msgs.
+func (msgs Messages) TurnSummaryFilesGroup() string {
+	return Catalog.Format(msgs.locale, "turnSummaryFilesGroup", nil)
+}
+
+// TurnSummaryArtifactsGroup says "Docs, images, and board"
+// in the language the app shows.
+func TurnSummaryArtifactsGroup() string {
+	return Catalog.Say("turnSummaryArtifactsGroup", nil)
+}
+
+// TurnSummaryArtifactsGroup says "Docs, images, and board"
+// in the language of msgs.
+func (msgs Messages) TurnSummaryArtifactsGroup() string {
+	return Catalog.Format(msgs.locale, "turnSummaryArtifactsGroup", nil)
+}
+
+// TurnSummaryPreviewDiff says "Preview diff"
+// in the language the app shows.
+func TurnSummaryPreviewDiff() string {
+	return Catalog.Say("turnSummaryPreviewDiff", nil)
+}
+
+// TurnSummaryPreviewDiff says "Preview diff"
+// in the language of msgs.
+func (msgs Messages) TurnSummaryPreviewDiff() string {
+	return Catalog.Format(msgs.locale, "turnSummaryPreviewDiff", nil)
+}
+
+// TurnSummaryViewFullFile says "View full file"
+// in the language the app shows.
+func TurnSummaryViewFullFile() string {
+	return Catalog.Say("turnSummaryViewFullFile", nil)
+}
+
+// TurnSummaryViewFullFile says "View full file"
+// in the language of msgs.
+func (msgs Messages) TurnSummaryViewFullFile() string {
+	return Catalog.Format(msgs.locale, "turnSummaryViewFullFile", nil)
+}
+
 // WorkspaceSearchPrompt says "Type a query after ? to search file contents"
 // in the language the app shows.
 func WorkspaceSearchPrompt() string {
