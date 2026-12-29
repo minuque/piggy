@@ -202,18 +202,8 @@ func viewTopBar(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			locales.UsageCurrencyUsd(),
 			locales.UsageCurrencyCny(),
 		}, theme.ControlLG, theme.TextSM)
-		pricingBtn := ui.Button("").Key("usage-pricing-btn").Label(locales.UsagePricingTitle()).Tooltip(locales.UsagePricingTitle()).Style(
-			s.Padding(theme.IconButtonPad),
-			s.Background(s.Transparent),
-			s.BorderWidth(0),
-			s.Cursor(s.CursorPointer),
-			s.Hover(s.Background(theme.HoverBg)),
-			s.Pressed(s.Background(s.Palette.SurfacePressed)),
-		).OnClick(func() {
+		pricingBtn := theme.IconButton("scale", locales.UsagePricingTitle()).Key("usage-pricing-btn").OnClick(func() {
 			st.OpenPricingDialog("")
-		})
-		pricingBtn.Children(func() {
-			theme.StaticIconFor(pricingBtn, "scale", theme.IconXL, s.Palette.TextMuted, s.Palette.Text)
 		})
 		theme.ShortcutTooltip(ts, pricingBtn, locales.UsagePricingTitle, nil)
 		refreshBtn := ui.Button("").Key("usage-refresh").Label(locales.CommonRefresh()).Tooltip(locales.CommonRefresh()).Disabled(st.Loading.Get).Style(

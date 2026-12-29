@@ -215,7 +215,7 @@ func viewCustomProviderAdvanced(st *State, d *CustomProviderDraft) {
 						d.Headers = slices.Delete(d.Headers, idx, idx+1)
 						pui.bumpCustom()
 					})
-					rm.Children(func() { theme.DangerGlyphFor(rm, "trash", theme.IconMD) })
+					rm.Children(func() { theme.DangerGlyphFor(rm, "trash", theme.IconLG) })
 				})
 			}
 		})
@@ -258,7 +258,7 @@ func viewCustomModelCard(st *State, d *CustomProviderDraft, idx int) {
 				d.Models = slices.Delete(d.Models, idx, idx+1)
 				pui.bumpCustom()
 			})
-			rm.Children(func() { theme.DangerGlyphFor(rm, "trash", theme.IconMD) })
+			rm.Children(func() { theme.DangerGlyphFor(rm, "trash", theme.IconLG) })
 			chev := kit.SquareButton(locales.ProviderExpandModel(), theme.ControlSM).OnClick(func() {
 				m.Open.Set(!m.Open.Peek())
 			})

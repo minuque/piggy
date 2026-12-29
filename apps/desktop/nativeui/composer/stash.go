@@ -193,7 +193,7 @@ func viewStashRow(ts *theme.ThemeState, st *State, hub *session.Hub, entry sessi
 		}
 	})
 	restore.Children(func() {
-		theme.Glyph("file-text", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
+		theme.StaticIcon("file-text", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
 		ui.Text(stashSnippet(entry)).
 			Style(
 				theme.Text(theme.TextMD),

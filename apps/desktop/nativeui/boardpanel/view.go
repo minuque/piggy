@@ -60,7 +60,7 @@ func HeaderActions(st *State) {
 			}
 		})
 		ui.Show(func() bool { return st.Count.Get() > 0 }, func() {
-			theme.SmallStaticIconButton("download", locales.CommonExport()).Key("board-export").Menu(func(m *ui.Menu) {
+			theme.SmallIconButton("download", locales.CommonExport()).Key("board-export").Menu(func(m *ui.Menu) {
 				kit.StyleMenu(m)
 				kit.MenuItem(m, locales.BoardExportPng(), "image", st.ExportPNG)
 				kit.MenuItem(m, locales.BoardExportFile(), "download", st.ExportFile)

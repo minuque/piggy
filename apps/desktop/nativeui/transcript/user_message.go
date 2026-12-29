@@ -183,7 +183,7 @@ func viewUserContent(ts *theme.ThemeState, st *State, hub *session.Hub, slot *Ro
 					}
 					forkEntryButton(st, hub, slot.ID, entryID)
 					if relTime != "" {
-						ui.Text(relTime).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted))
+						ui.Text(relTime).Style(style.FontSize(ts.ProcessSize), style.FontFeatures("tnum"), style.TextColor(style.Palette.TextMuted))
 					}
 				})
 			}

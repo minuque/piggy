@@ -270,7 +270,7 @@ func rowMeta(text string) {
 
 func rowAction(key, icon, label string, hover s.Color, onClick func()) ui.Element {
 	btn := kit.SquareButton(label, theme.ControlMD).Key(key).Tooltip(label).OnClick(onClick)
-	return btn.Children(func() { theme.ToneGlyphFor(btn, icon, theme.IconMD, hover) })
+	return btn.Children(func() { theme.ToneGlyphFor(btn, icon, theme.IconLG, hover) })
 }
 
 func ViewDeleteConfirm(st *State, hub *session.Hub, act shared.Actions) {

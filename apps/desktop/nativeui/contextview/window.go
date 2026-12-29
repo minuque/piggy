@@ -471,7 +471,7 @@ func viewContextSession(ts *theme.ThemeState, st *State, usage func() *gateway.C
 					st.OnOpenUsage()
 				})
 				openBtn.Children(func() {
-					theme.StaticIconFor(openBtn, "bar-chart-2", theme.IconMD, s.Palette.TextMuted, s.Palette.Text)
+					theme.MutedGlyphFor(openBtn, "chart-bar", theme.IconLG)
 				})
 			}
 			ui.Show(func() bool { return usage().Tokens != nil }, func() {

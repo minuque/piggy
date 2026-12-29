@@ -64,7 +64,7 @@ func RowWithReset(key, title, desc string, showReset func() bool, onReset func()
 					ui.Show(showReset, func() {
 						reset := kit.SquareButton(locales.CommonResetDefault(), theme.ControlSM).Key(key + "-reset")
 						reset.Children(func() {
-							theme.MutedGlyphFor(reset, "undo-2", theme.IconMD)
+							theme.MutedGlyphFor(reset, "undo-2", theme.IconLG)
 						})
 						reset.OnClick(onReset)
 					})
@@ -105,7 +105,7 @@ func RailFooter(children func()) {
 func MoreMenuButton(key string, build func(m *ui.Menu)) {
 	btn := kit.SquareButton(locales.WorkspaceMore(), theme.ControlMD).Key(key)
 	btn.Children(func() {
-		theme.StaticIconFor(btn, "ellipsis", theme.IconLG, s.Palette.TextMuted, s.Palette.Text)
+		theme.MutedGlyphFor(btn, "more-horizontal", theme.IconLG)
 	})
 	btn.Menu(func(m *ui.Menu) {
 		kit.StyleMenu(m)

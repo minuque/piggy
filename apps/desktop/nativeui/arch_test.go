@@ -205,6 +205,41 @@ func TestFieldsComeFromKit(t *testing.T) {
 	}
 }
 
+func TestKubaiIconsAreVendored(t *testing.T) {
+	direct := regexp.MustCompile(`\btheme\.(?:(?:Small)?IconButton(?:Label)?|SmallToneButton|Glyph)\(\s*"([^"]+)"`)
+	forTrigger := regexp.MustCompile(`\btheme\.(?:(?:Muted|Tone|Danger|Still)?GlyphFor)\([^,]+,\s*"([^"]+)"`)
+	banned := regexp.MustCompile(`\bSmallStaticIconButton\b`)
+	err := filepath.WalkDir(".", func(path string, d os.DirEntry, walkErr error) error {
+		if walkErr != nil || d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+			return walkErr
+		}
+		src, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		text := string(src)
+		if banned.MatchString(text) {
+			t.Errorf("%s: 纯图标工具栏按钮统一用 kubai（theme.SmallIconButton），禁止引入 SmallStaticIconButton 与 kubai 混排", path)
+		}
+		for _, re := range []*regexp.Regexp{direct, forTrigger} {
+			for _, m := range re.FindAllStringSubmatch(text, -1) {
+				func() {
+					defer func() {
+						if recover() != nil {
+							t.Errorf("%s: kubai 图标 %q 未导入；先跑 node scripts/sync-kubai-icons.mjs %s 导入，上游无则换用已有近义 kubai 图标", path, m[1], m[1])
+						}
+					}()
+					theme.GlyphSVG(m[1])
+				}()
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("walk nativeui: %v", err)
+	}
+}
+
 func TestMenuItemIconsAreVendored(t *testing.T) {
 	item := regexp.MustCompile(`\bkit\.(?:MenuItem|DangerItem)\(.*?, "([^"]+)", `)
 	err := filepath.WalkDir(".", func(path string, d os.DirEntry, walkErr error) error {

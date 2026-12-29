@@ -45,12 +45,7 @@ func IconButton(icon, label string, tint ...s.Color) ui.Element {
 }
 
 func SmallIconButton(icon, label string, tint ...s.Color) ui.Element {
-	return iconButton(icon, label, IconMD, smallIconButtonPad, tint...)
-}
-
-func SmallStaticIconButton(icon, label string) ui.Element {
-	b := ui.Button("").Label(label).Tooltip(label).Style(ghostIconStyle(smallIconButtonPad))
-	return b.Children(func() { StaticIconFor(b, icon, IconMD, s.Palette.TextMuted, s.Palette.Text) })
+	return iconButton(icon, label, IconLG, smallIconButtonPad, tint...)
 }
 
 func SmallToneButton(icon, label string, tone, fill s.Color) ui.Element {
@@ -59,7 +54,7 @@ func SmallToneButton(icon, label string, tone, fill s.Color) ui.Element {
 		s.Hover(s.Background(fill)),
 		s.Pressed(s.Background(fill)),
 	)
-	return b.Children(func() { ToneGlyphFor(b, icon, IconMD, tone) })
+	return b.Children(func() { ToneGlyphFor(b, icon, IconLG, tone) })
 }
 
 func AsCloseButton(b ui.Element, glyph float32) ui.Element {
@@ -78,7 +73,7 @@ func CloseButton(label string) ui.Element {
 }
 
 func SmallCloseButton(label string) ui.Element {
-	return AsCloseButton(ui.Button("").Label(label).Tooltip(label).Style(s.Padding(smallIconButtonPad)), IconMD)
+	return AsCloseButton(ui.Button("").Label(label).Tooltip(label).Style(s.Padding(smallIconButtonPad)), IconLG)
 }
 
 func IconButtonFunc(iconFn, labelFn func() string, accentFn func() bool) ui.Element {
@@ -86,7 +81,7 @@ func IconButtonFunc(iconFn, labelFn func() string, accentFn func() bool) ui.Elem
 }
 
 func SmallIconButtonFunc(iconFn, labelFn func() string, accentFn func() bool) ui.Element {
-	return iconButtonFunc(iconFn, labelFn, accentFn, IconMD, smallIconButtonPad)
+	return iconButtonFunc(iconFn, labelFn, accentFn, IconLG, smallIconButtonPad)
 }
 
 func iconButtonFunc(iconFn, labelFn func() string, accentFn func() bool, size, pad float32) ui.Element {
@@ -171,7 +166,7 @@ func CopyIconButton(onCopy func()) ui.Element {
 }
 
 func SmallCopyIconButton(onCopy func()) ui.Element {
-	return CopyIconButtonSized(IconMD, smallIconButtonPad, onCopy)
+	return CopyIconButtonSized(IconLG, smallIconButtonPad, onCopy)
 }
 
 var iconTiers = [...]float32{12, 14, 16, 18, 24}
@@ -190,8 +185,17 @@ func InlineIconSize(text float32) float32 {
 	return IconTier(text + 2)
 }
 
+func GlyphInlineIconSize(text float32) float32 {
+	return IconTier(text + 4)
+}
+
 func InlineIcon(text func() float32) s.Attr {
 	size := func() float32 { return InlineIconSize(text()) }
+	return s.Of(s.Width(size), s.Height(size))
+}
+
+func GlyphInlineIcon(text func() float32) s.Attr {
+	size := func() float32 { return GlyphInlineIconSize(text()) }
 	return s.Of(s.Width(size), s.Height(size))
 }
 
@@ -208,6 +212,11 @@ func shownSide(box ui.Element, initial float32) func() float32 {
 func TextIcon(size float32) s.Attr {
 	c := ui.Current()
 	return InlineIcon(func() float32 { return ScalePx(c.Theme().FontSize, size) })
+}
+
+func GlyphTextIcon(size float32) s.Attr {
+	c := ui.Current()
+	return GlyphInlineIcon(func() float32 { return ScalePx(c.Theme().FontSize, size) })
 }
 
 const textMiddle = 0.36

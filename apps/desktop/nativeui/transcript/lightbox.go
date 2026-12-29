@@ -537,7 +537,7 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 					cur := st.currentLightboxImage()
 					return !st.canAnnotateLightboxImage(cur) && st.canAttachLightboxImage(cur)
 				}, func() {
-					viewLightboxStaticControl("lightbox-add-to-chat", locales.LightboxAddToChat(), "message-square-plus", isDiagram, func() {
+					viewLightboxControl("lightbox-add-to-chat", locales.LightboxAddToChat(), "message-square-plus", isDiagram, func() {
 						st.attachCurrentLightboxImage(c)
 						st.CloseLightbox()
 					})

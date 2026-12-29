@@ -307,7 +307,7 @@ func viewModelScopeBar(hub *session.Hub, sp ModelPickerSpec, scope *ui.Signal[st
 func viewModelSearchSlot(ts *theme.ThemeState, sp ModelPickerSpec) {
 	k := sp.KeyPrefix
 	ui.Row().Style(s.Width(s.Fill), s.Height(theme.ControlXL), s.Padding(0, theme.Space3), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-		theme.Glyph("search", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
+		theme.StaticIcon("search", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
 		kit.TextInput(sp.Filter).
 			Placeholder(locales.ModelSearchPlaceholder()).
 			Key(k+"model-filter").
@@ -332,7 +332,7 @@ func viewModelSearchSlot(ts *theme.ThemeState, sp ModelPickerSpec) {
 					s.Hover(s.Background(theme.HoverBg)),
 				)
 			clearBtn.Children(func() {
-				theme.MutedGlyphFor(clearBtn, "x", theme.IconMD)
+				theme.MutedGlyphFor(clearBtn, "x", theme.IconLG)
 			})
 			clearBtn.OnClick(func() {
 				sp.Filter.Set("")
@@ -518,7 +518,7 @@ func viewModelRow(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerSpec, r 
 		})
 
 		if active {
-			theme.Glyph("check", theme.IconMD, s.Palette.Text).Style(theme.TextIcon(theme.TextMD))
+			theme.StaticIcon("check", theme.IconMD, s.Palette.Text).Style(theme.TextIcon(theme.TextMD))
 		}
 
 		favCol := theme.TextDim
@@ -529,7 +529,7 @@ func viewModelRow(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerSpec, r 
 		}
 		favBtn := kit.SquareButton(favLabel, theme.ControlSM).Key("fav:" + rowKey)
 		favBtn.Children(func() {
-			theme.GlyphFor(favBtn, "star", theme.IconMD, favCol)
+			theme.GlyphFor(favBtn, "star", theme.IconLG, favCol)
 		})
 		favBtn.OnClick(func() {
 			hub.ToggleFavoriteModel(m.Provider, m.ID)

@@ -258,9 +258,3 @@ func viewLightboxControlDisabled(key, label, icon string, isDiagram, disabled fu
 		theme.GlyphFor(b, icon, theme.IconXL, fg)
 	}, onClick)
 }
-
-func viewLightboxStaticControl(key, label, icon string, isDiagram func() bool, onClick func()) ui.Element {
-	return viewLightboxControlWith(key, label, isDiagram, func(b ui.Element, fg style.Color) {
-		theme.StaticIconFor(b, icon, theme.IconXL, fg, fg)
-	}, onClick)
-}

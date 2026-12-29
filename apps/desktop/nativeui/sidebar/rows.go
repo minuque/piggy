@@ -43,7 +43,7 @@ func rowAction(icon, label string) ui.Element {
 		style.Justify(style.Center),
 		style.Align(style.Center),
 	)
-	return b.Children(func() { theme.MutedGlyphFor(b, icon, theme.IconMD) })
+	return b.Children(func() { theme.MutedGlyphFor(b, icon, theme.IconLG) })
 }
 
 func stopRowAction(label string) ui.Element {
@@ -301,7 +301,7 @@ func viewFolderSessionRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 					return style.Palette.Text
 				}
 				return style.Palette.TextMuted
-			}).Style(theme.InlineIcon(func() float32 { return bodyFontSize(ts) }))
+			}).Style(theme.GlyphInlineIcon(func() float32 { return bodyFontSize(ts) }))
 		}
 		renameableTitle(ts, st, hub, s.ID, 26, func() {
 			clippedTitle(st, s.ID, item.Title,
@@ -358,7 +358,7 @@ func viewFolderSessionTrailing(ts *theme.ThemeState, st *State, hub *session.Hub
 			if ic, col := kit.StateIcon(item.State); ic != "" {
 				statusIconView(ts, ic, col)
 			} else if item.IsFork && item.Indent == 0 {
-				theme.Glyph("split", theme.IconMD, style.Palette.TextMuted).Style(theme.InlineIcon(func() float32 { return statusFontSize(ts) }))
+				theme.Glyph("split", theme.IconMD, style.Palette.TextMuted).Style(theme.GlyphInlineIcon(func() float32 { return statusFontSize(ts) }))
 			}
 			updatedAt := s.UpdatedAt
 			if updatedAt == 0 {

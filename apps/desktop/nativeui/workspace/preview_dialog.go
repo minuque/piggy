@@ -142,7 +142,7 @@ func viewPreviewFileBody(ts *theme.ThemeState, st *State, pv *PreviewDialogState
 							attachLocalFileWith(targetHub, diskPath, canFn, toastFn, pv.localAttachmentReader(), pv.Attaching)
 						})
 					btn.Children(func() {
-						theme.StaticIconFor(btn, "message-square-plus", theme.IconMD, style.Palette.TextMuted, style.Palette.Text).Style(theme.TextIcon(theme.TextSM))
+						theme.MutedGlyphFor(btn, "message-square-plus", theme.IconLG).Style(theme.GlyphTextIcon(theme.TextSM))
 						ui.Text(locales.LightboxAddToChat())
 					})
 				}
@@ -153,7 +153,7 @@ func viewPreviewFileBody(ts *theme.ThemeState, st *State, pv *PreviewDialogState
 							actions.OpenInBrowser(fileURL)
 						})
 						btn.Children(func() {
-							theme.MutedGlyphFor(btn, "globe", theme.IconMD).Style(theme.TextIcon(theme.TextSM))
+							theme.MutedGlyphFor(btn, "globe", theme.IconLG).Style(theme.GlyphTextIcon(theme.TextSM))
 							ui.Text(locales.LinkOpenBuiltin())
 						})
 					}
@@ -187,7 +187,7 @@ func viewPreviewFileBody(ts *theme.ThemeState, st *State, pv *PreviewDialogState
 						actions.OpenInFilePanel(rel, line, endLine, src)
 					})
 					btn.Children(func() {
-						theme.MutedGlyphFor(btn, "panel-right", theme.IconMD).Style(theme.TextIcon(theme.TextSM))
+						theme.MutedGlyphFor(btn, "panel-right", theme.IconLG).Style(theme.GlyphTextIcon(theme.TextSM))
 						ui.Text(locales.WorkspaceFileOpenInPanel())
 					})
 				}
@@ -321,7 +321,7 @@ func viewPreviewDiffBody(ts *theme.ThemeState, st *State, pv *PreviewDialogState
 						}
 					})
 				openGitBtn.Children(func() {
-					theme.MutedGlyphFor(openGitBtn, "panel-right", theme.IconMD).Style(theme.TextIcon(theme.TextSM))
+					theme.MutedGlyphFor(openGitBtn, "panel-right", theme.IconLG).Style(theme.GlyphTextIcon(theme.TextSM))
 					ui.Text(locales.WorkspaceFileOpenInPanel())
 				})
 				previewHeaderDivider()

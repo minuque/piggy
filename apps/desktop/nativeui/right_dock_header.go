@@ -79,9 +79,9 @@ func (w *Workbench) viewDockHeader(actions workspace.Actions) {
 		})
 		ui.Show(func() bool { return !w.dockNarrow() }, func() {
 			ui.Show(w.dock.full, func() {
-				dockButton("minimize-2", locales.DockRestore, func() { w.dock.full.Set(false) }).Key("dock-restore")
+				dockButton("minimize", locales.DockRestore, func() { w.dock.full.Set(false) }).Key("dock-restore")
 			}, func() {
-				dockButton("maximize-2", locales.DockExpand, func() { w.dock.full.Set(true) }).Key("dock-expand")
+				dockButton("maximize", locales.DockExpand, func() { w.dock.full.Set(true) }).Key("dock-expand")
 			})
 		})
 		theme.SmallCloseButton(locales.DockClose()).Key("dock-close").OnClick(w.closeDock)
@@ -100,7 +100,7 @@ func dockHeaderDivider() {
 func dockButton(icon string, label func() string, onClick func()) ui.Element {
 	btn := kit.SquareButton(label, theme.ControlSM).OnClick(onClick)
 	btn.Children(func() {
-		theme.StaticIconFor(btn, icon, theme.IconMD, style.Palette.TextMuted, style.Palette.Text)
+		theme.MutedGlyphFor(btn, icon, theme.IconLG)
 	})
 	return btn
 }

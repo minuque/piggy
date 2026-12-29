@@ -280,7 +280,7 @@ func viewProviderModelRow(ts *theme.ThemeState, st *State, hub *session.Hub, pro
 				hub.ToggleFavoriteModel(prov.ID, model.ID)
 			})
 			favBtn.Children(func() {
-				theme.GlyphFor(favBtn, "star", theme.IconMD, favCol)
+				theme.GlyphFor(favBtn, "star", theme.IconLG, favCol)
 			})
 			testBtn := kit.SquareButton(locales.ProviderTestModel(), theme.ControlMD).Key("ptestm:" + prov.ID + ":" + model.ID).Disabled(testing).OnClick(func() {
 				testProviderConnection(st, hub, prov.ID, model.ID, title)
@@ -290,7 +290,7 @@ func viewProviderModelRow(ts *theme.ThemeState, st *State, hub *session.Hub, pro
 					kit.Spinner(theme.IconMD, theme.Cyan)
 					return
 				}
-				theme.StaticIconFor(testBtn, "zap", theme.IconMD, s.Palette.TextMuted, s.Palette.Text)
+				theme.MutedGlyphFor(testBtn, "zap", theme.IconLG)
 			})
 			en := ui.NewSignal(model.Enabled)
 			ui.Switch(en, "").Key("men:" + prov.ID + ":" + model.ID).Label(locales.ProviderModelEnabled(title)).OnChange(func() {
@@ -473,7 +473,7 @@ func viewModelParamsForm(ts *theme.ThemeState, st *State, hub *session.Hub, prov
 								d.Sampling = slices.Delete(d.Sampling, idx, idx+1)
 								pui.bumpParams()
 							})
-							rm.Children(func() { theme.DangerGlyphFor(rm, "trash", theme.IconMD) })
+							rm.Children(func() { theme.DangerGlyphFor(rm, "trash", theme.IconLG) })
 						})
 					}
 				})

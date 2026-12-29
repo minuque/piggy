@@ -264,7 +264,7 @@ func viewMonthStepper(st *State, data *gateway.UsageSummaryResponse) {
 			}
 		})
 		prevBtn.Children(func() {
-			theme.MutedGlyphFor(prevBtn, "chevron-left", theme.IconMD)
+			theme.MutedGlyphFor(prevBtn, "chevron-left", theme.IconLG)
 		})
 		ui.Text(label).Style(theme.Text(theme.TextXS), s.FontWeight(theme.WeightMedium), s.TextColor(s.Palette.Text), s.FontFeatures("tnum"), s.NoWrap(true))
 		nextBtn := ui.ButtonBase().Key("usage-month-next").Label(locales.UsageMonthNext()).Disabled(!canNext).Style(
@@ -281,7 +281,7 @@ func viewMonthStepper(st *State, data *gateway.UsageSummaryResponse) {
 			}
 		})
 		nextBtn.Children(func() {
-			theme.MutedGlyphFor(nextBtn, "chevron-right", theme.IconMD)
+			theme.MutedGlyphFor(nextBtn, "chevron-right", theme.IconLG)
 		})
 	})
 }

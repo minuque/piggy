@@ -150,7 +150,7 @@ func viewProjectDirectoryList(st *State, hub *session.Hub, act Actions, items []
 							st.RequestDeleteProject(p.Cwd)
 						})
 						delBtn.Children(func() {
-							theme.DangerGlyphFor(delBtn, "trash", theme.IconMD)
+							theme.DangerGlyphFor(delBtn, "trash", theme.IconLG)
 						})
 					})
 				}

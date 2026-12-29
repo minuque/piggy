@@ -309,14 +309,14 @@ func replyActionButton(st *State, hub *session.Hub, slot *RowSlot, row session.T
 	}
 	if st.Side {
 		if st.OnAddToChat != nil {
-			theme.SmallStaticIconButton("message-square-plus", locales.SideChatAddToChat()).Key("add:" + slot.ID).OnClick(func() {
+			theme.SmallIconButton("message-square-plus", locales.SideChatAddToChat()).Key("add:" + slot.ID).OnClick(func() {
 				st.OnAddToChat(entryID, slot.Text.Peek())
 			})
 		}
 		return
 	}
 	if st.OnAskSide != nil {
-		theme.SmallStaticIconButton("message-square-share", locales.SideChatAsk()).Key("ask:" + slot.ID).OnClick(func() {
+		theme.SmallIconButton("message-square-share", locales.SideChatAsk()).Key("ask:" + slot.ID).OnClick(func() {
 			st.OnAskSide(entryID, slot.Text.Peek(), "")
 		})
 	}
@@ -418,7 +418,7 @@ func viewTimelineSlotWithContext(ts *theme.ThemeState, st *State, hub *session.H
 								}
 								ui.Row().Style(attrs...).Children(func() {
 									if clock := session.FormatClock(row.EndedAt(), time.Now()); clock != "" {
-										ui.Text(clock).Tooltip(session.FormatFullTime(row.EndedAt())).Style(style.FontSize(func() float32 { return max(10, ts.ProcessSize()-2) }), style.TextColor(style.Palette.TextMuted))
+										ui.Text(clock).Tooltip(session.FormatFullTime(row.EndedAt())).Style(style.FontSize(ts.ProcessSize), style.FontFeatures("tnum"), style.TextColor(style.Palette.TextMuted))
 									}
 									forkEntryButton(st, hub, slot.ID, forkableEntryID(hub, row))
 									replyActionButton(st, hub, slot, row)

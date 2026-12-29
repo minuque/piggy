@@ -90,7 +90,7 @@ func HeaderTabs(ts *theme.ThemeState, st *State, sessionID, cwd func() string) {
 		theme.SmallIconButton("plus", locales.TerminalNew()).Key("term-new").OnClick(func() {
 			_, _ = st.OpenTab(sessionID(), cwd(), "", "", false, true)
 		})
-		theme.SmallStaticIconButton("message-square-plus", locales.TerminalCite()).Key("term-cite").OnClick(func() {
+		theme.SmallIconButton("message-square-plus", locales.TerminalCite()).Key("term-cite").OnClick(func() {
 			st.CiteActive(kit.CiteDest{})
 		})
 		kit.SideCiteIconButton("term-cite-side", locales.TerminalCiteSide(), st.Actions.Side, func(target string) {

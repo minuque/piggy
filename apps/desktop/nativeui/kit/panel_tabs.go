@@ -151,7 +151,7 @@ func tabsArrow(show func() bool, icon, label string, atEnd func() bool, onClick 
 		btn := ui.ButtonBase().Label(label).Disabled(atEnd).
 			Style(s.Width(20), s.Height(theme.ControlSM), s.Padding(0), s.NoShrink(true), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer)).
 			OnClick(onClick)
-		btn.Children(func() { theme.MutedGlyphFor(btn, icon, theme.IconMD) })
+		btn.Children(func() { theme.MutedGlyphFor(btn, icon, theme.IconLG) })
 	})
 }
 

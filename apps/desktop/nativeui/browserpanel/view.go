@@ -183,7 +183,7 @@ func viewNavBar(ts *theme.ThemeState, st *State) {
 			)
 
 		navGroup(func() {
-			theme.SmallStaticIconButton("crosshair", locales.BrowserPick()).Key("browser-pick").Style(s.Background(func() s.Color {
+			theme.SmallIconButton("crosshair", locales.BrowserPick()).Key("browser-pick").Style(s.Background(func() s.Color {
 				if st.Picking.Get() {
 					return theme.SelectedBg
 				}
@@ -194,12 +194,12 @@ func viewNavBar(ts *theme.ThemeState, st *State) {
 			kit.SideCiteIconButton("browser-pick-side", locales.BrowserPickSide(), st.Actions.Side, func(target string) {
 				st.StartPick(kit.CiteDest{Side: true, Target: target})
 			})
-			theme.SmallStaticIconButton("code", locales.BrowserDevTools()).Key("browser-devtools").OnClick(func() {
+			theme.SmallIconButton("code", locales.BrowserDevTools()).Key("browser-devtools").OnClick(func() {
 				if tab := st.ActiveTab(); tab != nil && tab.View != nil {
 					tab.View.Page().ToggleDevTools()
 				}
 			})
-			theme.SmallStaticIconButton("external-link", locales.BrowserOpenExternal()).Key("browser-external").OnClick(func() {
+			theme.SmallIconButton("external-link", locales.BrowserOpenExternal()).Key("browser-external").OnClick(func() {
 				if tab := st.ActiveTab(); tab != nil && tab.URL != "" && tab.URL != BlankURL && st.Actions.OnOpenExternal != nil {
 					st.Actions.OnOpenExternal(tab.URL)
 				}

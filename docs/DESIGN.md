@@ -1,19 +1,19 @@
 # Design System: piggy 原生工作台
 
-只记与 `mygo/ui` 原生渲染契合的视觉偏好与约束。设计 token 集中在 [`apps/desktop/nativeui/theme`](../apps/desktop/nativeui/theme)：`palette.go` 放颜色，`tokens.go` 放字号、字重、间距、圆角、控件高、图标尺寸、阴影与动效。界面代码只引用 token，写死数值会被 `nativeui/arch_test.go` 拦下。
+只记与 `mygo/ui` 原生渲染契合的视觉偏好与约束。设计 token 集中在 [`apps/desktop/nativeui/theme`](../apps/desktop/nativeui/theme)（`palette.go` 颜色，`tokens.go` 字号/间距/圆角/尺寸/阴影/动效），界面代码只引用 token。
 
 - **字号与字距** 用 `theme.Text`，测量用 `theme.TextNow`；大标题用 `DisplayText` / `HeroText` 收负字距紧行高，全大写微标签用 `TextTrack(..., TrackCaps)`；动态数字开 `tnum`，数值单位用 `FormatUnit`。
 - **Markdown** 只有正文一套排版（默认 14px / 1.6 / 800px，行内代码沿用正文字体），取 `ts.MarkdownTheme` / `MarkdownOptions`；预览宽同对话区；整页弹窗用 `PageDialogSurface`。
 - **状态色** 文字、图标、圆点与边框用 `Palette.Success`、`Palette.Warning`、`Palette.Danger` 与 `theme.Cyan`；浅底用同色相派生的 `*Subtle`；`DangerSolid` 只做白字白图标的实心底。停止类文字按钮平时中性，悬停转 `Danger`，用 `kit.StopButton` 或 `kit.StopHover`。悬停与按下态从底色 `Mix` 派生，不单设 token。状态描边用 `theme.Line`。
 - **配色方案** 切换方案时不许新建 `s.LightDark`（全局只有 224 对）：跟随方案的颜色用 `Palette` 色或其半透明，`AccentInk`、`SurfaceCard` 借用 `Palette.Inverse*`。代码固定 GitHub 配色。
 - **间距与分隔线** 4px 基准，2px 半档仅给紧凑列表与徽标；设置卡片内保留通栏 `ui.Divider()` 贴合外边框，行保持静默无焦点。
-- **图标尺寸** 默认 `IconMD`（14px）、小图标 `IconSM`（10px）；同行图标用 `TextIcon` / `InlineIcon` 随文字缩放，纯图标按钮与固定框保持固定。
+- **图标体系与尺寸** 严禁同排/同控件组混用 kubai 与 lucide。一级导航、顶栏面板切换、菜单项、空状态（`duotone`）及纯图标工具栏按钮用 kubai（缺图先 `scripts/sync-kubai-icons.mjs` 导入，无则换近义 kubai）；只读状态、信息前缀、折叠箭头与独立带文字紧凑控件用 lucide（`static_icons.go`）。因 kubai 光学框偏小，比 lucide 高一档：kubai 小按钮 `IconLG`（16px）、大按钮与顶栏切换 `IconXL`（18px）、同行 `GlyphTextIcon`/`GlyphInlineIcon`；lucide 默认 `IconMD`（14px）、小号 `IconSM`（10px）、同行 `TextIcon`/`InlineIcon`。
 - **弹层** 用 `PopoverSurface`、`DialogSurface`、`TooltipSurface`，不另写阴影与边框。
-- **弹层动画** 对话框用 `kit.Dialog`、`kit.DialogBase`、`kit.DialogFor` 打开，入场出场只用 kit 现成的：对话框面板 `kit.DialogPanelMotion`、遮罩 `kit.DialogBackdropMotion`、弹层 `kit.PopoverMotion`，不另写也不省略，漏接时 `nativeui/arch_test.go` 会报错。
+- **弹层动画** 对话框用 `kit.Dialog` / `DialogBase` / `DialogFor` 打开，入出场只用 `kit.DialogPanelMotion`、`DialogBackdropMotion`、`PopoverMotion`，不另写也不省略。
 - **列表弹层** 用 `kit.PopoverSearch`、`kit.PopoverList`、`kit.PopoverRow` 组合，行圆角由弹层圆角减 `theme.PopoverInset` 得出；其他嵌套容器也按「内圆角 = 外圆角 − 内边距」取值。
 - **小组件** 徽标一律用小号的 `kit.Tag`，定宽图标按钮用 `kit.SquareButton`；键帽用 `kit.KeyCap`，强调色底上用 `kit.AccentKeyCap`；搜索框用 `kit.SearchField`、`kit.SmallSearchField`，弹层顶部用 `kit.PopoverSearch`；文本框、多行框、下拉框用 `kit.TextInput`、`kit.TextArea`、`kit.Select`，与次要按钮共用 `theme.Field*` 的白底细边框；设置页边距用 `shared.PanePadding`、`shared.ScrollPane`，上下等距。
 
-看各状态的实际效果跑 `pnpm designlab`：左侧按场景、组件、空状态与设计 Token 分页，场景点「打开」会开一个真实 `Workbench` 窗口，数据来自 [`apps/desktop/cmd/designlab`](../apps/desktop/cmd/designlab) 的内存假网关。新增会话状态或界面变体时，在 `fixtures.go` 补一个对应会话，它会自动出现在「会话状态」页；新增通用组件时在 `component_parts.go` 补一节。在 `theme` 新增 token 后要登记到 `token_gallery.go`，漏登记测试会失败。
+看实际效果跑 `pnpm designlab`（数据来自 [`apps/desktop/cmd/designlab`](../apps/desktop/cmd/designlab) 内存假网关）：新增会话变体补 `fixtures.go`，新增通用组件补 `component_parts.go`，在 `theme` 新增 token 须登记到 `token_gallery.go`。
 
 ## 偏好
 

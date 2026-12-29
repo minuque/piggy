@@ -330,11 +330,7 @@ func viewInboxBadge(g badgeGroup, id string) {
 		style.Hover(style.Background(style.Palette.Text.Alpha(0.08))),
 	)
 	btn.Children(func() {
-		if g.kind == ChildSideChat {
-			theme.StaticIconFor(btn, g.icon, theme.IconMD, style.Palette.TextMuted, style.Palette.Text)
-		} else {
-			theme.MutedGlyphFor(btn, g.icon, theme.IconMD)
-		}
+		theme.MutedGlyphFor(btn, g.icon, theme.IconLG)
 		if n > 1 {
 			ui.Text(fmt.Sprint(n)).Style(
 				theme.Text(theme.TextXS),
@@ -351,9 +347,6 @@ func viewInboxBadge(g badgeGroup, id string) {
 	btn.Menu(func(m *ui.Menu) {
 		kit.StyleMenu(m)
 		icon := g.icon
-		if g.kind == ChildSideChat {
-			icon = "message-square"
-		}
 		for _, e := range g.entries {
 			kit.MenuItem(m, e.label, icon, e.open)
 		}
