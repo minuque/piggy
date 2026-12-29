@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process"
 import { readFile, stat } from "node:fs/promises"
-import { basename, extname, isAbsolute, relative, resolve } from "node:path"
+import { basename, isAbsolute, relative, resolve } from "node:path"
 import { promisify } from "node:util"
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent"
 import {
@@ -32,24 +32,16 @@ const READ_ONLY_TOOLS = new Set<string>([
   BOARD_READ_TOOL,
   BOARD_VIEW_TOOL,
 ])
-const IMAGE_EXTS = new Set([
-  ".png",
-  ".jpg",
-  ".jpeg",
-  ".webp",
-  ".gif",
-  ".svg",
-  ".bmp",
-  ".tif",
-  ".tiff",
-])
-const IMAGE_SAVED_RE = /\[Image saved to ([^\]]+?)(?:\s+\([^)\r\n]*\))?\]/g
-const IMAGE_TOOL_NAME_RE = /(?:^|__)(?:generate_images?|generation_result|take_screenshot)$/i
+const IMAGE_MAKER_RE = /(?:^|__)generate_images?$/i
+const IMAGE_POLL_RE = /(?:^|__)generation_result$/i
+const CODEMODE_IMAGE_MODEL = "models.generateImages"
+const MAX_ESCAPE_DEPTH = 3
+const CODEMODE_IMAGE_RE = /\[Image saved to ([^\]]+?)(?:\s+\([^)\r\n]*\))?\]/g
+const SAVED_BLOCK_RE = /saved to:\r?\n((?:- [^\r\n]*(?:\r?\n|$))+)/g
+const SAVED_LINE_RE = /^- (.+?\.(?:png|jpe?g|webp|gif|svg|bmp|tiff?))(?:["'\s\\]|$)/gim
+const REFERENCE_IMAGES_RE = /reference_?images\\*["']?\s*:\s*\[([^\]]*)/gi
 const IMAGE_PATH_TOKEN_RE =
   /(?:[A-Za-z]:[\\/]|\/|\.\.?[\\/]|[\w.-]+[\\/])[^\s"'`<>()[\]{},;*?]+\.(?:png|jpe?g|webp|gif|svg|bmp|tiff?)\b/gi
-const OUTPUT_ERROR_JSON_RE = /"isError"\s*:\s*true\b/i
-const OUTPUT_ERROR_PREFIX_RE =
-  /(?:^|[\r\n"]|\btext"\s*:\s*")\s*(?:script\s+)?(?:error|access denied|permission denied|enoent|failed to)\s*:/i
 
 interface TrackedFile {
   display: string
@@ -82,10 +74,6 @@ function isBlockedArtifactPath(rawPath: string): boolean {
   return false
 }
 
-function isImagePath(rawPath: string): boolean {
-  return IMAGE_EXTS.has(extname(rawPath.trim()).toLowerCase())
-}
-
 function normalizeTarget(cwd: string, rawPath: string): TrackedFile {
   const trimmed = rawPath.trim()
   const abs = resolve(cwd, trimmed)
@@ -107,58 +95,64 @@ function collectContentTexts(content: unknown): string[] {
   return texts
 }
 
-function collectDetailImagePaths(details: unknown): string[] {
-  const paths: string[] = []
-  const root = asRecord(details)
-  if (!root) return paths
-  const lists = [asRecord(root.subject)?.images, root.images]
-  for (const list of lists) {
-    if (!Array.isArray(list)) continue
-    for (const item of list) {
-      if (typeof item === "string" && item.trim()) {
-        paths.push(item.trim())
-        continue
-      }
-      const rec = asRecord(item)
-      const raw = rec?.path ?? rec?.filePath ?? rec?.file_path
-      if (typeof raw === "string" && raw.trim()) paths.push(raw.trim())
-    }
-  }
-  return paths
+function collectSubjectImagePaths(details: unknown): string[] {
+  const images = asRecord(asRecord(details)?.subject)?.images
+  if (!Array.isArray(images)) return []
+  return images.flatMap((image) => {
+    const path = asRecord(image)?.path
+    return typeof path === "string" && path.trim() ? [path.trim()] : []
+  })
 }
 
-function collectSavedImagePaths(texts: string[]): string[] {
-  const paths: string[] = []
-  for (const text of texts) {
-    IMAGE_SAVED_RE.lastIndex = 0
-    for (const match of text.matchAll(IMAGE_SAVED_RE)) {
-      const candidate = match[1]?.trim()
-      if (candidate && !isBlockedArtifactPath(candidate)) {
-        paths.push(candidate)
-      }
-    }
-  }
-  return paths
+function matches(text: string, pattern: RegExp): string[] {
+  return Array.from(text.matchAll(pattern), (match) => match[1] ?? match[0])
 }
 
-function outputLooksLikeError(text: string): boolean {
-  return OUTPUT_ERROR_JSON_RE.test(text) || OUTPUT_ERROR_PREFIX_RE.test(text)
+const collapsePath = (path: string) => path.trim().replaceAll(/\\{2,}/g, "\\")
+
+const imagePathKey = (path: string) =>
+  path
+    .trim()
+    .replaceAll(/[\\/]+/g, "/")
+    .replace(/^\.\//, "")
+    .toLowerCase()
+
+function reportedImagePaths(output: string): string[] {
+  let text = output
+  for (let depth = 0; depth < MAX_ESCAPE_DEPTH; depth += 1) {
+    const paths = matches(text, SAVED_BLOCK_RE).flatMap((block) => matches(block, SAVED_LINE_RE))
+    if (paths.length > 0) return paths.map(collapsePath)
+    text = text.replaceAll(/\\([\\nr"])/g, (_, char: string) =>
+      char === "n" ? "\n" : char === "r" ? "\r" : char,
+    )
+  }
+  return []
 }
 
-function collectTextImagePaths(texts: string[]): string[] {
-  const paths: string[] = []
-  for (const text of texts) {
-    if (outputLooksLikeError(text)) continue
-    const cleaned = text.replace(/https?:\/\/\S+/gi, " ").replace(/(?:\\\\|\/\/)\S+/g, " ")
-    IMAGE_PATH_TOKEN_RE.lastIndex = 0
-    for (const match of cleaned.matchAll(IMAGE_PATH_TOKEN_RE)) {
-      const candidate = match[0]?.trim()
-      if (candidate && !isBlockedArtifactPath(candidate) && isImagePath(candidate)) {
-        paths.push(candidate)
-      }
-    }
-  }
-  return paths
+function mentionedImagePaths(text: string): string[] {
+  const cleaned = text
+    .replaceAll(CODEMODE_IMAGE_RE, " ")
+    .replaceAll(/https?:\/\/\S+/gi, " ")
+    .replaceAll(/(^|[\s"'(=])(?:\\\\|\/\/)\S+/g, "$1 ")
+  return matches(cleaned, IMAGE_PATH_TOKEN_RE).map(collapsePath)
+}
+
+const referenceImagePaths = (text: string) =>
+  matches(text, REFERENCE_IMAGES_RE).flatMap(mentionedImagePaths)
+
+const imageInputPaths = (name: string, args: string) =>
+  IMAGE_MAKER_RE.test(name) ? referenceImagePaths(args) : mentionedImagePaths(args)
+
+function generatedImagePaths(output: string, inputs: string[]): string[] {
+  const reported = reportedImagePaths(output)
+  if (reported.length > 0) return reported
+  const used = inputs.map(imagePathKey)
+  return mentionedImagePaths(output).filter((path) => {
+    const key = imagePathKey(path)
+    return !used.some(
+      (input) => key === input || key.endsWith(`/${input}`) || input.endsWith(`/${key}`),
+    )
+  })
 }
 
 async function countFileLines(absPath: string): Promise<number> {
@@ -288,7 +282,7 @@ export default function turnSummary(pi: ExtensionAPI) {
     }
 
     if (event.toolName === GENERATE_IMAGES_TOOL) {
-      for (const rawPath of collectDetailImagePaths(event.details)) {
+      for (const rawPath of collectSubjectImagePaths(event.details)) {
         addImagePath(ctx.cwd, rawPath)
       }
       return
@@ -300,15 +294,23 @@ export default function turnSummary(pi: ExtensionAPI) {
       return
     }
 
-    let hasImageProducerCall = IMAGE_TOOL_NAME_RE.test(event.toolName)
+    const input = JSON.stringify(event.input ?? {})
+    const imageInputs = imageInputPaths(event.toolName, input)
+    let madeImages = IMAGE_MAKER_RE.test(event.toolName) || IMAGE_POLL_RE.test(event.toolName)
+    let madeInlineImages = false
     let hasBoardWriteCall = false
 
     if (event.toolName === "codemode") {
+      imageInputs.splice(0, imageInputs.length, ...referenceImagePaths(input))
       const calls = asRecord(event.details)?.calls
       if (Array.isArray(calls)) {
         for (const entry of calls) {
           const call = asRecord(entry)
-          if (!call || call.status !== "ok" || typeof call.name !== "string") continue
+          if (!call || typeof call.name !== "string") continue
+          if (typeof call.args === "string") {
+            imageInputs.push(...imageInputPaths(call.name, call.args))
+          }
+          if (call.status !== "ok") continue
           if (FILE_TOOLS.has(call.name)) {
             const rawPath = parseArgsObject(call.args)?.path
             if (typeof rawPath === "string" && rawPath.trim()) addFile(ctx.cwd, rawPath)
@@ -318,25 +320,17 @@ export default function turnSummary(pi: ExtensionAPI) {
             hasBoardWriteCall = true
             continue
           }
-          if (IMAGE_TOOL_NAME_RE.test(call.name)) {
-            hasImageProducerCall = true
-          }
+          if (call.name === CODEMODE_IMAGE_MODEL) madeInlineImages = true
+          if (IMAGE_MAKER_RE.test(call.name) || IMAGE_POLL_RE.test(call.name)) madeImages = true
         }
       }
     }
 
-    for (const rawPath of collectDetailImagePaths(event.details)) {
-      addImagePath(ctx.cwd, rawPath)
-    }
-
-    const texts = collectContentTexts(event.content)
-    for (const rawPath of collectSavedImagePaths(texts)) {
-      addImagePath(ctx.cwd, rawPath)
-    }
-    if (hasImageProducerCall) {
-      for (const rawPath of collectTextImagePaths(texts)) {
-        addImagePath(ctx.cwd, rawPath)
-      }
+    if (madeImages || madeInlineImages) {
+      const output = collectContentTexts(event.content).join("\n")
+      const paths = generatedImagePaths(output, imageInputs)
+      if (paths.length === 0 && madeInlineImages) paths.push(...matches(output, CODEMODE_IMAGE_RE))
+      for (const rawPath of paths) addImagePath(ctx.cwd, rawPath)
     }
     if (hasBoardWriteCall) {
       const sessionId = ctx.sessionManager.getSessionId()?.trim() || "board"

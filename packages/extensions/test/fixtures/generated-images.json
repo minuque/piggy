@@ -1,0 +1,165 @@
+[
+  {
+    "name": "direct result",
+    "toolName": "mcp__magpie__magpie_image__generate_image",
+    "input": {
+      "prompt": "boat"
+    },
+    "output": "Generated with minimax-cn/image-01, saved to:\n- C:\\Users\\me\\new art\\boat.jpg\nThe image is 1024x1024 pixels.\n",
+    "files": ["C:\\Users\\me\\new art\\boat.jpg"]
+  },
+  {
+    "name": "several images",
+    "toolName": "mcp__magpie__magpie_image__generate_image",
+    "input": {
+      "prompt": "boat",
+      "n": 2
+    },
+    "output": "Generated with m, saved to:\n- G:\\p\\a-1.png\n- G:\\p\\a-2.png\n",
+    "files": ["G:\\p\\a-1.png", "G:\\p\\a-2.png"]
+  },
+  {
+    "name": "poll result",
+    "toolName": "mcp__magpie__magpie_image__generation_result",
+    "input": {
+      "id": "img_1"
+    },
+    "output": "Generated with minimax-cn/image-01, saved to:\n- C:\\Users\\me\\new art\\boat.jpg\nThe image is 1024x1024 pixels.\n",
+    "files": ["C:\\Users\\me\\new art\\boat.jpg"]
+  },
+  {
+    "name": "still pending",
+    "toolName": "mcp__magpie__magpie_image__generate_image",
+    "input": {
+      "prompt": "boat"
+    },
+    "output": "The image is still being made (20 s so far; it can take a few minutes). It goes on without this call and will be saved in the project (generated-images/ unless path said where). Don't ask for it again: call generation_result with id \"img_1\" to wait for it and get its path.",
+    "files": []
+  },
+  {
+    "name": "codemode prints the raw result",
+    "toolName": "codemode",
+    "input": {
+      "code": "..."
+    },
+    "details": {
+      "calls": [
+        {
+          "id": "0",
+          "name": "mcp__magpie__magpie_image__generate_image",
+          "args": "{\"prompt\":\"boat\"}",
+          "status": "ok"
+        }
+      ]
+    },
+    "output": "Script completed\nWall time 9 seconds\nOutput:\n{\"content\": [{\"type\": \"text\", \"text\": \"Generated with minimax-cn/image-01, saved to:\\n- C:\\\\Users\\\\me\\\\new art\\\\boat.jpg\\nThe image is 1024x1024 pixels.\\n\"}]}",
+    "files": ["C:\\Users\\me\\new art\\boat.jpg"]
+  },
+  {
+    "name": "codemode partial success keeps the saved image",
+    "toolName": "codemode",
+    "input": {
+      "code": "..."
+    },
+    "details": {
+      "calls": [
+        {
+          "id": "0",
+          "name": "mcp__magpie__magpie_image__generate_image",
+          "args": "{}",
+          "status": "ok"
+        },
+        {
+          "id": "1",
+          "name": "mcp__magpie__magpie_image__generate_image",
+          "args": "{}",
+          "status": "error"
+        }
+      ]
+    },
+    "output": "Generated with minimax-cn/image-01, saved to:\n- C:\\Users\\me\\new art\\boat.jpg\nThe image is 1024x1024 pixels.\nScript error:\nError: second image failed",
+    "files": ["C:\\Users\\me\\new art\\boat.jpg"]
+  },
+  {
+    "name": "codemode custom output leaves out the reference image",
+    "toolName": "codemode",
+    "input": {
+      "code": "await tools.x({ reference_images: ['C:\\\\art\\\\ref.png'], prompt })"
+    },
+    "details": {
+      "calls": [
+        {
+          "id": "0",
+          "name": "mcp__magpie__magpie_image__generate_image",
+          "args": "{\"prompt\":\"long…",
+          "status": "ok"
+        }
+      ]
+    },
+    "output": "{\"from\":\"C:\\\\art\\\\ref.png\",\"saved\":\"C:\\\\out\\\\new.png\",\"url\":\"https://example.com/x.png\"}",
+    "files": ["C:\\out\\new.png"]
+  },
+  {
+    "name": "codemode screenshot is not a generated image",
+    "toolName": "codemode",
+    "input": {
+      "code": "..."
+    },
+    "details": {
+      "calls": [
+        {
+          "id": "0",
+          "name": "mcp__magpie__chrome_devtools__take_screenshot",
+          "args": "{\"pageId\":2}",
+          "status": "ok"
+        }
+      ]
+    },
+    "output": "[Image saved to C:\\Temp\\pi-codemode-1.png (image/png, 1.3MB)]",
+    "files": []
+  },
+  {
+    "name": "codemode screenshot beside a generated image",
+    "toolName": "codemode",
+    "input": {
+      "code": "..."
+    },
+    "details": {
+      "calls": [
+        {
+          "id": "0",
+          "name": "mcp__magpie__magpie_image__generate_image",
+          "args": "{}",
+          "status": "ok"
+        },
+        {
+          "id": "1",
+          "name": "mcp__magpie__chrome_devtools__take_screenshot",
+          "args": "{\"filePath\":\"C:\\\\Temp\\\\shot.png\"}",
+          "status": "ok"
+        }
+      ]
+    },
+    "output": "[Image saved to C:\\Temp\\pi-codemode-1.png (image/png, 1.3MB)]\nsaved generated-images/a.png, checked C:\\Temp\\shot.png",
+    "files": ["generated-images/a.png"]
+  },
+  {
+    "name": "codemode generation that failed",
+    "toolName": "codemode",
+    "input": {
+      "code": "..."
+    },
+    "details": {
+      "calls": [
+        {
+          "id": "0",
+          "name": "mcp__magpie__magpie_image__generate_image",
+          "args": "{\"path\":\"C:\\\\out\\\\a.png\"}",
+          "status": "error"
+        }
+      ]
+    },
+    "output": "Error: could not write C:\\out\\a.png",
+    "files": []
+  }
+]

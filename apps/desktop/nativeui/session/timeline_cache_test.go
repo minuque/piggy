@@ -21,7 +21,7 @@ func TestTimelineSyncMatchesFullRebuild(t *testing.T) {
 		id := func(prefix string) string { seq++; return fmt.Sprintf("%s%d", prefix, seq) }
 		newItem := func() gateway.TranscriptItem {
 			clock += int64(rng.IntN(500))
-			switch rng.IntN(9) {
+			switch rng.IntN(10) {
 			case 0, 1:
 				return gateway.TranscriptItem{ID: id("u"), Role: "user", Timestamp: clock, Content: text("看 @src/a.go")}
 			case 2, 3:
@@ -36,6 +36,14 @@ func TestTimelineSyncMatchesFullRebuild(t *testing.T) {
 					return gateway.TranscriptItem{ID: id("a"), Role: "assistant", Status: "complete", Timestamp: clock, Content: text("先说一句")}
 				}
 				return gateway.TranscriptItem{ID: id("e"), Role: "assistant", Status: "error", ErrorMessage: "429", Timestamp: clock}
+			case 8:
+				call, job := id("img"), fmt.Sprintf("job%d", rng.IntN(4))
+				tool, input := mcpImageMake, `{"prompt":"x"}`
+				if rng.IntN(2) == 0 {
+					tool, input = mcpImagePoll, fmt.Sprintf(`{"id":%q}`, job)
+				}
+				h.ApplySessionProgress("s", gateway.TranscriptProgress{Type: "item_started", Item: &gateway.TranscriptItem{ID: id("a"), Role: "assistant", Status: "complete", Timestamp: clock, Content: []gateway.ContentPart{{Type: "toolCall", ToolCallID: call, ToolName: tool, Input: json.RawMessage(input)}}}})
+				return gateway.TranscriptItem{ID: id("t"), Role: "tool", ToolCallID: call, ToolName: tool, Status: "complete", Timestamp: clock, Input: json.RawMessage(input), Content: text([]string{stillMaking("image", job), stillMaking("video", job), imageSaved}[rng.IntN(3)])}
 			case 7:
 				return gateway.TranscriptItem{ID: id("s"), Role: "system", Timestamp: clock, Event: &gateway.SystemEvent{Kind: "compaction_failed", ErrorMessage: "x"}}
 			default:

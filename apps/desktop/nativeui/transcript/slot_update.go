@@ -74,7 +74,8 @@ func sameToolsRow(a, b session.TimelineRow) bool {
 		a.Live == b.Live &&
 		a.Timestamp == b.Timestamp &&
 		a.TurnStartAt == b.TurnStartAt &&
-		slices.Equal(a.Steps, b.Steps)
+		slices.Equal(a.Steps, b.Steps) &&
+		session.SameImageSlots(a.ImageSlots, b.ImageSlots)
 }
 
 func modelSwitchEqual(a, b *session.ModelSwitchEvent) bool {

@@ -18,6 +18,7 @@ After each turn, summarizes the files, images, and board updates explicitly prod
 | ---------------------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | `edit` / `write`                               | `files`               | Normalized relative path inside cwd; tries `git diff --numstat` or untracked line count in Git repos and falls back silently to `0/0` otherwise |
 | `generate_images`                              | `artifacts` (`image`) | Reads `details.subject.images[].path`, deduplicated by normalized path                                                                          |
+| MCP image generation (also inside `codemode`)  | `artifacts` (`image`) | Reads the saved paths reported in the result; screenshots are not artifacts                                                                     |
 | `board_add` / `board_update` / `board_mermaid` | `artifacts` (`board`) | Deduplicated per session ID as a single board entry                                                                                             |
 
 - Built strictly on the public Pi Extension API: listens to `agent_start`, `tool_result`, `agent_end`, and `session_shutdown`, and emits a `diff_summary` card via `pi.sendMessage(..., { triggerTurn: false })`.

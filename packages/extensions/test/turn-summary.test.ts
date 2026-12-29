@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process"
-import { mkdtemp, rm, writeFile } from "node:fs/promises"
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent"
@@ -177,7 +177,7 @@ describe("turn-summary", () => {
     expect(h.sendMessage).not.toHaveBeenCalled()
   })
 
-  it("收集 codemode 落盘截图、MCP 生图路径及内部文件与画板调用", async () => {
+  it("收集 codemode 内的 MCP 生图路径、文件与画板调用，自查截图不算产物", async () => {
     const cwd = await makeTempDir("piggy-turn-summary-codemode-")
     const tempShot = join(tmpdir(), "pi-codemode-edcd6a066e9706de.png")
     const h = harness(cwd, "sess-cm-1")
@@ -274,11 +274,6 @@ describe("turn-summary", () => {
       artifacts: [
         {
           kind: "image",
-          label: "pi-codemode-edcd6a066e9706de.png",
-          target: tempShot.replaceAll("\\", "/"),
-        },
-        {
-          kind: "image",
           label: "wish-tree.png",
           target: "generated-images/wish-tree.png",
         },
@@ -289,5 +284,28 @@ describe("turn-summary", () => {
         },
       ],
     })
+  })
+
+  it("生图结果解析与桌面端共用同一份样例", async () => {
+    const cwd = await makeTempDir("piggy-turn-summary-images-")
+    const cases = JSON.parse(
+      await readFile(new URL("./fixtures/generated-images.json", import.meta.url), "utf8"),
+    ) as { name: string; output: string; files: string[] }[]
+
+    for (const { name, output, files, ...event } of cases) {
+      const h = harness(cwd)
+      await h.emit("agent_start")
+      await h.emit("tool_result", {
+        ...event,
+        content: [{ type: "text", text: output }],
+        isError: false,
+      })
+      await h.emit("agent_end")
+      const artifacts = h.sendMessage.mock.calls[0]?.[0].details.piggyUi.artifacts ?? []
+      expect(
+        artifacts.map((item: { target: string }) => item.target),
+        name,
+      ).toEqual(files.map((file) => file.replaceAll("\\", "/")))
+    }
   })
 })

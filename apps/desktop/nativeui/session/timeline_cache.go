@@ -252,6 +252,10 @@ func (t *Timeline) build(in timelineInput, unchanged int) int {
 	}
 	rows := slices.Grow(t.rows[:kept], len(in.items)-t.cut)
 	for i := t.cut; i < len(in.items); i++ {
+		if i == cut && cut > t.cut && len(b.imageJobs) > 0 && in.items[cut].Role != "user" {
+			t.forgetCalls(in.items[t.cut:cut])
+			cut = t.cut
+		}
 		if i == cut && cut > t.cut {
 			b.flushTools(false)
 			t.cut, t.midTurn = cut, in.items[cut].Role == "assistant"
@@ -262,6 +266,9 @@ func (t *Timeline) build(in timelineInput, unchanged int) int {
 		b.add(i)
 	}
 	b.flushTools(in.livePhase)
+	if !in.livePhase && !in.externalTurn && !in.retrying {
+		b.dropImageJobs()
+	}
 	rows = append(rows, finishRows(b.rows, in.retrying, false)...)
 	if len(rows) < len(t.rows) {
 		clear(t.rows[len(rows):])
@@ -293,14 +300,22 @@ func (t *Timeline) standsAlone(in timelineInput, cut int) bool {
 }
 
 func (t *Timeline) noteCalls(items []gateway.TranscriptItem) {
+	eachCallID(items, func(id string) { t.calls[id] = true })
+}
+
+func (t *Timeline) forgetCalls(items []gateway.TranscriptItem) {
+	eachCallID(items, func(id string) { delete(t.calls, id) })
+}
+
+func eachCallID(items []gateway.TranscriptItem, visit func(id string)) {
 	for i := range items {
 		switch items[i].Role {
 		case "tool":
-			t.calls[items[i].ToolCallID] = true
+			visit(items[i].ToolCallID)
 		case "assistant":
 			for _, part := range items[i].Content {
 				if part.Type == "toolCall" {
-					t.calls[part.ToolCallID] = true
+					visit(part.ToolCallID)
 				}
 			}
 		}

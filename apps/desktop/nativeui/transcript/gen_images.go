@@ -5,7 +5,6 @@ import (
 	"context"
 	"fmt"
 	"slices"
-	"strings"
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -29,24 +28,10 @@ const (
 )
 
 type genImageItem struct {
-	key       string
-	kind      genImageItemKind
-	spec      ToolThumbSpec
-	startedAt int64
-	errText   string
-}
-
-type genImageSlot struct {
-	key       string
-	jobID     string
-	kind      genImageItemKind
-	startedAt int64
-	errText   string
-	thumbs    []ToolThumbSpec
-	pending   bool
-	active    bool
-	dropped   bool
-	shot      bool
+	key     string
+	kind    genImageItemKind
+	spec    ToolThumbSpec
+	errText string
 }
 
 type genThumbState struct {
@@ -55,237 +40,33 @@ type genThumbState struct {
 	done bool
 }
 
-func genImageErrReason(entry *session.ToolCallEntry) string {
-	subj, _ := session.ModelToolOf(entry)
-	return cmp.Or(session.FirstLine(strings.TrimSpace(subj.ErrorMessage)), session.FirstLine(strings.TrimSpace(entry.Output)), entry.Target)
-}
-
-func genImageThumbs(keyPrefix string, entry *session.ToolCallEntry) []ToolThumbSpec {
-	thumbs := collectToolStepThumbs(keyPrefix, entry)
-	for i := range thumbs {
-		thumbs[i].Attachable = true
+func genImageThumbs(slot *session.ImageSlot) []ToolThumbSpec {
+	if len(slot.Files) == 0 {
+		return collectToolStepThumbs(slot.Key, slot.Source)
 	}
-	return thumbs
-}
-
-func matchPendingGenSlot(slots []genImageSlot, jobID string) int {
-	if jobID != "" {
-		for i := range slots {
-			if slots[i].pending && slots[i].jobID == jobID {
-				return i
-			}
-		}
-		for i := range slots {
-			if slots[i].pending && slots[i].jobID == "" {
-				return i
-			}
-		}
-		return -1
-	}
-	for i := range slots {
-		if slots[i].pending {
-			return i
-		}
-	}
-	return -1
-}
-
-func isPendingShot(s genImageSlot) bool { return s.shot && s.pending }
-
-func collectScreenshotImage(slots []genImageSlot, keyPrefix string, entry *session.ToolCallEntry) []genImageSlot {
-	last := len(slots) - 1
-	if last < 0 || !isPendingShot(slots[last]) {
-		slots = append(slots, genImageSlot{
-			key:       keyPrefix + ":0",
-			kind:      genImageRunning,
-			startedAt: entry.StartedAt,
-			pending:   true,
-			shot:      true,
-		})
-		last = len(slots) - 1
-	}
-	slot := &slots[last]
-	slot.active = entry.Running
-	if !entry.Running && entry.ImageTotal() > 0 {
-		slot.pending = false
-		slot.kind = genImageReady
-		slot.thumbs = genImageThumbs(keyPrefix, entry)
-	}
-	return slots
+	return collectToolStepThumbs(slot.Key, &session.ToolCallEntry{
+		ToolName:   slot.Source.ToolName,
+		Target:     slot.Source.Target,
+		ImageFiles: slot.Files,
+	})
 }
 
 func collectGeneratedImages(row session.TimelineRow) []genImageItem {
-	var slots []genImageSlot
-	videoJobs := map[string]bool{}
-	for idx, step := range row.Steps {
-		entry := step.Tool
-		if entry == nil {
-			continue
-		}
-		keyPrefix := fmt.Sprintf("%s:tl:%d", row.ID, idx)
-		if entry.ScreenshotImage {
-			slots = collectScreenshotImage(slots, keyPrefix, entry)
-			continue
-		}
-		slots = slices.DeleteFunc(slots, isPendingShot)
-		if entry.IsVideoGenerator() {
-			if id := entry.GenerationJobID(); id != "" {
-				videoJobs[id] = true
-			}
-			continue
-		}
-		if !entry.IsGeneratedImages() {
-			continue
-		}
-		slotKey := keyPrefix + ":0"
-		role := entry.ImageGenRole()
-		if role == session.ImageGenPoll {
-			pollID := entry.GenerationJobID()
-			if pollID != "" && videoJobs[pollID] {
-				continue
-			}
-			slotIdx := matchPendingGenSlot(slots, pollID)
-			switch {
-			case entry.Running:
-				if slotIdx >= 0 {
-					if slots[slotIdx].jobID == "" && pollID != "" {
-						slots[slotIdx].jobID = pollID
-					}
-					slots[slotIdx].active = true
-				} else {
-					slots = append(slots, genImageSlot{
-						key:       slotKey,
-						jobID:     pollID,
-						kind:      genImageRunning,
-						startedAt: entry.StartedAt,
-						pending:   true,
-						active:    true,
-					})
-				}
-			case entry.IsError && entry.ImageTotal() == 0:
-				reason := genImageErrReason(entry)
-				if slotIdx >= 0 {
-					slots[slotIdx].pending = false
-					slots[slotIdx].active = false
-					slots[slotIdx].kind = genImageFailed
-					slots[slotIdx].errText = reason
-				} else {
-					slots = append(slots, genImageSlot{
-						key:     slotKey,
-						kind:    genImageFailed,
-						errText: reason,
-					})
-				}
-			case entry.ImageTotal() > 0:
-				thumbs := genImageThumbs(keyPrefix, entry)
-				if slotIdx >= 0 {
-					slots[slotIdx].pending = false
-					slots[slotIdx].active = false
-					slots[slotIdx].kind = genImageReady
-					slots[slotIdx].thumbs = thumbs
-				} else {
-					slots = append(slots, genImageSlot{
-						key:    slotKey,
-						kind:   genImageReady,
-						thumbs: thumbs,
-					})
-				}
-			default:
-				if entry.HasVideoArtifact() {
-					if pollID != "" {
-						videoJobs[pollID] = true
-					}
-					if slotIdx >= 0 {
-						slots[slotIdx].pending = false
-						slots[slotIdx].active = false
-						slots[slotIdx].dropped = true
-					}
-					continue
-				}
-				if slotIdx >= 0 {
-					if slots[slotIdx].jobID == "" && pollID != "" {
-						slots[slotIdx].jobID = pollID
-					}
-				} else {
-					slots = append(slots, genImageSlot{
-						key:       slotKey,
-						jobID:     pollID,
-						kind:      genImageRunning,
-						startedAt: entry.StartedAt,
-						pending:   true,
-					})
-				}
-			}
-			continue
-		}
-
-		switch {
-		case entry.Running:
-			slots = append(slots, genImageSlot{
-				key:       slotKey,
-				jobID:     entry.GenerationJobID(),
-				kind:      genImageRunning,
-				startedAt: entry.StartedAt,
-				pending:   true,
-				active:    true,
-			})
-		case entry.IsError && entry.ImageTotal() == 0:
-			slots = append(slots, genImageSlot{
-				key:     slotKey,
-				kind:    genImageFailed,
-				errText: genImageErrReason(entry),
-			})
-		case entry.ImageTotal() > 0:
-			slots = append(slots, genImageSlot{
-				key:    slotKey,
-				kind:   genImageReady,
-				thumbs: genImageThumbs(keyPrefix, entry),
-			})
-		case role == session.ImageGenAsync:
-			slots = append(slots, genImageSlot{
-				key:       slotKey,
-				jobID:     entry.GenerationJobID(),
-				kind:      genImageRunning,
-				startedAt: entry.StartedAt,
-				pending:   true,
-			})
-		}
-	}
-
 	var out []genImageItem
-	for _, s := range slots {
-		if s.dropped {
-			continue
-		}
-		if s.pending {
-			if !row.Live && !s.active {
-				continue
+	for _, slot := range row.ImageSlots {
+		switch slot.State {
+		case session.ImageSlotWaiting:
+			out = append(out, genImageItem{key: slot.Key, kind: genImageRunning})
+		case session.ImageSlotFailed:
+			out = append(out, genImageItem{key: slot.Key, kind: genImageFailed, errText: slot.Err})
+		case session.ImageSlotReady:
+			for i, spec := range genImageThumbs(slot) {
+				key := slot.Key
+				if i > 0 {
+					key = fmt.Sprintf("%s:%d", slot.Key, i)
+				}
+				out = append(out, genImageItem{key: key, kind: genImageReady, spec: spec})
 			}
-			out = append(out, genImageItem{
-				key:       s.key,
-				kind:      genImageRunning,
-				startedAt: s.startedAt,
-			})
-			continue
-		}
-		if s.kind == genImageFailed {
-			out = append(out, genImageItem{
-				key:     s.key,
-				kind:    genImageFailed,
-				errText: s.errText,
-			})
-			continue
-		}
-		for i, sp := range s.thumbs {
-			itemKey := s.key
-			if i > 0 {
-				itemKey = fmt.Sprintf("%s:%d", s.key, i)
-			}
-			out = append(out, genImageItem{
-				key:  itemKey,
-				kind: genImageReady,
-				spec: sp,
-			})
 		}
 	}
 	return out
@@ -358,7 +139,15 @@ func viewGenImageTile(st *State, readySpecs *ui.Memo[[]ToolThumbSpec], item *ui.
 		return nil
 	}
 
-	isFailed := func() bool { return item.Get().kind == genImageFailed }
+	unreadable := func() bool {
+		ref := refMemo.Get()
+		if ref.Key == "" || st.Images.PeekThumb(ref) != nil {
+			return false
+		}
+		v := shown.Get()
+		return v.key == ref.Key && v.done && v.src == nil
+	}
+	isFailed := func() bool { return item.Get().kind == genImageFailed || unreadable() }
 	isReadyLoaded := func() bool { return item.Get().kind == genImageReady && thumbSrc() != nil }
 	isWaiting := func() bool {
 		it := item.Get()
@@ -421,6 +210,9 @@ func viewGenImageTile(st *State, readySpecs *ui.Memo[[]ToolThumbSpec], item *ui.
 				).Children(func() {
 					theme.StaticIcon("circle-alert", theme.IconMD, style.Palette.Danger).Style(theme.TextIcon(theme.TextXS))
 					ui.Text(func() string {
+						if unreadable() {
+							return locales.ReasonImageFile()
+						}
 						return cmp.Or(item.Get().errText, locales.ToolImagesNotGenerated())
 					}).Style(
 						theme.Text(theme.TextXS),

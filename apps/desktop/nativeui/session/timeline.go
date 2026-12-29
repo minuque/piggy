@@ -29,8 +29,7 @@ type ToolCallEntry struct {
 	EndedAt    int64
 	Images          []gateway.ContentPart
 	ImageFiles      []string
-	GeneratedImages bool
-	ScreenshotImage bool
+	ImageCall       *ImageCall
 	Genui           *GenuiCard
 	cutShort   bool
 	args       map[string]any
@@ -93,6 +92,7 @@ type TimelineRow struct {
 	Dispatch     *DispatchSubject
 	ModelSwitch  *ModelSwitchEvent
 	Genui        *GenuiCard
+	ImageSlots   []*ImageSlot
 }
 
 func JoinTextParts(parts []gateway.ContentPart) string {
@@ -144,6 +144,8 @@ type rowBuilder struct {
 
 	rows        []TimelineRow
 	steps       []ToolStep
+	images      []*ImageSlot
+	imageJobs   []openImageJob
 	start       int64
 	end         int64
 	aborted     bool
@@ -251,11 +253,12 @@ func (b *rowBuilder) flushTools(live bool) {
 		Live:         isLive,
 		Timestamp:    b.start,
 		TurnStartAt:  b.turnStart,
+		ImageSlots:   b.images,
 	})
 }
 
 func (b *rowBuilder) resetGroup() {
-	b.steps = nil
+	b.steps, b.images = nil, nil
 	b.start, b.end = 0, 0
 	b.aborted, b.interrupted, b.liveTurn, b.failed = false, false, false, false
 }
@@ -303,6 +306,7 @@ func (b *rowBuilder) addUser(it *gateway.TranscriptItem) {
 	if b.foldedUsers[it.ID] {
 		return
 	}
+	b.dropImageJobs()
 	if it.Timestamp > 0 {
 		b.turnStart = it.Timestamp
 	}
@@ -464,6 +468,7 @@ func (b *rowBuilder) addTool(i int, it *gateway.TranscriptItem) {
 
 func (b *rowBuilder) addEntry(entry *ToolCallEntry, at int64) {
 	b.addStep(ToolStep{Kind: "tool", StartedAt: entry.StartedAt, EndedAt: entry.EndedAt, Tool: entry})
+	b.trackImages(entry)
 	if rec, ok := b.askRecs[entry.CallID]; ok {
 		b.flushTools(false)
 		b.rows = append(b.rows, rec.row(entry.CallID, at))

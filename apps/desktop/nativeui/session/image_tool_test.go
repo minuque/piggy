@@ -2,200 +2,230 @@ package session
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"slices"
 	"testing"
 
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 )
 
-func TestDescribeGeneratedImagesCoversAllScenarios(t *testing.T) {
-	t.Run("mcp generate_image running and path-only result", func(t *testing.T) {
-		running := describeTool(&ToolCallEntry{
-			ToolName: "mcp__magpie__magpie_image__generate_image",
-			Running:  true,
-		})
-		if !running.IsGeneratedImages() {
-			t.Fatal("running mcp generate_image must enable generated images card")
-		}
+const (
+	mcpImageMake = "mcp__magpie__magpie_image__generate_image"
+	mcpVideoMake = "mcp__magpie__magpie_image__generate_video"
+	mcpImagePoll = "mcp__magpie__magpie_image__generation_result"
+	mcpShot      = "mcp__magpie__chrome_devtools__take_screenshot"
+	imageSaved   = "Generated with minimax-cn/image-01, saved to:\n- C:\\out\\boat.jpg\nThe image is 1024x1024 pixels.\n"
+)
 
-		done := describeTool(&ToolCallEntry{
-			ToolName: "mcp__magpie__magpie_image__generate_image",
-			Output:   "Saved at C:\\out\\poster.png and ignored https://example.com/a.png and \\\\srv\\share\\bad.png",
-		})
-		if !done.IsGeneratedImages() {
-			t.Fatal("completed mcp generate_image must enable generated images card")
-		}
-		if want := []string{`C:\out\poster.png`}; !slices.Equal(done.ImageFiles, want) {
-			t.Fatalf("ImageFiles = %v, want %v", done.ImageFiles, want)
-		}
-	})
+func stillMaking(kind, id string) string {
+	return "The " + kind + " is still being made (20 s so far; it can take a few minutes). It goes on without this call and will be saved in the project (generated-images/ unless path said where). Don't ask for it again: call generation_result with id \"" + id + "\" to wait for it and get its path."
+}
 
-	t.Run("codemode screenshot with saved marker and inline image", func(t *testing.T) {
-		entry := describeTool(&ToolCallEntry{
-			ToolName: "codemode",
-			Output:   "Script completed\n[Image saved to C:\\Users\\me\\AppData\\Local\\Temp\\pi-codemode-1.png (image/png, 48 KB)]",
-			Details:  json.RawMessage(`{"calls":[{"name":"mcp__magpie__chrome_devtools__take_screenshot","status":"ok"}]}`),
-			Images:   []gateway.ContentPart{{Type: "image", MimeType: "image/png", Data: "AA=="}},
-		})
-		if !entry.IsGeneratedImages() {
-			t.Fatal("codemode screenshot must enter generated images card")
+func TestGeneratedImagePathsMatchTheTurnSummaryExtension(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "packages", "extensions", "test", "fixtures", "generated-images.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cases []struct {
+		Name     string
+		ToolName string
+		Input    json.RawMessage
+		Details  json.RawMessage
+		Output   string
+		Files    []string
+	}
+	if err := json.Unmarshal(raw, &cases); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range cases {
+		entry := describeTool(&ToolCallEntry{ToolName: tc.ToolName, Input: tc.Input, Details: tc.Details, Output: tc.Output})
+		var got []string
+		if entry.ImageCall != nil {
+			got = entry.ImageCall.Files
 		}
-		if want := []string{`C:\Users\me\AppData\Local\Temp\pi-codemode-1.png`}; !slices.Equal(entry.ImageFiles, want) {
-			t.Fatalf("ImageFiles = %v, want %v", entry.ImageFiles, want)
+		if !slices.Equal(got, tc.Files) {
+			t.Errorf("%s: files = %q, want %q", tc.Name, got, tc.Files)
 		}
-	})
+	}
+}
 
-	t.Run("codemode running image generator detected from input code", func(t *testing.T) {
-		running := describeTool(&ToolCallEntry{
-			ToolName: "codemode",
-			Running:  true,
-			Input:    json.RawMessage(`{"code":"await tools.mcp__magpie__magpie_image__generate_image({ prompt: 'cat' })"}`),
-		})
-		if !running.IsGeneratedImages() {
-			t.Fatal("running codemode calling generate_image must show generating state")
-		}
+type imageTurn struct {
+	items []gateway.TranscriptItem
+	live  bool
+}
 
-		streamingShot := describeTool(&ToolCallEntry{
-			ToolName: "codemode",
-			Running:  true,
-			Input:    json.RawMessage(`{"code":"await tools.mcp__magpie__chrome_devtools__take_screenshot({ pageId: 3`),
-		})
-		if streamingShot.IsGeneratedImages() {
-			t.Fatal("running codemode calling take_screenshot must not show speculative waiting canvas")
-		}
+func (s *imageTurn) user(id string) {
+	s.items = append(s.items, gateway.TranscriptItem{ID: id, Role: "user", Timestamp: 1, Status: "complete", Content: []gateway.ContentPart{{Type: "text", Text: "画"}}})
+}
 
-		directShot := describeTool(&ToolCallEntry{
-			ToolName: "mcp__magpie__chrome_devtools__take_screenshot",
-			Running:  true,
-		})
-		if directShot.IsGeneratedImages() {
-			t.Fatal("running direct take_screenshot must not show speculative waiting canvas")
-		}
+func (s *imageTurn) say(id string) {
+	s.items = append(s.items, gateway.TranscriptItem{ID: id, Role: "assistant", Timestamp: 1, Status: "complete", Content: []gateway.ContentPart{{Type: "text", Text: "还在画"}}})
+}
 
-		normal := describeTool(&ToolCallEntry{
-			ToolName: "codemode",
-			Running:  true,
-			Input:    json.RawMessage(`{"code":"await tools.edit({ path: 'a.ts' })"}`),
-		})
-		if normal.IsGeneratedImages() {
-			t.Fatal("ordinary running codemode must not show generating state")
-		}
-	})
+func (s *imageTurn) call(id, tool, input, details, output string, isError bool) {
+	s.items = append(s.items, gateway.TranscriptItem{ID: "a-" + id, Role: "assistant", Timestamp: 1, Status: "complete", Content: []gateway.ContentPart{{Type: "toolCall", ToolCallID: id, ToolName: tool, Input: json.RawMessage(input)}}})
+	res := gateway.TranscriptItem{ID: "r-" + id, Role: "tool", ToolCallID: id, ToolName: tool, Timestamp: 2, Status: "running", IsError: isError}
+	if output != "" {
+		res.Status = "complete"
+		res.Content = []gateway.ContentPart{{Type: "text", Text: output}}
+	}
+	if details != "" {
+		res.Details = json.RawMessage(details)
+	}
+	s.items = append(s.items, res)
+}
 
-	t.Run("codemode screenshot that emits an image shows waiting canvas while running", func(t *testing.T) {
-		for _, input := range []string{
-			`{"code":"const s = await tools.mcp__magpie__chrome_devtools__take_screenshot({pageId:4});\nconst img = s.content.find(c=>c.type===\"image\");\nimage(\"data:\"+img.data);"}`,
-			`{"code":"const s = await tools.mcp__magpie__chrome_devtools__take_screenshot({pageId:4});\nimage(`,
-		} {
-			entry := describeTool(&ToolCallEntry{ToolName: "codemode", Running: true, Input: json.RawMessage(input)})
-			if !entry.IsGeneratedImages() || !entry.ScreenshotImage {
-				t.Fatalf("screenshot passed to image() must show waiting canvas: %s", input)
+func (s *imageTurn) slots() []ImageSlot {
+	var out []ImageSlot
+	for _, row := range BuildTimelineRows(s.items, nil, nil, s.live, false, false) {
+		for _, slot := range row.ImageSlots {
+			if slot.State != ImageSlotHidden {
+				out = append(out, *slot)
 			}
 		}
+	}
+	return out
+}
+
+func (s *imageTurn) expect(t *testing.T, what string, want ...ImageSlot) {
+	t.Helper()
+	got := s.slots()
+	if !slices.EqualFunc(got, want, func(g, w ImageSlot) bool {
+		return g.Key == w.Key && g.State == w.State && g.Err == w.Err && slices.Equal(g.Files, w.Files)
+	}) {
+		t.Fatalf("%s:\n got %+v\nwant %+v", what, got, want)
+	}
+}
+
+func TestAsyncImageKeepsOneSlotAcrossReplies(t *testing.T) {
+	s := &imageTurn{live: true}
+	waiting := ImageSlot{Key: "make:0", State: ImageSlotWaiting}
+	s.user("u1")
+	s.call("make", mcpImageMake, `{"prompt":"boat"}`, "", "", false)
+	s.expect(t, "running", waiting)
+	s.items = s.items[:1]
+	s.call("make", mcpImageMake, `{"prompt":"boat"}`, "", stillMaking("image", "img_1"), false)
+	s.expect(t, "pending", waiting)
+	s.say("t1")
+	s.expect(t, "reply after pending", waiting)
+	s.call("p1", mcpImagePoll, `{"id":"img_1"}`, "", "", false)
+	s.expect(t, "poll running", waiting)
+	s.items = s.items[:len(s.items)-2]
+	s.call("p1", mcpImagePoll, `{"id":"img_1"}`, "", stillMaking("image", "img_1"), false)
+	s.say("t2")
+	s.expect(t, "poll still pending", waiting)
+
+	stopped := &imageTurn{items: s.items}
+	stopped.expect(t, "turn ended without an image")
+
+	s.call("p2", mcpImagePoll, `{"id":"img_1"}`, "", imageSaved, false)
+	s.say("t3")
+	s.expect(t, "poll done", ImageSlot{Key: "make:0", State: ImageSlotReady, Files: []string{`C:\out\boat.jpg`}})
+}
+
+func TestParallelImageJobsSettleById(t *testing.T) {
+	s := &imageTurn{live: true}
+	s.user("u1")
+	s.call("a", mcpImageMake, `{}`, "", stillMaking("image", "img_a"), false)
+	s.call("b", mcpImageMake, `{}`, "", stillMaking("image", "img_b"), false)
+	s.call("pb", mcpImagePoll, `{"id":"img_b"}`, "", imageSaved, false)
+	s.expect(t, "second job first",
+		ImageSlot{Key: "a:0", State: ImageSlotWaiting},
+		ImageSlot{Key: "b:0", State: ImageSlotReady, Files: []string{`C:\out\boat.jpg`}})
+	s.call("pa", mcpImagePoll, `{"id":"img_a"}`, "", "vendor refused the prompt", true)
+	s.expect(t, "first job failed",
+		ImageSlot{Key: "a:0", State: ImageSlotFailed, Err: "vendor refused the prompt"},
+		ImageSlot{Key: "b:0", State: ImageSlotReady, Files: []string{`C:\out\boat.jpg`}})
+}
+
+func TestVideoJobsNeverShowAnImageSlot(t *testing.T) {
+	s := &imageTurn{live: true}
+	s.user("u1")
+	s.call("v", mcpVideoMake, `{}`, "", stillMaking("video", "vid_1"), false)
+	s.say("t1")
+	s.call("p", mcpImagePoll, `{"id":"vid_1"}`, "", "", false)
+	s.expect(t, "video poll running")
+	s.items = s.items[:len(s.items)-2]
+	s.call("p", mcpImagePoll, `{"id":"vid_1"}`, "", "Generated a video with m, saved to:\n- C:\\out\\clip.mp4\n", false)
+	s.expect(t, "video done")
+}
+
+func TestCodemodeImageSlots(t *testing.T) {
+	run := func(details, output string, isError bool) *imageTurn {
+		s := &imageTurn{live: true}
+		s.user("u1")
+		s.call("c", "codemode", `{"code":"..."}`, details, output, isError)
+		return s
+	}
+	calls := func(name, status, extra string) string {
+		return `{"calls":[{"name":"` + name + `","args":"{}","status":"` + status + `"` + extra + `}]}`
+	}
+	for _, name := range []string{mcpImageMake, "models.generateImages"} {
+		run(calls(name, "running", ""), "", false).expect(t, name+" running", ImageSlot{Key: "c:0", State: ImageSlotWaiting})
+		run(calls(name, "error", `,"error":"unknown model foo"`), "Script completed", false).
+			expect(t, name+" failed but caught", ImageSlot{Key: "c:0", State: ImageSlotFailed, Err: "unknown model foo"})
+	}
+	run(calls(mcpShot, "running", ""), "", false).expect(t, "screenshot running")
+	run(calls(mcpShot, "ok", ""), `[Image saved to C:\Temp\pi-codemode-1.png (image/png, 1.3MB)]`, false).expect(t, "screenshot done")
+	run(calls(mcpImageMake, "ok", ""), stillMaking("image", "img_1")+"\n"+stillMaking("image", "img_2"), false).
+		expect(t, "two jobs from one script", ImageSlot{Key: "c:0", State: ImageSlotWaiting}, ImageSlot{Key: "c:1", State: ImageSlotWaiting})
+	run(`{"calls":[{"name":"`+mcpImageMake+`","args":"{}","status":"ok"},{"name":"`+mcpImagePoll+`","args":"{\"id\":\"img_1\"}","status":"ok"}]}`,
+		stillMaking("image", "img_1")+"\n"+imageSaved, false).
+		expect(t, "script polls to the end", ImageSlot{Key: "c:0", State: ImageSlotReady, Files: []string{`C:\out\boat.jpg`}})
+}
+
+func TestCodemodeScreenshotStaysAnOrdinaryToolImage(t *testing.T) {
+	entry := describeTool(&ToolCallEntry{
+		ToolName: "codemode",
+		Details:  json.RawMessage(`{"calls":[{"name":"` + mcpShot + `","args":"{}","status":"ok"}]}`),
+		Output:   `[Image saved to C:\Temp\pi-codemode-1.png (image/png, 1.3MB)]`,
+		Images:   []gateway.ContentPart{{Type: "image", MimeType: "image/png", Data: "AA=="}},
 	})
+	if entry.IsGeneratedImages() || !slices.Equal(entry.ImageFiles, []string{`C:\Temp\pi-codemode-1.png`}) {
+		t.Fatalf("generated=%v files=%q", entry.IsGeneratedImages(), entry.ImageFiles)
+	}
+}
 
-	t.Run("read tool with inline image stays excluded from generated images card", func(t *testing.T) {
-		entry := describeTool(&ToolCallEntry{
-			ToolName: "read",
-			Output:   "[Image saved to /tmp/ignored.png]",
-			Images:   []gateway.ContentPart{{Type: "image", MimeType: "image/png", Data: "AA=="}},
-		})
-		if entry.IsGeneratedImages() || len(entry.ImageFiles) != 0 {
-			t.Fatalf("read must stay non-generated: gen=%v files=%v", entry.IsGeneratedImages(), entry.ImageFiles)
-		}
-	})
+func TestIncrementalSyncStillSettlesAnImageAboveLaterReplies(t *testing.T) {
+	s := &imageTurn{live: true}
+	s.user("u1")
+	s.call("make", mcpImageMake, `{}`, "", stillMaking("image", "img_1"), false)
+	s.say("t1")
+	s.call("ls1", "bash", `{}`, "", "ok", false)
+	s.say("t2")
+	s.call("poll", mcpImagePoll, `{"id":"img_1"}`, "", imageSaved, false)
+	s.say("t3")
+	s.call("ls2", "bash", `{}`, "", "ok", false)
+	s.say("t4")
+	s.call("ls3", "bash", `{}`, "", "ok", false)
 
-	t.Run("async image producer, poller, job id extraction, and video detection", func(t *testing.T) {
-		gen := describeTool(&ToolCallEntry{
-			ToolName: "mcp__magpie__magpie_image__generate_image",
-			Output:   `Still generating. Call generation_result with id "gen_abc123".`,
-		})
-		if gen.ImageGenRole() != ImageGenAsync {
-			t.Fatalf("generate_image role = %v, want ImageGenAsync", gen.ImageGenRole())
+	var tl Timeline
+	seen := 0
+	for n := 1; n <= len(s.items); n++ {
+		kept := tl.build(timelineInput{items: s.items[:n:n], livePhase: true}, seen)
+		seen = n
+		want := BuildTimelineRows(s.items[:n:n], nil, nil, true, false, false)
+		if len(tl.rows) != len(want) {
+			t.Fatalf("%d items: %d rows, want %d", n, len(tl.rows), len(want))
 		}
-		if got := gen.GenerationJobID(); got != "gen_abc123" {
-			t.Fatalf("generate_image job id = %q, want gen_abc123", got)
+		for i := range want {
+			if !SameImageSlots(imageSlotShapes(tl.rows[i]), imageSlotShapes(want[i])) {
+				t.Fatalf("%d items: row %d slots differ from a full rebuild (kept %d)", n, i, kept)
+			}
 		}
+	}
+	if tl.settled == 0 {
+		t.Fatal("rows must settle again once the image job is done")
+	}
+}
 
-		poll := describeTool(&ToolCallEntry{
-			ToolName: "mcp__magpie__magpie_image__generation_result",
-			Input:    json.RawMessage(`{"id":"gen_abc123"}`),
-			Running:  true,
-		})
-		if poll.ImageGenRole() != ImageGenPoll {
-			t.Fatalf("generation_result role = %v, want ImageGenPoll", poll.ImageGenRole())
-		}
-		if got := poll.GenerationJobID(); got != "gen_abc123" {
-			t.Fatalf("generation_result job id = %q, want gen_abc123", got)
-		}
-
-		cmPoll := describeTool(&ToolCallEntry{
-			ToolName: "codemode",
-			Running:  true,
-			Input:    json.RawMessage(`{"code":"await tools.mcp__magpie__magpie_image__generation_result({ id: 'job-99' })"}`),
-		})
-		if cmPoll.ImageGenRole() != ImageGenPoll {
-			t.Fatalf("codemode poll role = %v, want ImageGenPoll", cmPoll.ImageGenRole())
-		}
-		if got := cmPoll.GenerationJobID(); got != "job-99" {
-			t.Fatalf("codemode poll job id = %q, want job-99", got)
-		}
-
-		builtin := describeTool(&ToolCallEntry{
-			ToolName: "generate_images",
-			Running:  false,
-		})
-		if builtin.ImageGenRole() != ImageGenSync {
-			t.Fatalf("builtin generate_images role = %v, want ImageGenSync", builtin.ImageGenRole())
-		}
-
-		vid := describeTool(&ToolCallEntry{
-			ToolName: "mcp__magpie__magpie_image__generate_video",
-			Output:   `{"id":"vid-42","status":"pending"}`,
-		})
-		if !vid.IsVideoGenerator() {
-			t.Fatal("generate_video must be detected as video generator")
-		}
-		if got := vid.GenerationJobID(); got != "vid-42" {
-			t.Fatalf("video job id = %q, want vid-42", got)
-		}
-
-		vidPoll := describeTool(&ToolCallEntry{
-			ToolName: "mcp__magpie__magpie_image__generation_result",
-			Input:    json.RawMessage(`{"id":"vid-42"}`),
-			Output:   `Saved video to C:\out\clip.mp4`,
-		})
-		if !vidPoll.HasVideoArtifact() {
-			t.Fatal("video output must be detected by HasVideoArtifact")
-		}
-	})
-
-	t.Run("codemode take_screenshot failure and error paths do not produce phantom cards", func(t *testing.T) {
-		accessDenied := describeTool(&ToolCallEntry{
-			ToolName: "codemode",
-			Output:   "Script completed\nWall time 0.3 seconds\nOutput:\n {\"shot\":{\"content\":[{\"type\":\"text\",\"text\":\"Error: Access denied: path \\\"C:/Users/me/.piggy/scratch/877efd09/shot-hero.png\\\" (canonical: \\\"C:\\\\\\\\Users\\\\\\\\me\\\\\\\\.piggy\\\\\\\\scratch\\\\\\\\877efd09\\\\\\\\shot-hero.png\\\") is not within any of the configured roots\"}]}}",
-			Details:  json.RawMessage(`{"calls":[{"name":"mcp__magpie__chrome_devtools__take_screenshot","status":"ok"}]}`),
-		})
-		if accessDenied.IsGeneratedImages() || len(accessDenied.ImageFiles) != 0 {
-			t.Fatalf("access denied error path must not become image card: gen=%v files=%v", accessDenied.IsGeneratedImages(), accessDenied.ImageFiles)
-		}
-
-		rawJSON := describeTool(&ToolCallEntry{
-			ToolName: "codemode",
-			Running:  true,
-			Input:    json.RawMessage(`{"code":"const shot = await tools.mcp__magpie__chrome_devtools__take_screenshot({pageId:2}); return shot;"}`),
-		})
-		if rawJSON.IsGeneratedImages() {
-			t.Fatal("running codemode calling take_screenshot must not show speculative waiting card")
-		}
-
-		timeout := describeTool(&ToolCallEntry{
-			ToolName: "codemode",
-			Output:   `{"content":[{"text":"The MCP server chrome-devtools couldn't run take_screenshot: it didn't answer in 50s"}],"isError":true}`,
-			Details:  json.RawMessage(`{"calls":[{"name":"mcp__magpie__chrome_devtools__take_screenshot","status":"error"}]}`),
-		})
-		if timeout.IsGeneratedImages() || len(timeout.ImageFiles) != 0 {
-			t.Fatalf("timed out screenshot must not show card: gen=%v files=%v", timeout.IsGeneratedImages(), timeout.ImageFiles)
-		}
-	})
+func imageSlotShapes(row TimelineRow) []*ImageSlot {
+	out := make([]*ImageSlot, len(row.ImageSlots))
+	for i, slot := range row.ImageSlots {
+		shape := *slot
+		shape.Source = nil
+		out[i] = &shape
+	}
+	return out
 }

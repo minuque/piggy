@@ -18,6 +18,7 @@
 | ---------------------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------- |
 | `edit` / `write`                               | `files`               | 工作区内相对路径；Git 仓库尝试 `git diff --numstat` / 未跟踪行统计，失败或非 Git 目录静默降级为 `0/0` |
 | `generate_images`                              | `artifacts` (`image`) | 读取 `details.subject.images[].path`，按规范化路径去重                                                |
+| MCP 生图（含 `codemode` 内调用）               | `artifacts` (`image`) | 读取结果里报告的保存路径；自查截图不算产物                                                            |
 | `board_add` / `board_update` / `board_mermaid` | `artifacts` (`board`) | 以当前会话 ID 去重，合并为一颗「会话画板」入口                                                        |
 
 - 只使用 Pi 公开 Extension API：监听 `agent_start`、`tool_result`、`agent_end`、`session_shutdown`，通过 `pi.sendMessage(..., { triggerTurn: false })` 发送 `diff_summary` 受控卡片。
