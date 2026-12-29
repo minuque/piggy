@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 320" width="760" height="320" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif">
+  <style>
+    :root {
+      --bg: #FFFFFF;
+      --card: #F7F8FA;
+      --border: #D6DAE3;
+      --text: #18181B;
+      --muted: #5F6472;
+      --accent: #5E6AD2;
+      --accent-soft: #EEF0FC;
+      --cyan: #0E7490;
+      --cyan-soft: #ECFEFF;
+      --green: #007A55;
+      --green-soft: #ECFDF5;
+      --amber: #BB4D00;
+      --amber-soft: #FFFBEB;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #121216;
+        --card: #191A20;
+        --border: #2A2D37;
+        --text: #E2E4E8;
+        --muted: #8B90A0;
+        --accent: #7D88EA;
+        --accent-soft: #21243B;
+        --cyan: #22D3EE;
+        --cyan-soft: #142B33;
+        --green: #00D492;
+        --green-soft: #122B24;
+        --amber: #FFB900;
+        --amber-soft: #2E2411;
+      }
+    }
+    .canvas { fill: var(--bg); }
+    .card { fill: var(--card); stroke: var(--border); stroke-width: 1.5; }
+    .card-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; }
+    .card-cyan { fill: var(--cyan-soft); stroke: var(--cyan); stroke-width: 1.5; }
+    .card-green { fill: var(--green-soft); stroke: var(--green); stroke-width: 1.5; }
+    .card-amber { fill: var(--amber-soft); stroke: var(--amber); stroke-width: 1.5; }
+    .title { fill: var(--text); font-size: 14px; font-weight: 600; }
+    .label { fill: var(--text); font-size: 12px; font-weight: 600; }
+    .sub { fill: var(--muted); font-size: 11px; }
+    .mono { font-family: var(--mono); font-size: 11px; }
+    .accent { fill: var(--accent); }
+    .cyan { fill: var(--cyan); }
+    .green { fill: var(--green); }
+    .amber { fill: var(--amber); }
+    .line-accent { stroke: var(--accent); stroke-width: 1.6; fill: none; }
+    .line-cyan { stroke: var(--cyan); stroke-width: 1.6; fill: none; }
+    .line-green { stroke: var(--green); stroke-width: 1.6; fill: none; }
+  </style>
+
+  <defs>
+    <marker id="arr-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M0 1L10 5L0 9z" fill="var(--accent)"/>
+    </marker>
+    <marker id="arr-cyan" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M0 1L10 5L0 9z" fill="var(--cyan)"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M0 1L10 5L0 9z" fill="var(--green)"/>
+    </marker>
+  </defs>
+
+  <rect class="canvas" width="760" height="320" rx="14"/>
+
+  <text x="32" y="34" class="title">Turn Summary · Explicit Tool Outputs</text>
+  <text x="32" y="53" class="sub">No bash scanning · No full-repo snapshot · Silent on read-only turns</text>
+
+  <rect x="32" y="78" width="176" height="54" rx="10" class="card-accent"/>
+  <text x="120" y="101" text-anchor="middle" class="label accent">edit / write</text>
+  <text x="120" y="118" text-anchor="middle" class="mono sub">files (+add / -del)</text>
+
+  <rect x="32" y="144" width="176" height="54" rx="10" class="card-cyan"/>
+  <text x="120" y="167" text-anchor="middle" class="label cyan">generate_images</text>
+  <text x="120" y="184" text-anchor="middle" class="mono sub">artifact: image</text>
+
+  <rect x="32" y="210" width="176" height="54" rx="10" class="card-amber"/>
+  <text x="120" y="233" text-anchor="middle" class="label amber">board write tools</text>
+  <text x="120" y="250" text-anchor="middle" class="mono sub">artifact: board</text>
+
+  <rect x="284" y="122" width="184" height="96" rx="12" class="card"/>
+  <text x="376" y="150" text-anchor="middle" class="label">Deduplicate &amp; Stat</text>
+  <text x="376" y="170" text-anchor="middle" class="sub">keyed by path / target</text>
+  <text x="376" y="188" text-anchor="middle" class="sub">git diff --numstat (or 0/0)</text>
+  <text x="376" y="205" text-anchor="middle" class="mono sub">agent_start -&gt; agent_end</text>
+
+  <rect x="544" y="122" width="184" height="96" rx="12" class="card-green"/>
+  <text x="636" y="152" text-anchor="middle" class="label green">diff_summary Card</text>
+  <text x="636" y="172" text-anchor="middle" class="sub">files + artifacts</text>
+  <text x="636" y="190" text-anchor="middle" class="mono sub">triggerTurn: false</text>
+
+  <line x1="210" y1="105" x2="280" y2="148" class="line-accent" marker-end="url(#arr-accent)"/>
+  <line x1="210" y1="171" x2="280" y2="171" class="line-cyan" marker-end="url(#arr-cyan)"/>
+  <line x1="210" y1="237" x2="280" y2="194" class="line-accent" marker-end="url(#arr-accent)"/>
+  <line x1="470" y1="170" x2="540" y2="170" class="line-green" marker-end="url(#arr-green)"/>
+
+  <rect x="32" y="276" width="696" height="28" rx="8" class="card"/>
+  <text x="380" y="294" text-anchor="middle" class="sub">Zero outputs in turn -&gt; silent · Failed tool calls ignored · Cap 30 items per bucket</text>
+</svg>

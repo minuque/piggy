@@ -89,11 +89,20 @@ export interface PiggyUiDiffFile {
   del: number
 }
 
+export type PiggyUiTurnArtifactKind = "file" | "image" | "board"
+
+export interface PiggyUiTurnArtifact {
+  kind: PiggyUiTurnArtifactKind
+  label: string
+  target: string
+}
+
 export interface PiggyUiDiffSummaryCard {
   version: 1
   kind: "diff_summary"
   title: string
   files: PiggyUiDiffFile[]
+  artifacts?: PiggyUiTurnArtifact[]
   detail?: string
 }
 
