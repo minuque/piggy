@@ -5314,13 +5314,13 @@ func (msgs Messages) SessionFallbackTitle(id string) string {
 	return Catalog.Format(msgs.locale, "sessionFallbackTitle", map[string]any{"id": id})
 }
 
-// NoFolder says "No project"
+// NoFolder says "Chat"
 // in the language the app shows.
 func NoFolder() string {
 	return Catalog.Say("noFolder", nil)
 }
 
-// NoFolder says "No project"
+// NoFolder says "Chat"
 // in the language of msgs.
 func (msgs Messages) NoFolder() string {
 	return Catalog.Format(msgs.locale, "noFolder", nil)

@@ -247,17 +247,18 @@ describe("preferences 接口", () => {
     })
   })
 
-  it("侧栏筛选保留表示无项目的空路径，置顶项目不保留", async () => {
+  it("侧栏筛选与置顶项目都保留表示对话的空路径，置顶保留原顺序并去重", async () => {
     const { base, piggyHome } = await startGateway()
     const response = await request(base, "/api/v1/platform/preferences", "PATCH", {
       sidebarProjectFilter: ["", ""],
-      pinnedProjects: [""],
+      pinnedProjects: ["/tmp/alpha", "", "   ", "", "/tmp/beta"],
     })
 
     expect(response.status).toBe(200)
     const saved = JSON.parse(await readFile(join(piggyHome, "preferences.json"), "utf8"))
     expect(saved.sidebarProjectFilter).toEqual([""])
-    expect(saved.pinnedProjects ?? []).toEqual([])
+    expect(saved.pinnedProjects).toHaveLength(3)
+    expect(saved.pinnedProjects[1]).toBe("")
   })
 
   it("两个通知位置不能重叠，磁盘上已重叠的读出时修正", async () => {

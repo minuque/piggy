@@ -468,7 +468,7 @@
   "gatewayDisconnected": "与本机网关断开连接：{error}",
   "gatewayConnectFailed": "连接网关失败：{error}",
   "sessionFallbackTitle": "会话 {id}",
-  "noFolder": "无项目",
+  "noFolder": "对话",
   "errOpenSession": "打开会话失败：{error}",
   "externalTurnNotice": "外部 Pi 可能还在运行，这里只跟随显示",
   "externalTurnFork": "分叉一份",

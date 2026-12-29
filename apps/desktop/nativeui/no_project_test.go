@@ -104,29 +104,66 @@ func TestSidebarFilterOffersNoProject(t *testing.T) {
 	t.Setenv("PIGGY_HOME", t.TempDir())
 	wb := NewWorkbench(WorkbenchOptions{})
 	wb.hub.Connected = true
+	wb.hub.Prefs.PinnedProjects = []string{"/w/alpha"}
 	wb.hub.ApplyServerSnapshot(gateway.ServerSnapshot{
 		Sessions: []gateway.SessionMetadata{
 			{ID: "s1", SessionName: "主会话", Cwd: "/w/alpha", UpdatedAt: 9},
 			{ID: "chat", SessionName: "徒步清单", Cwd: "/home/.piggy/scratch/chat", Ephemeral: true, UpdatedAt: 8},
 		},
 	})
+	wb.sidebar.Rebuild(wb.hub)
 	tt := ui.NewTester(wb.View, 1100, 720)
 	defer tt.Close()
 	wb.sidebar.ScopeMenuOpen.Set(true)
 	tt.Advance(time.Second)
-	if _, ok := tt.Find(locales.SidebarPinProject(session.ProjectName(""))); ok {
-		t.Fatal("无项目不是文件夹，不能置顶")
+
+	chatName := session.ProjectName("")
+	if gotZh := locales.In("zh-Hans").NoFolder(); gotZh != "对话" {
+		t.Fatalf("zh-Hans noFolder = %q, want 对话", gotZh)
 	}
-	if err := tt.Click(session.ProjectName("")); err != nil {
+	if gotEn := locales.In("en").NoFolder(); gotEn != "Chat" {
+		t.Fatalf("en noFolder = %q, want Chat", gotEn)
+	}
+
+	allBox, ok := tt.Find(locales.SidebarAllProjects())
+	if !ok {
+		t.Fatal("筛选菜单缺少所有项目项")
+	}
+	chatBox, ok := tt.Find(chatName)
+	if !ok {
+		t.Fatalf("筛选菜单缺少 %q 项", chatName)
+	}
+	alphaBox, ok := tt.Find("alpha")
+	if !ok {
+		t.Fatal("筛选菜单缺少 alpha 项")
+	}
+	if !(allBox.Y < chatBox.Y && chatBox.Y < alphaBox.Y) {
+		t.Fatalf("默认顺序不对: all=%v chat=%v alpha=%v，对话应位于所有项目后第二个", allBox.Y, chatBox.Y, alphaBox.Y)
+	}
+
+	tt.MoveTo(chatBox.Center())
+	tt.Frame()
+	if err := tt.Click(locales.SidebarPinProject(chatName)); err != nil {
+		t.Fatalf("对话应支持置顶: %v", err)
+	}
+	tt.Frame()
+	if !session.IsPinnedProject(wb.hub.Prefs, "") {
+		t.Fatalf("pinnedProjects = %v, 点击置顶后应包含对话空路径", wb.hub.Prefs.PinnedProjects)
+	}
+	if len(wb.sidebar.Rows) == 0 || !wb.sidebar.Rows[0].Project || wb.sidebar.Rows[0].Cwd != "" || !wb.sidebar.Rows[0].Pinned {
+		t.Fatalf("置顶对话后侧栏首个分组应为已置顶的对话，got %+v", wb.sidebar.Rows[0])
+	}
+
+	if err := tt.Click(chatName); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
 	if !wb.sidebar.MatchesScopeFilter("") || wb.sidebar.MatchesScopeFilter("/w/alpha") {
-		t.Fatal("勾选无项目后只留没有项目的会话")
+		t.Fatal("勾选对话后只留没有项目的会话")
 	}
 	wb.sidebar.SyncStatus(wb.hub)
 	if !wb.sidebar.IsScoped("") {
-		t.Fatal("同步偏好后无项目的勾选不能丢")
+		t.Fatal("同步偏好后对话的勾选不能丢")
 	}
 }
 

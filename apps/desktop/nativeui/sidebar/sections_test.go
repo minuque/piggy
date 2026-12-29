@@ -88,3 +88,61 @@ func TestSessionSearchAgreesWithTheHub(t *testing.T) {
 		}
 	}
 }
+
+func TestNoProjectHeaderPinAndReorder(t *testing.T) {
+	rows := []RowItem{
+		{Kind: "header", Label: "alpha", Cwd: "/w/alpha", Project: true, Pinned: true},
+		{Kind: "header", Label: "beta", Cwd: "/w/beta", Project: true, Pinned: true},
+		{Kind: "header", Label: session.ProjectName(""), Cwd: "", Project: true, Pinned: false},
+	}
+
+	drop, ok := planProjectDrop(rows, 2, 1)
+	if !ok {
+		t.Fatal("dragging the chat group header into pinned projects must pin it")
+	}
+	got := placeKey([]string{"/w/alpha", "/w/beta"}, "", drop, sameProject)
+	if want := []string{"/w/alpha", "", "/w/beta"}; !slices.Equal(got, want) {
+		t.Fatalf("pin between projects = %v, want %v", got, want)
+	}
+
+	pinnedRows := []RowItem{
+		{Kind: "header", Label: session.ProjectName(""), Cwd: "", Project: true, Pinned: true},
+		{Kind: "header", Label: "alpha", Cwd: "/w/alpha", Project: true, Pinned: true},
+		{Kind: "header", Label: "beta", Cwd: "/w/beta", Project: true, Pinned: false},
+	}
+	drop, ok = planProjectDrop(pinnedRows, 1, 0)
+	if !ok {
+		t.Fatal("dragging alpha before pinned chat header must reorder")
+	}
+	got = placeKey([]string{"", "/w/alpha"}, "/w/alpha", drop, sameProject)
+	if want := []string{"/w/alpha", ""}; !slices.Equal(got, want) {
+		t.Fatalf("drag before empty-cwd pin = %v, want %v", got, want)
+	}
+
+	drop, ok = planProjectDrop(pinnedRows, 0, 3)
+	if !ok {
+		t.Fatal("dragging pinned chat header past pinned section must unpin it")
+	}
+	got = placeKey([]string{"", "/w/alpha"}, "", drop, sameProject)
+	if want := []string{"/w/alpha"}; !slices.Equal(got, want) {
+		t.Fatalf("unpin empty-cwd = %v, want %v", got, want)
+	}
+}
+
+func TestWithNoProjectItemOrdering(t *testing.T) {
+	base := []session.ProjectItem{
+		{Name: "alpha", Cwd: "/w/alpha"},
+		{Name: "beta", Cwd: "/w/beta"},
+		{Name: "gamma", Cwd: "/w/gamma"},
+	}
+
+	unpinned := session.WithNoProjectItem(base, gateway.UserPreferences{PinnedProjects: []string{"/w/alpha", "/w/beta"}})
+	if unpinned[0].Cwd != "" {
+		t.Fatalf("unpinned chat must stay first after All projects, got %+v", unpinned)
+	}
+
+	pinnedMid := session.WithNoProjectItem(base, gateway.UserPreferences{PinnedProjects: []string{"/w/alpha", "", "/w/beta"}})
+	if pinnedMid[0].Cwd != "/w/alpha" || pinnedMid[1].Cwd != "" || pinnedMid[2].Cwd != "/w/beta" {
+		t.Fatalf("pinned chat must follow pinnedProjects order, got %+v", pinnedMid)
+	}
+}

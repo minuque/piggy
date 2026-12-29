@@ -283,6 +283,23 @@ function normalizeProjectPaths(value: unknown): string[] {
   return out
 }
 
+function normalizePinnedProjects(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  const seen = new Set<string>()
+  const out: string[] = []
+
+  for (const item of value) {
+    if (typeof item !== "string") continue
+    const key = item === "" ? "" : item.trim() ? canonicalizePath(item.trim()) : undefined
+
+    if (key === undefined || seen.has(key)) continue
+    seen.add(key)
+    out.push(key)
+  }
+
+  return out
+}
+
 function normalizeProjectFilter(value: unknown): string[] {
   const paths = normalizeProjectPaths(value)
   const hasNoProject = Array.isArray(value) && value.includes("")
@@ -293,6 +310,12 @@ function requiredProjectPaths(field: string, value: unknown): string[] {
   if (!Array.isArray(value) || value.some((item) => typeof item !== "string"))
     throw new PreferencesError(`${field} 必须是字符串数组`)
   return normalizeProjectPaths(value)
+}
+
+function requiredPinnedProjects(value: unknown): string[] {
+  if (!Array.isArray(value) || value.some((item) => typeof item !== "string"))
+    throw new PreferencesError("pinnedProjects 必须是字符串数组")
+  return normalizePinnedProjects(value)
 }
 
 function requiredProjectFilter(value: unknown): string[] {
@@ -434,7 +457,7 @@ function normalizePreferences(raw: Record<string, unknown>): UserPreferences {
     sidebarWorkingShelf: flag(raw.sidebarWorkingShelf, DEFAULT_PREFERENCES.sidebarWorkingShelf),
     showMetrics: flag(raw.showMetrics, DEFAULT_PREFERENCES.showMetrics),
     projectIcons: normalizeProjectIcons(raw.projectIcons),
-    pinnedProjects: normalizeProjectPaths(raw.pinnedProjects),
+    pinnedProjects: normalizePinnedProjects(raw.pinnedProjects),
     sidebarProjectFilter: normalizeProjectFilter(raw.sidebarProjectFilter),
     usageView: usageView(raw.usageView),
   }
@@ -608,7 +631,7 @@ function pickPatch(input: Record<string, unknown>): UserPreferencesPatch {
     patch.projectIcons = requiredProjectIcons(input.projectIcons)
 
   if (patchEntry(input, "pinnedProjects"))
-    patch.pinnedProjects = requiredProjectPaths("pinnedProjects", input.pinnedProjects)
+    patch.pinnedProjects = requiredPinnedProjects(input.pinnedProjects)
 
   if (patchEntry(input, "sidebarProjectFilter"))
     patch.sidebarProjectFilter = requiredProjectFilter(input.sidebarProjectFilter)

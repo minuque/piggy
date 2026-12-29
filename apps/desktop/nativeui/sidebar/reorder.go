@@ -8,9 +8,11 @@ import (
 )
 
 type rowDrop struct {
-	pin    bool
-	before string
-	after  string
+	pin       bool
+	hasBefore bool
+	before    string
+	hasAfter  bool
+	after     string
 }
 
 func isDraggableSession(r RowItem) bool {
@@ -18,7 +20,7 @@ func isDraggableSession(r RowItem) bool {
 }
 
 func isProjectHeader(r RowItem) bool {
-	return r.Kind == "header" && r.Project && r.Cwd != ""
+	return r.Kind == "header" && r.Project
 }
 
 func isPinnedSection(r RowItem) bool {
@@ -38,8 +40,10 @@ func pinnedSectionEnd(rows []RowItem) int {
 func pinSlot(pinned []string, now int) rowDrop {
 	d := rowDrop{pin: true}
 	if now < len(pinned) {
+		d.hasBefore = true
 		d.before = pinned[now]
 	} else if len(pinned) > 0 {
+		d.hasAfter = true
 		d.after = pinned[len(pinned)-1]
 	}
 	return d
@@ -107,11 +111,11 @@ func placeKey(list []string, id string, d rowDrop, same func(a, b string) bool) 
 		return out
 	}
 	at := 0
-	if d.before != "" {
+	if d.hasBefore {
 		if i := slices.IndexFunc(out, func(v string) bool { return same(v, d.before) }); i >= 0 {
 			at = i
 		}
-	} else if d.after != "" {
+	} else if d.hasAfter {
 		if i := slices.IndexFunc(out, func(v string) bool { return same(v, d.after) }); i >= 0 {
 			at = i + 1
 		}
@@ -120,6 +124,9 @@ func placeKey(list []string, id string, d rowDrop, same func(a, b string) bool) 
 }
 
 func sameProject(a, b string) bool {
+	if a == "" || b == "" {
+		return a == b
+	}
 	return session.CanonicalProjectKey(a) == session.CanonicalProjectKey(b)
 }
 

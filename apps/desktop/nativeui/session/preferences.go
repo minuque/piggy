@@ -226,10 +226,13 @@ func WithProjectIcon(prefs gateway.UserPreferences, cwd string, icon *gateway.Pr
 
 func PinnedProjectIndex(prefs gateway.UserPreferences, cwd string) int {
 	key := CanonicalProjectKey(cwd)
-	if key == "" {
-		return -1
-	}
 	for i, raw := range prefs.PinnedProjects {
+		if key == "" {
+			if raw == "" {
+				return i
+			}
+			continue
+		}
 		if CanonicalProjectKey(raw) == key {
 			return i
 		}
@@ -243,14 +246,14 @@ func IsPinnedProject(prefs gateway.UserPreferences, cwd string) bool {
 
 func WithToggledPinnedProject(prefs gateway.UserPreferences, cwd string) []string {
 	key := CanonicalProjectKey(cwd)
-	cleaned := filepath.Clean(strings.TrimSpace(cwd))
-	if key == "" || cleaned == "" {
-		return slices.Clone(prefs.PinnedProjects)
+	cleaned := ""
+	if key != "" {
+		cleaned = filepath.Clean(strings.TrimSpace(cwd))
 	}
 	next := make([]string, 0, len(prefs.PinnedProjects)+1)
 	found := false
 	for _, raw := range prefs.PinnedProjects {
-		if CanonicalProjectKey(raw) == key {
+		if (key == "" && raw == "") || (key != "" && CanonicalProjectKey(raw) == key) {
 			found = true
 			continue
 		}
@@ -264,12 +267,9 @@ func WithToggledPinnedProject(prefs gateway.UserPreferences, cwd string) []strin
 
 func WithoutPinnedProject(prefs gateway.UserPreferences, cwd string) []string {
 	key := CanonicalProjectKey(cwd)
-	if key == "" {
-		return slices.Clone(prefs.PinnedProjects)
-	}
 	next := make([]string, 0, len(prefs.PinnedProjects))
 	for _, raw := range prefs.PinnedProjects {
-		if CanonicalProjectKey(raw) == key {
+		if (key == "" && raw == "") || (key != "" && CanonicalProjectKey(raw) == key) {
 			continue
 		}
 		next = append(next, raw)
@@ -309,6 +309,23 @@ func HasNoProjectSessions(hub *Hub) bool {
 	return slices.ContainsFunc(hub.AllSessions(), func(s gateway.SessionMetadata) bool {
 		return !s.Dispatcher && strings.TrimSpace(s.ProjectDir()) == ""
 	})
+}
+
+func WithNoProjectItem(projects []ProjectItem, prefs gateway.UserPreferences) []ProjectItem {
+	item := ProjectItem{Name: ProjectName("")}
+	pinIdx := PinnedProjectIndex(prefs, "")
+	if pinIdx < 0 {
+		return append([]ProjectItem{item}, projects...)
+	}
+	at := len(projects)
+	for i, p := range projects {
+		other := PinnedProjectIndex(prefs, p.Cwd)
+		if other < 0 || other > pinIdx {
+			at = i
+			break
+		}
+	}
+	return slices.Insert(slices.Clone(projects), at, item)
 }
 
 func KnownProjects(hub *Hub, workspaces []string) []ProjectItem {

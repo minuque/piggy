@@ -694,7 +694,7 @@
   "gatewayDisconnected": "Disconnected from the local gateway: {error}",
   "gatewayConnectFailed": "Cannot connect to the gateway: {error}",
   "sessionFallbackTitle": "Session {id}",
-  "noFolder": "No project",
+  "noFolder": "Chat",
   "errOpenSession": "Cannot open the session: {error}",
   "externalTurnNotice": "Pi may still be running this session elsewhere. View only.",
   "externalTurnFork": "Fork a copy",

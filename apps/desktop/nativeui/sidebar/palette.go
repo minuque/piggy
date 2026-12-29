@@ -170,15 +170,8 @@ func sessionEntries(st *State, hub *session.Hub, detailSize func() float32) []se
 
 func projectPaletteItems(st *State, hub *session.Hub, act Actions, query string, textSize, detailSize func() float32) []kit.PaletteItem {
 	q := strings.ToLower(strings.TrimSpace(query))
-	projects := session.KnownProjects(hub, st.Workspaces)
-	out := make([]kit.PaletteItem, 0, len(projects)+1)
-	if name := session.ProjectName(""); strings.Contains(strings.ToLower(name), q) {
-		out = append(out, kit.PaletteItem{
-			ID:    projectItemPrefix,
-			Title: name,
-			Icon:  func() { projectIconView(st, hub, "", nil, textSize) },
-		})
-	}
+	projects := session.WithNoProjectItem(session.KnownProjects(hub, st.Workspaces), hub.Prefs)
+	out := make([]kit.PaletteItem, 0, len(projects))
 	for _, proj := range projects {
 		p := proj
 		if q != "" && !strings.Contains(strings.ToLower(p.Name), q) && !strings.Contains(strings.ToLower(p.Cwd), q) {
@@ -191,9 +184,11 @@ func projectPaletteItems(st *State, hub *session.Hub, act Actions, query string,
 			Icon: func() {
 				projectIconView(st, hub, p.Cwd, nil, textSize)
 			},
-			Detail: func() {
+		}
+		if p.Cwd != "" {
+			item.Detail = func() {
 				kit.MiddleText(p.Cwd, kit.PathTail(p.Cwd), func() style.Attr { return style.FontSize(detailSize()) }, style.TextColor(style.Palette.TextMuted))
-			},
+			}
 		}
 		if act.TogglePinnedProject != nil {
 			item.Trailing = func(row ui.ListRow) {

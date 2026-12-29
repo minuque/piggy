@@ -238,7 +238,7 @@ func (w *Workbench) viewHomeProjectPopover(trigger ui.Element, activeCwd string)
 			kit.PopoverList(240, func() {
 				w.sidebar.IconsRev.Get()
 				query := strings.ToLower(strings.TrimSpace(w.homeProjectQuery.Get()))
-				projects := append([]session.ProjectItem{{Name: session.ProjectName("")}}, session.KnownProjects(w.hub, w.sidebar.Workspaces)...)
+				projects := session.WithNoProjectItem(session.KnownProjects(w.hub, w.sidebar.Workspaces), w.hub.Prefs)
 				activeKey := session.CanonicalProjectKey(activeCwd)
 				shown := 0
 				for _, p := range projects {

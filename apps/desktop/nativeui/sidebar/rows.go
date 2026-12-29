@@ -116,16 +116,16 @@ func viewGroupHeader(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 				kit.MenuItem(m, locales.CreateSession(), "square-pen", func() {
 					hub.OpenProjectDraft(row.Cwd)
 				})
-				if row.Cwd != "" {
-					if act.TogglePinnedProject != nil {
-						pinLbl, pinIcon := locales.ProjectPin(), "pin"
-						if row.Pinned {
-							pinLbl, pinIcon = locales.ProjectUnpin(), "pin-off"
-						}
-						kit.MenuItem(m, pinLbl, pinIcon, func() {
-							act.TogglePinnedProject(row.Cwd)
-						})
+				if act.TogglePinnedProject != nil {
+					pinLbl, pinIcon := locales.ProjectPin(), "pin"
+					if row.Pinned {
+						pinLbl, pinIcon = locales.ProjectUnpin(), "pin-off"
 					}
+					kit.MenuItem(m, pinLbl, pinIcon, func() {
+						act.TogglePinnedProject(row.Cwd)
+					})
+				}
+				if row.Cwd != "" {
 					if act.OpenProjectSettings != nil {
 						kit.MenuItem(m, locales.ProjectSettings(), "settings", func() {
 							act.OpenProjectSettings(row.Cwd)

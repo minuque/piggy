@@ -361,8 +361,8 @@ func viewScopeMenu(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 			}
 
 			projects := session.KnownProjects(hub, st.Workspaces)
-			if st.IsScoped("") || session.HasNoProjectSessions(hub) {
-				projects = append([]session.ProjectItem{{Name: session.ProjectName("")}}, projects...)
+			if st.IsScoped("") || session.IsPinnedProject(hub.Prefs, "") || session.HasNoProjectSessions(hub) {
+				projects = session.WithNoProjectItem(projects, hub.Prefs)
 			}
 			matched := 0
 			for _, proj := range projects {
@@ -420,7 +420,7 @@ func viewScopeMenu(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 							})
 						})
 					}
-					if p.Cwd != "" && act.TogglePinnedProject != nil {
+					if act.TogglePinnedProject != nil {
 						ui.Show(func() bool { return isPinned || hovered.Get() }, func() {
 							pinLbl := locales.SidebarPinProject(p.Name)
 							pinIcon := "pin"
