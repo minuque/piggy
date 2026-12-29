@@ -191,11 +191,23 @@ func TestAttachLightboxImageDedupSessionGuardAndKeepsOpen(t *testing.T) {
 
 func TestLightboxAttachButtonClosesDialogAndZoomKeepsAspectRatio(t *testing.T) {
 	client := &stubLightboxClient{}
-	hub := session.NewHub(client, "", session.HubHooks{RunUI: func(fn func()) { fn() }})
+	uiCh := make(chan func(), 16)
+	hub := session.NewHub(client, "", session.HubHooks{RunUI: func(fn func()) { uiCh <- fn }})
 	hub.ActiveSessionID = "s1"
 	hub.Bucket("s1")
 	st := NewState(hub, nil)
 	ts := theme.NewThemeState()
+
+	drain := func() {
+		for {
+			select {
+			case fn := <-uiCh:
+				fn()
+			default:
+				return
+			}
+		}
+	}
 
 	pngBytes, err := base64.StdEncoding.DecodeString(makeTestPNGBase64(t, 1280, 860, color.RGBA{R: 30, G: 80, B: 140, A: 255}))
 	if err != nil {
@@ -248,5 +260,8 @@ func TestLightboxAttachButtonClosesDialogAndZoomKeepsAspectRatio(t *testing.T) {
 	if st.LightboxOpen.Peek() {
 		t.Fatal("clicking add-to-chat button must close lightbox")
 	}
-	waitUntil(t, func() bool { return len(hub.Attachments) == 1 })
+	waitUntil(t, func() bool {
+		drain()
+		return len(hub.Attachments) == 1
+	})
 }

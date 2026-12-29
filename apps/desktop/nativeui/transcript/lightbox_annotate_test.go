@@ -102,7 +102,8 @@ func TestAnnotateTextStrokeContrast(t *testing.T) {
 }
 
 func hostRendersText(sample string) bool {
-	img := ui.RenderDraw(80, 48, 1, func(p *ui.Painter, _ ui.Rect) {
+	img := ui.RenderDraw(80, 48, 1, func(p *ui.Painter, r ui.Rect) {
+		p.Fill(r, theme.Black, 0)
 		p.Glyphs(ui.Shape(sample, ui.Font{Size: 22}), 4, 30, theme.White)
 	})
 	for y := 0; y < 48; y++ {
@@ -193,6 +194,9 @@ func TestAnnotateRenderAndEncodeExport(t *testing.T) {
 	}
 	if !greenFound {
 		t.Fatal("expected rendered output to contain green arrow pixels")
+	}
+	if hostRendersText("") {
+		t.Fatal("hostRendersText must return false on empty text")
 	}
 	if hostRendersText("A") && !hasWhiteTextPixels(out) {
 		t.Fatal("expected rendered output to contain rendered text pixels")
