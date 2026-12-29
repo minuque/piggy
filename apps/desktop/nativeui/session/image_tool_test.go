@@ -92,4 +92,69 @@ func TestDescribeGeneratedImagesCoversAllScenarios(t *testing.T) {
 			t.Fatalf("read must stay non-generated: gen=%v files=%v", entry.IsGeneratedImages(), entry.ImageFiles)
 		}
 	})
+
+	t.Run("async image producer, poller, job id extraction, and video detection", func(t *testing.T) {
+		gen := describeTool(&ToolCallEntry{
+			ToolName: "mcp__magpie__magpie_image__generate_image",
+			Output:   `Still generating. Call generation_result with id "gen_abc123".`,
+		})
+		if gen.ImageGenRole() != ImageGenAsync {
+			t.Fatalf("generate_image role = %v, want ImageGenAsync", gen.ImageGenRole())
+		}
+		if got := gen.GenerationJobID(); got != "gen_abc123" {
+			t.Fatalf("generate_image job id = %q, want gen_abc123", got)
+		}
+
+		poll := describeTool(&ToolCallEntry{
+			ToolName: "mcp__magpie__magpie_image__generation_result",
+			Input:    json.RawMessage(`{"id":"gen_abc123"}`),
+			Running:  true,
+		})
+		if poll.ImageGenRole() != ImageGenPoll {
+			t.Fatalf("generation_result role = %v, want ImageGenPoll", poll.ImageGenRole())
+		}
+		if got := poll.GenerationJobID(); got != "gen_abc123" {
+			t.Fatalf("generation_result job id = %q, want gen_abc123", got)
+		}
+
+		cmPoll := describeTool(&ToolCallEntry{
+			ToolName: "codemode",
+			Running:  true,
+			Input:    json.RawMessage(`{"code":"await tools.mcp__magpie__magpie_image__generation_result({ id: 'job-99' })"}`),
+		})
+		if cmPoll.ImageGenRole() != ImageGenPoll {
+			t.Fatalf("codemode poll role = %v, want ImageGenPoll", cmPoll.ImageGenRole())
+		}
+		if got := cmPoll.GenerationJobID(); got != "job-99" {
+			t.Fatalf("codemode poll job id = %q, want job-99", got)
+		}
+
+		builtin := describeTool(&ToolCallEntry{
+			ToolName: "generate_images",
+			Running:  false,
+		})
+		if builtin.ImageGenRole() != ImageGenSync {
+			t.Fatalf("builtin generate_images role = %v, want ImageGenSync", builtin.ImageGenRole())
+		}
+
+		vid := describeTool(&ToolCallEntry{
+			ToolName: "mcp__magpie__magpie_image__generate_video",
+			Output:   `{"id":"vid-42","status":"pending"}`,
+		})
+		if !vid.IsVideoGenerator() {
+			t.Fatal("generate_video must be detected as video generator")
+		}
+		if got := vid.GenerationJobID(); got != "vid-42" {
+			t.Fatalf("video job id = %q, want vid-42", got)
+		}
+
+		vidPoll := describeTool(&ToolCallEntry{
+			ToolName: "mcp__magpie__magpie_image__generation_result",
+			Input:    json.RawMessage(`{"id":"vid-42"}`),
+			Output:   `Saved video to C:\out\clip.mp4`,
+		})
+		if !vidPoll.HasVideoArtifact() {
+			t.Fatal("video output must be detected by HasVideoArtifact")
+		}
+	})
 }

@@ -100,6 +100,24 @@ func (s *ImageStore) Thumb(ref ImageRef) func() ui.ImageSource {
 	return s.view(ref, thumbMaxSide)
 }
 
+func (s *ImageStore) PeekThumb(ref ImageRef) ui.ImageSource {
+	key := thumbKey{ref.Key, thumbMaxSide}
+	s.mu.Lock()
+	hit := s.cached(key)
+	s.mu.Unlock()
+	if hit != nil {
+		return hit.src
+	}
+	return nil
+}
+
+func (s *ImageStore) LoadThumb(ctx context.Context, ref ImageRef) ui.ImageSource {
+	if t := s.load(ctx, ref, thumbKey{ref.Key, thumbMaxSide}); t != nil {
+		return t.src
+	}
+	return nil
+}
+
 func (s *ImageStore) MiniThumb(ref ImageRef) func() ui.ImageSource {
 	s.mu.Lock()
 	full := s.cached(thumbKey{ref.Key, thumbMaxSide})

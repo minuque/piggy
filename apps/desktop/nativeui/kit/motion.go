@@ -29,6 +29,14 @@ var (
 		Animation: ui.Animation{Duration: theme.MotionFast, Ease: ui.EaseOut},
 		Opacity:   true,
 	}
+	ImageRevealTx = &ui.Transition{
+		Animation:    ui.Animation{Duration: theme.MotionSlow, Ease: ChatEase},
+		ExitDuration: theme.MotionBase,
+		ExitEase:     ui.EaseOut,
+		Opacity:      true,
+		Pose:         true,
+		Colors:       true,
+	}
 	PopoverTx = &ui.Transition{
 		Animation:    ui.Animation{Duration: theme.MotionFast, Ease: ui.EaseOut},
 		ExitDuration: theme.MotionFast,
