@@ -23,6 +23,7 @@ func TestTerminalTabRenamesInPlace(t *testing.T) {
 		t.Helper()
 		bar := dockBounds(t, tt, locales.DockClose())
 		tt.RightClickAt(ui.Point{X: dockBounds(t, tt, locales.DockResize()).X + 40, Y: bar.Y + bar.H/2})
+		wb.terminal.Rev.Update(func(v uint64) uint64 { return v + 1 })
 		tt.Advance(time.Second)
 		if err := tt.Click(locales.CommonRename()); err != nil {
 			t.Fatal(err)

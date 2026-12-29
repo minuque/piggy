@@ -1,12 +1,13 @@
 package kit
 
 import (
-	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 	"slices"
+	"strings"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
 type PanelTabsSpec[T any] struct {
@@ -154,14 +155,29 @@ func tabsArrow(show func() bool, icon, label string, atEnd func() bool, onClick 
 	})
 }
 
+func panelTabIDs[T any](sp PanelTabsSpec[T], items []T) []string {
+	ids := make([]string, len(items))
+	for i, it := range items {
+		ids[i] = sp.ID(it)
+	}
+	return ids
+}
+
 func panelTabList[T any](sp PanelTabsSpec[T], view ui.Element, off, contentW *ui.Signal[float32], scrollTo func(float32) bool) {
-	ui.Dynamic(func() {
-		items := sp.Items()
-		activeID := sp.Active()
-		sel := ui.NewSignal(max(0, slices.IndexFunc(items, func(t T) bool { return sp.ID(t) == activeID })))
+	ui.DynamicOn(func() string {
+		return strings.Join(panelTabIDs(sp, sp.Items()), "\x00")
+	}, func(_ string) {
+		initial := ui.Untrack(sp.Items)
+		ids := panelTabIDs(sp, initial)
+		sel := ui.NewSignal(max(0, slices.Index(ids, ui.Untrack(sp.Active))))
+		ui.Watch(sp.Active, func(activeID, _ string) {
+			if i := slices.Index(ids, activeID); i >= 0 && sel.Peek() != i {
+				sel.Set(i)
+			}
+		})
 		tabs := ui.TabsBase(sel)
 		pick := func(i int) {
-			if list := sp.Items(); i >= 0 && i < len(list) {
+			if list := ui.Untrack(sp.Items); i >= 0 && i < len(list) {
 				sp.OnSelect(list[i])
 			}
 		}
@@ -172,20 +188,30 @@ func panelTabList[T any](sp PanelTabsSpec[T], view ui.Element, off, contentW *ui
 			tabs.Reorder(sp.OnMove)
 		}
 		tabs.OnClose(func(i int) {
-			if i >= 0 && i < len(items) {
-				sp.OnClose(items[i])
+			if list := ui.Untrack(sp.Items); i >= 0 && i < len(list) {
+				sp.OnClose(list[i])
 			}
 		})
-		var activeTab *ui.Element
+		tabEls := make(map[string]ui.Element, len(ids))
 		tabs.List.Children(func() {
-			for _, item := range items {
-				id := sp.ID(item)
-				active := id == activeID
-				bg := s.Transparent
-				if active {
-					bg = theme.RaisedBg
+			for _, id := range ids {
+				tabID := id
+				current := func() (T, bool) {
+					for _, it := range sp.Items() {
+						if sp.ID(it) == tabID {
+							return it, true
+						}
+					}
+					var zero T
+					return zero, false
 				}
-				tab := tabs.Tab().Key(sp.Key+":"+id).Label(sp.Title(item)).Style(
+				active := func() bool { return sp.Active() == tabID }
+				tab := tabs.Tab().Key(sp.Key+":"+tabID).Label(func() string {
+					if cur, ok := current(); ok {
+						return sp.Title(cur)
+					}
+					return ""
+				}).Style(
 					s.Height(theme.ControlSM),
 					s.Padding(0, theme.Space2, 0, theme.Space2),
 					s.Radius(theme.RadiusSM),
@@ -193,38 +219,56 @@ func panelTabList[T any](sp PanelTabsSpec[T], view ui.Element, off, contentW *ui
 					s.Align(s.Center),
 					s.NoShrink(true),
 					s.Cursor(s.CursorPointer),
-					s.Background(bg),
-					theme.RaisedHover(func() bool { return active }),
-					theme.RaisedLift(func() bool { return active }),
+					s.Background(func() s.Color {
+						if active() {
+							return theme.RaisedBg
+						}
+						return s.Transparent
+					}),
+					theme.RaisedHover(active),
+					theme.RaisedLift(active),
 				)
 				if sp.Tip != nil {
-					if tip := sp.Tip(item); tip != "" {
-						tab.Tooltip(tip)
-					}
+					tab.Tooltip(func() string {
+						if cur, ok := current(); ok {
+							return sp.Tip(cur)
+						}
+						return ""
+					})
 				}
 				if sp.OnMove != nil {
 					theme.DragLift(tab, theme.RadiusSM)
 				}
 				if sp.Cite != nil {
-					sp.Drags.Follow(tab, func() *CiteDrag { return sp.Cite(item) })
+					sp.Drags.Follow(tab, func() *CiteDrag {
+						if cur, ok := current(); ok {
+							return sp.Cite(cur)
+						}
+						return nil
+					})
 				}
-				if active {
-					activeTab = &tab
-				}
-				tab.ContextMenu(func(m *ui.Menu) { panelTabMenu(sp, item, m) })
+				tabEls[tabID] = tab
+				tab.ContextMenu(func(m *ui.Menu) {
+					if cur, ok := current(); ok {
+						panelTabMenu(sp, cur, m)
+					}
+				})
 				tab.Children(func() {
-					sp.Content(item, active)
-					theme.AsCloseButton(tabs.CloseButton().Key(sp.Key+"-close:"+id).Style(s.Width(16), s.Height(16), s.Radius(theme.RadiusXS)), theme.IconMD)
+					ui.Dynamic(func() {
+						if cur, ok := current(); ok {
+							sp.Content(cur, active())
+						}
+					})
+					theme.AsCloseButton(tabs.CloseButton().Key(sp.Key+"-close:"+tabID).Style(s.Width(16), s.Height(16), s.Radius(theme.RadiusXS)), theme.IconMD)
 				})
 			}
 		})
-		listSize := tabs.List.Size()
-		ui.Watch(listSize.Get, func(sz, _ ui.Size) {
-			contentW.Set(sz.Width)
-			if activeTab == nil {
+		revealActive := func() {
+			el, ok := tabEls[ui.Untrack(sp.Active)]
+			if !ok {
 				return
 			}
-			b, lb := activeTab.Bounds(), tabs.List.Bounds()
+			b, lb := el.Bounds(), tabs.List.Bounds()
 			x, vw, o := b.X-lb.X, view.Bounds().W, off.Peek()
 			switch {
 			case x < o:
@@ -232,6 +276,14 @@ func panelTabList[T any](sp PanelTabsSpec[T], view ui.Element, off, contentW *ui
 			case x+b.W > o+vw:
 				scrollTo(x + b.W - vw)
 			}
+		}
+		listSize := tabs.List.Size()
+		ui.Watch(listSize.Get, func(sz, _ ui.Size) {
+			contentW.Set(sz.Width)
+			revealActive()
+		})
+		ui.Watch(sp.Active, func(_, _ string) {
+			revealActive()
 		})
 	})
 }
