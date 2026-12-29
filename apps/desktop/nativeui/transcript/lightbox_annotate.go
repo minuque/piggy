@@ -3,7 +3,6 @@ package transcript
 import (
 	"fmt"
 	"math"
-	"slices"
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -105,12 +104,12 @@ func viewAnnotateToolbar(ts *theme.ThemeState, st *State, c *ui.Context, an *ann
 		ui.Shortcut(0, ui.KeyT, func() { an.selectTool(annotateText) })
 		ui.Shortcut(0, ui.KeyE, func() { an.selectTool(annotateErase) })
 		ui.Shortcut(ui.Cmd, ui.KeyZ, func() {
-			if !an.textOpen.Peek() {
+			if !an.textOpen.Peek() && !an.saving.Peek() {
 				an.undo()
 			}
 		})
 		ui.Shortcut(0, ui.KeyEnter, func() {
-			if !an.textOpen.Peek() {
+			if !an.textOpen.Peek() && !an.saving.Peek() {
 				an.finish(c, st, source)
 			}
 		})
@@ -209,7 +208,7 @@ func viewAnnotateToolbar(ts *theme.ThemeState, st *State, c *ui.Context, an *ann
 
 						canUndo := func() bool {
 							an.rev.Get()
-							return len(an.undoStack) > 0
+							return len(an.undoStack) > 0 && !an.saving.Get()
 						}
 						undoBtn := ui.ButtonBase().
 							Key("annotate-undo").
@@ -247,17 +246,33 @@ func viewAnnotateToolbar(ts *theme.ThemeState, st *State, c *ui.Context, an *ann
 						ui.ButtonBase().
 							Key("annotate-done").
 							Label(locales.LightboxAnnotateDone()).
+							Disabled(an.saving.Get).
 							Style(
 								style.Height(theme.ControlMD),
 								style.Padding(0, theme.Space3),
+								style.Gap(theme.Space1+2),
 								style.Radius(theme.RadiusMD),
 								style.Align(style.Center),
 								style.Justify(style.Center),
 								style.Background(style.Palette.Accent),
-								style.Cursor(style.CursorPointer),
+								style.Cursor(func() style.CursorShape {
+									if an.saving.Get() {
+										return style.CursorDefault
+									}
+									return style.CursorPointer
+								}),
+								style.Opacity(func() float32 {
+									if an.saving.Get() {
+										return 0.65
+									}
+									return 1
+								}),
 							).
 							OnClick(func() { an.finish(c, st, source) }).
 							Children(func() {
+								ui.Show(an.saving.Get, func() {
+									kit.Spinner(theme.IconSM, theme.White)
+								})
 								ui.Text(locales.LightboxAnnotateDone()).Style(
 									style.Font(ts.UIFont),
 									theme.Text(theme.TextSM),
@@ -298,186 +313,226 @@ func viewAnnotateOverlay(an *annotateSession, shownSrc ui.ImageSource) {
 						return style.CursorCrosshair
 					}
 				}),
-			).
-			OnPointer(func(ev ui.PointerEvent) {
-				pt := pointerToNatural(ev.X, ev.Y, an.frameW, an.frameH, an.natW, an.natH)
-				switch ev.Kind {
-				case ui.PointerPress:
-					if ev.Button != 0 {
-						return
-					}
-					switch an.tool.Peek() {
-					case annotateDraw:
-						if an.textOpen.Peek() {
-							an.commitText()
-						}
-						drawing = true
-						op := annotateOp{
-							kind:   annotateOpStroke,
-							color:  an.color.Peek(),
-							width:  annotateScreenStrokeWidth * an.naturalScale(),
-							points: []annotatePoint{pt},
-						}
-						an.draftStroke.Set(&op)
-					case annotateArrow:
-						if an.textOpen.Peek() {
-							an.commitText()
-						}
-						drawing = true
-						op := annotateOp{
-							kind:  annotateOpArrow,
-							color: an.color.Peek(),
-							width: annotateScreenStrokeWidth * an.naturalScale(),
-							start: pt,
-							end:   pt,
-						}
-						an.draftArrow.Set(&op)
-					case annotateText:
-						if an.textOpen.Peek() {
-							an.commitText()
-						}
-						an.textAnchor.Set(pt)
-						an.textValue.Set("")
-						an.textOpen.Set(true)
-					case annotateErase:
-						if an.textOpen.Peek() {
-							an.commitText()
-						}
-						erasing = true
-						an.eraseAt(pt)
-					}
-				case ui.PointerMove:
-					if erasing {
-						an.eraseAt(pt)
-						return
-					}
-					if !drawing {
-						return
-					}
-					switch an.tool.Peek() {
-					case annotateDraw:
-						cur := an.draftStroke.Peek()
-						if cur == nil {
-							return
-						}
-						minDist := 1.5 * an.naturalScale()
-						last := cur.points[len(cur.points)-1]
-						if float32(math.Hypot(float64(pt.X-last.X), float64(pt.Y-last.Y))) < minDist {
-							return
-						}
-						next := *cur
-						next.points = append(slices.Clone(cur.points), pt)
-						an.draftStroke.Set(&next)
-					case annotateArrow:
-						cur := an.draftArrow.Peek()
-						if cur == nil {
-							return
-						}
-						next := *cur
-						next.end = pt
-						an.draftArrow.Set(&next)
-					}
-				case ui.PointerRelease:
-					erasing = false
-					if !drawing {
-						return
-					}
-					drawing = false
-					switch an.tool.Peek() {
-					case annotateDraw:
-						if cur := an.draftStroke.Peek(); cur != nil && len(cur.points) > 0 {
-							an.appendOp(*cur)
-						}
-						an.draftStroke.Set(nil)
-					case annotateArrow:
-						if cur := an.draftArrow.Peek(); cur != nil {
-							if _, _, ok := arrowWings(cur.start, cur.end, cur.width); ok {
-								an.appendOp(*cur)
-							}
-						}
-						an.draftArrow.Set(nil)
-					}
-				case ui.PointerCancel:
-					drawing = false
-					erasing = false
-					an.draftStroke.Set(nil)
-					an.draftArrow.Set(nil)
+			)
+		layer.OnPointer(func(ev ui.PointerEvent) {
+			if an.saving.Peek() {
+				drawing = false
+				erasing = false
+				return
+			}
+			pt := pointerToNatural(ev.X, ev.Y, an.frameW, an.frameH, an.natW, an.natH)
+			switch ev.Kind {
+			case ui.PointerPress:
+				if ev.Button != 0 {
+					return
 				}
-			})
+				switch an.tool.Peek() {
+				case annotateDraw:
+					if an.textOpen.Peek() {
+						an.commitText()
+					}
+					drawing = true
+					pts := make([]annotatePoint, 1, 64)
+					pts[0] = pt
+					an.draftStroke = &annotateOp{
+						kind:   annotateOpStroke,
+						color:  an.color.Peek(),
+						width:  annotateScreenStrokeWidth * an.naturalScale(),
+						points: pts,
+					}
+					an.bumpDraft()
+				case annotateArrow:
+					if an.textOpen.Peek() {
+						an.commitText()
+					}
+					drawing = true
+					an.draftArrow = &annotateOp{
+						kind:  annotateOpArrow,
+						color: an.color.Peek(),
+						width: annotateScreenStrokeWidth * an.naturalScale(),
+						start: pt,
+						end:   pt,
+					}
+					an.bumpDraft()
+				case annotateText:
+					if an.textOpen.Peek() {
+						an.commitText()
+					}
+					an.textAnchor.Set(pt)
+					an.textValue.Set("")
+					an.textOpen.Set(true)
+				case annotateErase:
+					if an.textOpen.Peek() {
+						an.commitText()
+					}
+					erasing = true
+					an.eraseAt(pt)
+				}
+			case ui.PointerMove:
+				if erasing {
+					an.eraseAt(pt)
+					return
+				}
+				if !drawing {
+					return
+				}
+				switch an.tool.Peek() {
+				case annotateDraw:
+					cur := an.draftStroke
+					if cur == nil {
+						return
+					}
+					minDist := 1.5 * an.naturalScale()
+					last := cur.points[len(cur.points)-1]
+					if float32(math.Hypot(float64(pt.X-last.X), float64(pt.Y-last.Y))) < minDist {
+						return
+					}
+					cur.points = append(cur.points, pt)
+					an.bumpDraft()
+				case annotateArrow:
+					cur := an.draftArrow
+					if cur == nil {
+						return
+					}
+					cur.end = pt
+					an.bumpDraft()
+				}
+			case ui.PointerRelease:
+				erasing = false
+				if !drawing {
+					return
+				}
+				drawing = false
+				switch an.tool.Peek() {
+				case annotateDraw:
+					if cur := an.draftStroke; cur != nil && len(cur.points) > 0 {
+						op := *cur
+						an.draftStroke = nil
+						an.appendOp(op)
+					}
+					an.draftStroke = nil
+					an.bumpDraft()
+				case annotateArrow:
+					if cur := an.draftArrow; cur != nil {
+						op := *cur
+						an.draftArrow = nil
+						if _, _, ok := arrowWings(op.start, op.end, op.width); ok {
+							an.appendOp(op)
+						}
+					}
+					an.draftArrow = nil
+					an.bumpDraft()
+				}
+			case ui.PointerCancel:
+				drawing = false
+				erasing = false
+				an.draftStroke = nil
+				an.draftArrow = nil
+				an.bumpDraft()
+			}
+		})
 
 		layerSize := layer.Size()
+		var opsCanvas, draftCanvas ui.Element
 		ui.Watch(layerSize.Get, func(sz, _ ui.Size) {
 			if sz.Width > 0 && sz.Height > 0 {
 				an.frameW = sz.Width
 				an.frameH = sz.Height
+				if opsCanvas.Valid() {
+					opsCanvas.Repaint()
+				}
+				if draftCanvas.Valid() {
+					draftCanvas.Repaint()
+				}
+				if hasTextOp(an.ops) {
+					an.bumpText()
+				}
 			}
 		})
 
 		layer.Children(func() {
-			scaleXY := func() (float32, float32) {
-				if an.natW <= 0 || an.natH <= 0 || an.frameW <= 0 || an.frameH <= 0 {
+			fillAttrs := style.Of(style.Position(style.Absolute), style.Top(0), style.Left(0), style.Right(0), style.Bottom(0))
+			scaleFor := func(w, h float32) (float32, float32) {
+				if an.natW <= 0 || an.natH <= 0 || w <= 0 || h <= 0 {
 					return 1, 1
 				}
-				return an.frameW / an.natW, an.frameH / an.natH
+				return w / an.natW, h / an.natH
 			}
-			ui.Dynamic(func() {
-				an.rev.Get()
-				sx, sy := scaleXY()
+			layerDims := func() (float32, float32) {
+				if sz := layerSize.Get(); sz.Width > 0 && sz.Height > 0 {
+					return sz.Width, sz.Height
+				}
+				return an.frameW, an.frameH
+			}
+			scaleReactive := func() (float32, float32) {
+				w, h := layerDims()
+				return scaleFor(w, h)
+			}
+			opsCanvas = ui.Box().Style(fillAttrs).PassThrough(true).Draw(func(p *ui.Painter, r ui.Rect) {
+				sx, sy := scaleFor(r.W, r.H)
 				for _, op := range an.ops {
-					cur := op
-					switch cur.kind {
-					case annotateOpStroke, annotateOpArrow:
-						ui.Box().Style(
-							style.Position(style.Absolute),
-							style.Top(0),
-							style.Left(0),
-							style.Right(0),
-							style.Bottom(0),
-						).PassThrough(true).Draw(func(p *ui.Painter, r ui.Rect) {
-							drawAnnotateOp(p, r, cur, sx, sy)
-						})
-					case annotateOpText:
-						viewAnnotateTextOp(cur, sx, sy)
+					if op.kind == annotateOpStroke || op.kind == annotateOpArrow {
+						drawAnnotateOp(p, r, op, sx, sy)
 					}
 				}
 			})
-			ui.Box().Style(
-				style.Position(style.Absolute),
-				style.Top(0),
-				style.Left(0),
-				style.Right(0),
-				style.Bottom(0),
-			).PassThrough(true).Draw(func(p *ui.Painter, r ui.Rect) {
-				sx, sy := scaleXY()
-				if s := an.draftStroke.Get(); s != nil {
+			ui.Watch(an.rev.Get, func(_, _ uint64) {
+				if opsCanvas.Valid() {
+					opsCanvas.Repaint()
+				}
+			})
+			ui.Dynamic(func() {
+				an.textRev.Get()
+				sx, sy := scaleReactive()
+				for _, op := range an.ops {
+					if op.kind == annotateOpText {
+						viewAnnotateTextOp(op, sx, sy)
+					}
+				}
+			})
+			draftCanvas = ui.Box().Style(fillAttrs).PassThrough(true).Draw(func(p *ui.Painter, r ui.Rect) {
+				sx, sy := scaleFor(r.W, r.H)
+				if s := an.draftStroke; s != nil {
 					drawAnnotateOp(p, r, *s, sx, sy)
 				}
-				if ar := an.draftArrow.Get(); ar != nil {
+				if ar := an.draftArrow; ar != nil {
 					drawAnnotateOp(p, r, *ar, sx, sy)
 				}
 			})
-			ui.Show(an.textOpen.Get, func() {
-				sx, sy := scaleXY()
-				anchor := an.textAnchor.Get()
-				col := an.color.Get()
-				previewText := an.textValue.Get()
-				if previewText != "" {
-					viewAnnotateTextOp(annotateOp{
-						kind:  annotateOpText,
-						color: col,
-						text:  previewText,
-						at:    anchor,
-						size:  annotateScreenFontSize * an.naturalScale(),
-					}, sx, sy)
+			ui.Watch(an.draftRev.Get, func(_, _ uint64) {
+				if draftCanvas.Valid() {
+					draftCanvas.Repaint()
 				}
-				inputW := min(float32(220), max(float32(120), an.frameW-theme.Space4))
+			})
+			ui.Show(an.textOpen.Get, func() {
+				ui.OnCleanup(func() { an.inputEl = nil })
+				ui.DynamicOn(func() style.Color {
+					return annotateTextStrokeColor(an.color.Get())
+				}, func(strokeCol style.Color) {
+					ui.Text(an.textValue.Get).PassThrough(true).Style(
+						style.Position(style.Absolute),
+						style.Left(func() style.Length {
+							sx, _ := scaleReactive()
+							return style.Px(an.textAnchor.Get().X * sx)
+						}),
+						style.Top(func() style.Length {
+							_, sy := scaleReactive()
+							return style.Px(an.textAnchor.Get().Y * sy)
+						}),
+						style.FontSize(func() float32 {
+							sx, _ := scaleReactive()
+							return max(float32(1), annotateScreenFontSize*an.naturalScale()*sx)
+						}),
+						style.FontWeight(theme.WeightSemibold),
+						style.LineHeight(theme.LineTight),
+						style.TextColor(an.color.Get),
+						ui.TextStroke(max(float32(1), annotateScreenFontSize*0.18), strokeCol),
+					)
+				})
 				inputH := float32(theme.ControlLG)
-				anchorX := anchor.X * sx
-				anchorY := anchor.Y * sy
-				left := min(max(float32(theme.Space1), anchorX), max(float32(theme.Space1), an.frameW-inputW-theme.Space1))
-				top := anchorY + annotateScreenFontSize + theme.Space2
-				if top+inputH > an.frameH-theme.Space1 {
-					top = max(float32(theme.Space1), anchorY-inputH-theme.Space2)
+				inputWidth := func() float32 {
+					w, _ := layerDims()
+					return min(float32(220), max(float32(120), w-theme.Space4))
 				}
 				input := kit.TextInput(an.textValue)
 				an.inputEl = input
@@ -500,16 +555,30 @@ func viewAnnotateOverlay(an *annotateSession, shownSrc ui.ImageSource) {
 					AutoFocus().
 					Style(
 						style.Position(style.Absolute),
-						style.Left(left),
-						style.Top(top),
-						style.Width(inputW),
+						style.Left(func() style.Length {
+							w, h := layerDims()
+							sx, _ := scaleFor(w, h)
+							iw := inputWidth()
+							return style.Px(min(max(float32(theme.Space1), an.textAnchor.Get().X*sx), max(float32(theme.Space1), w-iw-theme.Space1)))
+						}),
+						style.Top(func() style.Length {
+							w, h := layerDims()
+							_, sy := scaleFor(w, h)
+							anchorY := an.textAnchor.Get().Y * sy
+							top := anchorY + annotateScreenFontSize + theme.Space2
+							if top+inputH > h-theme.Space1 {
+								top = max(float32(theme.Space1), anchorY-inputH-theme.Space2)
+							}
+							return style.Px(top)
+						}),
+						style.Width(func() style.Length { return style.Px(inputWidth()) }),
 						style.Height(inputH),
 						style.Padding(0, theme.Space2),
 						style.Radius(theme.RadiusMD),
 						style.Background(theme.MediaPanel),
 						style.BorderWidth(1),
 						style.BorderColor(theme.MediaLine),
-						style.TextColor(col),
+						style.TextColor(an.color.Get),
 						theme.Text(theme.TextMD),
 					)
 			})

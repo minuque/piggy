@@ -3,6 +3,7 @@ package transcript
 import (
 	"context"
 	"fmt"
+	"image"
 	"math"
 	"slices"
 	"strings"
@@ -33,13 +34,16 @@ const (
 
 type annotateSession struct {
 	editing     *ui.Signal[bool]
+	saving      *ui.Signal[bool]
 	tool        *ui.Signal[annotateTool]
 	color       *ui.Signal[style.Color]
 	rev         *ui.Signal[uint64]
+	textRev     *ui.Signal[uint64]
+	draftRev    *ui.Signal[uint64]
 	ops         []annotateOp
 	undoStack   [][]annotateOp
-	draftStroke *ui.Signal[*annotateOp]
-	draftArrow  *ui.Signal[*annotateOp]
+	draftStroke *annotateOp
+	draftArrow  *annotateOp
 	textOpen    *ui.Signal[bool]
 	textValue   *ui.Signal[string]
 	textAnchor  *ui.Signal[annotatePoint]
@@ -48,26 +52,37 @@ type annotateSession struct {
 	frameW      float32
 	frameH      float32
 	saveSeq     int
+	saveGen     uint64
+	saveTask    func(src ui.ImageSource, natW, natH float32, ops []annotateOp) (string, []byte, *image.RGBA, error)
 	panelEl     ui.Element
 	inputEl     *ui.TextInputElement
 }
 
 func newAnnotateSession() *annotateSession {
 	return &annotateSession{
-		editing:     ui.NewSignal(false),
-		tool:        ui.NewSignal(annotateDraw),
-		color:       ui.NewSignal(theme.AnnotateRed),
-		rev:         ui.NewSignal(uint64(0)),
-		draftStroke: ui.NewSignal[*annotateOp](nil),
-		draftArrow:  ui.NewSignal[*annotateOp](nil),
-		textOpen:    ui.NewSignal(false),
-		textValue:   ui.NewSignal(""),
-		textAnchor:  ui.NewSignal(annotatePoint{}),
+		editing:    ui.NewSignal(false),
+		saving:     ui.NewSignal(false),
+		tool:       ui.NewSignal(annotateDraw),
+		color:      ui.NewSignal(theme.AnnotateRed),
+		rev:        ui.NewSignal(uint64(0)),
+		textRev:    ui.NewSignal(uint64(0)),
+		draftRev:   ui.NewSignal(uint64(0)),
+		textOpen:   ui.NewSignal(false),
+		textValue:  ui.NewSignal(""),
+		textAnchor: ui.NewSignal(annotatePoint{}),
 	}
 }
 
 func (a *annotateSession) bump() {
 	a.rev.Set(a.rev.Peek() + 1)
+}
+
+func (a *annotateSession) bumpText() {
+	a.textRev.Set(a.textRev.Peek() + 1)
+}
+
+func (a *annotateSession) bumpDraft() {
+	a.draftRev.Set(a.draftRev.Peek() + 1)
 }
 
 func (s *State) canAnnotateLightboxImage(img *LightboxImage) bool {
@@ -76,6 +91,8 @@ func (s *State) canAnnotateLightboxImage(img *LightboxImage) bool {
 
 func (a *annotateSession) enter(c *ui.Context, natW, natH float32, resetView func()) {
 	resetView()
+	a.saveGen++
+	a.saving.Set(false)
 	a.natW = natW
 	a.natH = natH
 	a.tool.Set(annotateDraw)
@@ -86,23 +103,31 @@ func (a *annotateSession) enter(c *ui.Context, natW, natH float32, resetView fun
 	}
 	a.ops = nil
 	a.undoStack = nil
-	a.draftStroke.Set(nil)
-	a.draftArrow.Set(nil)
+	a.draftStroke = nil
+	a.draftArrow = nil
 	a.textOpen.Set(false)
 	a.textValue.Set("")
+	a.inputEl = nil
 	a.bump()
+	a.bumpText()
+	a.bumpDraft()
 	a.editing.Set(true)
 }
 
 func (a *annotateSession) exit() {
+	a.saveGen++
+	a.saving.Set(false)
 	a.editing.Set(false)
 	a.ops = nil
 	a.undoStack = nil
-	a.draftStroke.Set(nil)
-	a.draftArrow.Set(nil)
+	a.draftStroke = nil
+	a.draftArrow = nil
 	a.textOpen.Set(false)
 	a.textValue.Set("")
+	a.inputEl = nil
 	a.bump()
+	a.bumpText()
+	a.bumpDraft()
 	a.focusPanel()
 }
 
@@ -228,6 +253,35 @@ func undoAnnotate(ops []annotateOp, stack [][]annotateOp) ([]annotateOp, [][]ann
 	return slices.Clone(top), nextStack, true
 }
 
+func hasTextOp(ops []annotateOp) bool {
+	for _, op := range ops {
+		if op.kind == annotateOpText {
+			return true
+		}
+	}
+	return false
+}
+
+func sameTextOps(a, b []annotateOp) bool {
+	i, j := 0, 0
+	for {
+		for i < len(a) && a[i].kind != annotateOpText {
+			i++
+		}
+		for j < len(b) && b[j].kind != annotateOpText {
+			j++
+		}
+		if i == len(a) || j == len(b) {
+			return i == len(a) && j == len(b)
+		}
+		if a[i].text != b[j].text || a[i].color != b[j].color || a[i].at != b[j].at || a[i].size != b[j].size {
+			return false
+		}
+		i++
+		j++
+	}
+}
+
 func (a *annotateSession) pushUndo() {
 	a.undoStack = append(a.undoStack, slices.Clone(a.ops))
 }
@@ -236,27 +290,41 @@ func (a *annotateSession) appendOp(op annotateOp) {
 	a.pushUndo()
 	a.ops = append(slices.Clone(a.ops), op)
 	a.bump()
+	if op.kind == annotateOpText {
+		a.bumpText()
+	}
 }
 
 func (a *annotateSession) eraseAt(pt annotatePoint) {
 	tol := annotateScreenEraseTol * a.naturalScale()
-	next, hit := eraseTopmostOp(a.ops, pt, tol)
+	prev := a.ops
+	next, hit := eraseTopmostOp(prev, pt, tol)
 	if !hit {
 		return
 	}
 	a.pushUndo()
 	a.ops = next
 	a.bump()
+	if !sameTextOps(prev, next) {
+		a.bumpText()
+	}
 }
 
 func (a *annotateSession) undo() {
-	nextOps, nextStack, ok := undoAnnotate(a.ops, a.undoStack)
+	if a.saving.Peek() {
+		return
+	}
+	prev := a.ops
+	nextOps, nextStack, ok := undoAnnotate(prev, a.undoStack)
 	if !ok {
 		return
 	}
 	a.ops = nextOps
 	a.undoStack = nextStack
 	a.bump()
+	if !sameTextOps(prev, nextOps) {
+		a.bumpText()
+	}
 }
 
 func (a *annotateSession) commitText() {
@@ -268,6 +336,7 @@ func (a *annotateSession) commitText() {
 	col := a.color.Peek()
 	a.textOpen.Set(false)
 	a.textValue.Set("")
+	a.inputEl = nil
 	if text != "" {
 		a.appendOp(annotateOp{
 			kind:  annotateOpText,
@@ -286,10 +355,14 @@ func (a *annotateSession) cancelText() {
 	}
 	a.textOpen.Set(false)
 	a.textValue.Set("")
+	a.inputEl = nil
 	a.focusPanel()
 }
 
 func (a *annotateSession) selectTool(t annotateTool) {
+	if a.saving.Peek() {
+		return
+	}
 	if a.textOpen.Peek() {
 		a.commitText()
 	}
@@ -297,18 +370,31 @@ func (a *annotateSession) selectTool(t annotateTool) {
 }
 
 func (a *annotateSession) selectColor(col style.Color) {
+	if a.saving.Peek() {
+		return
+	}
 	a.color.Set(col)
 	if a.tool.Peek() == annotateErase {
 		a.tool.Set(annotateDraw)
 	}
+	if a.textOpen.Peek() && a.inputEl != nil && a.inputEl.Valid() {
+		a.inputEl.Focus()
+	}
 }
 
 func (a *annotateSession) finish(c *ui.Context, st *State, source func() lightboxSource) {
+	if a.saving.Peek() {
+		return
+	}
 	if a.textOpen.Peek() {
 		a.commitText()
 	}
-	ops := a.ops
+	ops := slices.Clone(a.ops)
 	if len(ops) == 0 {
+		a.exit()
+		return
+	}
+	if !st.LightboxOpen.Peek() {
 		a.exit()
 		return
 	}
@@ -321,39 +407,78 @@ func (a *annotateSession) finish(c *ui.Context, st *State, source func() lightbo
 	if natW <= 0 || natH <= 0 {
 		natW, natH = a.natW, a.natH
 	}
-	rgba := renderAnnotatedImage(shown.src, natW, natH, ops)
-	mimeType, data, err := encodeAnnotatedImage(rgba, session.MaxAttachmentImageBytes)
-	if err == nil {
-		err = shown.of.OnSaveEdit(mimeType, data)
-	}
-	if err != nil {
+	origImg := *shown.of
+	origRefKey := shown.of.Ref.Key
+	origIndex := st.LightboxIndex.Peek()
+	onSave := shown.of.OnSaveEdit
+	workerSrc := snapshotBaseImage(shown.src, natW, natH)
+
+	a.saveGen++
+	gen := a.saveGen
+	a.saving.Set(true)
+
+	dispatch := func(fn func()) {
 		if c != nil {
-			c.AddToast(ui.Toast{Title: locales.LightboxAnnotateSaveFailed(err.Error()), Type: "error"})
+			c.Post(fn)
+			return
 		}
-		return
+		if st.hub != nil {
+			st.hub.RunUI(fn)
+			return
+		}
+		fn()
 	}
-	a.saveSeq++
-	updated := *shown.of
-	updated.MimeType = mimeType
-	updated.Ref = kit.ImageRef{
-		Key: fmt.Sprintf("%s#edit-%d", shown.of.Ref.Key, a.saveSeq),
-		Fetch: func(context.Context) (kit.EncodedImage, error) {
-			return kit.EncodedImage{Data: data, MimeType: mimeType}, nil
-		},
+
+	task := a.saveTask
+	if task == nil {
+		task = func(src ui.ImageSource, nw, nh float32, drawOps []annotateOp) (string, []byte, *image.RGBA, error) {
+			rgba := renderAnnotatedImage(src, nw, nh, drawOps)
+			return encodeAnnotatedResult(rgba, session.MaxAttachmentImageBytes)
+		}
 	}
-	if decoded, decErr := ui.DecodeImage(data); decErr == nil {
-		updated.Source = decoded
-	} else {
-		updated.Source = nil
-	}
-	imgs := slices.Clone(st.LightboxImages.Peek())
-	idx := st.LightboxIndex.Peek()
-	if idx >= 0 && idx < len(imgs) {
-		imgs[idx] = updated
-		st.LightboxImages.Set(imgs)
-	}
-	a.exit()
-	if c != nil {
-		c.AddToast(ui.Toast{Title: locales.LightboxAnnotateSaved(), Type: "success"})
-	}
+
+	go func() {
+		mimeType, data, displayImg, encErr := task(workerSrc, natW, natH, ops)
+		var decoded ui.ImageSource
+		if encErr == nil && displayImg != nil {
+			decoded = ui.NewBitmap(displayImg)
+		}
+		dispatch(func() {
+			if a.saveGen != gen || !a.editing.Peek() || !st.LightboxOpen.Peek() || st.LightboxIndex.Peek() != origIndex {
+				return
+			}
+			imgs := st.LightboxImages.Peek()
+			if origIndex < 0 || origIndex >= len(imgs) || imgs[origIndex].Ref.Key != origRefKey {
+				return
+			}
+			a.saving.Set(false)
+			err := encErr
+			if err == nil {
+				err = onSave(mimeType, data)
+			}
+			if err != nil {
+				if c != nil {
+					c.AddToast(ui.Toast{Title: locales.LightboxAnnotateSaveFailed(err.Error()), Type: "error"})
+				}
+				return
+			}
+			a.saveSeq++
+			updated := origImg
+			updated.MimeType = mimeType
+			updated.Ref = kit.ImageRef{
+				Key: fmt.Sprintf("%s#edit-%d", origRefKey, a.saveSeq),
+				Fetch: func(context.Context) (kit.EncodedImage, error) {
+					return kit.EncodedImage{Data: data, MimeType: mimeType}, nil
+				},
+			}
+			updated.Source = decoded
+			nextImgs := slices.Clone(imgs)
+			nextImgs[origIndex] = updated
+			st.LightboxImages.Set(nextImgs)
+			a.exit()
+			if c != nil {
+				c.AddToast(ui.Toast{Title: locales.LightboxAnnotateSaved(), Type: "success"})
+			}
+		})
+	}()
 }

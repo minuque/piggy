@@ -2,6 +2,7 @@ package transcript
 
 import (
 	"bytes"
+	"errors"
 	"image"
 	"image/color"
 	"image/draw"
@@ -15,7 +16,24 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-const annotateMaxExportSide = 2560
+const (
+	annotateMaxExportSide  = 2560
+	annotateFastJPEGPixels = 1_000_000
+)
+
+var errEncodeLimitExceeded = errors.New("encoded image exceeds size limit")
+
+type limitedBuffer struct {
+	buf   bytes.Buffer
+	limit int
+}
+
+func (w *limitedBuffer) Write(p []byte) (int, error) {
+	if w.limit > 0 && w.buf.Len()+len(p) > w.limit {
+		return 0, errEncodeLimitExceeded
+	}
+	return w.buf.Write(p)
+}
 
 type annotateKind int
 
@@ -146,6 +164,45 @@ func viewAnnotateTextOp(op annotateOp, sx, sy float32) {
 	)
 }
 
+func drawAnnotateTextOp(p *ui.Painter, op annotateOp, sx, sy float32) {
+	if op.text == "" {
+		return
+	}
+	size := max(float32(1), op.size*sx)
+	strokeW := max(float32(1), size*0.18)
+	strokeCol := annotateTextStrokeColor(op.color)
+	attrs := style.Of(
+		style.FontSize(size),
+		style.FontWeight(theme.WeightSemibold),
+		style.LineHeight(theme.LineTight),
+	)
+	layout := p.ShapeText(op.text, attrs, 0)
+	x, y := op.at.X*sx, op.at.Y*sy
+	rad := strokeW * 0.5
+	for i := range 8 {
+		ang := float64(i) * math.Pi / 4
+		p.Text(layout, x+float32(math.Cos(ang))*rad, y+float32(math.Sin(ang))*rad, strokeCol)
+	}
+	p.Text(layout, x, y, op.color)
+}
+
+func snapshotBaseImage(src ui.ImageSource, natW, natH float32) ui.ImageSource {
+	if src == nil {
+		return nil
+	}
+	if _, ok := src.(*ui.Bitmap); ok && max(natW, natH) < 2*annotateMaxExportSide {
+		return src
+	}
+	outW, outH := clampExportSize(int(math.Round(float64(natW))), int(math.Round(float64(natH))))
+	if outW <= 0 || outH <= 0 {
+		return src
+	}
+	base := ui.RenderDraw(outW, outH, 1, func(p *ui.Painter, r ui.Rect) {
+		p.Image(src, r, ui.FillBox)
+	})
+	return ui.NewBitmap(base)
+}
+
 func clampExportSize(natW, natH int) (int, int) {
 	if natW <= 0 || natH <= 0 {
 		return 0, 0
@@ -167,42 +224,19 @@ func renderAnnotatedImage(src ui.ImageSource, natW, natH float32, ops []annotate
 	}
 	scaleX := float32(outW) / natW
 	scaleY := float32(outH) / natH
-	wLen := style.Px(float32(outW))
-	hLen := style.Px(float32(outH))
-	return ui.Render(func() {
-		ui.Box().Style(
-			style.Width(wLen),
-			style.Height(hLen),
-			style.Overflow(style.Clip),
-		).Children(func() {
-			if src != nil {
-				ui.Image(func() ui.ImageSource { return src }).Fit(ui.FillBox).Style(
-					style.Position(style.Absolute),
-					style.Left(0),
-					style.Top(0),
-					style.Width(wLen),
-					style.Height(hLen),
-				)
+	return ui.RenderDraw(outW, outH, 1, func(p *ui.Painter, r ui.Rect) {
+		if src != nil {
+			p.Image(src, r, ui.FillBox)
+		}
+		for _, op := range ops {
+			switch op.kind {
+			case annotateOpStroke, annotateOpArrow:
+				drawAnnotateOp(p, r, op, scaleX, scaleY)
+			case annotateOpText:
+				drawAnnotateTextOp(p, op, scaleX, scaleY)
 			}
-			for _, op := range ops {
-				cur := op
-				switch cur.kind {
-				case annotateOpStroke, annotateOpArrow:
-					ui.Box().Style(
-						style.Position(style.Absolute),
-						style.Left(0),
-						style.Top(0),
-						style.Width(wLen),
-						style.Height(hLen),
-					).Draw(func(p *ui.Painter, r ui.Rect) {
-						drawAnnotateOp(p, r, cur, scaleX, scaleY)
-					})
-				case annotateOpText:
-					viewAnnotateTextOp(cur, scaleX, scaleY)
-				}
-			}
-		})
-	}, outW, outH, 1)
+		}
+	})
 }
 
 func flattenOnWhite(rgba *image.RGBA) *image.RGBA {
@@ -213,20 +247,91 @@ func flattenOnWhite(rgba *image.RGBA) *image.RGBA {
 	return flat
 }
 
-func encodeAnnotatedImage(rgba *image.RGBA, maxBytes int) (string, []byte, error) {
-	if rgba == nil {
-		return "", nil, session.ErrAttachmentEmpty
+func looksPhotographic(rgba *image.RGBA) bool {
+	b := rgba.Bounds()
+	w, h := b.Dx(), b.Dy()
+	if w < 16 || h < 16 {
+		return false
 	}
-	var pngBuf bytes.Buffer
-	if err := png.Encode(&pngBuf, rgba); err == nil && pngBuf.Len() <= maxBytes {
-		return "image/png", pngBuf.Bytes(), nil
-	}
-	flat := flattenOnWhite(rgba)
-	for _, quality := range []int{90, 80} {
-		var jpgBuf bytes.Buffer
-		if err := jpeg.Encode(&jpgBuf, flat, &jpeg.Options{Quality: quality}); err == nil && jpgBuf.Len() <= maxBytes {
-			return "image/jpeg", jpgBuf.Bytes(), nil
+	rowStep := max(1, h/24)
+	colStep := max(1, w/48)
+	samples := 0
+	changes := 0
+	for y := 0; y < h; y += rowStep {
+		row := y * rgba.Stride
+		for x := 0; x+colStep < w; x += colStep {
+			i0 := row + x*4
+			i1 := row + (x+colStep)*4
+			dr := int(rgba.Pix[i0]) - int(rgba.Pix[i1])
+			dg := int(rgba.Pix[i0+1]) - int(rgba.Pix[i1+1])
+			db := int(rgba.Pix[i0+2]) - int(rgba.Pix[i1+2])
+			if dr < 0 {
+				dr = -dr
+			}
+			if dg < 0 {
+				dg = -dg
+			}
+			if db < 0 {
+				db = -db
+			}
+			if dr+dg+db > 6 {
+				changes++
+			}
+			samples++
 		}
 	}
-	return "", nil, session.ErrAttachmentTooLarge
+	return samples > 0 && float64(changes)/float64(samples) >= 0.35
+}
+
+func encodeJPEGWithinLimit(img image.Image, maxBytes int) ([]byte, bool) {
+	for _, quality := range []int{90, 80} {
+		var jpgBuf bytes.Buffer
+		if err := jpeg.Encode(&jpgBuf, img, &jpeg.Options{Quality: quality}); err == nil && jpgBuf.Len() <= maxBytes {
+			return jpgBuf.Bytes(), true
+		}
+	}
+	return nil, false
+}
+
+func encodePNGWithinLimit(img image.Image, maxBytes int, level png.CompressionLevel) ([]byte, bool) {
+	enc := png.Encoder{CompressionLevel: level}
+	lw := limitedBuffer{limit: maxBytes}
+	if err := enc.Encode(&lw, img); err == nil {
+		return lw.buf.Bytes(), true
+	}
+	return nil, false
+}
+
+func encodeAnnotatedResult(rgba *image.RGBA, maxBytes int) (string, []byte, *image.RGBA, error) {
+	if rgba == nil {
+		return "", nil, nil, session.ErrAttachmentEmpty
+	}
+	opaque := rgba.Opaque()
+	pixels := rgba.Bounds().Dx() * rgba.Bounds().Dy()
+	if opaque && pixels >= annotateFastJPEGPixels && looksPhotographic(rgba) {
+		if data, ok := encodeJPEGWithinLimit(rgba, maxBytes); ok {
+			return "image/jpeg", data, rgba, nil
+		}
+		return "", nil, nil, session.ErrAttachmentTooLarge
+	}
+	level := png.DefaultCompression
+	if pixels >= annotateFastJPEGPixels {
+		level = png.BestSpeed
+	}
+	if data, ok := encodePNGWithinLimit(rgba, maxBytes, level); ok {
+		return "image/png", data, rgba, nil
+	}
+	flat := rgba
+	if !opaque {
+		flat = flattenOnWhite(rgba)
+	}
+	if data, ok := encodeJPEGWithinLimit(flat, maxBytes); ok {
+		return "image/jpeg", data, flat, nil
+	}
+	return "", nil, nil, session.ErrAttachmentTooLarge
+}
+
+func encodeAnnotatedImage(rgba *image.RGBA, maxBytes int) (string, []byte, error) {
+	mimeType, data, _, err := encodeAnnotatedResult(rgba, maxBytes)
+	return mimeType, data, err
 }

@@ -518,7 +518,9 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 				ui.Show(func() bool {
 					return st.canAnnotateLightboxImage(st.currentLightboxImage())
 				}, func() {
-					viewLightboxControl("lightbox-annotate", locales.LightboxAnnotate(), "pencil", isDiagram, func() {
+					viewLightboxControlDisabled("lightbox-annotate", locales.LightboxAnnotate(), "pencil", isDiagram, func() bool {
+						return source().src == nil
+					}, func() {
 						shown := ui.Untrack(source)
 						if shown.src == nil {
 							return

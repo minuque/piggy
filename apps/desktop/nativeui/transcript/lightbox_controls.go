@@ -189,7 +189,7 @@ func viewLightboxToolIcon(key, label, icon string, color, hoverBg style.Color, o
 	})
 }
 
-func viewLightboxControlWith(key, label string, isDiagram func() bool, renderIcon func(b ui.Element, fg style.Color), onClick func()) ui.Element {
+func viewLightboxControlWithDisabled(key, label string, isDiagram, disabled func() bool, renderIcon func(b ui.Element, fg style.Color), onClick func()) ui.Element {
 	wrap := ui.Box()
 	wrap.Children(func() {
 		ui.DynamicOn(isDiagram, func(diagram bool) {
@@ -203,10 +203,14 @@ func viewLightboxControlWith(key, label string, isDiagram func() bool, renderIco
 				borderCol = style.Palette.Border
 				fg = style.Palette.Text
 			}
+			isDisabled := func() bool {
+				return disabled != nil && disabled()
+			}
 			b := ui.ButtonBase().
 				Key(key).
 				Label(label).
 				Tooltip(label).
+				Disabled(isDisabled).
 				Style(
 					style.Width(theme.ControlXL),
 					style.Height(theme.ControlXL),
@@ -217,7 +221,18 @@ func viewLightboxControlWith(key, label string, isDiagram func() bool, renderIco
 					style.BorderWidth(1),
 					style.BorderColor(borderCol),
 					style.Hover(style.Background(hoverBg)),
-					style.Cursor(style.CursorPointer),
+					style.Cursor(func() style.CursorShape {
+						if isDisabled() {
+							return style.CursorDefault
+						}
+						return style.CursorPointer
+					}),
+					style.Opacity(func() float32 {
+						if isDisabled() {
+							return 0.42
+						}
+						return 1
+					}),
 				).
 				OnClick(onClick)
 			b.Children(func() {
@@ -228,8 +243,18 @@ func viewLightboxControlWith(key, label string, isDiagram func() bool, renderIco
 	return wrap
 }
 
+func viewLightboxControlWith(key, label string, isDiagram func() bool, renderIcon func(b ui.Element, fg style.Color), onClick func()) ui.Element {
+	return viewLightboxControlWithDisabled(key, label, isDiagram, nil, renderIcon, onClick)
+}
+
 func viewLightboxControl(key, label, icon string, isDiagram func() bool, onClick func()) ui.Element {
 	return viewLightboxControlWith(key, label, isDiagram, func(b ui.Element, fg style.Color) {
+		theme.GlyphFor(b, icon, theme.IconXL, fg)
+	}, onClick)
+}
+
+func viewLightboxControlDisabled(key, label, icon string, isDiagram, disabled func() bool, onClick func()) ui.Element {
+	return viewLightboxControlWithDisabled(key, label, isDiagram, disabled, func(b ui.Element, fg style.Color) {
 		theme.GlyphFor(b, icon, theme.IconXL, fg)
 	}, onClick)
 }
