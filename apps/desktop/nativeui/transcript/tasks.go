@@ -18,7 +18,7 @@ import (
 func taskIndicator(status string) {
 	switch status {
 	case "running":
-		theme.StaticIcon("circle-dashed", theme.IconMD, theme.Cyan).Style(theme.TextIcon(theme.TextMD))
+		kit.Spinner(theme.IconMD, theme.Cyan).Style(theme.TextIcon(theme.TextMD))
 	case "completed":
 		theme.StaticIcon("check", theme.IconMD, style.Palette.Success).Style(theme.TextIcon(theme.TextMD))
 	case "failed":

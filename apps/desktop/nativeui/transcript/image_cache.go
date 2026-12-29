@@ -109,6 +109,10 @@ func (s *State) lightboxImages(specs []ToolThumbSpec) []LightboxImage {
 }
 
 func (s *State) OpenLightbox(images []LightboxImage, index int) {
+	s.OpenLightboxFrom(images, index, ui.Rect{})
+}
+
+func (s *State) OpenLightboxFrom(images []LightboxImage, index int, origin ui.Rect) {
 	if len(images) == 0 {
 		return
 	}
@@ -118,6 +122,7 @@ func (s *State) OpenLightbox(images []LightboxImage, index int) {
 	if index >= len(images) {
 		index = len(images) - 1
 	}
+	s.LightboxOrigin = origin
 	s.LightboxImages.Set(images)
 	s.LightboxIndex.Set(index)
 	s.LightboxOpen.Set(true)
@@ -127,6 +132,7 @@ func (s *State) CloseLightbox() {
 	s.LightboxOpen.Set(false)
 	s.LightboxImages.Set(nil)
 	s.LightboxIndex.Set(0)
+	s.LightboxOrigin = ui.Rect{}
 }
 
 func (s *State) StepLightbox(delta int) {

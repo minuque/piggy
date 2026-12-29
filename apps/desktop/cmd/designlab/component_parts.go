@@ -417,6 +417,7 @@ func tabParts() []labPart {
 						items.Set(next)
 					},
 					Content: func(t labTab, on bool) { kit.PanelTabTitle(t.title, on, labNarrowWidth) },
+					FadeBg:  func() s.Color { return theme.SurfaceCard },
 				})
 			})
 		}

@@ -66,7 +66,7 @@ func viewImage(c Context, p imageProps) {
 	})
 	ui.Loading(func() {
 		ui.Box().Role(ui.RoleImage).Label(p.Alt).Style(frame(), style.Background(theme.SurfaceCard), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
-			theme.StaticIcon("circle-dashed", theme.IconMD, theme.Cyan)
+			kit.Spinner(theme.IconMD, theme.Cyan)
 		})
 	}, func() {
 		ui.Dynamic(func() {

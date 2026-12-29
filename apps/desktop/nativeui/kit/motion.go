@@ -78,6 +78,14 @@ func reduceMotion() bool {
 }
 
 func CollapseMotion() style.Attr {
+	if reduceMotion() {
+		return style.Of(
+			style.Overflow(style.Clip),
+			ui.Animate(RowFadeTx),
+			style.Enter(style.Opacity(0)),
+			style.Exit(style.Opacity(0)),
+		)
+	}
 	return style.Of(
 		style.Overflow(style.Clip),
 		ui.Animate(CollapseTx),
@@ -107,20 +115,45 @@ func PopoverMotion(side ui.Side) style.Attr {
 			style.Exit(style.Opacity(0)),
 		)
 	}
-	dy := float32(-5)
-	if side == ui.SideTop {
-		dy = 5
+	switch side {
+	case ui.SideTop:
+		return style.Of(
+			style.Origin(0.5, 1),
+			ui.Animate(PopoverTx),
+			style.Enter(style.Opacity(0), style.Y(4), style.ScaleX(0.98), style.ScaleY(0.96)),
+			style.Exit(style.Opacity(0), style.Y(2), style.Scale(0.98)),
+		)
+	case ui.SideRight:
+		return style.Of(
+			style.Origin(0, 0.5),
+			ui.Animate(PopoverTx),
+			style.Enter(style.Opacity(0), style.X(-4), style.ScaleX(0.96), style.ScaleY(0.98)),
+			style.Exit(style.Opacity(0), style.X(-2), style.Scale(0.98)),
+		)
+	case ui.SideLeft:
+		return style.Of(
+			style.Origin(1, 0.5),
+			ui.Animate(PopoverTx),
+			style.Enter(style.Opacity(0), style.X(4), style.ScaleX(0.96), style.ScaleY(0.98)),
+			style.Exit(style.Opacity(0), style.X(2), style.Scale(0.98)),
+		)
+	default:
+		return style.Of(
+			style.Origin(0.5, 0),
+			ui.Animate(PopoverTx),
+			style.Enter(style.Opacity(0), style.Y(-4), style.ScaleX(0.98), style.ScaleY(0.96)),
+			style.Exit(style.Opacity(0), style.Y(-2), style.Scale(0.98)),
+		)
 	}
-	return style.Of(
-		ui.Animate(PopoverTx),
-		style.Enter(style.Opacity(0), style.Y(dy), style.Scale(0.99)),
-		style.Exit(style.Opacity(0), style.Y(dy/2)),
-	)
 }
 
 func DialogBackdropMotion() style.Attr {
+	tx := DialogBackdropTx
+	if reduceMotion() {
+		tx = RowFadeTx
+	}
 	return style.Of(
-		ui.Animate(DialogBackdropTx),
+		ui.Animate(tx),
 		style.Enter(style.Opacity(0)),
 		style.Exit(style.Opacity(0)),
 	)
@@ -138,6 +171,36 @@ func DialogPanelMotion() style.Attr {
 		ui.Animate(DialogPanelTx),
 		style.Enter(style.Opacity(0), style.Scale(0.97)),
 		style.Exit(style.Opacity(0), style.Scale(0.98)),
+	)
+}
+
+func lightboxOriginPoint(origin ui.Rect, win ui.Size) (float32, float32, bool) {
+	if origin.W <= 0 || origin.H <= 0 || win.Width <= 0 || win.Height <= 0 {
+		return 0.5, 0.5, false
+	}
+	ox := (origin.X + origin.W/2) / win.Width
+	oy := (origin.Y + origin.H/2) / win.Height
+	return min(float32(0.92), max(float32(0.08), ox)), min(float32(0.92), max(float32(0.08), oy)), true
+}
+
+func LightboxStageMotion(origin ui.Rect, win ui.Size) style.Attr {
+	if reduceMotion() {
+		return style.Of(
+			ui.Animate(RowFadeTx),
+			style.Enter(style.Opacity(0)),
+			style.Exit(style.Opacity(0)),
+		)
+	}
+	ox, oy, anchored := lightboxOriginPoint(origin, win)
+	enterScale, exitScale := float32(0.95), float32(0.97)
+	if anchored {
+		enterScale, exitScale = 0.86, 0.90
+	}
+	return style.Of(
+		style.Origin(ox, oy),
+		ui.Animate(DialogPanelTx),
+		style.Enter(style.Opacity(0), style.Scale(enterScale)),
+		style.Exit(style.Opacity(0), style.Scale(exitScale)),
 	)
 }
 

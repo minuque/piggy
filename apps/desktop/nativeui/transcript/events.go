@@ -424,15 +424,6 @@ func viewAlertRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 	})
 }
 
-func viewRetrySpinner(st *State) {
-	ui.DynamicOn(st.Activity.Get, func(act *gateway.SessionActivity) {
-		if act == nil || act.Kind != "retry" {
-			return
-		}
-		theme.StaticIcon("circle-dashed", theme.IconMD, theme.Cyan)
-	})
-}
-
 func viewRetryRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlot) {
 	ui.Dynamic(func() {
 		row := slot.Row.Get()

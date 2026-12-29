@@ -48,7 +48,11 @@ func viewPreviewHeader(ts *theme.ThemeState, st *State, itemMemo *ui.Memo[sessio
 		style.NoShrink(true),
 	).Children(func() {
 		icon, tone := workStatusIcon(item.Status)
-		theme.StaticIcon(icon, theme.IconLG, tone).Style(theme.TextIcon(theme.TextLG), style.NoShrink(true))
+		if icon == "circle-dashed" {
+			kit.Spinner(theme.IconLG, tone).Style(theme.TextIcon(theme.TextLG), style.NoShrink(true))
+		} else {
+			theme.StaticIcon(icon, theme.IconLG, tone).Style(theme.TextIcon(theme.TextLG), style.NoShrink(true))
+		}
 		kit.CutTip(ui.Text(item.Title).Style(
 			theme.Text(theme.TextLG),
 			style.FontWeight(theme.WeightSemibold),
@@ -164,7 +168,11 @@ func viewPreviewStatusBox(ts *theme.ThemeState, status session.WorkItemStatus, t
 		style.Background(bg),
 	).Children(func() {
 		ui.Box().Style(style.NoShrink(true), style.Padding(theme.SpaceHalf, 0)).Children(func() {
-			theme.StaticIcon(icon, theme.IconMD, fg).Style(theme.TextIcon(theme.TextMD))
+			if icon == "circle-dashed" {
+				kit.Spinner(theme.IconMD, fg).Style(theme.TextIcon(theme.TextMD))
+			} else {
+				theme.StaticIcon(icon, theme.IconMD, fg).Style(theme.TextIcon(theme.TextMD))
+			}
 		})
 		ui.Text(text).Selectable().Style(
 			style.Font(ts.BodyFont),
@@ -207,7 +215,11 @@ func viewPreviewActivity(ts *theme.ThemeState, item session.WorkItem) {
 					).Children(func() {
 						if current {
 							icon, col := workStatusIcon(item.Status)
-							theme.StaticIcon(icon, theme.IconMD, col).Style(theme.TextIcon(theme.TextMD))
+							if icon == "circle-dashed" {
+								kit.Spinner(theme.IconMD, col).Style(theme.TextIcon(theme.TextMD))
+							} else {
+								theme.StaticIcon(icon, theme.IconMD, col).Style(theme.TextIcon(theme.TextMD))
+							}
 							return
 						}
 						ui.Box().Style(

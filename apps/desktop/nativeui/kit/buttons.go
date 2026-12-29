@@ -165,6 +165,10 @@ func SmallGhostButton(label string) ui.Element {
 	return labelButton(label).Style(ghostMaterial(ui.Current(), ButtonSmall)...)
 }
 
+func SpinningReload(size float32, col s.Color, busy func() bool) ui.Element {
+	return spinningReloadGlyph(size, col, busy)
+}
+
 func spinningReloadGlyph(size float32, col s.Color, busy func() bool) ui.Element {
 	svg := theme.GlyphSVG("rotate-cw")
 	return ui.Box().Role(ui.RoleNone).Style(

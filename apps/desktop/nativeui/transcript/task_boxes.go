@@ -298,7 +298,11 @@ func viewTaskBoxRowWithDialog(ts *theme.ThemeState, st *State, hub *session.Hub,
 		}, func(t trailing) {
 			icon, col := workStatusIcon(t.status)
 			if !t.canStop {
-				theme.StaticIcon(icon, theme.IconMD, col).Style(theme.TextIcon(theme.TextMD))
+				if icon == "circle-dashed" {
+					kit.Spinner(theme.IconMD, col).Style(theme.TextIcon(theme.TextMD))
+				} else {
+					theme.StaticIcon(icon, theme.IconMD, col).Style(theme.TextIcon(theme.TextMD))
+				}
 				return
 			}
 			kit.StatusAction(icon, col, "square", locales.ComposerStop(), style.Palette.Danger).

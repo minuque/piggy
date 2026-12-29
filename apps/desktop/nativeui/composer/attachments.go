@@ -236,7 +236,8 @@ func viewImageAttachment(st *State, hub *session.Hub, act Actions, a session.Sta
 		if failed {
 			btnKey = "att-retry:" + a.Key
 		}
-		btn := ui.ButtonBase().Key(btnKey).Label(label).Tooltip(tip).Style(
+		var btn ui.Element
+		btn = ui.ButtonBase().Key(btnKey).Label(label).Tooltip(tip).Style(
 			s.Width(attachmentThumb),
 			s.Height(attachmentThumb),
 			s.Radius(theme.RadiusLG),
@@ -254,7 +255,7 @@ func viewImageAttachment(st *State, hub *session.Hub, act Actions, a session.Sta
 				return
 			}
 			if i, ok := pv.index[a.Key]; ok && act.PreviewImages != nil {
-				act.PreviewImages(pv.items, i)
+				act.PreviewImages(pv.items, i, btn.Bounds())
 			}
 		})
 		btn.Children(func() {
@@ -273,7 +274,7 @@ func viewImageAttachment(st *State, hub *session.Hub, act Actions, a session.Sta
 					s.Align(s.Center),
 					s.Background(theme.SurfaceCard.Alpha(0.55)),
 				).PassThrough(true).Children(func() {
-					theme.StaticIcon("circle-dashed", theme.IconLG, theme.Cyan)
+					kit.Spinner(theme.IconLG, theme.Cyan)
 				})
 			case failed:
 				ui.Box().Style(

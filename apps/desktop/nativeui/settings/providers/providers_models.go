@@ -282,15 +282,15 @@ func viewProviderModelRow(ts *theme.ThemeState, st *State, hub *session.Hub, pro
 			favBtn.Children(func() {
 				theme.GlyphFor(favBtn, "star", theme.IconMD, favCol)
 			})
-			testBtn := kit.SquareButton(locales.ProviderTestModel(), theme.ControlMD).Key("ptestm:" + prov.ID + ":" + model.ID).Disabled(!model.Enabled || testing).OnClick(func() {
+			testBtn := kit.SquareButton(locales.ProviderTestModel(), theme.ControlMD).Key("ptestm:" + prov.ID + ":" + model.ID).Disabled(testing).OnClick(func() {
 				testProviderConnection(st, hub, prov.ID, model.ID, title)
 			})
 			testBtn.Children(func() {
-				col := s.Palette.TextMuted
 				if testing {
-					col = theme.Cyan
+					kit.Spinner(theme.IconMD, theme.Cyan)
+					return
 				}
-				theme.GlyphFor(testBtn, "link", theme.IconLG, col)
+				theme.StaticIconFor(testBtn, "zap", theme.IconMD, s.Palette.TextMuted, s.Palette.Text)
 			})
 			en := ui.NewSignal(model.Enabled)
 			ui.Switch(en, "").Key("men:" + prov.ID + ":" + model.ID).Label(locales.ProviderModelEnabled(title)).OnChange(func() {

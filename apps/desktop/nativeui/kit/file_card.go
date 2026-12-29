@@ -55,7 +55,7 @@ func FileCard(el ui.Element, spec FileCardSpec) ui.Element {
 		).Children(func() {
 			switch {
 			case spec.Busy:
-				theme.StaticIcon("circle-dashed", theme.IconLG, theme.Cyan)
+				Spinner(theme.IconLG, theme.Cyan)
 			case spec.Failed:
 				theme.StaticIcon("circle-alert", theme.IconLG, s.Palette.Danger)
 			default:

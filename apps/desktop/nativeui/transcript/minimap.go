@@ -2,6 +2,7 @@ package transcript
 
 import (
 	"strings"
+	"time"
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -10,13 +11,15 @@ import (
 )
 
 const (
-	minimapMinItems = 2
-	minimapPitch    = 8
-	minimapWidth    = 28
-	minimapStrip    = 24
-	minimapLeft     = 12
-	minimapNav      = 26
-	minimapPreview  = 400
+	minimapMinItems     = 2
+	minimapPitch        = 8
+	minimapWidth        = 28
+	minimapStrip        = 24
+	minimapLeft         = 12
+	minimapNav          = 26
+	minimapPreview      = 400
+	minimapTooltipDelay = 500 * time.Millisecond
+	minimapTooltipWarm  = 400 * time.Millisecond
 )
 
 var minimapTx = &ui.Transition{
@@ -144,12 +147,24 @@ func viewMinimap(st *State, p *SessionPane, size ui.Reader[ui.Size], bottomInset
 			st.flashRow(p, list[k].ID)
 		}
 
-		stage := ui.Box().Key("transcript-minimap").Style(
+		c := ui.Current()
+		minimapTheme := func() *ui.Theme {
+			base := c.Theme()
+			if base == nil {
+				return nil
+			}
+			derived := *base
+			derived.TooltipDelay = minimapTooltipDelay
+			derived.TooltipWarm = minimapTooltipWarm
+			return &derived
+		}
+		stage := ui.Themed(minimapTheme).Key("transcript-minimap").Style(
 			style.Position(style.Absolute),
 			style.Left(minimapLeft),
 			style.Top(func() float32 { return (avail()-railH())/2 - minimapNav }),
 			style.Width(minimapWidth),
 			style.Height(func() float32 { return railH() + 2*minimapNav }),
+			style.Background(style.Transparent),
 		).OnHover(func(in bool) {
 			stageHover.Set(in)
 			if !in {

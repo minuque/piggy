@@ -110,7 +110,11 @@ func viewMcpLoginPanel(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 		s.BorderColor(s.Palette.Border),
 	).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-			theme.StaticIcon(statusIcon, theme.IconMD, statusCol).Style(theme.TextIcon(theme.TextMD))
+			if statusIcon == "circle-dashed" {
+				kit.Spinner(theme.IconMD, statusCol).Style(theme.TextIcon(theme.TextMD))
+			} else {
+				theme.StaticIcon(statusIcon, theme.IconMD, statusCol).Style(theme.TextIcon(theme.TextMD))
+			}
 			ui.Text(statusText).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium), s.TextColor(statusCol), s.Grow(1))
 			kit.SecondaryButton(locales.CommonCancel()).Key("mcp-login-cancel").OnClick(func() {
 				resetMcpLogin(st, hub)

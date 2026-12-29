@@ -8,6 +8,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -83,7 +84,7 @@ func viewShellRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 						style.NoShrink(true),
 					).Children(func() {
 						if running {
-							theme.StaticIcon("circle-dashed", theme.IconMD, theme.Cyan).Style(theme.InlineIcon(ts.ProcessSize))
+							kit.Spinner(theme.IconMD, theme.Cyan).Style(theme.InlineIcon(ts.ProcessSize))
 						}
 						if it.ExcludeFromContext {
 							ui.Text(locales.ShellExcluded()+" · ").Style(

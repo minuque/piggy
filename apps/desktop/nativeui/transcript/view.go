@@ -253,7 +253,7 @@ func ScrollToEndButton(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				)...).
 				OnClick(st.ScrollToEnd)
 			btn.Children(func() {
-				theme.StaticIcon("circle-dashed", theme.IconMD, theme.Cyan).Style(theme.TextIcon(theme.TextSM))
+				kit.Spinner(theme.IconMD, theme.Cyan).Style(theme.TextIcon(theme.TextSM))
 				ui.Text(func() string {
 					if el := session.FormatElapsedShort(hub.RunningSince(hub.ActiveSessionID), st.ClockSig.Get()); el != "" {
 						return locales.SidebarWorking() + " " + el
@@ -311,6 +311,15 @@ func chatLane() ui.Element {
 	return ui.Column().Style(style.Width(style.Fill), style.Align(style.Center))
 }
 
+func viewTurnActivitySpinner(ts *theme.ThemeState, st *State) {
+	kit.SpinnerFunc(theme.IconMD, func() style.Color {
+		if st.IsRetrying() {
+			return style.Palette.Warning
+		}
+		return theme.Cyan
+	}).Style(theme.InlineIcon(ts.ProcessSize))
+}
+
 func viewTurnStatusSlot(ts *theme.ThemeState, st *State, slot *RowSlot) {
 	chatLane().Children(func() {
 		ui.Row().Style(
@@ -320,7 +329,7 @@ func viewTurnStatusSlot(ts *theme.ThemeState, st *State, slot *RowSlot) {
 			style.Align(style.Center),
 			style.TextColor(style.Palette.TextMuted),
 		).Children(func() {
-			viewRetrySpinner(st)
+			viewTurnActivitySpinner(ts, st)
 			kit.LiveNumberText(kit.NumberQuick, func() string { return turnClockText(st, slot) }, true, style.FontSize(ts.ProcessSize), style.SingleLine(true), style.MinWidth(0))
 		})
 	})
@@ -415,7 +424,7 @@ func viewTimelineSlotWithContext(ts *theme.ThemeState, st *State, hub *session.H
 					viewTurnEndNotice(ts, st, hub, slot)
 					ui.Show(slot.Streaming, func() {
 						ui.Row().Style(style.Gap(theme.Space2), style.Align(style.Center), style.Padding(theme.SpaceHalf, 0), style.TextColor(style.Palette.TextMuted), kit.CollapseMotion()).Children(func() {
-							viewRetrySpinner(st)
+							viewTurnActivitySpinner(ts, st)
 							kit.LiveNumberText(kit.NumberQuick, func() string { return turnClockText(st, slot) }, true, style.FontSize(ts.ProcessSize), style.SingleLine(true), style.MinWidth(0))
 						})
 					}, func() {
@@ -546,7 +555,7 @@ func viewOlderHistoryRow(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				}).
 				Children(func() {
 					ui.Show(st.OlderLoading.Get, func() {
-						theme.StaticIcon("circle-dashed", theme.IconMD, theme.Cyan).Style(theme.TextIcon(theme.TextMD))
+						kit.Spinner(theme.IconMD, theme.Cyan).Style(theme.TextIcon(theme.TextMD))
 					}, func() {
 						theme.StaticIcon("rotate-cw", theme.IconMD, style.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
 					})
