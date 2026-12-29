@@ -79,6 +79,9 @@ var (
 	MediaHover      = White.Alpha(0.12)
 	MediaCheckerA   = s.Hex("#1B1D24")
 	MediaCheckerB   = s.Hex("#232630")
+	AnnotateRed     = s.Hex("#EF4444")
+	AnnotateAmber   = s.Hex("#F59E0B")
+	AnnotateGreen   = s.Hex("#22C55E")
 )
 
 func tooltipStyle(fontSize float32) s.Attr {

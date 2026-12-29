@@ -23,6 +23,7 @@ type LightboxImage struct {
 	FileName   string
 	MimeType   string
 	SourceKey  string
+	OnSaveEdit func(mimeType string, data []byte) error
 }
 
 func lightboxSourceKey(raw string) string {

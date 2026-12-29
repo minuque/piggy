@@ -332,7 +332,9 @@ func (w *Workbench) viewSideChat() {
 				composer.View(w.themeState, side.composer, side.hub, composer.Actions{
 					HasPickFiles:  w.pickFiles != nil,
 					PickFiles:     w.pickAndStageSideFiles,
-					PreviewImages: w.previewImages,
+					PreviewImages: func(items []composer.PreviewImage, index int) {
+						w.previewComposerImages(side.hub, items, index)
+					},
 					OpenProviders: func() { w.settings.OpenPage(w.hub) },
 					QuotaWarning:  w.usage.LowQuotaWarning,
 					TrayMaxHeight: func() float32 { return size.Get().Height * 0.5 },

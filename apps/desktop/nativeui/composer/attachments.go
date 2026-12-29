@@ -20,9 +20,19 @@ const (
 )
 
 type stagedPreview struct {
-	refs  []kit.ImageRef
-	names []string
+	items []PreviewImage
 	index map[string]int
+}
+
+func isEditableRasterImage(a session.StagedAttachment) bool {
+	if a.Queued || !session.IsImageMime(a.MimeType) {
+		return false
+	}
+	mt := strings.ToLower(strings.TrimSpace(a.MimeType))
+	if semi := strings.IndexByte(mt, ';'); semi >= 0 {
+		mt = strings.TrimSpace(mt[:semi])
+	}
+	return mt != "image/svg+xml" && mt != "image/svg"
 }
 
 func (st *State) stagedImage(hub *session.Hub, a session.StagedAttachment) (kit.ImageRef, bool) {
@@ -105,9 +115,14 @@ func viewStagedAttachments(st *State, hub *session.Hub, act Actions) {
 		pv := stagedPreview{index: make(map[string]int)}
 		for _, a := range atts {
 			if ref, ok := st.stagedImage(hub, a); ok {
-				pv.index[a.Key] = len(pv.refs)
-				pv.refs = append(pv.refs, ref)
-				pv.names = append(pv.names, a.Name)
+				pv.index[a.Key] = len(pv.items)
+				pv.items = append(pv.items, PreviewImage{
+					Ref:      ref,
+					Name:     a.Name,
+					Key:      a.Key,
+					MimeType: a.MimeType,
+					Editable: isEditableRasterImage(a),
+				})
 			}
 		}
 		for _, a := range atts {
@@ -116,7 +131,7 @@ func viewStagedAttachments(st *State, hub *session.Hub, act Actions) {
 				viewFileAttachment(hub, a)
 				continue
 			}
-			src := st.Images.Thumb(pv.refs[i])
+			src := st.Images.Thumb(pv.items[i].Ref)
 			ui.Loading(func() {
 				viewImageAttachment(st, hub, act, a, nil, pv)
 			}, func() {
@@ -239,7 +254,7 @@ func viewImageAttachment(st *State, hub *session.Hub, act Actions, a session.Sta
 				return
 			}
 			if i, ok := pv.index[a.Key]; ok && act.PreviewImages != nil {
-				act.PreviewImages(pv.refs, pv.names, i)
+				act.PreviewImages(pv.items, i)
 			}
 		})
 		btn.Children(func() {

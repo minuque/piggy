@@ -237,7 +237,8 @@ func TestUploadFailureAfterSendRestoresFailedAttachment(t *testing.T) {
 
 func TestStageAttachmentCheckedLimitsAndDedup(t *testing.T) {
 	client := &stubUploadClient{}
-	hub := NewHub(client, "", HubHooks{RunUI: func(fn func()) { fn() }})
+	uiQueue := make(chan func(), 64)
+	hub := NewHub(client, "", HubHooks{RunUI: func(fn func()) { uiQueue <- fn }})
 	hub.ActiveSessionID = "s1"
 	hub.Bucket("s1")
 
@@ -271,5 +272,140 @@ func TestStageAttachmentCheckedLimitsAndDedup(t *testing.T) {
 	}
 	if err := hub.StageAttachmentChecked("extra.png", "image/png", "src-extra", []byte("extra")); !errors.Is(err, ErrAttachmentBatchFull) {
 		t.Fatalf("exceeding batch limit should fail, got %v", err)
+	}
+	for range len(hub.Attachments) {
+		select {
+		case fn := <-uiQueue:
+			fn()
+		case <-time.After(2 * time.Second):
+			t.Fatal("timed out draining upload callbacks")
+		}
+	}
+}
+
+type stubUploadAndDiscardClient struct {
+	stubUploadClient
+	discards chan discardCall
+}
+
+func (c *stubUploadAndDiscardClient) DiscardAttachments(_ context.Context, batch string, ids ...string) error {
+	c.discards <- discardCall{batch: batch, ids: ids}
+	return nil
+}
+
+func TestReplaceAttachmentBytesDiscardsOldAndRefreshesKey(t *testing.T) {
+	client := &stubUploadAndDiscardClient{
+		discards: make(chan discardCall, 8),
+	}
+	uiQueue := make(chan func(), 32)
+	hub := NewHub(client, "", HubHooks{RunUI: func(fn func()) { uiQueue <- fn }})
+	hub.ActiveSessionID = "s1"
+	hub.Bucket("s1")
+	drainOne := func() {
+		t.Helper()
+		select {
+		case fn := <-uiQueue:
+			fn()
+		case <-time.After(2 * time.Second):
+			t.Fatal("timed out waiting for UI callback")
+		}
+	}
+
+	orig := []byte("orig-png-bytes")
+	if err := hub.StageAttachmentChecked("shot.png", "image/png", "src-1", orig); err != nil {
+		t.Fatalf("stage failed: %v", err)
+	}
+	drainOne()
+	oldKey := hub.Attachments[0].Key
+	oldID := hub.Attachments[0].ID
+	batch := hub.AttachmentBatch
+	if oldID == "" {
+		t.Fatal("expected first upload to complete")
+	}
+
+	if err := hub.ReplaceAttachmentBytes(oldKey, "shot.png", "image/png", nil); !errors.Is(err, ErrAttachmentEmpty) {
+		t.Fatalf("empty replace should return ErrAttachmentEmpty, got %v", err)
+	}
+	if err := hub.ReplaceAttachmentBytes(oldKey, "shot.png", "image/png", make([]byte, MaxAttachmentImageBytes+1)); !errors.Is(err, ErrAttachmentTooLarge) {
+		t.Fatalf("oversized replace should return ErrAttachmentTooLarge, got %v", err)
+	}
+
+	updated := []byte("updated-jpeg-bytes")
+	if err := hub.ReplaceAttachmentBytes(oldKey, "", "image/jpeg", updated); err != nil {
+		t.Fatalf("replace failed: %v", err)
+	}
+	select {
+	case call := <-client.discards:
+		if call.batch != batch || !slices.Equal(call.ids, []string{oldID}) {
+			t.Fatalf("expected discard of old ID %q in batch %q, got %+v", oldID, batch, call)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("timed out waiting for old attachment discard")
+	}
+	if len(hub.Attachments) != 1 {
+		t.Fatalf("expected 1 attachment, got %d", len(hub.Attachments))
+	}
+	att := hub.Attachments[0]
+	if att.Key == oldKey {
+		t.Fatalf("expected new render cache key, still %q", att.Key)
+	}
+	if att.ID != "" {
+		t.Fatalf("expected remote ID cleared until re-upload completes, got %q", att.ID)
+	}
+	if att.Name != "shot.jpg" || att.MimeType != "image/jpeg" || att.Size != len(updated) {
+		t.Fatalf("unexpected replaced attachment meta: %+v", att)
+	}
+	if att.ContentHash != attachmentHash(updated) {
+		t.Fatalf("expected updated content hash, got %q", att.ContentHash)
+	}
+	if gotKey, gotBytes, gotMime, ok := hub.LocalImage(att.Key); !ok || gotKey != att.Key || gotMime != "image/jpeg" || !slices.Equal(gotBytes, updated) {
+		t.Fatalf("local image mismatch: ok=%v key=%q mime=%q", ok, gotKey, gotMime)
+	}
+	if gotKey, gotBytes, _, ok := hub.LocalImage(oldKey); !ok || gotKey != att.Key || !slices.Equal(gotBytes, updated) {
+		t.Fatalf("old key alias should resolve to new image: ok=%v key=%q", ok, gotKey)
+	}
+	drainOne()
+	if hub.Attachments[0].ID != "att-2" {
+		t.Fatalf("expected re-upload ID att-2, got %q", hub.Attachments[0].ID)
+	}
+
+	release := make(chan struct{})
+	client.mu.Lock()
+	client.hold = []chan struct{}{nil, nil, release}
+	client.mu.Unlock()
+	inflight := []byte("inflight-bytes")
+	if err := hub.ReplaceAttachmentBytes(oldKey, "shot.png", "image/png", inflight); err != nil {
+		t.Fatalf("second replace failed: %v", err)
+	}
+	select {
+	case call := <-client.discards:
+		if call.batch != batch || !slices.Equal(call.ids, []string{"att-2"}) {
+			t.Fatalf("expected att-2 discarded, got %+v", call)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("timed out waiting for att-2 discard")
+	}
+	inFlightKey := hub.Attachments[0].Key
+	final := []byte("final-bytes")
+	if err := hub.ReplaceAttachmentBytes(inFlightKey, "shot.png", "image/png", final); err != nil {
+		t.Fatalf("replace while uploading failed: %v", err)
+	}
+	finalKey := hub.Attachments[0].Key
+	close(release)
+	drainOne()
+	drainOne()
+	select {
+	case call := <-client.discards:
+		if call.batch != batch || !slices.Equal(call.ids, []string{"att-3"}) {
+			t.Fatalf("expected dropped in-flight upload att-3 discarded, got %+v", call)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("timed out waiting for dropped in-flight discard")
+	}
+	if hub.Attachments[0].Key != finalKey || hub.Attachments[0].ID != "att-4" {
+		t.Fatalf("unexpected final attachment state: %+v", hub.Attachments[0])
+	}
+	if !slices.Equal(hub.stagedBytes[finalKey], final) {
+		t.Fatal("expected final staged bytes preserved")
 	}
 }

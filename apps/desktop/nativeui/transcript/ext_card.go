@@ -392,6 +392,7 @@ func viewDiffSummaryCard(ts *theme.ThemeState, st *State, hub *session.Hub, slot
 						st.diffSummaryFileMenu(m, file.Path)
 					})
 					btn.Children(func() {
+						theme.FileIcon(file.Path, false, theme.IconMD).Style(theme.TextIcon(theme.TextSM))
 						ui.Text(file.Path).Style(
 							style.Font(ts.BodyFont),
 							theme.Text(theme.TextSM),

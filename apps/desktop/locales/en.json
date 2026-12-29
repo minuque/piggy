@@ -467,6 +467,22 @@
   "lightboxAttachTooLarge": "Attachment exceeds the {limit} limit",
   "lightboxAttachBatchFull": "Draft attachment limit reached (8 items)",
   "lightboxAttachFailed": "Could not add attachment: {error}",
+  "lightboxAnnotate": "Annotate",
+  "lightboxAnnotateDraw": "Draw (D)",
+  "lightboxAnnotateArrow": "Arrow (A)",
+  "lightboxAnnotateText": "Text (T)",
+  "lightboxAnnotateErase": "Erase (E)",
+  "lightboxAnnotateDone": "Done",
+  "lightboxAnnotateTextPlaceholder": "Type annotation...",
+  "lightboxAnnotateSaved": "Annotation saved",
+  "lightboxAnnotateSaveFailed": "Could not save annotation: {error}",
+  "@lightboxAnnotateSaveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "lightboxGoTo": "Go to image {index}",
   "@lightboxGoTo": {
     "placeholders": {

@@ -13,11 +13,19 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
+type PreviewImage struct {
+	Ref      kit.ImageRef
+	Name     string
+	Key      string
+	MimeType string
+	Editable bool
+}
+
 type Actions struct {
 	HasPickFiles      bool
 	PickFiles         func()
 	RenderContextRing func()
-	PreviewImages     func(refs []kit.ImageRef, names []string, index int)
+	PreviewImages     func(items []PreviewImage, index int)
 	OpenProviders     func()
 	QuotaWarning      func(provider string) (string, bool)
 	OpenGit           func()

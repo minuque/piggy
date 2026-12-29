@@ -116,6 +116,7 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 		panYSig := ui.NewSignal(float32(0))
 		stageWSig := ui.NewSignal(float32(0))
 		stageHSig := ui.NewSignal(float32(0))
+		an := newAnnotateSession()
 
 		resetView := func() {
 			zoomSig.Set(1)
@@ -123,6 +124,7 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 			panYSig.Set(0)
 		}
 		ui.Watch(st.LightboxIndex.Get, func(_, _ int) {
+			an.exit()
 			resetView()
 		})
 
@@ -227,12 +229,36 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 			}
 		})
 
-		ui.Shortcut(0, ui.KeyLeft, func() { st.StepLightbox(-1) })
-		ui.Shortcut(0, ui.KeyRight, func() { st.StepLightbox(1) })
-		ui.Shortcut(0, ui.KeyEqual, func() { setZoom(zoomSig.Peek() * 1.25) })
-		ui.Shortcut(ui.Shift, ui.KeyEqual, func() { setZoom(zoomSig.Peek() * 1.25) })
-		ui.Shortcut(0, ui.KeyMinus, func() { setZoom(zoomSig.Peek() / 1.25) })
-		ui.Shortcut(0, ui.Key0, resetView)
+		ui.Shortcut(0, ui.KeyLeft, func() {
+			if !an.editing.Peek() {
+				st.StepLightbox(-1)
+			}
+		})
+		ui.Shortcut(0, ui.KeyRight, func() {
+			if !an.editing.Peek() {
+				st.StepLightbox(1)
+			}
+		})
+		ui.Shortcut(0, ui.KeyEqual, func() {
+			if !an.editing.Peek() {
+				setZoom(zoomSig.Peek() * 1.25)
+			}
+		})
+		ui.Shortcut(ui.Shift, ui.KeyEqual, func() {
+			if !an.editing.Peek() {
+				setZoom(zoomSig.Peek() * 1.25)
+			}
+		})
+		ui.Shortcut(0, ui.KeyMinus, func() {
+			if !an.editing.Peek() {
+				setZoom(zoomSig.Peek() / 1.25)
+			}
+		})
+		ui.Shortcut(0, ui.Key0, func() {
+			if !an.editing.Peek() {
+				resetView()
+			}
+		})
 
 		panel.
 			Key("image-lightbox").
@@ -250,11 +276,16 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 				style.Background(style.Transparent),
 				kit.DialogPanelMotion(),
 			)
+		an.panelEl = panel
 
 		var stage, tools ui.Element
 		var pressedAt ui.Point
 		var pressedOutside bool
 		ui.Column().OnPointer(func(ev ui.PointerEvent) {
+			if an.editing.Peek() {
+				pressedOutside = false
+				return
+			}
 			switch ev.Kind {
 			case ui.PointerPress:
 				pressedAt = ev.Window
@@ -292,6 +323,9 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 					style.Overflow(style.Clip),
 				).
 				OnScroll(func(ev ui.ScrollEvent) bool {
+					if an.editing.Peek() {
+						return false
+					}
 					_, dy := ev.Distance()
 					if dy == 0 {
 						return false
@@ -304,6 +338,9 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 					return true
 				}).
 				OnPointer(func(ev ui.PointerEvent) {
+					if an.editing.Peek() {
+						return
+					}
 					switch ev.Kind {
 					case ui.PointerPress:
 						if ev.Button != 0 {
@@ -415,21 +452,26 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 							Fit(ui.Contain).
 							Key("lightbox-image").
 							Style(style.Width(style.Fill), style.Height(style.Fill))
+						viewAnnotateOverlay(an, shown.src)
 					})
 				})
 			})
 
 			tools = ui.Column().Style(style.Align(style.Center), style.Gap(theme.Space2))
 			tools.Children(func() {
-				ui.Show(func() bool { return len(st.LightboxImages.Get()) > 1 }, func() {
-					viewLightboxFilmstrip(st)
+				ui.Show(func() bool { return !an.editing.Get() }, func() {
+					ui.Show(func() bool { return len(st.LightboxImages.Get()) > 1 }, func() {
+						viewLightboxFilmstrip(st)
+					})
+					viewLightboxToolbar(ts, st, source, currentMetrics, zoomSig, setZoom, resetView)
 				})
-				viewLightboxToolbar(ts, st, source, currentMetrics, zoomSig, setZoom, resetView)
 			})
 		})
 
+		viewAnnotateToolbar(ts, st, c, an, topSafe, source)
+
 		ui.Show(func() bool {
-			return len(st.LightboxImages.Get()) > 1 && st.LightboxIndex.Get() > 0
+			return !an.editing.Get() && len(st.LightboxImages.Get()) > 1 && st.LightboxIndex.Get() > 0
 		}, func() {
 			viewLightboxControl("lightbox-prev", locales.LightboxPrev(), "chevron-left", isDiagram, func() {
 				st.StepLightbox(-1)
@@ -443,7 +485,7 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 
 		ui.Show(func() bool {
 			imgs := st.LightboxImages.Get()
-			return len(imgs) > 1 && st.LightboxIndex.Get() < len(imgs)-1
+			return !an.editing.Get() && len(imgs) > 1 && st.LightboxIndex.Get() < len(imgs)-1
 		}, func() {
 			viewLightboxControl("lightbox-next", locales.LightboxNext(), "chevron-right", isDiagram, func() {
 				st.StepLightbox(1)
@@ -455,22 +497,37 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 			)
 		})
 
-		ui.Row().Style(
-			style.Position(style.Absolute),
-			style.Top(func() style.Length { return style.Px(topSafe()) }),
-			style.Right(16),
-			style.Gap(theme.Space2),
-			style.Align(style.Center),
-		).Children(func() {
-			ui.Show(func() bool {
-				return st.canAttachLightboxImage(st.currentLightboxImage())
-			}, func() {
-				viewLightboxControl("lightbox-add-to-chat", locales.LightboxAddToChat(), "paperclip", isDiagram, func() {
-					st.attachCurrentLightboxImage(c)
+		ui.Show(func() bool { return !an.editing.Get() }, func() {
+			ui.Row().Style(
+				style.Position(style.Absolute),
+				style.Top(func() style.Length { return style.Px(topSafe()) }),
+				style.Right(16),
+				style.Gap(theme.Space2),
+				style.Align(style.Center),
+			).Children(func() {
+				ui.Show(func() bool {
+					return st.canAnnotateLightboxImage(st.currentLightboxImage())
+				}, func() {
+					viewLightboxControl("lightbox-annotate", locales.LightboxAnnotate(), "pencil", isDiagram, func() {
+						shown := ui.Untrack(source)
+						if shown.src == nil {
+							return
+						}
+						natW, natH := ui.ImageSize(shown.src)
+						an.enter(c, natW, natH, resetView)
+					})
 				})
-			})
-			viewLightboxControl("lightbox-close", locales.LightboxClose(), "x", isDiagram, func() {
-				st.CloseLightbox()
+				ui.Show(func() bool {
+					cur := st.currentLightboxImage()
+					return !st.canAnnotateLightboxImage(cur) && st.canAttachLightboxImage(cur)
+				}, func() {
+					viewLightboxControl("lightbox-add-to-chat", locales.LightboxAddToChat(), "paperclip", isDiagram, func() {
+						st.attachCurrentLightboxImage(c)
+					})
+				})
+				viewLightboxControl("lightbox-close", locales.LightboxClose(), "x", isDiagram, func() {
+					st.CloseLightbox()
+				})
 			})
 		})
 	})

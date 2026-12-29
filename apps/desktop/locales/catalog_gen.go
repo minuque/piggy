@@ -3766,6 +3766,114 @@ func (msgs Messages) LightboxAttachFailed(error string) string {
 	return Catalog.Format(msgs.locale, "lightboxAttachFailed", map[string]any{"error": error})
 }
 
+// LightboxAnnotate says "Annotate"
+// in the language the app shows.
+func LightboxAnnotate() string {
+	return Catalog.Say("lightboxAnnotate", nil)
+}
+
+// LightboxAnnotate says "Annotate"
+// in the language of msgs.
+func (msgs Messages) LightboxAnnotate() string {
+	return Catalog.Format(msgs.locale, "lightboxAnnotate", nil)
+}
+
+// LightboxAnnotateDraw says "Draw (D)"
+// in the language the app shows.
+func LightboxAnnotateDraw() string {
+	return Catalog.Say("lightboxAnnotateDraw", nil)
+}
+
+// LightboxAnnotateDraw says "Draw (D)"
+// in the language of msgs.
+func (msgs Messages) LightboxAnnotateDraw() string {
+	return Catalog.Format(msgs.locale, "lightboxAnnotateDraw", nil)
+}
+
+// LightboxAnnotateArrow says "Arrow (A)"
+// in the language the app shows.
+func LightboxAnnotateArrow() string {
+	return Catalog.Say("lightboxAnnotateArrow", nil)
+}
+
+// LightboxAnnotateArrow says "Arrow (A)"
+// in the language of msgs.
+func (msgs Messages) LightboxAnnotateArrow() string {
+	return Catalog.Format(msgs.locale, "lightboxAnnotateArrow", nil)
+}
+
+// LightboxAnnotateText says "Text (T)"
+// in the language the app shows.
+func LightboxAnnotateText() string {
+	return Catalog.Say("lightboxAnnotateText", nil)
+}
+
+// LightboxAnnotateText says "Text (T)"
+// in the language of msgs.
+func (msgs Messages) LightboxAnnotateText() string {
+	return Catalog.Format(msgs.locale, "lightboxAnnotateText", nil)
+}
+
+// LightboxAnnotateErase says "Erase (E)"
+// in the language the app shows.
+func LightboxAnnotateErase() string {
+	return Catalog.Say("lightboxAnnotateErase", nil)
+}
+
+// LightboxAnnotateErase says "Erase (E)"
+// in the language of msgs.
+func (msgs Messages) LightboxAnnotateErase() string {
+	return Catalog.Format(msgs.locale, "lightboxAnnotateErase", nil)
+}
+
+// LightboxAnnotateDone says "Done"
+// in the language the app shows.
+func LightboxAnnotateDone() string {
+	return Catalog.Say("lightboxAnnotateDone", nil)
+}
+
+// LightboxAnnotateDone says "Done"
+// in the language of msgs.
+func (msgs Messages) LightboxAnnotateDone() string {
+	return Catalog.Format(msgs.locale, "lightboxAnnotateDone", nil)
+}
+
+// LightboxAnnotateTextPlaceholder says "Type annotation..."
+// in the language the app shows.
+func LightboxAnnotateTextPlaceholder() string {
+	return Catalog.Say("lightboxAnnotateTextPlaceholder", nil)
+}
+
+// LightboxAnnotateTextPlaceholder says "Type annotation..."
+// in the language of msgs.
+func (msgs Messages) LightboxAnnotateTextPlaceholder() string {
+	return Catalog.Format(msgs.locale, "lightboxAnnotateTextPlaceholder", nil)
+}
+
+// LightboxAnnotateSaved says "Annotation saved"
+// in the language the app shows.
+func LightboxAnnotateSaved() string {
+	return Catalog.Say("lightboxAnnotateSaved", nil)
+}
+
+// LightboxAnnotateSaved says "Annotation saved"
+// in the language of msgs.
+func (msgs Messages) LightboxAnnotateSaved() string {
+	return Catalog.Format(msgs.locale, "lightboxAnnotateSaved", nil)
+}
+
+// LightboxAnnotateSaveFailed says "Could not save annotation: {error}"
+// in the language the app shows.
+func LightboxAnnotateSaveFailed(error string) string {
+	return Catalog.Say("lightboxAnnotateSaveFailed", map[string]any{"error": error})
+}
+
+// LightboxAnnotateSaveFailed says "Could not save annotation: {error}"
+// in the language of msgs.
+func (msgs Messages) LightboxAnnotateSaveFailed(error string) string {
+	return Catalog.Format(msgs.locale, "lightboxAnnotateSaveFailed", map[string]any{"error": error})
+}
+
 // LightboxGoTo says "Go to image {index}"
 // in the language the app shows.
 func LightboxGoTo(index int) string {

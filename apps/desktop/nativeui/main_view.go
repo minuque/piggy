@@ -471,7 +471,9 @@ func (w *Workbench) viewMain() {
 						HasPickFiles:      w.pickFiles != nil,
 						PickFiles:         w.pickAndStageFiles,
 						RenderContextRing: func() { contextview.Ring(w.themeState, w.contextView, w.hub) },
-						PreviewImages:     w.previewImages,
+						PreviewImages: func(items []composer.PreviewImage, index int) {
+							w.previewComposerImages(w.hub, items, index)
+						},
 						OpenProviders:     func() { w.settings.OpenPage(w.hub) },
 						QuotaWarning:      w.usage.LowQuotaWarning,
 						OpenGit: func() {

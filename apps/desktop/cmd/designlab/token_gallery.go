@@ -94,6 +94,9 @@ var colorTokens = []tokenGroup[s.Color]{
 		{"MediaHover", theme.MediaHover},
 		{"MediaCheckerA", theme.MediaCheckerA},
 		{"MediaCheckerB", theme.MediaCheckerB},
+		{"AnnotateRed", theme.AnnotateRed},
+		{"AnnotateAmber", theme.AnnotateAmber},
+		{"AnnotateGreen", theme.AnnotateGreen},
 	}},
 	{"首启引导", []themeToken[s.Color]{
 		{"BrandSkyTop", theme.BrandSkyTop},

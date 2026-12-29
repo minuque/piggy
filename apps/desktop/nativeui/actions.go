@@ -11,7 +11,6 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/composer"
-	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/settings"
 	"github.com/minuque/piggy/apps/desktop/nativeui/sidebar"
@@ -251,10 +250,29 @@ func (w *Workbench) pickAndStageFiles() {
 	}()
 }
 
-func (w *Workbench) previewImages(refs []kit.ImageRef, names []string, index int) {
-	images := make([]transcript.LightboxImage, len(refs))
-	for i, ref := range refs {
-		images[i] = transcript.LightboxImage{Ref: ref, Title: names[i]}
+func (w *Workbench) previewComposerImages(hub *session.Hub, items []composer.PreviewImage, index int) {
+	images := make([]transcript.LightboxImage, len(items))
+	for i, item := range items {
+		img := transcript.LightboxImage{
+			Ref:      item.Ref,
+			Title:    item.Name,
+			FileName: item.Name,
+			MimeType: item.MimeType,
+		}
+		if item.Editable && hub != nil {
+			key := item.Key
+			name := item.Name
+			img.OnSaveEdit = func(mimeType string, data []byte) error {
+				if err := hub.ReplaceAttachmentBytes(key, name, mimeType, data); err != nil {
+					return err
+				}
+				if newKey, _, _, ok := hub.LocalImage(key); ok {
+					key = newKey
+				}
+				return nil
+			}
+		}
+		images[i] = img
 	}
 	w.transcript.OpenLightbox(images, index)
 }
