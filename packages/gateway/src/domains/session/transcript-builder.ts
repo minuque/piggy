@@ -1,6 +1,7 @@
 import type { SessionEntry } from "@earendil-works/pi-coding-agent"
 import {
   ASK_TOOL,
+  SIDECHAT_ENTRY,
   type JsonValue,
   type ModelRef,
   type ThinkingLevel,
@@ -77,10 +78,29 @@ export class TranscriptBuilder {
           toTaskItem(entry.details, entry.id, Date.parse(entry.timestamp)) ?? toSystemItem(entry),
         )
         return
+      case "custom":
+        if (entry.customType === SIDECHAT_ENTRY) {
+          this.reset()
+          return
+        }
+        this.addAskOutcome(entry)
+        this.addSystem(toSystemItem(entry))
+        return
       default:
         this.addAskOutcome(entry)
         this.addSystem(toSystemItem(entry))
     }
+  }
+
+  private reset(): void {
+    this.items.length = 0
+    this.toolCalls.clear()
+    this.outcomes.clear()
+    this.asks.clear()
+    this.selectedThinking = undefined
+    this.current = undefined
+    this.pendingModel = undefined
+    this.pendingThinking = undefined
   }
 
   addStoredTool(

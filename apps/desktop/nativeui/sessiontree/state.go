@@ -17,6 +17,7 @@ type State struct {
 	Loading     *ui.Signal[bool]
 	Busy        *ui.Signal[bool]
 	ConfirmOpen *ui.Signal[bool]
+	hub         *session.Hub
 	sessionID   string
 	loadSeq     uint64
 }
@@ -40,6 +41,7 @@ func (s *State) Show(hub *session.Hub) {
 	if id == "" || session.IsDraftSessionID(id) {
 		return
 	}
+	s.hub = hub
 	s.sessionID = id
 	s.loadSeq++
 	seq := s.loadSeq
@@ -65,13 +67,14 @@ func (s *State) Show(hub *session.Hub) {
 
 func (s *State) Close() {
 	s.loadSeq++
+	s.hub = nil
 	s.ConfirmOpen.Set(false)
 	s.Open.Set(false)
 	s.Busy.Set(false)
 }
 
 func (s *State) SyncActive(hub *session.Hub) {
-	if s.Open.Peek() && hub.ActiveSessionID != s.sessionID {
+	if s.Open.Peek() && (s.hub == nil || s.hub == hub) && hub.ActiveSessionID != s.sessionID {
 		s.Close()
 	}
 }
@@ -91,9 +94,13 @@ func (s *State) Navigate(hub *session.Hub) {
 	if !s.CanNavigate() {
 		return
 	}
+	target := s.hub
+	if target == nil {
+		target = hub
+	}
 	entryID := s.Chosen.Peek()
 	s.Busy.Set(true)
-	hub.NavigateTree(s.sessionID, entryID, s.Summarize.Peek(), func(err error) {
+	target.NavigateTree(s.sessionID, entryID, s.Summarize.Peek(), func(err error) {
 		s.Busy.Set(false)
 		if err == nil {
 			s.Close()

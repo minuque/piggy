@@ -260,6 +260,11 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 									return locales.SidebarShowMore(row.Count)
 								case "session":
 									return st.TitleText(row.Session.ID, row.Title)
+								case "child":
+									if row.ChildKind == ChildSideChat {
+										return st.TitleText(row.ChildID, row.Title)
+									}
+									return row.Title
 								default:
 									return row.Title
 								}

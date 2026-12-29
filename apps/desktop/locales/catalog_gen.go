@@ -5518,6 +5518,18 @@ func (msgs Messages) SideChatNew() string {
 	return Catalog.Format(msgs.locale, "sideChatNew", nil)
 }
 
+// SideChatInheritedContext says "Inherited context from “{title}”"
+// in the language the app shows.
+func SideChatInheritedContext(title string) string {
+	return Catalog.Say("sideChatInheritedContext", map[string]any{"title": title})
+}
+
+// SideChatInheritedContext says "Inherited context from “{title}”"
+// in the language of msgs.
+func (msgs Messages) SideChatInheritedContext(title string) string {
+	return Catalog.Format(msgs.locale, "sideChatInheritedContext", map[string]any{"title": title})
+}
+
 // KeybindingToggleSideChat says "Toggle side chat"
 // in the language the app shows.
 func KeybindingToggleSideChat() string {

@@ -9,7 +9,17 @@ import (
 )
 
 func (h *Hub) OpenTree(sessionID string) {
-	if sessionID == "" || IsDraftSessionID(sessionID) || h.Hooks.OnOpenTree == nil {
+	if sessionID == "" || IsDraftSessionID(sessionID) {
+		return
+	}
+	if h.IsSideChat(sessionID) {
+		h.SelectSession(sessionID)
+		if h.side != nil && h.side.Hooks.OnOpenTree != nil {
+			h.side.Hooks.OnOpenTree()
+		}
+		return
+	}
+	if h.Hooks.OnOpenTree == nil {
 		return
 	}
 	h.SelectSession(sessionID)

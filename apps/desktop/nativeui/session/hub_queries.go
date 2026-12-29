@@ -29,7 +29,10 @@ func (h *Hub) AwaitingTurn() bool {
 }
 
 func (h *Hub) CanDeleteSession(id string) bool {
-	return !h.ShouldStayAttached(id) && !h.SideChatRunning(id)
+	if h.ShouldStayAttached(id) || h.SideChatRunning(id) {
+		return false
+	}
+	return h.side == nil || !h.side.ShouldStayAttached(id)
 }
 
 func (h *Hub) IsSessionAwaitingAnswer(id string) bool {

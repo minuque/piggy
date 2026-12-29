@@ -102,8 +102,11 @@ func viewChildRow(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions
 	row.Draw(func(p *ui.Painter, r ui.Rect) {
 		drawTreeBranch(p, r, leadIconSize(ts), !st.treeTails.Get()[item.Key()])
 	})
-	if item.ChildKind == ChildSubagent {
+	switch item.ChildKind {
+	case ChildSubagent:
 		attachSubagentContextMenu(row, st, hub, act, item)
+	case ChildSideChat:
+		attachSideChatContextMenu(row, st, hub, act, item)
 	}
 	row.Children(func() {
 		theme.StaticIconFunc(childIcon(item.ChildKind), theme.IconMD, func() style.Color {
@@ -112,18 +115,31 @@ func viewChildRow(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions
 			}
 			return style.Palette.TextMuted
 		}).Style(theme.InlineIcon(func() float32 { return bodyFontSize(ts) }))
-		clippedText(item.Title,
-			style.FontSize(func() float32 { return bodyFontSize(ts) }),
-			style.FontWeight(theme.WeightRegular),
-			style.TextColor(func() style.Color {
-				if isActive() || hovered.Get() {
-					return style.Palette.Text
-				}
-				return style.Palette.TextMuted
-			}),
-		)
-		trailing(func() {
-			viewChildTrailing(ts, st, hub, act, item, hovered)
+		textColor := func() style.Color {
+			if isActive() || hovered.Get() {
+				return style.Palette.Text
+			}
+			return style.Palette.TextMuted
+		}
+		if item.ChildKind == ChildSideChat {
+			renameableTitle(ts, st, hub, item.ChildID, 26, func() {
+				clippedTitle(st, item.ChildID, item.Title,
+					style.FontSize(func() float32 { return bodyFontSize(ts) }),
+					style.FontWeight(theme.WeightRegular),
+					style.TextColor(textColor),
+				)
+			})
+		} else {
+			clippedText(item.Title,
+				style.FontSize(func() float32 { return bodyFontSize(ts) }),
+				style.FontWeight(theme.WeightRegular),
+				style.TextColor(textColor),
+			)
+		}
+		ui.Show(func() bool { return item.ChildKind != ChildSideChat || st.RenamingSessionID.Get() != item.ChildID }, func() {
+			trailing(func() {
+				viewChildTrailing(ts, st, hub, act, item, hovered)
+			})
 		})
 	})
 }
@@ -138,6 +154,54 @@ func stopSubagent(hub *session.Hub, item RowItem) {
 		work.Kind, work.TaskID = session.WorkBashTask, task
 	}
 	hub.RequestStop(item.ParentID, work)
+}
+
+func stopSideChat(hub *session.Hub, item RowItem) {
+	hub.RequestStop(item.ParentID, session.WorkItem{Kind: session.WorkSubagent, SessionID: item.ChildID, Title: item.Title})
+}
+
+func viewSideChatHoverActions(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, item RowItem) {
+	id := item.ChildID
+	ui.Row().Style(style.Gap(theme.SpaceHalf), style.Align(style.Center), style.NoShrink(true)).Children(func() {
+		borderlessIconAction(ts, "pencil", locales.CommonRename(), "rename-side:"+id, func() {
+			startSideChatRename(st, hub, item)
+		})
+		del := ui.ButtonBase().Key("delete-side:"+id).Label(locales.SidebarDeleteSession()).Tooltip(locales.SidebarDeleteSession()).
+			Disabled(func() bool {
+				st.SessionsRev.Get()
+				return sessionDeleteDisabled(hub, id)
+			}).
+			Style(
+				style.Height(func() float32 { return statusIconSize(ts) + 4 }),
+				style.Padding(0, theme.SpaceHalf),
+				style.Align(style.Center),
+				style.Cursor(style.CursorPointer),
+				style.NoShrink(true),
+			).OnClick(func() {
+			st.RequestDeleteSession(hub, id)
+		})
+		del.Children(func() {
+			ui.Dynamic(func() {
+				theme.StaticIconFor(del, "trash-2", statusIconSize(ts), style.Palette.TextMuted, style.Palette.Danger)
+			})
+		})
+		more := ui.ButtonBase().Key("more-side:"+id).Label(locales.WorkspaceMore()).Tooltip(locales.WorkspaceMore()).Style(
+			style.Height(func() float32 { return statusIconSize(ts) + 4 }),
+			style.Padding(0, theme.SpaceHalf),
+			style.Align(style.Center),
+			style.Cursor(style.CursorPointer),
+			style.NoShrink(true),
+		)
+		more.Children(func() {
+			ui.Dynamic(func() {
+				theme.StaticIconFor(more, "ellipsis", statusIconSize(ts), style.Palette.TextMuted, style.Palette.Text)
+			})
+		})
+		more.Menu(func(m *ui.Menu) {
+			kit.StyleMenu(m)
+			populateSideChatMenu(m, st, hub, act, item)
+		})
+	})
 }
 
 func viewChildTrailing(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, item RowItem, hovered *ui.Signal[bool]) {
@@ -166,7 +230,11 @@ func viewChildTrailing(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 			return hub.IsSessionRunning(item.ChildID)
 		}, func() {
 			stopRowAction(locales.ComposerStop()).Key("stop-side:" + item.ChildID).OnClick(func() {
-				hub.RequestStop(item.ParentID, session.WorkItem{Kind: session.WorkSubagent, SessionID: item.ChildID, Title: item.Title})
+				stopSideChat(hub, item)
+			})
+		}, func() {
+			ui.Show(hovered.Get, func() {
+				viewSideChatHoverActions(ts, st, hub, act, item)
 			})
 		})
 		return

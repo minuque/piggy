@@ -188,6 +188,9 @@ func (w *Workbench) handleGlobalShortcuts() {
 		if w.contextView.HasOpenPopover() {
 			w.contextView.Close()
 		}
+		if w.side != nil && w.side.contextView != nil && w.side.contextView.HasOpenPopover() {
+			w.side.contextView.Close()
+		}
 	})
 	ui.DynamicOn(w.keybindingsSig.Get, func(string) {
 		for k, runs := range matching(func(a keyAction, k ui.KeyShortcut) bool {

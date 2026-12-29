@@ -8,6 +8,7 @@ import {
 import {
   ASK_TOOL,
   GENUI_TOOLS,
+  SIDECHAT_ENTRY,
   type ToolTranscriptItem,
   type TranscriptItem,
 } from "@piggy/protocol"
@@ -106,6 +107,10 @@ class DiskTranscript {
         const { entry } = line
         const mark = turnMark(entry)
 
+        if (entry.type === "custom" && entry.customType === SIDECHAT_ENTRY) {
+          this.stored.clear()
+          this.unfinished = undefined
+        }
         this.builder.add(entry)
         if (mark) this.unfinished = mark.open ? line.id : undefined
       } else this.appendStored(line)

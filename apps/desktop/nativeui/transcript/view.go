@@ -513,7 +513,30 @@ func viewTimelineSlotWithContext(ts *theme.ThemeState, st *State, hub *session.H
 
 	case "history-older":
 		viewOlderHistoryRow(ts, st, hub)
+	case "side-context":
+		viewSideContextRow(ts, slot)
 	}
+}
+
+func viewSideContextRow(ts *theme.ThemeState, slot *RowSlot) {
+	chatLane().Children(func() {
+		ui.Row().Key("side-context-notice").Style(
+			style.MaxWidth(ts.ChatWidthLength),
+			style.Width(style.Fill),
+			style.Align(style.Center),
+			style.Gap(theme.Space3),
+		).Children(func() {
+			ui.Box().Style(style.Grow(1), style.MinWidth(theme.Space4), style.Height(1), style.Background(theme.BorderSubtle))
+			kit.CutTip(ui.Text(slot.Text.Get).Style(
+				theme.Text(theme.TextSM),
+				style.TextColor(style.Palette.TextMuted),
+				style.SingleLine(true),
+				style.MinWidth(0),
+				style.Shrink(1),
+			))
+			ui.Box().Style(style.Grow(1), style.MinWidth(theme.Space4), style.Height(1), style.Background(theme.BorderSubtle))
+		})
+	})
 }
 
 func viewOlderHistoryRow(ts *theme.ThemeState, st *State, hub *session.Hub) {

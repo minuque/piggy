@@ -114,6 +114,25 @@ func (h *Hub) SideParentID(id string) string {
 	return s.SideChatParentID
 }
 
+func (h *Hub) SideInheritedParentTitle(id string) string {
+	parent := h.parent
+	if parent == nil {
+		parent = h
+	}
+	if IsDraftSessionID(id) {
+		return ""
+	}
+	meta, ok := parent.sideChat(id)
+	if !ok || meta.SideChatForkEntryID == "" {
+		return ""
+	}
+	p, ok := parent.SessionByID(meta.SideChatParentID)
+	if !ok {
+		return ""
+	}
+	return parent.SessionTitle(p)
+}
+
 func (h *Hub) ResolveSideChat(parentID, target string) string {
 	if target == NewSideChatTarget {
 		return h.SideDraftID(parentID)

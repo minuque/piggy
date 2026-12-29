@@ -91,7 +91,7 @@ func rowGapTop(hub *session.Hub, rows []*RowSlot, sl *RowSlot, hint int) float32
 	if prev == nil {
 		return 0
 	}
-	if prev.Role == "history-older" {
+	if prev.Role == "history-older" || prev.Role == "side-context" {
 		return theme.Space3
 	}
 	if isUserLikeSlot(sl) {

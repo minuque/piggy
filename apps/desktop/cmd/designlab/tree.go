@@ -202,16 +202,20 @@ func (c *labClient) CreateSideChat(_ context.Context, sessionID, _ string, model
 		return nil, nil, err
 	}
 	now := labNow().UnixMilli()
+	forkEntryID := ""
+	if n := len(src.history); n > 0 {
+		forkEntryID = src.history[n-1].ID
+	}
 	s := &labSession{
 		meta: gateway.SessionMetadata{
-			ID:               c.nextID("side"),
-			CreatedAt:        now,
-			UpdatedAt:        now,
-			Cwd:              src.meta.Cwd,
-			SideChat:         true,
-			SideChatParentID: src.meta.ID,
+			ID:                  c.nextID("side"),
+			CreatedAt:           now,
+			UpdatedAt:           now,
+			Cwd:                 src.meta.Cwd,
+			SideChat:            true,
+			SideChatParentID:    src.meta.ID,
+			SideChatForkEntryID: forkEntryID,
 		},
-		history:  slices.Clone(src.history),
 		phase:    "idle",
 		model:    src.model,
 		thinking: thinkingLevel,

@@ -246,4 +246,81 @@ describe("侧边聊天", () => {
     await rescanned.dispose()
     await rm(`${gw.root}/rescan-title`, { recursive: true, force: true })
   })
+
+  it(
+    "侧聊对话流不混入父会话，且自身超过首屏轮次时可分页加载更早轮次",
+    { timeout: 30_000 },
+    async () => {
+      const main = await gw.session()
+
+      for (let i = 1; i <= 3; i += 1) {
+        gw.on(`父问${i}`, `父答${i}`)
+        await say(main.id, `父问${i}`)
+        await idle(main.id)
+      }
+
+      const { session: shortSide } = await create(main.id)
+
+      gw.on("短侧问", "短侧答")
+      await say(shortSide.id, "短侧问")
+      await idle(shortSide.id)
+
+      const shortLive = await gw.service.sessionTranscript(shortSide.id)
+
+      expect("items" in shortLive).toBe(true)
+      if (!("items" in shortLive)) throw new Error("expected items")
+      expect(shortLive.hasMore).toBe(false)
+      expect(JSON.stringify(shortLive.items)).toContain("短侧问")
+      expect(JSON.stringify(shortLive.items)).not.toContain("父问")
+      expect(JSON.stringify(shortLive.items)).not.toContain("父答")
+
+      const { session: longSide } = await create(main.id)
+
+      for (let i = 1; i <= 12; i += 1) {
+        gw.on(`长侧问${i}`, `长侧答${i}`)
+        await say(longSide.id, `长侧问${i}`)
+        await idle(longSide.id)
+      }
+
+      const firstPage = await gw.service.sessionTranscript(longSide.id)
+
+      expect("items" in firstPage).toBe(true)
+      if (!("items" in firstPage)) throw new Error("expected items")
+      expect(firstPage.hasMore).toBe(true)
+      expect(JSON.stringify(firstPage.items)).toContain("长侧问12")
+      expect(JSON.stringify(firstPage.items)).not.toContain('长侧问1"')
+      expect(JSON.stringify(firstPage.items)).not.toContain("父问")
+
+      const beforeAnchor = `${firstPage.start}:${firstPage.items[0]!.id}`
+      const olderPage = await gw.service.sessionTranscript(longSide.id, { before: beforeAnchor })
+
+      expect("prepend" in olderPage).toBe(true)
+      if (!("prepend" in olderPage)) throw new Error("expected prepend")
+      expect(olderPage.hasMore).toBe(false)
+      expect(JSON.stringify(olderPage.prepend)).toContain("长侧问1")
+      expect(JSON.stringify(olderPage.prepend)).not.toContain("父问")
+      expect(JSON.stringify(olderPage.prepend)).not.toContain("父答")
+
+      const rescanned = new PiHostService({
+        sessionDir: `${gw.root}/sessions`,
+        piggyHome: `${gw.root}/rescan-transcript`,
+      })
+      const diskPage = await rescanned.sessionTranscript(longSide.id)
+
+      expect("items" in diskPage).toBe(true)
+      if (!("items" in diskPage)) throw new Error("expected items")
+      expect(diskPage.hasMore).toBe(true)
+      const diskOlder = await rescanned.sessionTranscript(longSide.id, {
+        before: `${diskPage.start}:${diskPage.items[0]!.id}`,
+      })
+
+      expect("prepend" in diskOlder).toBe(true)
+      if (!("prepend" in diskOlder)) throw new Error("expected prepend")
+      expect(diskOlder.hasMore).toBe(false)
+      expect(JSON.stringify(diskOlder.prepend)).toContain("长侧问1")
+      expect(JSON.stringify(diskOlder.prepend)).not.toContain("父问")
+      await rescanned.dispose()
+      await rm(`${gw.root}/rescan-transcript`, { recursive: true, force: true })
+    },
+  )
 })

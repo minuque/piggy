@@ -38,6 +38,7 @@ type SessionPane struct {
 	slotsByID      map[string]*RowSlot
 	slots          []*RowSlot
 	lead           int
+	leadRole       string
 	timeline       session.Timeline
 	lastSlot       *RowSlot
 	lastSrcLen     int

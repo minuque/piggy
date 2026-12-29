@@ -134,6 +134,9 @@ func (h *Hub) detachFamilies(ids []string) []detachedSession {
 	var visit func(root, id string)
 	visit = func(root, id string) {
 		detach(h, root, id)
+		if h.side != nil {
+			detach(h.side, root, id)
+		}
 		for _, sub := range h.SubagentsOf(id) {
 			visit(root, sub.ID)
 		}
@@ -169,6 +172,11 @@ func (h *Hub) forgetSessions(ids []string) {
 		delete(h.savedDrafts, id)
 		delete(h.Finished, id)
 		delete(h.activeSideChat, id)
+	}
+	for parentID, sideID := range h.activeSideChat {
+		if _, ok := gone[sideID]; ok {
+			delete(h.activeSideChat, parentID)
+		}
 	}
 	deleted := func(s gateway.SessionMetadata) bool {
 		_, ok := gone[s.ID]

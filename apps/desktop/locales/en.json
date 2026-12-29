@@ -711,6 +711,7 @@
   "lineCommentPlaceholder": "Add a line comment…",
   "lineCommentDelete": "Delete comment",
   "sideChatNew": "New side chat",
+  "sideChatInheritedContext": "Inherited context from “{title}”",
   "keybindingToggleSideChat": "Toggle side chat",
   "errForkSession": "Cannot fork the session: {error}",
   "errNavigateTree": "Cannot switch branches: {error}",

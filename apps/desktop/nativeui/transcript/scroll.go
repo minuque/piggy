@@ -50,7 +50,7 @@ func newUserRowsAtEnd(prev, next []*RowSlot) bool {
 	}
 	for i := len(next) - 1; i >= 0; i-- {
 		sl := next[i]
-		if sl.Role == "turn-tail" || sl.Role == "history-older" {
+		if sl.Role == "turn-tail" || sl.Role == "history-older" || sl.Role == "side-context" {
 			continue
 		}
 		if _, ok := known[sl]; ok {
@@ -184,7 +184,7 @@ func rowEnterAttr(p *SessionPane, sl *RowSlot, rootSize ui.Reader[ui.Size], bott
 		return fade
 	}
 	switch sl.Role {
-	case "event", "system", "history-older":
+	case "event", "system", "history-older", "side-context":
 		return fade
 	case "task", "shell", "extension", "ask", "genui":
 		return style.Of(ui.Animate(kit.RowEnterTx), style.Enter(style.Opacity(0), style.Y(8), style.Scale(0.99)))

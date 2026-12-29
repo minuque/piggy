@@ -281,11 +281,25 @@ func (h *Hub) RenameSession(id, name string) {
 					break
 				}
 			}
+			for i := range h.SideChats {
+				if h.SideChats[i].ID == id {
+					h.SideChats[i].SessionName = trimmed
+					break
+				}
+			}
 			if b := h.PeekBucket(id); b != nil && b.Transcript != nil {
 				b.Transcript.Snapshot.Name = trimmed
 			}
 			if h.Transcript != nil && h.Transcript.Snapshot.ID == id {
 				h.Transcript.Snapshot.Name = trimmed
+			}
+			if h.side != nil {
+				if b := h.side.PeekBucket(id); b != nil && b.Transcript != nil {
+					b.Transcript.Snapshot.Name = trimmed
+				}
+				if h.side.Transcript != nil && h.side.Transcript.Snapshot.ID == id {
+					h.side.Transcript.Snapshot.Name = trimmed
+				}
 			}
 			h.emitSessionsChanged()
 			h.emitStateChanged()

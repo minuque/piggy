@@ -275,13 +275,26 @@ func (s *State) SyncRows(hub *session.Hub) {
 	hasExtWorking := strings.TrimSpace(hub.ExtWorkingMessage) != ""
 	showTurnTail := (hub.CurrentPhase() == "turn" || hub.AwaitingTurn() || hasActivity || hasExtWorking) && !lastBusy
 	bucket := hub.PeekBucket(hub.ActiveSessionID)
+	leadRole := ""
+	leadText := ""
+	if len(rows) > 0 {
+		switch {
+		case bucket != nil && bucket.HasMore:
+			leadRole = "history-older"
+		case s.Side:
+			if title := hub.SideInheritedParentTitle(hub.ActiveSessionID); title != "" {
+				leadRole = "side-context"
+				leadText = locales.SideChatInheritedContext(title)
+			}
+		}
+	}
 	lead := 0
-	if bucket != nil && bucket.HasMore && len(rows) > 0 {
+	if leadRole != "" {
 		lead = 1
 	}
 
 	wasHydrated := p.hydrated
-	if lead != p.lead || lead+kept > len(p.slots) {
+	if lead != p.lead || leadRole != p.leadRole || lead+kept > len(p.slots) {
 		kept = 0
 	}
 	same := 0
@@ -289,10 +302,13 @@ func (s *State) SyncRows(hub *session.Hub) {
 		same = lead + kept
 	}
 	p.lead = lead
+	p.leadRole = leadRole
 	old := p.slots[same:]
 	tail := make([]*RowSlot, 0, lead+len(rows)-same+1)
 	if lead > 0 && same == 0 {
-		tail = append(tail, s.slotFor(p, session.TimelineRow{ID: "history-older", Role: "history-older"}, false))
+		tail = append(tail, s.slotFor(p, session.TimelineRow{ID: leadRole, Role: leadRole, Text: leadText}, false))
+	} else if leadRole == "side-context" && len(p.slots) > 0 {
+		p.slots[0].Text.Set(leadText)
 	}
 	for i := kept; i < len(rows); i++ {
 		s.adoptReplacedSlot(p, hub, &rows[i])
@@ -351,6 +367,16 @@ func (s *State) SyncRows(hub *session.Hub) {
 	s.SyncStatus(hub)
 	if stickToEnd {
 		s.stickToEnd()
+	}
+}
+
+func (s *State) SyncSideContext(hub *session.Hub) {
+	p := s.activePane
+	if !s.Side || p == nil || p.leadRole != "side-context" || len(p.slots) == 0 {
+		return
+	}
+	if title := hub.SideInheritedParentTitle(hub.ActiveSessionID); title != "" {
+		p.slots[0].Text.Set(locales.SideChatInheritedContext(title))
 	}
 }
 

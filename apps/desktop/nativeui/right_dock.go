@@ -94,6 +94,7 @@ func (w *Workbench) closeOtherPanels(keep dockView) {
 		w.daily.Close()
 	}
 	if keep != dockSideChat {
+		w.side.contextView.Close()
 		w.side.open.Set(false)
 	}
 	if keep != dockBoard {

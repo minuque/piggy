@@ -77,6 +77,32 @@ func attachSubagentContextMenu(el ui.Element, st *State, hub *session.Hub, act A
 	})
 }
 
+func startSideChatRename(st *State, hub *session.Hub, item RowItem) {
+	title := item.Title
+	if cur, ok := hub.SessionByID(item.ChildID); ok {
+		title = hub.SessionTitle(cur)
+	}
+	st.StartRename(item.ChildID, title)
+}
+
+func populateSideChatMenu(m *ui.Menu, st *State, hub *session.Hub, act Actions, item RowItem) {
+	id := item.ChildID
+	if hub.IsSessionRunning(id) {
+		kit.MenuItem(m, locales.ComposerStop(), "square", func() { stopSideChat(hub, item) })
+	}
+	kit.MenuItem(m, locales.CommonRename(), "pencil", func() { startSideChatRename(st, hub, item) })
+	kit.MenuItem(m, locales.SidebarCopySessionID(), "copy", func() { copySessionID(hub, id) })
+	kit.MenuItem(m, locales.SidebarSessionTree(), "split", func() { hub.OpenTree(id) })
+	sessionFileItems(m, st, hub, act, id)
+}
+
+func attachSideChatContextMenu(el ui.Element, st *State, hub *session.Hub, act Actions, item RowItem) {
+	el.ContextMenu(func(m *ui.Menu) {
+		kit.StyleMenu(m)
+		populateSideChatMenu(m, st, hub, act, item)
+	})
+}
+
 func sessionFileItems(m *ui.Menu, st *State, hub *session.Hub, act Actions, id string) {
 	if act.ExportSession != nil {
 		m.Separator()

@@ -101,6 +101,9 @@ func (w *Workbench) redirectToComposerAllowed() bool {
 	if w.contextView == nil || w.contextView.HasOpenPopover() {
 		return false
 	}
+	if w.side != nil && w.side.contextView != nil && w.side.contextView.HasOpenPopover() {
+		return false
+	}
 	if w.transcript != nil && w.transcript.LightboxOpen.Peek() {
 		return false
 	}

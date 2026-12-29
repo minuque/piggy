@@ -216,4 +216,86 @@ func TestRunningSideChatBlocksDeletingItsParent(t *testing.T) {
 	if main.CanDeleteSession("s1") || !main.CanDeleteSession("s2") {
 		t.Fatal("a parent cannot be deleted while its own side chat is running")
 	}
+	if main.CanDeleteSession("recent") {
+		t.Fatal("a running side chat cannot be deleted")
+	}
+}
+
+func TestDeletingSingleSideChatDetachesAndForgetsRemembered(t *testing.T) {
+	main, side, base, _ := sideChatHub(t)
+	client := &familyDeleteClient{
+		sideChatClient: base,
+		detached:       make(chan string, 4),
+		attached:       make(chan string, 4),
+		reply:          &gateway.DeleteSessionsResponse{Deleted: []string{"recent"}},
+	}
+	main.Client = client
+	calls := make(chan func(), 64)
+	main.Hooks.RunUI = func(fn func()) { calls <- fn }
+	side.mirror()
+	side.ShowSideChat("recent")
+	side.Bucket("recent").Attached = true
+
+	done := false
+	main.DeleteSessions([]string{"recent"}, false, func(DeleteOutcome) { done = true })
+	for !done {
+		select {
+		case fn := <-calls:
+			fn()
+		case <-time.After(2 * time.Second):
+			t.Fatal("deletion never finished")
+		}
+	}
+	if got := <-client.detached; got != "recent" {
+		t.Fatalf("detached %q, want recent", got)
+	}
+	if main.IsSideChat("recent") || main.activeSideChat["s1"] == "recent" {
+		t.Fatalf("recent should be removed from side chats and activeSideChat: %+v", main.SideChats)
+	}
+	if side.ActiveSessionID != "" || side.PeekBucket("recent") != nil {
+		t.Fatalf("side hub should drop deleted side chat, active=%q", side.ActiveSessionID)
+	}
+}
+
+type renameSideClient struct {
+	*sideChatClient
+	renamed chan string
+}
+
+func (c *renameSideClient) RenameSession(_ context.Context, id, name string) error {
+	c.renamed <- id + "|" + name
+	return nil
+}
+
+func TestRenamingSideChatUpdatesSideChatsAndSideHub(t *testing.T) {
+	main, side, base, _ := sideChatHub(t)
+	client := &renameSideClient{sideChatClient: base, renamed: make(chan string, 2)}
+	main.Client = client
+	calls := make(chan func(), 16)
+	main.Hooks.RunUI = func(fn func()) { calls <- fn }
+	side.mirror()
+	side.ShowSideChat("recent")
+	side.Transcript = &TranscriptState{Snapshot: gateway.SessionSnapshot{ID: "recent", Name: "旧名"}}
+	side.Bucket("recent").Transcript = side.Transcript
+
+	main.RenameSession("recent", "新侧聊名")
+	if got := <-client.renamed; got != "recent|新侧聊名" {
+		t.Fatalf("renamed = %q", got)
+	}
+	deadline := time.After(2 * time.Second)
+	for {
+		if meta, ok := main.SessionByID("recent"); ok && meta.SessionName == "新侧聊名" {
+			break
+		}
+		select {
+		case fn := <-calls:
+			fn()
+		case <-deadline:
+			meta, ok := main.SessionByID("recent")
+			t.Fatalf("side chat metadata = %+v, ok=%v", meta, ok)
+		}
+	}
+	if side.Transcript.Snapshot.Name != "新侧聊名" {
+		t.Fatalf("side transcript name = %q", side.Transcript.Snapshot.Name)
+	}
 }

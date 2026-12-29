@@ -739,7 +739,7 @@ func failedWorld() labWorld {
 
 func sideChatSession() *labSession {
 	m := meta("s-side", "状态来源核对", labCwdMain, 2)
-	m.SideChat, m.SideChatParentID = true, "s-rich"
+	m.SideChat, m.SideChatParentID, m.SideChatForkEntryID = true, "s-rich", "r-a1"
 	return &labSession{
 		meta: m,
 		history: []gateway.TranscriptItem{

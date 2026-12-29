@@ -233,6 +233,8 @@ func (w *Workbench) deleteSessions(ids []string, discardFiles bool, done func(se
 		}
 		if w.hub.ActiveSessionID == "" {
 			w.followSideChat("")
+		} else if w.side != nil && w.side.open.Peek() && w.side.hub.ActiveSessionID == "" {
+			w.followSideChat(w.hub.ActiveSessionID)
 		}
 		done(out)
 	})

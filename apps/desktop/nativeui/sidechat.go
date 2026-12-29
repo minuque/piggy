@@ -6,6 +6,7 @@ import (
 	"github.com/egoist/mygo/ui/richtext"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/composer"
+	"github.com/minuque/piggy/apps/desktop/nativeui/contextview"
 	"github.com/minuque/piggy/apps/desktop/nativeui/header"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
@@ -15,23 +16,26 @@ import (
 )
 
 type sideChatState struct {
-	open       *ui.Signal[bool]
-	title      *ui.Signal[string]
-	saved      *ui.Signal[bool]
-	hub        *session.Hub
-	transcript *transcript.State
-	composer   *composer.State
-	area       ui.Element
-	focus      bool
+	open        *ui.Signal[bool]
+	title       *ui.Signal[string]
+	saved       *ui.Signal[bool]
+	hub         *session.Hub
+	transcript  *transcript.State
+	composer    *composer.State
+	contextView *contextview.State
+	area        ui.Element
+	focus       bool
 }
 
 func (w *Workbench) initSideChat(opts WorkbenchOptions) {
 	side := &sideChatState{
-		open:     ui.NewSignal(false),
-		title:    ui.NewSignal(""),
-		saved:    ui.NewSignal(false),
-		composer: composer.NewState(),
+		open:        ui.NewSignal(false),
+		title:       ui.NewSignal(""),
+		saved:       ui.NewSignal(false),
+		composer:    composer.NewState(),
+		contextView: contextview.NewState(),
 	}
+	side.contextView.OnOpenUsage = w.usage.OpenDialog
 	w.side = side
 	side.hub = session.NewSideHub(w.hub, w.sideHubHooks())
 	side.transcript = transcript.NewState(side.hub, opts.OpenExternal)
@@ -100,6 +104,8 @@ func (w *Workbench) sideHubHooks() session.HubHooks {
 			return
 		}
 		side.composer.SyncHub(w.themeState, side.hub)
+		side.contextView.Sync(side.hub)
+		side.transcript.SyncSideContext(side.hub)
 		side.transcript.BumpTasks()
 		w.syncSideTitle()
 	}
@@ -111,6 +117,8 @@ func (w *Workbench) sideHubHooks() session.HubHooks {
 			} else {
 				w.side.transcript.ActivateSession(w.side.hub, id)
 			}
+			w.sessionTree.SyncActive(w.side.hub)
+			w.side.contextView.Sync(w.side.hub)
 			w.syncSideTitle()
 		},
 		OnTimelineChange: func() {
@@ -127,6 +135,7 @@ func (w *Workbench) sideHubHooks() session.HubHooks {
 		OnSessionsChange: sync,
 		OnComposerReset:  func() { w.side.composer.Reset(w.side.hub.Draft) },
 		OnScrollToEnd:    func() { w.side.transcript.ScrollToEnd() },
+		OnOpenTree:       func() { w.sessionTree.Show(w.side.hub) },
 		ReadDraft:        func() string { return w.side.composer.Draft() },
 		OnNotice:         w.notices.FromHub,
 		ConfirmStop:      w.stopConfirm.ask,
@@ -152,6 +161,7 @@ func (w *Workbench) showSideChat(parentID, target string) {
 	w.side.hub.ShowSideChat(w.hub.ResolveSideChat(parentID, target))
 	w.syncSideTitle()
 	w.side.composer.SyncHub(w.themeState, w.side.hub)
+	w.side.contextView.Sync(w.side.hub)
 }
 
 func (w *Workbench) openSideChat(target string) bool {
@@ -171,6 +181,7 @@ func (w *Workbench) followSideChat(parentID string) {
 		return
 	}
 	if !w.hub.CanSideChat(parentID) {
+		w.side.contextView.Close()
 		w.side.open.Set(false)
 		return
 	}
@@ -330,8 +341,9 @@ func (w *Workbench) viewSideChat() {
 			})
 			ui.Column().Style(style.Width(style.Fill), style.Background(style.Palette.Background)).Children(func() {
 				composer.View(w.themeState, side.composer, side.hub, composer.Actions{
-					HasPickFiles:  w.pickFiles != nil,
-					PickFiles:     w.pickAndStageSideFiles,
+					HasPickFiles:      w.pickFiles != nil,
+					PickFiles:         w.pickAndStageSideFiles,
+					RenderContextRing: func() { contextview.Ring(w.themeState, side.contextView, side.hub) },
 					PreviewImages: func(items []composer.PreviewImage, index int, origin ui.Rect) {
 						w.previewComposerImages(side.hub, items, index, origin)
 					},
@@ -339,6 +351,7 @@ func (w *Workbench) viewSideChat() {
 					QuotaWarning:  w.usage.LowQuotaWarning,
 					TrayMaxHeight: func() float32 { return size.Get().Height * 0.5 },
 				})
+				contextview.PreviewDialog(w.themeState, side.contextView, side.hub)
 			})
 		})
 		dockSize := dock.Size()

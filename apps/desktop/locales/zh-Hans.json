@@ -485,6 +485,7 @@
   "lineCommentPlaceholder": "添加行内评论…",
   "lineCommentDelete": "删除评论",
   "sideChatNew": "新建侧聊",
+  "sideChatInheritedContext": "继承“{title}”会话上下文",
   "keybindingToggleSideChat": "打开侧聊",
   "errForkSession": "分叉会话失败：{error}",
   "errNavigateTree": "切换分支失败：{error}",
