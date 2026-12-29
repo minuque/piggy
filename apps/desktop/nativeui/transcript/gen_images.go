@@ -277,7 +277,7 @@ func sameToolThumbSpecs(a, b []ToolThumbSpec) bool {
 	return slices.Equal(a, b)
 }
 
-func viewGenImageTile(ts *theme.ThemeState, st *State, readySpecs *ui.Memo[[]ToolThumbSpec], item *ui.Store[genImageItem]) {
+func viewGenImageTile(st *State, readySpecs *ui.Memo[[]ToolThumbSpec], item *ui.Store[genImageItem]) {
 	tileKey := item.Peek().key
 	inset := style.Of(
 		style.Position(style.Absolute),
@@ -328,7 +328,6 @@ func viewGenImageTile(ts *theme.ThemeState, st *State, readySpecs *ui.Memo[[]Too
 		return nil
 	}
 
-	isRunning := func() bool { return item.Get().kind == genImageRunning }
 	isFailed := func() bool { return item.Get().kind == genImageFailed }
 	isReadyLoaded := func() bool { return item.Get().kind == genImageReady && thumbSrc() != nil }
 	isWaiting := func() bool {
@@ -349,129 +348,110 @@ func viewGenImageTile(ts *theme.ThemeState, st *State, readySpecs *ui.Memo[[]Too
 		v := shown.Get()
 		return v.key != ref.Key || !v.done
 	}
+	tileVisible := func() bool {
+		return isWaiting() || isFailed() || isReadyLoaded()
+	}
 
 	hovered := ui.NewSignal(false)
 
-	ui.Box().Key("gen-tile:"+tileKey).Style(
-		style.Width(genImageTileW),
-		style.Height(genImageTileH),
-		style.Radius(theme.RadiusMD),
-		style.Background(style.Palette.Surface),
-		style.Overflow(style.Clip),
-		style.NoShrink(true),
-		ui.Animate(kit.ImageRevealTx),
-		style.Enter(style.Opacity(0)),
-		style.Exit(style.Opacity(0)),
-	).Children(func() {
-		ui.Show(isWaiting, func() {
-			ui.Box().Key(tileKey+":wait").Style(
-				inset,
-				ui.Animate(kit.ImageRevealTx),
-				style.Exit(style.Opacity(0)),
-			).Children(func() {
-				kit.ImageWaitCanvas()
-				ui.Show(isRunning, func() {
-					ui.Box().Style(
-						style.Position(style.Absolute),
-						style.Right(theme.Space1),
-						style.Top(theme.Space1),
-						style.Padding(theme.SpaceHalf, theme.Space2),
-						style.Radius(theme.RadiusFull),
-						style.Background(style.Palette.Surface.Alpha(0.88)),
-						ui.Animate(kit.ImageRevealTx),
-						style.Exit(style.Opacity(0)),
-					).Children(func() {
-						kit.NumberText(kit.NumberQuick, func() string {
-							if startedAt := item.Get().startedAt; startedAt > 0 {
-								return formatElapsedSec(max(int64(0), st.ClockSig.Get()-startedAt))
-							}
-							return locales.TaskGenerating()
-						},
-							style.Font(ts.MonoFont),
-							theme.Text(theme.TextXS),
-							style.TextColor(style.Palette.TextMuted),
-							kit.NumberQuick.EaseWidth(),
-						)
-					})
+	ui.Show(tileVisible, func() {
+		ui.Box().Key("gen-tile:"+tileKey).Style(
+			style.Width(genImageTileW),
+			style.Height(genImageTileH),
+			style.Radius(theme.RadiusMD),
+			style.Background(style.Palette.Surface),
+			style.Overflow(style.Clip),
+			style.NoShrink(true),
+			ui.Animate(kit.ImageRevealTx),
+			style.Enter(style.Opacity(0)),
+			style.Exit(style.Opacity(0)),
+		).Children(func() {
+			ui.Show(isWaiting, func() {
+				ui.Box().Key(tileKey+":wait").Style(
+					inset,
+					ui.Animate(kit.ImageRevealTx),
+					style.Exit(style.Opacity(0)),
+				).Children(func() {
+					kit.ImageWaitCanvas()
 				})
 			})
-		})
 
-		ui.Show(isFailed, func() {
-			ui.Column().Key(tileKey+":fail").Style(
-				inset,
-				style.Padding(theme.Space2),
-				style.Radius(theme.RadiusMD),
-				style.BorderWidth(1),
-				style.BorderColor(theme.Line(style.Palette.Danger)),
-				style.Align(style.Center),
-				style.Justify(style.Center),
-				style.Gap(theme.Space1),
-				ui.Animate(kit.ImageRevealTx),
-				style.Enter(style.Opacity(0)),
-			).Children(func() {
-				theme.StaticIcon("circle-alert", theme.IconMD, style.Palette.Danger).Style(theme.TextIcon(theme.TextXS))
-				ui.Text(func() string {
-					return cmp.Or(item.Get().errText, locales.ToolImagesNotGenerated())
-				}).Style(
-					theme.Text(theme.TextXS),
-					style.TextColor(style.Palette.Danger),
-					style.SingleLine(true),
-					style.MaxWidth(style.Fill),
-				)
-			})
-		})
-
-		ui.Show(isReadyLoaded, func() {
-			var btn ui.Element
-			btn = ui.ButtonBase().
-				Key(tileKey).
-				Label(func() string {
-					it := item.Get()
-					ready := readySpecs.Get()
-					idx := slices.IndexFunc(ready, func(sp ToolThumbSpec) bool { return sp.Key == it.spec.Key })
-					if idx < 0 {
-						idx = 0
-					}
-					return locales.ImagePreviewIndex(it.spec.Title, idx+1)
-				}).
-				Tooltip(locales.ImageZoomHint()).
-				Style(
+			ui.Show(isFailed, func() {
+				ui.Column().Key(tileKey+":fail").Style(
 					inset,
-					style.Background(theme.SurfaceCard),
-					style.Cursor(style.CursorPointer),
+					style.Padding(theme.Space2),
+					style.Radius(theme.RadiusMD),
+					style.BorderWidth(1),
+					style.BorderColor(theme.Line(style.Palette.Danger)),
+					style.Align(style.Center),
+					style.Justify(style.Center),
+					style.Gap(theme.Space1),
 					ui.Animate(kit.ImageRevealTx),
-					style.Enter(style.Opacity(0), style.Scale(1.03)),
-				).
-				OnHover(hovered.Set).
-				OnClick(func() {
-					it := item.Peek()
-					ready := readySpecs.Peek()
-					idx := slices.IndexFunc(ready, func(sp ToolThumbSpec) bool { return sp.Key == it.spec.Key })
-					if idx < 0 {
-						idx = 0
-					}
-					st.OpenLightboxFrom(st.lightboxImages(ready), idx, btn.Bounds())
-				}).
-				Children(func() {
-					ui.Image(thumbSrc).Fit(ui.Cover).Style(
-						style.Width(genImageTileW),
-						style.Height(genImageTileH),
+					style.Enter(style.Opacity(0)),
+				).Children(func() {
+					theme.StaticIcon("circle-alert", theme.IconMD, style.Palette.Danger).Style(theme.TextIcon(theme.TextXS))
+					ui.Text(func() string {
+						return cmp.Or(item.Get().errText, locales.ToolImagesNotGenerated())
+					}).Style(
+						theme.Text(theme.TextXS),
+						style.TextColor(style.Palette.Danger),
+						style.SingleLine(true),
+						style.MaxWidth(style.Fill),
 					)
 				})
-			ui.Box().PassThrough(true).Style(
-				inset,
-				style.Radius(theme.RadiusMD),
-				style.BorderWidth(1),
-				style.BorderColor(func() style.Color {
-					if hovered.Get() {
-						return style.Palette.Accent
-					}
-					return theme.BorderSubtle
-				}),
-				ui.Animate(kit.ImageRevealTx),
-				style.Enter(style.Opacity(0)),
-			)
+			})
+
+			ui.Show(isReadyLoaded, func() {
+				var btn ui.Element
+				btn = ui.ButtonBase().
+					Key(tileKey).
+					Label(func() string {
+						it := item.Get()
+						ready := readySpecs.Get()
+						idx := slices.IndexFunc(ready, func(sp ToolThumbSpec) bool { return sp.Key == it.spec.Key })
+						if idx < 0 {
+							idx = 0
+						}
+						return locales.ImagePreviewIndex(it.spec.Title, idx+1)
+					}).
+					Tooltip(locales.ImageZoomHint()).
+					Style(
+						inset,
+						style.Background(theme.SurfaceCard),
+						style.Cursor(style.CursorPointer),
+						ui.Animate(kit.ImageRevealTx),
+						style.Enter(style.Opacity(0), style.Scale(1.03)),
+					).
+					OnHover(hovered.Set).
+					OnClick(func() {
+						it := item.Peek()
+						ready := readySpecs.Peek()
+						idx := slices.IndexFunc(ready, func(sp ToolThumbSpec) bool { return sp.Key == it.spec.Key })
+						if idx < 0 {
+							idx = 0
+						}
+						st.OpenLightboxFrom(st.lightboxImages(ready), idx, btn.Bounds())
+					}).
+					Children(func() {
+						ui.Image(thumbSrc).Fit(ui.Cover).Style(
+							style.Width(genImageTileW),
+							style.Height(genImageTileH),
+						)
+					})
+				ui.Box().PassThrough(true).Style(
+					inset,
+					style.Radius(theme.RadiusMD),
+					style.BorderWidth(1),
+					style.BorderColor(func() style.Color {
+						if hovered.Get() {
+							return style.Palette.Accent
+						}
+						return theme.BorderSubtle
+					}),
+					ui.Animate(kit.ImageRevealTx),
+					style.Enter(style.Opacity(0)),
+				)
+			})
 		})
 	})
 }
@@ -498,9 +478,11 @@ func viewGeneratedImagesBox(ts *theme.ThemeState, st *State, slot *RowSlot) {
 			style.Gap(theme.Space2),
 			style.Wrap(true),
 			style.Align(style.Center),
+			ui.Animate(kit.ImageRevealTx),
+			style.Enter(style.Opacity(0)),
 		).Children(func() {
 			ui.ForStore(itemsMemo.Get, func(it genImageItem) string { return it.key }, func(item *ui.Store[genImageItem]) {
-				viewGenImageTile(ts, st, readyMemo, item)
+				viewGenImageTile(st, readyMemo, item)
 			})
 		})
 	})

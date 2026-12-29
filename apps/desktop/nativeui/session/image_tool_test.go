@@ -60,16 +60,16 @@ func TestDescribeGeneratedImagesCoversAllScenarios(t *testing.T) {
 			Running:  true,
 			Input:    json.RawMessage(`{"code":"await tools.mcp__magpie__chrome_devtools__take_screenshot({ pageId: 3`),
 		})
-		if !streamingShot.IsGeneratedImages() {
-			t.Fatal("streaming partial json codemode calling take_screenshot must show waiting canvas")
+		if streamingShot.IsGeneratedImages() {
+			t.Fatal("running codemode calling take_screenshot must not show speculative waiting canvas")
 		}
 
 		directShot := describeTool(&ToolCallEntry{
 			ToolName: "mcp__magpie__chrome_devtools__take_screenshot",
 			Running:  true,
 		})
-		if !directShot.IsGeneratedImages() {
-			t.Fatal("running direct take_screenshot must show waiting canvas")
+		if directShot.IsGeneratedImages() {
+			t.Fatal("running direct take_screenshot must not show speculative waiting canvas")
 		}
 
 		normal := describeTool(&ToolCallEntry{
@@ -155,6 +155,35 @@ func TestDescribeGeneratedImagesCoversAllScenarios(t *testing.T) {
 		})
 		if !vidPoll.HasVideoArtifact() {
 			t.Fatal("video output must be detected by HasVideoArtifact")
+		}
+	})
+
+	t.Run("codemode take_screenshot failure and error paths do not produce phantom cards", func(t *testing.T) {
+		accessDenied := describeTool(&ToolCallEntry{
+			ToolName: "codemode",
+			Output:   "Script completed\nWall time 0.3 seconds\nOutput:\n {\"shot\":{\"content\":[{\"type\":\"text\",\"text\":\"Error: Access denied: path \\\"C:/Users/me/.piggy/scratch/877efd09/shot-hero.png\\\" (canonical: \\\"C:\\\\\\\\Users\\\\\\\\me\\\\\\\\.piggy\\\\\\\\scratch\\\\\\\\877efd09\\\\\\\\shot-hero.png\\\") is not within any of the configured roots\"}]}}",
+			Details:  json.RawMessage(`{"calls":[{"name":"mcp__magpie__chrome_devtools__take_screenshot","status":"ok"}]}`),
+		})
+		if accessDenied.IsGeneratedImages() || len(accessDenied.ImageFiles) != 0 {
+			t.Fatalf("access denied error path must not become image card: gen=%v files=%v", accessDenied.IsGeneratedImages(), accessDenied.ImageFiles)
+		}
+
+		rawJSON := describeTool(&ToolCallEntry{
+			ToolName: "codemode",
+			Running:  true,
+			Input:    json.RawMessage(`{"code":"const shot = await tools.mcp__magpie__chrome_devtools__take_screenshot({pageId:2}); return shot;"}`),
+		})
+		if rawJSON.IsGeneratedImages() {
+			t.Fatal("running codemode calling take_screenshot must not show speculative waiting card")
+		}
+
+		timeout := describeTool(&ToolCallEntry{
+			ToolName: "codemode",
+			Output:   `{"content":[{"text":"The MCP server chrome-devtools couldn't run take_screenshot: it didn't answer in 50s"}],"isError":true}`,
+			Details:  json.RawMessage(`{"calls":[{"name":"mcp__magpie__chrome_devtools__take_screenshot","status":"error"}]}`),
+		})
+		if timeout.IsGeneratedImages() || len(timeout.ImageFiles) != 0 {
+			t.Fatalf("timed out screenshot must not show card: gen=%v files=%v", timeout.IsGeneratedImages(), timeout.ImageFiles)
 		}
 	})
 }

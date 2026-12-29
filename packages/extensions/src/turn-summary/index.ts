@@ -47,6 +47,9 @@ const IMAGE_SAVED_RE = /\[Image saved to ([^\]]+?)(?:\s+\([^)\r\n]*\))?\]/g
 const IMAGE_TOOL_NAME_RE = /(?:^|__)(?:generate_images?|generation_result|take_screenshot)$/i
 const IMAGE_PATH_TOKEN_RE =
   /(?:[A-Za-z]:[\\/]|\/|\.\.?[\\/]|[\w.-]+[\\/])[^\s"'`<>()[\]{},;*?]+\.(?:png|jpe?g|webp|gif|svg|bmp|tiff?)\b/gi
+const OUTPUT_ERROR_JSON_RE = /"isError"\s*:\s*true\b/i
+const OUTPUT_ERROR_PREFIX_RE =
+  /(?:^|[\r\n"]|\btext"\s*:\s*")\s*(?:script\s+)?(?:error|access denied|permission denied|enoent|failed to)\s*:/i
 
 interface TrackedFile {
   display: string
@@ -138,9 +141,14 @@ function collectSavedImagePaths(texts: string[]): string[] {
   return paths
 }
 
+function outputLooksLikeError(text: string): boolean {
+  return OUTPUT_ERROR_JSON_RE.test(text) || OUTPUT_ERROR_PREFIX_RE.test(text)
+}
+
 function collectTextImagePaths(texts: string[]): string[] {
   const paths: string[] = []
   for (const text of texts) {
+    if (outputLooksLikeError(text)) continue
     const cleaned = text.replace(/https?:\/\/\S+/gi, " ").replace(/(?:\\\\|\/\/)\S+/g, " ")
     IMAGE_PATH_TOKEN_RE.lastIndex = 0
     for (const match of cleaned.matchAll(IMAGE_PATH_TOKEN_RE)) {

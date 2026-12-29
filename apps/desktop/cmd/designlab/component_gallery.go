@@ -217,7 +217,7 @@ func (st *componentGalleryState) partImageWait() {
 			w, h  float32
 			label string
 		}{
-			{120, 90, "4s"},
+			{120, 90, ""},
 			{180, 180, "1024 × 1024"},
 		} {
 			w, h, lbl := spec.w, spec.h, spec.label
@@ -230,16 +230,18 @@ func (st *componentGalleryState) partImageWait() {
 				s.NoShrink(true),
 			).Children(func() {
 				kit.ImageWaitCanvas()
-				ui.Box().Style(
-					s.Position(s.Absolute),
-					s.Right(theme.Space2),
-					s.Top(theme.Space2),
-					s.Padding(theme.SpaceHalf, theme.Space2),
-					s.Radius(theme.RadiusFull),
-					s.Background(s.Palette.Surface.Alpha(0.88)),
-				).Children(func() {
-					ui.Text(lbl).Style(s.Font("monospace"), theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.NoWrap(true))
-				})
+				if lbl != "" {
+					ui.Box().Style(
+						s.Position(s.Absolute),
+						s.Right(theme.Space2),
+						s.Top(theme.Space2),
+						s.Padding(theme.SpaceHalf, theme.Space2),
+						s.Radius(theme.RadiusFull),
+						s.Background(s.Palette.Surface.Alpha(0.88)),
+					).Children(func() {
+						ui.Text(lbl).Style(s.Font("monospace"), theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.NoWrap(true))
+					})
+				}
 			})
 		}
 	})

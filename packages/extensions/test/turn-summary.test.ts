@@ -242,6 +242,27 @@ describe("turn-summary", () => {
       ],
       isError: false,
     })
+    await h.emit("tool_result", {
+      toolName: "codemode",
+      input: { code: "..." },
+      details: {
+        calls: [
+          {
+            id: "c5",
+            name: "mcp__magpie__chrome_devtools__take_screenshot",
+            args: '{"pageId":2}',
+            status: "ok",
+          },
+        ],
+      },
+      content: [
+        {
+          type: "text",
+          text: '{"shot":{"content":[{"type":"text","text":"Error: Access denied: path \\"C:/tmp/shot-hero.png\\""}]}}',
+        },
+      ],
+      isError: false,
+    })
     await h.emit("agent_end")
 
     expect(h.sendMessage).toHaveBeenCalledTimes(1)

@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"path/filepath"
 	"regexp"
-	"slices"
 	"strings"
 )
 
@@ -33,13 +32,15 @@ var (
 	imagePollNameRe       = regexp.MustCompile(`(?i)(?:^|__|/|-)generation_result$`)
 	videoGeneratorNameRe  = regexp.MustCompile(`(?i)(?:^|__|/|-)generate_video$`)
 	screenshotNameRe      = regexp.MustCompile(`(?i)(?:^|__|/|-)take_screenshot$`)
-	codemodeImageCallRe   = regexp.MustCompile(`(?i)\b(?:[\w-]+__)?(?:generate_images?|generation_result|take_screenshot)\s*\(`)
+	codemodeImageCallRe   = regexp.MustCompile(`(?i)\b(?:[\w-]+__)?(?:generate_images?|generation_result)\s*\(`)
 	codemodeGenImgCallRe  = regexp.MustCompile(`(?i)\b(?:[\w-]+__)?generate_images?\s*\(`)
 	codemodePollCallRe    = regexp.MustCompile(`(?i)\b(?:[\w-]+__)?generation_result\s*\(`)
 	codemodeVideoCallRe   = regexp.MustCompile(`(?i)\b(?:[\w-]+__)?generate_video\s*\(`)
 	codemodePollIDRe      = regexp.MustCompile(`(?i)\b(?:[\w-]+__)?generation_result\s*\(\s*(?:\{[^}]*["']?id["']?\s*:\s*)?["']([^"'\s,}]+)["']`)
 	outputJobIDRe         = regexp.MustCompile(`(?i)\b(?:generation|job|task)?_?id\s*(?:[:=]\s*["'` + "`" + `]?|\s+["'` + "`" + `])([a-zA-Z0-9][a-zA-Z0-9._:-]{2,127})["'` + "`" + `]?`)
 	videoArtifactExtRe    = regexp.MustCompile(`(?i)\.(?:mp4|webm|mov|mkv|avi)\b`)
+	outputErrorJSONRe     = regexp.MustCompile(`(?i)"isError"\s*:\s*true\b`)
+	outputErrorPrefixRe   = regexp.MustCompile(`(?i)(?:^|[\r\n"]|\btext"\s*:\s*")\s*(?:script\s+)?(?:error|access denied|permission denied|enoent|failed to)\s*:`)
 	imageSavedRe          = regexp.MustCompile(`\[Image saved to ([^\]]+?)(?:\s+\([^)\r\n]*\))?\]`)
 	imageURLRe            = regexp.MustCompile(`(?i)https?://\S+`)
 	imageUNCRe            = regexp.MustCompile(`(?:\\\\|//)\S+`)
@@ -223,15 +224,32 @@ func hasImageArtifactExt(raw string) bool {
 	return imageExtSet[strings.ToLower(filepath.Ext(strings.TrimSpace(raw)))]
 }
 
+func normalizeImagePathKey(raw string) string {
+	return strings.ToLower(strings.ReplaceAll(strings.TrimSpace(raw), `\`, "/"))
+}
+
 func appendUniqueImagePath(dst []string, raw string) []string {
 	trimmed := strings.TrimSpace(raw)
 	if isBlockedImageArtifactPath(trimmed) || !hasImageArtifactExt(trimmed) {
 		return dst
 	}
-	if slices.Contains(dst, trimmed) {
-		return dst
+	for strings.Contains(trimmed, `\\`) {
+		trimmed = strings.ReplaceAll(trimmed, `\\`, `\`)
+	}
+	key := normalizeImagePathKey(trimmed)
+	for _, existing := range dst {
+		if normalizeImagePathKey(existing) == key {
+			return dst
+		}
 	}
 	return append(dst, trimmed)
+}
+
+func outputLooksLikeError(output string) bool {
+	if output == "" {
+		return false
+	}
+	return outputErrorJSONRe.MatchString(output) || outputErrorPrefixRe.MatchString(output)
 }
 
 func collectDetailImagePaths(raw json.RawMessage) []string {
@@ -389,14 +407,14 @@ func describeGeneratedImages(entry *ToolCallEntry) *ToolCallEntry {
 	for _, p := range savedPaths {
 		entry.ImageFiles = appendUniqueImagePath(entry.ImageFiles, p)
 	}
-	if hasGenCall || hasShotCall {
+	if (hasGenCall || hasShotCall) && !entry.IsError && !outputLooksLikeError(entry.Output) {
 		for _, p := range collectTextImagePaths(entry.Output) {
 			entry.ImageFiles = appendUniqueImagePath(entry.ImageFiles, p)
 		}
 	}
 
 	hasSavedOrDetail := len(detailPaths) > 0 || len(savedPaths) > 0
-	if hasGenCall || (entry.Running && hasShotCall) || (!entry.Running && entry.ImageTotal() > 0 && (hasShotCall || hasSavedOrDetail)) {
+	if hasGenCall || (!entry.Running && entry.ImageTotal() > 0 && (hasShotCall || hasSavedOrDetail)) {
 		entry.GeneratedImages = true
 	}
 	return entry

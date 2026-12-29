@@ -223,6 +223,10 @@ func TestGeneratedImagesNoOuterBorderAndSmoothRevealTransition(t *testing.T) {
 	}, 320, 160)
 	defer tt.Close()
 
+	if texts := tt.Texts(); len(texts) != 0 {
+		t.Fatalf("running wait tile must not render top-right timer badge, got texts=%v", texts)
+	}
+
 	doneEntry := &session.ToolCallEntry{
 		ToolName:        "generate_images",
 		Running:         false,
