@@ -31,7 +31,7 @@ var (
 	}
 	imageGeneratorNameRe  = regexp.MustCompile(`(?i)(?:^|__|/|-)(?:generate_images?|generation_result)$`)
 	screenshotNameRe      = regexp.MustCompile(`(?i)(?:^|__|/|-)take_screenshot$`)
-	codemodeGenCallRe     = regexp.MustCompile(`(?i)\b(?:[\w-]+__)?generate_images?\s*\(`)
+	codemodeImageCallRe   = regexp.MustCompile(`(?i)\b(?:[\w-]+__)?(?:generate_images?|generation_result|take_screenshot)\s*\(`)
 	imageSavedRe          = regexp.MustCompile(`\[Image saved to ([^\]]+?)(?:\s+\([^)\r\n]*\))?\]`)
 	imageURLRe            = regexp.MustCompile(`(?i)https?://\S+`)
 	imageUNCRe            = regexp.MustCompile(`(?:\\\\|//)\S+`)
@@ -173,19 +173,16 @@ func codemodeSubcalls(details json.RawMessage) []codemodeCallInfo {
 	return nil
 }
 
-func codemodeInputCallsImageGenerator(input json.RawMessage) bool {
+func codemodeInputCallsImageProducer(input json.RawMessage) bool {
 	if len(input) == 0 {
 		return false
 	}
-	m := parseJSONObject(input)
-	if m == nil {
-		return false
+	if m := parseJSONObject(input); m != nil {
+		if code := stringField(m, "code", "script"); code != "" {
+			return codemodeImageCallRe.MatchString(code)
+		}
 	}
-	code := stringField(m, "code", "script")
-	if code == "" {
-		return false
-	}
-	return codemodeGenCallRe.MatchString(code)
+	return codemodeImageCallRe.Match(input)
 }
 
 func describeGeneratedImages(entry *ToolCallEntry) *ToolCallEntry {
@@ -225,7 +222,7 @@ func describeGeneratedImages(entry *ToolCallEntry) *ToolCallEntry {
 				hasShotCall = true
 			}
 		}
-		if entry.Running && !hasGenCall && codemodeInputCallsImageGenerator(entry.Input) {
+		if entry.Running && !hasGenCall && !hasShotCall && codemodeInputCallsImageProducer(entry.Input) {
 			hasGenCall = true
 		}
 	}
@@ -245,7 +242,7 @@ func describeGeneratedImages(entry *ToolCallEntry) *ToolCallEntry {
 	}
 
 	hasSavedOrDetail := len(detailPaths) > 0 || len(savedPaths) > 0
-	if hasGenCall || (!entry.Running && entry.ImageTotal() > 0 && (hasShotCall || hasSavedOrDetail)) {
+	if hasGenCall || (entry.Running && hasShotCall) || (!entry.Running && entry.ImageTotal() > 0 && (hasShotCall || hasSavedOrDetail)) {
 		entry.GeneratedImages = true
 	}
 	return entry

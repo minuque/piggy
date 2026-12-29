@@ -134,7 +134,7 @@ func viewLightboxToolbar(
 
 			ui.Row().Style(style.Align(style.Center), style.Gap(theme.SpaceHalf)).Children(func() {
 				viewLightboxToolIcon("lightbox-zoom-out", locales.ZoomOut(), "minus", muted, hoverBg, func() {
-					setZoom(zoomSig.Peek() / 1.25)
+					setZoom(zoomSig.Peek() / 1.15)
 				})
 				ui.ButtonBase().
 					Key("lightbox-zoom-reset").
@@ -162,7 +162,7 @@ func viewLightboxToolbar(
 						)
 					})
 				viewLightboxToolIcon("lightbox-zoom-in", locales.ZoomIn(), "plus", muted, hoverBg, func() {
-					setZoom(zoomSig.Peek() * 1.25)
+					setZoom(zoomSig.Peek() * 1.15)
 				})
 			})
 		})

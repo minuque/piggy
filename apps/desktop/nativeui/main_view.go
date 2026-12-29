@@ -144,6 +144,12 @@ func (w *Workbench) previewDialogActions() workspace.PreviewActions {
 			w.workspace.FocusAndExpandGitFile(w.hub, relPath)
 		},
 		OpenDirInPanel: w.openDir,
+		OpenInBrowser: func(rawURL string) {
+			if w.browser != nil {
+				w.closeOtherPanels(dockBrowser)
+				w.browser.OpenURL(w.activeSessionID.Peek(), rawURL)
+			}
+		},
 		CanAttach: func(target *session.Hub) bool {
 			if target == nil || target.ActiveSessionID == "" {
 				return false

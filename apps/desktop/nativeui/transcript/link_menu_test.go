@@ -3,6 +3,7 @@ package transcript
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -184,5 +185,41 @@ func TestOpenPartLinkRoutesAttachmentDirAndFileRange(t *testing.T) {
 	}
 	if !st.openPartLink(userPartDest("file", "src/app.go:12-18")) || gotStart != 12 || gotEnd != 18 || gotFile == "" {
 		t.Fatalf("file range route got file=%q start=%d end=%d", gotFile, gotStart, gotEnd)
+	}
+}
+
+func TestOpenLocalHTMLRoutesToBuiltinBrowserAndLineRangeToPreview(t *testing.T) {
+	cwd := t.TempDir()
+	htmlPath := filepath.Join(cwd, "christmas.html")
+	if err := os.WriteFile(htmlPath, []byte("<h1>Merry Christmas</h1>"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var gotURL, gotFile string
+	var gotLine int
+	hub := session.NewHub(nil, cwd, session.HubHooks{})
+	hub.ActiveSessionID = "s1"
+	hub.Sessions = []gateway.SessionMetadata{{ID: "s1", Cwd: cwd}}
+	st := &State{
+		hub:             hub,
+		OpenURL:         func(u string) { gotURL = u },
+		OnOpenFileRange: func(p string, start, _ int) { gotFile, gotLine = p, start },
+	}
+
+	if !st.openPartLink(userPartDest("file", "christmas.html")) {
+		t.Fatal("christmas.html link was not handled")
+	}
+	if !strings.HasPrefix(gotURL, "file:///") || !strings.HasSuffix(gotURL, "/christmas.html") {
+		t.Fatalf("expected builtin browser file URL, got %q", gotURL)
+	}
+	if gotFile != "" {
+		t.Fatalf("plain html click must not open code preview, got %q", gotFile)
+	}
+
+	gotURL = ""
+	if !st.openPartLink(userPartDest("file", "christmas.html:12")) {
+		t.Fatal("christmas.html:12 link was not handled")
+	}
+	if gotURL != "" || gotLine != 12 || gotFile == "" {
+		t.Fatalf("html with line must open code preview: url=%q file=%q line=%d", gotURL, gotFile, gotLine)
 	}
 }

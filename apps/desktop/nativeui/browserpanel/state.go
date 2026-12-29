@@ -1,6 +1,8 @@
 package browserpanel
 
 import (
+	"net/url"
+	"path"
 	"runtime"
 	"slices"
 	"strconv"
@@ -134,6 +136,12 @@ func normalizeURL(raw string) string {
 	if strings.HasPrefix(u, "http://") || strings.HasPrefix(u, "https://") || strings.HasPrefix(u, "about:") {
 		return u
 	}
+	if len(u) >= 7 && strings.EqualFold(u[:7], "file://") {
+		if parsed, err := url.Parse(u); err == nil && (parsed.Host == "" || strings.EqualFold(parsed.Host, "localhost")) && parsed.Path != "" && !strings.HasPrefix(parsed.Path, "//") {
+			return (&url.URL{Scheme: "file", Path: parsed.Path, RawQuery: parsed.RawQuery, Fragment: parsed.Fragment}).String()
+		}
+		return BlankURL
+	}
 	if strings.HasPrefix(u, "localhost") || strings.HasPrefix(u, "127.0.0.1") || strings.HasPrefix(u, "[::1]") || strings.HasPrefix(u, ":") {
 		if strings.HasPrefix(u, ":") {
 			return "http://localhost" + u
@@ -167,6 +175,13 @@ func displayAddress(raw string) string {
 func tabFallbackTitle(raw string) string {
 	if raw == "" || raw == BlankURL {
 		return "New Tab"
+	}
+	if len(raw) >= 7 && strings.EqualFold(raw[:7], "file://") {
+		if parsed, err := url.Parse(raw); err == nil {
+			if base := path.Base(parsed.Path); base != "" && base != "/" && base != "." {
+				return base
+			}
+		}
 	}
 	s := strings.TrimPrefix(raw, "https://")
 	s = strings.TrimPrefix(s, "http://")

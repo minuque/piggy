@@ -346,3 +346,30 @@ func CanOpenExternally(raw string) bool {
 	}
 	return safeOpenExtensions[ext]
 }
+
+func IsHTMLFilePath(raw string) bool {
+	trimmed := strings.TrimRight(strings.TrimSpace(raw), " .")
+	switch strings.ToLower(filepath.Ext(trimmed)) {
+	case ".html", ".htm":
+		return true
+	default:
+		return false
+	}
+}
+
+func LocalFileURL(raw string) (string, bool) {
+	norm, ok := NormalizeLocalPath(raw)
+	if !ok {
+		return "", false
+	}
+	slashed := strings.ReplaceAll(norm, `\`, "/")
+	if isWindowsDrivePrefix(slashed) {
+		slashed = "/" + slashed
+	} else if !strings.HasPrefix(slashed, "/") {
+		return "", false
+	}
+	if strings.HasPrefix(slashed, "//") {
+		return "", false
+	}
+	return (&url.URL{Scheme: "file", Path: slashed}).String(), true
+}

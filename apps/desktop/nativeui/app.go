@@ -259,6 +259,7 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 	}
 	w.transcript.OpenURL = func(raw string) {
 		if w.browser != nil {
+			w.closeOtherPanels(dockBrowser)
 			w.browser.OpenURL(w.activeSessionID.Peek(), raw)
 			return
 		}

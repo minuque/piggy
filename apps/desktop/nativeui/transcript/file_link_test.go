@@ -13,6 +13,8 @@ func TestInlineCodeFilePath(t *testing.T) {
 		"src/app.go":               "src/app.go",
 		"src/app.go:12":            "src/app.go:12",
 		"main.go:3":                "main.go:3",
+		"christmas.html":           "christmas.html",
+		"demo.htm":                 "demo.htm",
 		"./Makefile":               "./Makefile",
 		`apps\desktop\main.go`:     "apps/desktop/main.go",
 		`C:\repo\main.go:4`:        `C:\repo\main.go:4`,

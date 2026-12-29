@@ -116,9 +116,16 @@ func (s *State) diffSummaryFileMenu(m *ui.Menu, rawPath string) {
 			s.OnOpenGitPanel(route.relPath)
 		})
 	}
+	if s.OpenURL != nil {
+		if fileURL, ok := s.localHTMLBrowserURL(route.path); ok {
+			kit.MenuItem(m, locales.LinkOpenBuiltin(), "globe", func() {
+				s.OpenURL(fileURL)
+			})
+		}
+	}
 	if s.OnOpenFileRange != nil || s.OnOpenFile != nil {
 		kit.MenuItem(m, locales.TurnSummaryViewFullFile(), "eye", func() {
-			s.openFileTarget(localLinkTarget{path: route.path})
+			s.openFilePreviewDialog(localLinkTarget{path: route.path})
 		})
 	}
 	copyPath := route.path

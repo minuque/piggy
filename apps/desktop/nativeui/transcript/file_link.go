@@ -22,6 +22,11 @@ var (
 	fileWindowsAbs     = regexp.MustCompile(`^(?:[A-Za-z]:[\\/]|\\\\)`)
 )
 
+var standaloneFileExtensions = map[string]bool{
+	".html": true,
+	".htm":  true,
+}
+
 var extensionlessFiles = map[string]bool{
 	"Makefile": true, "makefile": true, "GNUmakefile": true, "Dockerfile": true, "Containerfile": true,
 	"Justfile": true, "justfile": true, "Rakefile": true, "Gemfile": true, "Procfile": true, "Brewfile": true,
@@ -86,7 +91,10 @@ func inlineCodeFilePath(code string) (string, bool) {
 	hasPosition := filePositionSuffix.MatchString(candidate)
 	bare := filePositionSuffix.ReplaceAllString(candidate, "")
 	if !hasPosition && !strings.ContainsAny(candidate, `/\`) {
-		return "", false
+		ext := strings.ToLower(filepath.Ext(bare))
+		if !standaloneFileExtensions[ext] {
+			return "", false
+		}
 	}
 	if fileElidedSegment.MatchString(bare) || strings.HasSuffix(bare, "/") || strings.HasSuffix(bare, `\`) {
 		return "", false

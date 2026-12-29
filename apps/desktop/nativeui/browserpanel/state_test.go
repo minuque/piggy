@@ -19,6 +19,15 @@ func TestNormalizeURLAndPort(t *testing.T) {
 	if got := urlFromPort(8080); got != "http://127.0.0.1:8080" {
 		t.Fatalf("got %q", got)
 	}
+	if got := normalizeURL("file:///C:/tmp/christmas.html"); got != "file:///C:/tmp/christmas.html" {
+		t.Fatalf("local file url got %q", got)
+	}
+	if got := normalizeURL("file://evil/share/a.html"); got != BlankURL {
+		t.Fatalf("remote file url must be rejected, got %q", got)
+	}
+	if got := tabFallbackTitle("file:///C:/tmp/christmas.html"); got != "christmas.html" {
+		t.Fatalf("file tab title got %q", got)
+	}
 }
 
 func TestSessionControlHumanArbitration(t *testing.T) {

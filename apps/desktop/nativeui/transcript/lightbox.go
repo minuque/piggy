@@ -242,17 +242,17 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 		})
 		ui.Shortcut(0, ui.KeyEqual, func() {
 			if !an.editing.Peek() {
-				setZoom(zoomSig.Peek() * 1.25)
+				setZoom(zoomSig.Peek() * 1.15)
 			}
 		})
 		ui.Shortcut(ui.Shift, ui.KeyEqual, func() {
 			if !an.editing.Peek() {
-				setZoom(zoomSig.Peek() * 1.25)
+				setZoom(zoomSig.Peek() * 1.15)
 			}
 		})
 		ui.Shortcut(0, ui.KeyMinus, func() {
 			if !an.editing.Peek() {
-				setZoom(zoomSig.Peek() / 1.25)
+				setZoom(zoomSig.Peek() / 1.15)
 			}
 		})
 		ui.Shortcut(0, ui.Key0, func() {
@@ -332,7 +332,8 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 					if dy == 0 {
 						return false
 					}
-					factor := float32(math.Pow(1.0025, float64(-dy)))
+					step := max(-120.0, min(120.0, float64(-dy)))
+					factor := float32(math.Pow(1.0008, step))
 					sb := stage.Bounds()
 					anchorX := ev.X - sb.W/2
 					anchorY := ev.Y - sb.H/2
@@ -423,6 +424,7 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 					}
 					cur := shown.of
 					frameAttrs := []style.Attr{
+						style.NoShrink(true),
 						style.Width(func() style.Length {
 							fw, _, _, _, _ := currentMetrics()
 							return style.Px(fw * zoomSig.Get())
@@ -445,7 +447,7 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 							style.Shadow(theme.ShadowDialog),
 						)
 					}
-					frameEl = ui.Box().Key("lightbox-frame").Style(frameAttrs...)
+					frameEl = ui.Box().Key("lightbox-frame").Label(locales.ImagePreviewTitle(cur.Title)).Style(frameAttrs...)
 					if !cur.Diagram {
 						frameEl.Draw(drawCheckerboard)
 					}
@@ -535,6 +537,7 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 				}, func() {
 					viewLightboxStaticControl("lightbox-add-to-chat", locales.LightboxAddToChat(), "message-square-plus", isDiagram, func() {
 						st.attachCurrentLightboxImage(c)
+						st.CloseLightbox()
 					})
 				})
 				viewLightboxControl("lightbox-close", locales.LightboxClose(), "x", isDiagram, func() {

@@ -55,6 +55,23 @@ func TestDescribeGeneratedImagesCoversAllScenarios(t *testing.T) {
 			t.Fatal("running codemode calling generate_image must show generating state")
 		}
 
+		streamingShot := describeTool(&ToolCallEntry{
+			ToolName: "codemode",
+			Running:  true,
+			Input:    json.RawMessage(`{"code":"await tools.mcp__magpie__chrome_devtools__take_screenshot({ pageId: 3`),
+		})
+		if !streamingShot.IsGeneratedImages() {
+			t.Fatal("streaming partial json codemode calling take_screenshot must show waiting canvas")
+		}
+
+		directShot := describeTool(&ToolCallEntry{
+			ToolName: "mcp__magpie__chrome_devtools__take_screenshot",
+			Running:  true,
+		})
+		if !directShot.IsGeneratedImages() {
+			t.Fatal("running direct take_screenshot must show waiting canvas")
+		}
+
 		normal := describeTool(&ToolCallEntry{
 			ToolName: "codemode",
 			Running:  true,

@@ -2,15 +2,21 @@ package transcript
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
 	"fmt"
+	"image/color"
+	"math"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/egoist/mygo/ui"
+	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
+	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
 type stubLightboxClient struct {
@@ -181,4 +187,66 @@ func TestAttachLightboxImageDedupSessionGuardAndKeepsOpen(t *testing.T) {
 	if toasts[2][:6] != "error:" {
 		t.Fatalf("expected error toast on fetch failure, got %v", toasts)
 	}
+}
+
+func TestLightboxAttachButtonClosesDialogAndZoomKeepsAspectRatio(t *testing.T) {
+	client := &stubLightboxClient{}
+	hub := session.NewHub(client, "", session.HubHooks{RunUI: func(fn func()) { fn() }})
+	hub.ActiveSessionID = "s1"
+	hub.Bucket("s1")
+	st := NewState(hub, nil)
+	ts := theme.NewThemeState()
+
+	pngBytes, err := base64.StdEncoding.DecodeString(makeTestPNGBase64(t, 1280, 860, color.RGBA{R: 30, G: 80, B: 140, A: 255}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	img := LightboxImage{
+		Title:      "christmas.png",
+		Attachable: true,
+		FileName:   "christmas.png",
+		MimeType:   "image/png",
+		SourceKey:  "zoom-test",
+		Ref: kit.ImageRef{
+			Key: "zoom-test",
+			Fetch: func(context.Context) (kit.EncodedImage, error) {
+				return kit.EncodedImage{Data: pngBytes, MimeType: "image/png"}, nil
+			},
+		},
+	}
+	st.OpenLightbox([]LightboxImage{img}, 0)
+
+	tt := ui.NewTester(func() {
+		viewImageLightbox(ts, st)
+	}, 1200, 800)
+	defer tt.Close()
+
+	eventually(t, tt, "lightbox frame ready", func() bool {
+		_, ok := tt.Find(locales.ImagePreviewTitle("christmas.png"))
+		return ok
+	})
+	for range 4 {
+		if err := tt.Click(locales.ZoomIn()); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+	}
+	frameRect, ok := tt.Find(locales.ImagePreviewTitle("christmas.png"))
+	if !ok || frameRect.W <= 0 || frameRect.H <= 0 {
+		t.Fatalf("lightbox-frame rect missing: %+v %v", frameRect, ok)
+	}
+	wantAspect := 1280.0 / 860.0
+	gotAspect := float64(frameRect.W) / float64(frameRect.H)
+	if math.Abs(gotAspect-wantAspect) > 0.05 {
+		t.Fatalf("zoomed lightbox frame distorted: rect=%+v aspect=%.3f want=%.3f", frameRect, gotAspect, wantAspect)
+	}
+
+	if err := tt.Click(locales.LightboxAddToChat()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if st.LightboxOpen.Peek() {
+		t.Fatal("clicking add-to-chat button must close lightbox")
+	}
+	waitUntil(t, func() bool { return len(hub.Attachments) == 1 })
 }

@@ -146,6 +146,18 @@ func viewPreviewFileBody(ts *theme.ThemeState, st *State, pv *PreviewDialogState
 						ui.Text(locales.LightboxAddToChat())
 					})
 				}
+				if p != "" && kit.IsHTMLFilePath(p) && !loading && errText == "" && hasData && actions.OpenInBrowser != nil {
+					if fileURL, ok := kit.LocalFileURL(resolveDiskPath(p)); ok {
+						btn := kit.SmallGhostButton("").Key("preview-open-browser").Label(locales.LinkOpenBuiltin()).OnClick(func() {
+							pv.Close()
+							actions.OpenInBrowser(fileURL)
+						})
+						btn.Children(func() {
+							theme.MutedGlyphFor(btn, "globe", theme.IconMD).Style(theme.TextIcon(theme.TextSM))
+							ui.Text(locales.LinkOpenBuiltin())
+						})
+					}
+				}
 				if p != "" && isPreviewablePath(p) && !loading && errText == "" && hasData {
 					icon, label := "code", locales.WorkspaceFileSource()
 					if v.SourceMode.Get() {

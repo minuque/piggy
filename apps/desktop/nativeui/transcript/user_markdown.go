@@ -136,7 +136,22 @@ func hardLineBreaks(src string) string {
 	return strings.Join(lines, "\n")
 }
 
-func (s *State) openFileTarget(target localLinkTarget) bool {
+func (s *State) localHTMLBrowserURL(rawPath string) (string, bool) {
+	if !kit.IsHTMLFilePath(rawPath) || kit.IsBlockedLocalPath(rawPath) {
+		return "", false
+	}
+	resolved, ok := kit.ResolveLocalPath(rawPath, s.activeCwd())
+	if !ok {
+		return "", false
+	}
+	info, exists := pathExistsOnDisk(resolved)
+	if !exists || info.IsDir() {
+		return "", false
+	}
+	return kit.LocalFileURL(resolved)
+}
+
+func (s *State) openFilePreviewDialog(target localLinkTarget) bool {
 	if s.OnOpenFileRange != nil {
 		s.OnOpenFileRange(target.path, target.line, target.endLine)
 		return true
@@ -146,6 +161,16 @@ func (s *State) openFileTarget(target localLinkTarget) bool {
 		return true
 	}
 	return false
+}
+
+func (s *State) openFileTarget(target localLinkTarget) bool {
+	if target.line == 0 && s.OpenURL != nil {
+		if fileURL, ok := s.localHTMLBrowserURL(target.path); ok {
+			s.OpenURL(fileURL)
+			return true
+		}
+	}
+	return s.openFilePreviewDialog(target)
 }
 
 func (s *State) openDirTarget(target localLinkTarget) {
@@ -369,8 +394,13 @@ func (s *State) localLinkMenu(m *ui.Menu, target localLinkTarget) {
 		kit.MenuItem(m, locales.WorkspaceFileCopyFullPath(), "copy", func() { mygo.Clipboard.WriteText(target.path) })
 		return
 	}
+	if s.OpenURL != nil {
+		if fileURL, ok := s.localHTMLBrowserURL(target.path); ok {
+			kit.MenuItem(m, locales.LinkOpenBuiltin(), "globe", func() { s.OpenURL(fileURL) })
+		}
+	}
 	if s.OnOpenFileRange != nil || s.OnOpenFile != nil {
-		kit.MenuItem(m, locales.WorkspaceFilePreview(), "eye", func() { s.openFileTarget(target) })
+		kit.MenuItem(m, locales.WorkspaceFilePreview(), "eye", func() { s.openFilePreviewDialog(target) })
 	}
 	if inWorkspace && relPath != "" && s.OnOpenFilePanel != nil {
 		kit.MenuItem(m, locales.WorkspaceFileOpenInPanel(), "panel-right", func() { s.OnOpenFilePanel(relPath, target.line) })

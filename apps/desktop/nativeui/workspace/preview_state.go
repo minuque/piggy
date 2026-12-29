@@ -34,6 +34,7 @@ type PreviewActions struct {
 	OpenInFilePanel func(relPath string, line, endLine int, sourceMode bool)
 	OpenInGitPanel  func(relPath string)
 	OpenDirInPanel  func(dirPath string)
+	OpenInBrowser   func(rawURL string)
 	CanAttach       func(target *session.Hub) bool
 	CiteFile        func(relPath string, dir bool)
 	CiteCode        func(session.CodeQuote, kit.CiteDest)

@@ -164,15 +164,12 @@ func viewGeneratedImagesBox(ts *theme.ThemeState, st *State, slot *RowSlot) {
 								ui.Box().Key(it.key+":wait").Style(
 									style.Width(genImageTileW),
 									style.Height(genImageTileH),
-									style.Radius(theme.RadiusSM),
-									style.Background(theme.SurfaceCard),
-									style.BorderWidth(1),
-									style.BorderColor(theme.BorderSubtle),
-									style.Align(style.Center),
-									style.Justify(style.Center),
+									style.Radius(theme.RadiusMD),
+									style.Background(style.Palette.Surface),
+									style.Overflow(style.Clip),
 									style.NoShrink(true),
 								).Children(func() {
-									kit.Spinner(theme.IconMD, theme.Cyan)
+									kit.ImageWaitCanvas()
 								})
 							}, func(src func() ui.ImageSource) {
 								var btn ui.Element
