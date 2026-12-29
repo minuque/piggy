@@ -4,9 +4,13 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
+	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
 func (s *State) SyncStatus(hub *session.Hub) {
@@ -102,6 +106,10 @@ func (s *State) IsRetrying() bool {
 	return act != nil && act.Kind == "retry"
 }
 
+func (s *State) ShowActivitySpinner() bool {
+	return s.Activity.Get() != nil || s.ExtWorking.Get() != ""
+}
+
 func (s *State) FormatActivityLabel(nowMs int64) string {
 	if ov := s.FormatActivityOverride(nowMs); ov != "" {
 		return ov
@@ -113,4 +121,67 @@ func (s *State) FormatActivityLabel(nowMs int64) string {
 		return locales.ActivityAwaiting()
 	}
 	return locales.ActivityWorking()
+}
+
+func formatElapsedSec(ms int64) string {
+	if ms < 1000 {
+		return "0s"
+	}
+	return session.FormatDurationShort(ms)
+}
+
+func activityElapsedStart(st *State, turnStart int64) int64 {
+	if act := st.Activity.Get(); act != nil && act.Kind == "compaction" && act.StartedAt > 0 {
+		return act.StartedAt
+	}
+	return turnStart
+}
+
+func turnClockText(st *State, slot *RowSlot) string {
+	now := st.ClockSig.Get()
+	label := st.FormatActivityLabel(now)
+	if st.IsRetrying() {
+		return label
+	}
+	if start := activityElapsedStart(st, slot.TurnStartAt.Get()); start > 0 {
+		return label + " " + formatElapsedSec(max(int64(0), now-start))
+	}
+	return label
+}
+
+func viewTurnActivitySpinner(ts *theme.ThemeState, st *State) {
+	kit.SpinnerFunc(theme.IconMD, func() style.Color {
+		if st.IsRetrying() {
+			return style.Palette.Warning
+		}
+		return theme.Cyan
+	}).Style(theme.InlineIcon(ts.ProcessSize))
+}
+
+func viewTurnActivityContent(ts *theme.ThemeState, st *State, slot *RowSlot) {
+	ui.Show(st.ShowActivitySpinner, func() {
+		viewTurnActivitySpinner(ts, st)
+	})
+	kit.ShimmerRow(true, func() {
+		ui.Text(func() string { return turnClockText(st, slot) }).Style(
+			style.FontSize(ts.ProcessSize),
+			style.SingleLine(true),
+			style.MinWidth(0),
+			style.FontFeatures("tnum"),
+		)
+	}, style.MinWidth(0))
+}
+
+func viewTurnStatusSlot(ts *theme.ThemeState, st *State, slot *RowSlot) {
+	chatLane().Children(func() {
+		ui.Row().Style(
+			style.MaxWidth(ts.ChatWidthLength),
+			style.Width(style.Fill),
+			style.Gap(theme.Space2),
+			style.Align(style.Center),
+			style.TextColor(style.Palette.TextMuted),
+		).Children(func() {
+			viewTurnActivityContent(ts, st, slot)
+		})
+	})
 }

@@ -117,12 +117,14 @@ func viewToolTaskCard(ts *theme.ThemeState, hub *session.Hub, key string, entry 
 				rowEl.Children(func() {
 					taskIndicator(t.Status)
 					running := t.Status == "running"
-					kit.RollText(name, running,
-						style.FontSize(ts.ProcessSize),
-						style.FontWeight(theme.WeightMedium),
-						style.When(!running, style.TextColor(style.Palette.Text)),
-						style.NoShrink(true),
-					).Style(style.NoShrink(true), kit.WidthTransition(), style.When(running, style.TextColor(style.Palette.TextMuted)))
+					kit.ShimmerRow(running, func() {
+						ui.Text(name).Style(
+							style.FontSize(ts.ProcessSize),
+							style.FontWeight(theme.WeightMedium),
+							style.When(!running, style.TextColor(style.Palette.Text)),
+							style.NoShrink(true),
+						)
+					}, style.NoShrink(true)).Style(style.NoShrink(true), style.When(running, style.TextColor(style.Palette.TextMuted)))
 					if detail != "" {
 						col := style.Palette.TextMuted
 						if t.Status == "failed" {

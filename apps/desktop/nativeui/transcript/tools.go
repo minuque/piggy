@@ -10,6 +10,7 @@ import (
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/editor"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
@@ -164,14 +165,17 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 					})
 				tr.Children(func() {
 					ui.Row().Style(style.Align(style.Center), style.Gap(theme.Space1), style.MinWidth(0), style.NoShrink(false)).Children(func() {
-						kit.CutTip(kit.LiveNumberText(kit.NumberQuick, func() string {
-							return headerText(slot.Row.Get(), true)
-						}, func() bool { return slot.Row.Get().Live },
-							style.Font(ts.BodyFont),
-							style.FontSize(ts.ProcessSize),
-							style.SingleLine(true),
-							style.MinWidth(0),
-						))
+						kit.CutTip(kit.ShimmerRow(func() bool { return slot.Row.Get().Live }, func() {
+							ui.Text(func() string {
+								return headerText(slot.Row.Get(), true)
+							}).Style(
+								style.Font(ts.BodyFont),
+								style.FontSize(ts.ProcessSize),
+								style.SingleLine(true),
+								style.MinWidth(0),
+								style.FontFeatures("tnum"),
+							)
+						}, style.MinWidth(0)))
 						viewFailedCount(ts, func() int { return slot.Row.Get().FailCount })
 					})
 					ui.Show(func() bool {
@@ -181,13 +185,14 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 						kit.DiffPair(ts, func() int { return slot.Row.Get().Added }, func() int { return slot.Row.Get().Removed })
 					})
 					ui.Show(hasDuration, func() {
-						kit.NumberText(kit.NumberQuick, durationText,
+						ui.Text(durationText).Style(
 							style.Font(ts.BodyFont),
 							style.FontSize(func() float32 { return max(10, ts.ProcessSize()-1) }),
 							style.Margin(0, 0, 0, theme.SpaceHalf),
 							style.NoShrink(true),
 							style.TextColor(style.Palette.TextMuted),
-							kit.NumberQuick.EaseWidth(),
+							style.FontFeatures("tnum"),
+							style.NoWrap(true),
 						)
 					})
 					viewDisclosureChevron(tr, open, theme.IconMD).Style(theme.InlineIcon(ts.ProcessSize))
@@ -206,11 +211,23 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 				ui.DynamicOn(func() bool { return isThinkingOnlySteps(slot.Row.Get().Steps) }, func(thinkingOnly bool) {
 					if thinkingOnly {
 						ui.Column().Style(style.Width(style.Fill), style.Padding(theme.SpaceHalf, 0, theme.Space1, theme.Space2), style.Gap(theme.Space2)).Children(func() {
-							ui.Dynamic(func() {
-								for _, step := range slot.Row.Get().Steps {
-									if txt := thinkingDisplayText(step); txt != "" {
-										viewThoughtQuote(ts, txt)
+							ui.DynamicOn(func() int { return len(slot.Row.Get().Steps) }, func(count int) {
+								for i := range count {
+									idx := i
+									text := func() string {
+										row := slot.Row.Get()
+										if idx < len(row.Steps) {
+											return thinkingDisplayText(row.Steps[idx])
+										}
+										return ""
 									}
+									streaming := func() bool {
+										row := slot.Row.Get()
+										return idx < len(row.Steps) && row.Steps[idx].Streaming
+									}
+									ui.Show(func() bool { return text() != "" }, func() {
+										viewThoughtQuote(ts, st, fmt.Sprintf("%s:th:%d", slot.ID, idx), text, streaming)
+									})
 								}
 							})
 						})
@@ -309,17 +326,24 @@ func isThinkingOnlySteps(steps []session.ToolStep) bool {
 	return true
 }
 
-func viewThoughtQuote(ts *theme.ThemeState, text string) {
+func viewThoughtQuote(ts *theme.ThemeState, st *State, key string, text func() string, streaming func() bool) {
+	c := ui.Current()
 	ui.Row().Style(style.Width(style.Fill), style.Align(style.Stretch), style.Gap(theme.Space3)).Children(func() {
 		ui.Box().Style(style.Width(2), style.Radius(theme.Radius2XS), style.Background(style.Palette.Border), style.NoShrink(true))
-		ui.Text(text).Selectable().Style(
-			style.Font(ts.BodyFont),
-			style.FontSize(ts.ProcessSize),
-			style.LineHeight(ts.BodyLineHeight),
-			style.TextColor(style.Palette.TextMuted),
-			style.Grow(1),
-			style.MinWidth(0),
-		)
+		ui.Box().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
+			kit.ScrollFadeYWith(toolOutputMaxHeight, style.Palette.Background, func(scroll ui.Element) {
+				scroll.Key("th-out:" + key)
+				if streaming != nil && ui.Untrack(streaming) {
+					scroll.FollowEnd()
+				}
+			}, func() {
+				ui.DynamicOn(st.mdFontRev.Get, func(_ uint64) {
+					ed := st.thoughtEditor(key, ui.Untrack(text), thoughtEditorLook(c, ts), ts.BodyLineHeight())
+					editor.View(ed).Style(style.Width(style.Fill))
+					followBuffer(ed.Buffer, text)
+				})
+			})
+		})
 	})
 }
 
@@ -410,21 +434,21 @@ func viewThoughtStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hu
 			})
 		tr.Children(func() {
 			ui.Row().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
-				kit.RollText(lbl, streaming,
-					style.Font(ts.BodyFont),
-					style.FontSize(ts.ProcessSize),
-					style.SingleLine(true),
-					style.MinWidth(0),
-				)
+				kit.ShimmerRow(streaming, func() {
+					ui.Text(lbl).Style(
+						style.Font(ts.BodyFont),
+						style.FontSize(ts.ProcessSize),
+						style.SingleLine(true),
+						style.MinWidth(0),
+					)
+				}, style.MinWidth(0))
 			})
 			durText()
 			viewDisclosureChevron(tr, open, theme.IconMD).Style(theme.InlineIcon(ts.ProcessSize))
 		})
 		cp.Panel(func(panel ui.Element) {
 			panel.Style(style.Width(style.Fill), style.Padding(0, theme.Space3, theme.Space2, theme.Space3), collapsePanelMotion())
-			ui.DynamicOn(thinking.Get, func(text string) {
-				viewThoughtQuote(ts, text)
-			})
+			viewThoughtQuote(ts, st, key, thinking.Get, streaming.Get)
 		})
 	})
 }

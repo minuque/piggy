@@ -40,9 +40,14 @@ func DiffPair(ts *theme.ThemeState, added, removed func() int) {
 }
 
 func diffPairSide(ts *theme.ThemeState, sign string, count func() int, fg, bg s.Color) {
+	shown := CountTween(count)
 	ui.Show(func() bool { return count() > 0 }, func() {
 		ui.Box().Style(s.Padding(theme.SpaceHalf, theme.Space1), s.Background(bg), s.NoShrink(true)).Children(func() {
-			NumberText(NumberStream, func() string { return sign + strconv.Itoa(count()) }, diffChipText(ts, fg), NumberStream.EaseWidth())
+			ui.Text(func() string { return sign + strconv.Itoa(shown()) }).Style(
+				diffChipText(ts, fg),
+				s.FontFeatures("tnum"),
+				s.NoWrap(true),
+			)
 		})
 	})
 }

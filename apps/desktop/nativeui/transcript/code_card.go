@@ -273,7 +273,7 @@ func tryViewCodeOrDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, ke
 				mygo.Clipboard.WriteText(copyText)
 			})
 			ui.Box().Style(style.Width(style.Fill), style.Height(1), style.Background(theme.BorderSubtle))
-			ui.ScrollView().Key("diff:"+key).Style(style.Width(style.Fill), style.MaxHeight(360)).Children(func() {
+			kit.ScrollFadeYWith(360, style.Palette.Background, func(sv ui.Element) { sv.Key("diff:" + key) }, func() {
 				ui.DynamicOn(st.mdFontRev.Get, func(_ uint64) {
 					curLook := codeEditorLook(c, ts)
 					d, _, ok := st.cachedEditDiff(key, ui.Untrack(live), curLook.font, curLook.theme, curLook.dark)
@@ -311,7 +311,7 @@ func tryViewCodeOrDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, ke
 				mygo.Clipboard.WriteText(current())
 			})
 			ui.Box().Style(style.Width(style.Fill), style.Height(1), style.Background(theme.BorderSubtle))
-			ui.ScrollView().Key("write:"+key).Style(style.Width(style.Fill), style.MaxHeight(360)).Children(func() {
+			kit.ScrollFadeYWith(360, style.Palette.Background, func(sv ui.Element) { sv.Key("write:" + key) }, func() {
 				ui.DynamicOn(st.mdFontRev.Get, func(_ uint64) {
 					look := codeEditorLook(c, ts)
 					ed := st.cachedCodeEditor(key, entry, ui.Untrack(current), look.font, look.theme)
@@ -337,7 +337,7 @@ func tryViewCodeOrDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, ke
 				mygo.Clipboard.WriteText(content)
 			})
 			ui.Box().Style(style.Width(style.Fill), style.Height(1), style.Background(theme.BorderSubtle))
-			ui.ScrollView().Key("out:"+key).Style(style.Width(style.Fill), style.MaxHeight(360)).Children(func() {
+			kit.ScrollFadeYWith(360, style.Palette.Background, func(sv ui.Element) { sv.Key("out:" + key) }, func() {
 				ui.DynamicOn(st.mdFontRev.Get, func(_ uint64) {
 					look := codeEditorLook(c, ts)
 					ed := st.cachedCodeEditor(key, entry, content, look.font, look.theme)
@@ -347,7 +347,7 @@ func tryViewCodeOrDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, ke
 			if entry.Truncated && entry.ItemID != "" && hub != nil {
 				ui.Box().Style(style.Width(style.Fill), style.Height(1), style.Background(theme.BorderSubtle))
 				ui.Box().Style(style.Width(style.Fill), style.Padding(theme.Space2, theme.Space3)).Children(func() {
-					kit.SecondaryButton(locales.LoadFullOutput()).Key("full:"+entry.ItemID).Style(style.AlignSelf(style.Start), style.Padding(theme.SpaceHalf, theme.Space2), theme.Text(theme.TextSM)).OnClick(func() {
+					kit.SmallButton(kit.ButtonSecondary, locales.LoadFullOutput()).Key("full:"+entry.ItemID).Style(style.AlignSelf(style.Start)).OnClick(func() {
 						hub.LoadFullToolOutput(entry.ItemID)
 					})
 				})

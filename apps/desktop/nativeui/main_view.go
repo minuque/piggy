@@ -257,12 +257,14 @@ func (w *Workbench) switchButton(sw header.Switch) {
 func (w *Workbench) viewGitTotals() {
 	totals := ui.NewMemo(func() gateway.GitDiffTotals { return w.workspace.GitDiff.Get().Totals() })
 	count := func(sign string, value func(gateway.GitDiffTotals) int, col style.Color) {
+		shown := kit.CountTween(func() int { return value(totals.Get()) })
 		ui.Show(func() bool { return value(totals.Get()) > 0 }, func() {
-			kit.NumberText(kit.NumberStream, func() string { return sign + strconv.Itoa(value(totals.Get())) },
+			ui.Text(func() string { return sign + strconv.Itoa(shown()) }).Style(
 				style.Font(w.themeState.MonoFont),
 				theme.Text(theme.TextXS),
 				style.TextColor(col),
-				kit.NumberStream.EaseWidth(),
+				style.FontFeatures("tnum"),
+				style.NoWrap(true),
 			)
 		})
 	}

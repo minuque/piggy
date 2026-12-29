@@ -1,9 +1,11 @@
 package transcript
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -63,5 +65,47 @@ func TestFailedCountFollowsNewFailures(t *testing.T) {
 		if !tt.HasText(pre + num + suf) {
 			t.Fatalf("%d steps failed but the group shows %q", n, tt.Texts())
 		}
+	}
+}
+
+func TestShowActivitySpinnerOnlyForSpecialActivities(t *testing.T) {
+	st := NewState(nil, nil)
+	st.AwaitingTurn.Set(true)
+	if st.ShowActivitySpinner() {
+		t.Fatal("awaiting turn must not show loading spinner")
+	}
+	st.AwaitingTurn.Set(false)
+	if st.ShowActivitySpinner() {
+		t.Fatal("default working state must not show loading spinner")
+	}
+	st.ExtWorking.Set("正在索引")
+	if !st.ShowActivitySpinner() {
+		t.Fatal("extension working state must show closed-ring spinner")
+	}
+	st.ExtWorking.Set("")
+	st.Activity.Set(&gateway.SessionActivity{Kind: "compaction"})
+	if !st.ShowActivitySpinner() {
+		t.Fatal("compaction must show closed-ring spinner")
+	}
+	st.Activity.Set(&gateway.SessionActivity{Kind: "retry", Attempt: 1})
+	if !st.ShowActivitySpinner() {
+		t.Fatal("retry must show closed-ring spinner")
+	}
+}
+
+func TestThoughtQuoteCapsHeight(t *testing.T) {
+	st := NewState(nil, nil)
+	ts := theme.NewThemeState()
+	longThought := strings.Repeat("这是一段很长的思考内容，用于验证展开后不会撑爆列表高度。\n", 60)
+	var holder ui.Element
+	tt := ui.NewTester(func() {
+		holder = ui.Box().Children(func() {
+			viewThoughtQuote(ts, st, "cap-test", func() string { return longThought }, func() bool { return false })
+		})
+	}, 600, 800)
+	defer tt.Close()
+	tt.Frame()
+	if h := holder.Bounds().H; h <= 0 || h > toolOutputMaxHeight+1 {
+		t.Fatalf("thinking quote height = %.1f, want within (0, %.1f]", h, toolOutputMaxHeight)
 	}
 }

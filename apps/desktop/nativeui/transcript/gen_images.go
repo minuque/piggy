@@ -2,6 +2,7 @@ package transcript
 
 import (
 	"cmp"
+	"context"
 	"fmt"
 	"slices"
 	"strings"
@@ -35,175 +36,471 @@ type genImageItem struct {
 	errText   string
 }
 
+type genImageSlot struct {
+	key       string
+	jobID     string
+	kind      genImageItemKind
+	startedAt int64
+	errText   string
+	thumbs    []ToolThumbSpec
+	pending   bool
+	active    bool
+	dropped   bool
+}
+
+type genThumbState struct {
+	key  string
+	src  ui.ImageSource
+	done bool
+}
+
+func genImageErrReason(entry *session.ToolCallEntry) string {
+	subj, _ := session.ModelToolOf(entry)
+	return cmp.Or(session.FirstLine(strings.TrimSpace(subj.ErrorMessage)), session.FirstLine(strings.TrimSpace(entry.Output)), entry.Target)
+}
+
+func genImageThumbs(keyPrefix string, entry *session.ToolCallEntry) []ToolThumbSpec {
+	thumbs := collectToolStepThumbs(keyPrefix, entry)
+	for i := range thumbs {
+		thumbs[i].Attachable = true
+	}
+	return thumbs
+}
+
+func matchPendingGenSlot(slots []genImageSlot, jobID string) int {
+	if jobID != "" {
+		for i := range slots {
+			if slots[i].pending && slots[i].jobID == jobID {
+				return i
+			}
+		}
+		for i := range slots {
+			if slots[i].pending && slots[i].jobID == "" {
+				return i
+			}
+		}
+		return -1
+	}
+	for i := range slots {
+		if slots[i].pending {
+			return i
+		}
+	}
+	return -1
+}
+
 func collectGeneratedImages(row session.TimelineRow) []genImageItem {
-	var out []genImageItem
+	var slots []genImageSlot
+	videoJobs := map[string]bool{}
 	for idx, step := range row.Steps {
 		entry := step.Tool
-		if entry == nil || !entry.IsGeneratedImages() {
+		if entry == nil {
+			continue
+		}
+		if entry.IsVideoGenerator() {
+			if id := entry.GenerationJobID(); id != "" {
+				videoJobs[id] = true
+			}
+			continue
+		}
+		if !entry.IsGeneratedImages() {
 			continue
 		}
 		keyPrefix := fmt.Sprintf("%s:tl:%d", row.ID, idx)
+		slotKey := keyPrefix + ":0"
+		role := entry.ImageGenRole()
+		if role == session.ImageGenPoll {
+			pollID := entry.GenerationJobID()
+			if pollID != "" && videoJobs[pollID] {
+				continue
+			}
+			slotIdx := matchPendingGenSlot(slots, pollID)
+			switch {
+			case entry.Running:
+				if slotIdx >= 0 {
+					if slots[slotIdx].jobID == "" && pollID != "" {
+						slots[slotIdx].jobID = pollID
+					}
+					slots[slotIdx].active = true
+				} else {
+					slots = append(slots, genImageSlot{
+						key:       slotKey,
+						jobID:     pollID,
+						kind:      genImageRunning,
+						startedAt: entry.StartedAt,
+						pending:   true,
+						active:    true,
+					})
+				}
+			case entry.IsError && entry.ImageTotal() == 0:
+				reason := genImageErrReason(entry)
+				if slotIdx >= 0 {
+					slots[slotIdx].pending = false
+					slots[slotIdx].active = false
+					slots[slotIdx].kind = genImageFailed
+					slots[slotIdx].errText = reason
+				} else {
+					slots = append(slots, genImageSlot{
+						key:     slotKey,
+						kind:    genImageFailed,
+						errText: reason,
+					})
+				}
+			case entry.ImageTotal() > 0:
+				thumbs := genImageThumbs(keyPrefix, entry)
+				if slotIdx >= 0 {
+					slots[slotIdx].pending = false
+					slots[slotIdx].active = false
+					slots[slotIdx].kind = genImageReady
+					slots[slotIdx].thumbs = thumbs
+				} else {
+					slots = append(slots, genImageSlot{
+						key:    slotKey,
+						kind:   genImageReady,
+						thumbs: thumbs,
+					})
+				}
+			default:
+				if entry.HasVideoArtifact() {
+					if pollID != "" {
+						videoJobs[pollID] = true
+					}
+					if slotIdx >= 0 {
+						slots[slotIdx].pending = false
+						slots[slotIdx].active = false
+						slots[slotIdx].dropped = true
+					}
+					continue
+				}
+				if slotIdx >= 0 {
+					if slots[slotIdx].jobID == "" && pollID != "" {
+						slots[slotIdx].jobID = pollID
+					}
+				} else {
+					slots = append(slots, genImageSlot{
+						key:       slotKey,
+						jobID:     pollID,
+						kind:      genImageRunning,
+						startedAt: entry.StartedAt,
+						pending:   true,
+					})
+				}
+			}
+			continue
+		}
+
 		switch {
 		case entry.Running:
-			out = append(out, genImageItem{
-				key:       keyPrefix + ":genrun",
+			slots = append(slots, genImageSlot{
+				key:       slotKey,
+				jobID:     entry.GenerationJobID(),
 				kind:      genImageRunning,
 				startedAt: entry.StartedAt,
+				pending:   true,
+				active:    true,
 			})
 		case entry.IsError && entry.ImageTotal() == 0:
-			subj, _ := session.ModelToolOf(entry)
-			reason := cmp.Or(session.FirstLine(strings.TrimSpace(subj.ErrorMessage)), session.FirstLine(strings.TrimSpace(entry.Output)), entry.Target)
-			out = append(out, genImageItem{
-				key:     keyPrefix + ":genfail",
+			slots = append(slots, genImageSlot{
+				key:     slotKey,
 				kind:    genImageFailed,
-				errText: reason,
+				errText: genImageErrReason(entry),
 			})
-		default:
-			for _, sp := range collectToolStepThumbs(keyPrefix, entry) {
-				sp.Attachable = true
-				out = append(out, genImageItem{
-					key:  sp.Key,
-					kind: genImageReady,
-					spec: sp,
-				})
+		case entry.ImageTotal() > 0:
+			slots = append(slots, genImageSlot{
+				key:    slotKey,
+				kind:   genImageReady,
+				thumbs: genImageThumbs(keyPrefix, entry),
+			})
+		case role == session.ImageGenAsync:
+			slots = append(slots, genImageSlot{
+				key:       slotKey,
+				jobID:     entry.GenerationJobID(),
+				kind:      genImageRunning,
+				startedAt: entry.StartedAt,
+				pending:   true,
+			})
+		}
+	}
+
+	var out []genImageItem
+	for _, s := range slots {
+		if s.dropped {
+			continue
+		}
+		if s.pending {
+			if !row.Live && !s.active {
+				continue
 			}
+			out = append(out, genImageItem{
+				key:       s.key,
+				kind:      genImageRunning,
+				startedAt: s.startedAt,
+			})
+			continue
+		}
+		if s.kind == genImageFailed {
+			out = append(out, genImageItem{
+				key:     s.key,
+				kind:    genImageFailed,
+				errText: s.errText,
+			})
+			continue
+		}
+		for i, sp := range s.thumbs {
+			itemKey := s.key
+			if i > 0 {
+				itemKey = fmt.Sprintf("%s:%d", s.key, i)
+			}
+			out = append(out, genImageItem{
+				key:  itemKey,
+				kind: genImageReady,
+				spec: sp,
+			})
 		}
 	}
 	return out
 }
 
+func sameGenImageItems(a, b []genImageItem) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
+}
+
+func sameToolThumbSpecs(a, b []ToolThumbSpec) bool {
+	return slices.Equal(a, b)
+}
+
+func viewGenImageTile(ts *theme.ThemeState, st *State, readySpecs *ui.Memo[[]ToolThumbSpec], item *ui.Store[genImageItem]) {
+	tileKey := item.Peek().key
+	inset := style.Of(
+		style.Position(style.Absolute),
+		style.Top(0),
+		style.Left(0),
+		style.Right(0),
+		style.Bottom(0),
+	)
+
+	refMemo := ui.NewMemoFunc(func() kit.ImageRef {
+		it := item.Get()
+		if it.kind != genImageReady {
+			return kit.ImageRef{}
+		}
+		return st.imageRef(it.spec)
+	}, func(a, b kit.ImageRef) bool { return a.Key == b.Key })
+
+	shown := ui.NewSignal(genThumbState{})
+	loaded := ui.NewAsync(func() string {
+		ref := refMemo.Get()
+		if ref.Key == "" || st.Images.PeekThumb(ref) != nil {
+			return ""
+		}
+		return ref.Key
+	}, func(ctx context.Context, key string) (genThumbState, error) {
+		if key == "" {
+			return genThumbState{}, nil
+		}
+		ref := ui.Untrack(refMemo.Get)
+		if ref.Key != key || ref.Fetch == nil {
+			return genThumbState{key: key, done: true}, nil
+		}
+		return genThumbState{key: key, src: st.Images.LoadThumb(ctx, ref), done: true}, nil
+	})
+	ui.Watch(loaded.Get, func(v, _ genThumbState) { shown.Set(v) })
+
+	thumbSrc := func() ui.ImageSource {
+		ref := refMemo.Get()
+		if ref.Key == "" {
+			return nil
+		}
+		if hit := st.Images.PeekThumb(ref); hit != nil {
+			return hit
+		}
+		if v := shown.Get(); v.key == ref.Key {
+			return v.src
+		}
+		return nil
+	}
+
+	isRunning := func() bool { return item.Get().kind == genImageRunning }
+	isFailed := func() bool { return item.Get().kind == genImageFailed }
+	isReadyLoaded := func() bool { return item.Get().kind == genImageReady && thumbSrc() != nil }
+	isWaiting := func() bool {
+		it := item.Get()
+		if it.kind == genImageRunning {
+			return true
+		}
+		if it.kind != genImageReady {
+			return false
+		}
+		ref := refMemo.Get()
+		if ref.Key == "" {
+			return false
+		}
+		if st.Images.PeekThumb(ref) != nil {
+			return false
+		}
+		v := shown.Get()
+		return v.key != ref.Key || !v.done
+	}
+
+	hovered := ui.NewSignal(false)
+
+	ui.Box().Key("gen-tile:"+tileKey).Style(
+		style.Width(genImageTileW),
+		style.Height(genImageTileH),
+		style.Radius(theme.RadiusMD),
+		style.Background(style.Palette.Surface),
+		style.Overflow(style.Clip),
+		style.NoShrink(true),
+		ui.Animate(kit.ImageRevealTx),
+		style.Enter(style.Opacity(0)),
+		style.Exit(style.Opacity(0)),
+	).Children(func() {
+		ui.Show(isWaiting, func() {
+			ui.Box().Key(tileKey+":wait").Style(
+				inset,
+				ui.Animate(kit.ImageRevealTx),
+				style.Exit(style.Opacity(0)),
+			).Children(func() {
+				kit.ImageWaitCanvas()
+				ui.Show(isRunning, func() {
+					ui.Box().Style(
+						style.Position(style.Absolute),
+						style.Right(theme.Space1),
+						style.Top(theme.Space1),
+						style.Padding(theme.SpaceHalf, theme.Space2),
+						style.Radius(theme.RadiusFull),
+						style.Background(style.Palette.Surface.Alpha(0.88)),
+						ui.Animate(kit.ImageRevealTx),
+						style.Exit(style.Opacity(0)),
+					).Children(func() {
+						kit.NumberText(kit.NumberQuick, func() string {
+							if startedAt := item.Get().startedAt; startedAt > 0 {
+								return formatElapsedSec(max(int64(0), st.ClockSig.Get()-startedAt))
+							}
+							return locales.TaskGenerating()
+						},
+							style.Font(ts.MonoFont),
+							theme.Text(theme.TextXS),
+							style.TextColor(style.Palette.TextMuted),
+							kit.NumberQuick.EaseWidth(),
+						)
+					})
+				})
+			})
+		})
+
+		ui.Show(isFailed, func() {
+			ui.Column().Key(tileKey+":fail").Style(
+				inset,
+				style.Padding(theme.Space2),
+				style.Radius(theme.RadiusMD),
+				style.BorderWidth(1),
+				style.BorderColor(theme.Line(style.Palette.Danger)),
+				style.Align(style.Center),
+				style.Justify(style.Center),
+				style.Gap(theme.Space1),
+				ui.Animate(kit.ImageRevealTx),
+				style.Enter(style.Opacity(0)),
+			).Children(func() {
+				theme.StaticIcon("circle-alert", theme.IconMD, style.Palette.Danger).Style(theme.TextIcon(theme.TextXS))
+				ui.Text(func() string {
+					return cmp.Or(item.Get().errText, locales.ToolImagesNotGenerated())
+				}).Style(
+					theme.Text(theme.TextXS),
+					style.TextColor(style.Palette.Danger),
+					style.SingleLine(true),
+					style.MaxWidth(style.Fill),
+				)
+			})
+		})
+
+		ui.Show(isReadyLoaded, func() {
+			var btn ui.Element
+			btn = ui.ButtonBase().
+				Key(tileKey).
+				Label(func() string {
+					it := item.Get()
+					ready := readySpecs.Get()
+					idx := slices.IndexFunc(ready, func(sp ToolThumbSpec) bool { return sp.Key == it.spec.Key })
+					if idx < 0 {
+						idx = 0
+					}
+					return locales.ImagePreviewIndex(it.spec.Title, idx+1)
+				}).
+				Tooltip(locales.ImageZoomHint()).
+				Style(
+					inset,
+					style.Background(theme.SurfaceCard),
+					style.Cursor(style.CursorPointer),
+					ui.Animate(kit.ImageRevealTx),
+					style.Enter(style.Opacity(0), style.Scale(1.03)),
+				).
+				OnHover(hovered.Set).
+				OnClick(func() {
+					it := item.Peek()
+					ready := readySpecs.Peek()
+					idx := slices.IndexFunc(ready, func(sp ToolThumbSpec) bool { return sp.Key == it.spec.Key })
+					if idx < 0 {
+						idx = 0
+					}
+					st.OpenLightboxFrom(st.lightboxImages(ready), idx, btn.Bounds())
+				}).
+				Children(func() {
+					ui.Image(thumbSrc).Fit(ui.Cover).Style(
+						style.Width(genImageTileW),
+						style.Height(genImageTileH),
+					)
+				})
+			ui.Box().PassThrough(true).Style(
+				inset,
+				style.Radius(theme.RadiusMD),
+				style.BorderWidth(1),
+				style.BorderColor(func() style.Color {
+					if hovered.Get() {
+						return style.Palette.Accent
+					}
+					return theme.BorderSubtle
+				}),
+				ui.Animate(kit.ImageRevealTx),
+				style.Enter(style.Opacity(0)),
+			)
+		})
+	})
+}
+
 func viewGeneratedImagesBox(ts *theme.ThemeState, st *State, slot *RowSlot) {
 	itemsMemo := ui.NewMemoFunc(func() []genImageItem {
 		return collectGeneratedImages(slot.Row.Get())
-	}, func(a, b []genImageItem) bool {
-		if len(a) != len(b) {
-			return false
-		}
-		for i := range a {
-			if a[i].key != b[i].key || a[i].kind != b[i].kind || a[i].errText != b[i].errText || a[i].spec != b[i].spec || a[i].startedAt != b[i].startedAt {
-				return false
+	}, sameGenImageItems)
+
+	readyMemo := ui.NewMemoFunc(func() []ToolThumbSpec {
+		items := itemsMemo.Get()
+		var ready []ToolThumbSpec
+		for _, it := range items {
+			if it.kind == genImageReady {
+				ready = append(ready, it.spec)
 			}
 		}
-		return true
-	})
+		return ready
+	}, sameToolThumbSpecs)
 
 	ui.Show(func() bool { return len(itemsMemo.Get()) > 0 }, func() {
-		ui.Box().Key("gen-images:"+slot.ID).Style(
+		ui.Row().Key("gen-images:"+slot.ID).Style(
 			style.Width(style.Fill),
-			style.Padding(theme.Space3),
-			style.Radius(theme.RadiusMD),
-			style.BorderWidth(1),
-			style.BorderColor(style.Palette.Border),
+			style.Gap(theme.Space2),
+			style.Wrap(true),
+			style.Align(style.Center),
 		).Children(func() {
-			ui.Dynamic(func() {
-				items := itemsMemo.Get()
-				var ready []ToolThumbSpec
-				for _, it := range items {
-					if it.kind == genImageReady {
-						ready = append(ready, it.spec)
-					}
-				}
-				ui.Row().Style(style.Width(style.Fill), style.Gap(theme.Space2), style.Wrap(true), style.Align(style.Center)).Children(func() {
-					for i, it := range items {
-						switch it.kind {
-						case genImageRunning:
-							startedAt := it.startedAt
-							ui.Box().Key(it.key).Style(
-								style.Width(genImageTileW),
-								style.Height(genImageTileH),
-								style.Radius(theme.RadiusMD),
-								style.Background(style.Palette.Surface),
-								style.Overflow(style.Clip),
-								style.NoShrink(true),
-							).Children(func() {
-								kit.ImageWaitCanvas()
-								ui.Box().Style(
-									style.Position(style.Absolute),
-									style.Right(theme.Space1),
-									style.Top(theme.Space1),
-									style.Padding(theme.SpaceHalf, theme.Space2),
-									style.Radius(theme.RadiusFull),
-									style.Background(style.Palette.Surface.Alpha(0.88)),
-								).Children(func() {
-									kit.NumberText(kit.NumberQuick, func() string {
-										if startedAt > 0 {
-											return formatElapsedSec(max(int64(0), st.ClockSig.Get()-startedAt))
-										}
-										return locales.TaskGenerating()
-									},
-										style.Font(ts.MonoFont),
-										theme.Text(theme.TextXS),
-										style.TextColor(style.Palette.TextMuted),
-										kit.NumberQuick.EaseWidth(),
-									)
-								})
-							})
-						case genImageFailed:
-							ui.Column().Key(it.key).Style(
-								style.Width(genImageTileW),
-								style.Height(genImageTileH),
-								style.Padding(theme.Space2),
-								style.Radius(theme.RadiusSM),
-								style.BorderWidth(1),
-								style.BorderColor(theme.Line(style.Palette.Danger)),
-								style.Align(style.Center),
-								style.Justify(style.Center),
-								style.Gap(theme.Space1),
-								style.NoShrink(true),
-							).Children(func() {
-								theme.StaticIcon("circle-alert", theme.IconMD, style.Palette.Danger).Style(theme.TextIcon(theme.TextXS))
-								ui.Text(cmp.Or(it.errText, locales.ToolImagesNotGenerated())).Style(
-									theme.Text(theme.TextXS),
-									style.TextColor(style.Palette.Danger),
-									style.SingleLine(true),
-									style.MaxWidth(style.Fill),
-								)
-							})
-						default:
-							viewThumb(st.Images.Thumb(st.imageRef(it.spec)), func() {
-								ui.Box().Key(it.key+":wait").Style(
-									style.Width(genImageTileW),
-									style.Height(genImageTileH),
-									style.Radius(theme.RadiusMD),
-									style.Background(style.Palette.Surface),
-									style.Overflow(style.Clip),
-									style.NoShrink(true),
-								).Children(func() {
-									kit.ImageWaitCanvas()
-								})
-							}, func(src func() ui.ImageSource) {
-								var btn ui.Element
-								btn = ui.ButtonBase().
-									Key(it.key).
-									Label(locales.ImagePreviewIndex(it.spec.Title, i+1)).
-									Tooltip(locales.ImageZoomHint()).
-									Style(
-										style.Width(genImageTileW),
-										style.Height(genImageTileH),
-										style.Radius(theme.RadiusSM),
-										style.Background(theme.SurfaceCard),
-										style.BorderWidth(1),
-										style.BorderColor(theme.BorderSubtle),
-										style.Overflow(style.Clip),
-										style.Cursor(style.CursorPointer),
-										style.NoShrink(true),
-										style.Hover(style.BorderColor(style.Palette.Accent)),
-									).
-									OnClick(func() {
-										st.OpenLightboxFrom(st.lightboxImages(ready), slices.IndexFunc(ready, func(sp ToolThumbSpec) bool { return sp.Key == it.spec.Key }), btn.Bounds())
-									}).
-									Children(func() {
-										ui.Image(src).Fit(ui.Cover).Style(
-											style.Width(genImageTileW),
-											style.Height(genImageTileH),
-											ui.Animate(kit.FadeTx),
-											style.Enter(style.Opacity(0)),
-										)
-									})
-							})
-						}
-					}
-				})
+			ui.ForStore(itemsMemo.Get, func(it genImageItem) string { return it.key }, func(item *ui.Store[genImageItem]) {
+				viewGenImageTile(ts, st, readyMemo, item)
 			})
 		})
 	})

@@ -8,12 +8,12 @@ import (
 )
 
 const (
-	spinnerPeriod      = 900.0
+	spinnerPeriod      = 850.0
 	spinnerInterval    = 33 * time.Millisecond
-	spinnerArcSpan     = 0.72
-	spinnerTrackDim    = 0.22
+	spinnerArcSpan     = 0.30
+	spinnerTrackDim    = 0.28
 	spinnerRadiusRatio = 10.0 / 24.0
-	spinnerStrokeRatio = 1.8 / 24.0
+	spinnerStrokeRatio = 2.0 / 24.0
 )
 
 func Spinner(size float32, col s.Color) ui.Element {

@@ -129,7 +129,7 @@ func viewToolOutputBody(ts *theme.ThemeState, st *State, hub *session.Hub, key s
 					viewAccordionRule()
 				}
 				ui.Box().Style(style.Width(style.Fill), style.Padding(theme.Space2, theme.Space3)).Children(func() {
-					kit.SecondaryButton(locales.LoadFullOutput()).Key("full:"+entry.ItemID).Style(style.AlignSelf(style.Start), style.Padding(theme.SpaceHalf, theme.Space2), theme.Text(theme.TextSM)).OnClick(func() {
+					kit.SmallButton(kit.ButtonSecondary, locales.LoadFullOutput()).Key("full:"+entry.ItemID).Style(style.AlignSelf(style.Start)).OnClick(func() {
 						hub.LoadFullToolOutput(entry.ItemID)
 					})
 				})
@@ -142,20 +142,21 @@ func viewToolOutputBody(ts *theme.ThemeState, st *State, hub *session.Hub, key s
 }
 
 func viewToolInput(ts *theme.ThemeState, key string, text string, command bool) {
-	ui.Row().Group().Style(
+	ui.Box().Group().Style(
 		style.Width(style.Fill),
-		style.Padding(theme.Space2, theme.Space2, theme.Space2, theme.Space3),
-		style.Gap(theme.Space2),
-		style.Align(style.Start),
 		style.Background(theme.CodeSurfaceBg),
 	).Children(func() {
-		shown := clip(text, 4000)
-		if command {
-			viewCodeText(ts, shellCommandSpans(shown))
-		} else {
-			viewCodeText(ts, highlightSpans(textLanguage(shown, ""), shown, style.Palette.TextMuted))
-		}
-		hoverCopyButton("copyin:"+key, text)
+		kit.ScrollFadeY(200, theme.CodeSurfaceBg, func() {
+			ui.Box().Style(style.Width(style.Fill), style.Padding(theme.Space2, theme.Space9, theme.Space2, theme.Space3)).Children(func() {
+				shown := clip(text, 4000)
+				if command {
+					viewCodeText(ts, shellCommandSpans(shown))
+				} else {
+					viewCodeText(ts, highlightSpans(textLanguage(shown, ""), shown, style.Palette.TextMuted))
+				}
+			})
+		})
+		hoverCopyButton("copyin:"+key, text, style.Position(style.Absolute), style.Top(5), style.Right(5))
 	})
 }
 

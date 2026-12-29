@@ -170,7 +170,7 @@ func viewToolStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *
 		viewDisclosureChevron(hoverTarget, open, theme.IconMD).Style(theme.InlineIcon(ts.ProcessSize))
 	}
 	renderVerb := func() {
-		kit.RollingText(verb,
+		ui.Text(verb).Style(
 			style.Font(ts.BodyFont),
 			style.FontSize(ts.ProcessSize),
 			style.FontWeight(theme.WeightMedium),

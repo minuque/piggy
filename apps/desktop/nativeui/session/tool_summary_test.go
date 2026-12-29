@@ -20,3 +20,29 @@ func TestToolSummaryOnlyGrowsAtItsEnd(t *testing.T) {
 		t.Errorf("the summary changed to %q as the group finished", got)
 	}
 }
+
+func TestToolSummaryRotatesThinkingAndToolCountsWhileLive(t *testing.T) {
+	doneRead := ToolStep{Kind: "tool", Tool: &ToolCallEntry{Variant: "read", Running: false, Verb: "读取", Target: "a.go"}}
+	liveEdit := ToolStep{Kind: "tool", Tool: &ToolCallEntry{Variant: "edit", Running: true, LiveVerb: "正在编辑", Target: "b.go"}}
+	round2Thinking := []ToolStep{
+		{Kind: "thinking", Streaming: false},
+		doneRead,
+		{Kind: "thinking", Streaming: true},
+	}
+	if got := formatToolSummaryLabel(round2Thinking, false, false, true); got != "正在思考" {
+		t.Fatalf("round 2 live thinking summary = %q, want 正在思考", got)
+	}
+
+	round2Tool := []ToolStep{
+		{Kind: "thinking", Streaming: false},
+		doneRead,
+		{Kind: "thinking", Streaming: false},
+		liveEdit,
+	}
+	if got := formatToolSummaryLabel(round2Tool, false, false, true); got != "读 1 次文件，编辑 1 个文件" {
+		t.Fatalf("round 2 live tool summary = %q, want 读 1 次文件，编辑 1 个文件", got)
+	}
+	if got := formatToolSummaryLabel(round2Tool, false, false, false); got != "读 1 次文件，编辑 1 个文件" {
+		t.Fatalf("finished summary = %q, want 读 1 次文件，编辑 1 个文件", got)
+	}
+}

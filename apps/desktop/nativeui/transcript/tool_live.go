@@ -10,11 +10,15 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-const liveTextProbe = 200
+const (
+	liveTextProbe               = 200
+	toolOutputMaxHeight float32 = 320
+)
 
 func sameToolEntry(a, b *session.ToolCallEntry) bool {
 	return a == b || a != nil && b != nil && a.Output == b.Output && bytes.Equal(a.Input, b.Input) && sameToolMeta(a, b)
@@ -162,13 +166,61 @@ func toolOutputText(entry *session.ToolCallEntry) string {
 	return prettyText(entry.Output)
 }
 
+func thoughtEditorLook(c *ui.Context, ts *theme.ThemeState) codeLook {
+	return ui.Untrack(func() codeLook {
+		t := c.Theme()
+		et := theme.CodeEditorTheme(t)
+		et.Background = t.Background
+		et.Transparent = true
+		et.Text = t.Resolve(style.Palette.TextMuted)
+		return codeLook{
+			font:  editor.Font{Family: ts.BodyFont(), Size: ts.ProcessSize()},
+			theme: et,
+			dark:  t.Dark,
+		}
+	})
+}
+
+func (s *State) thoughtEditor(key, text string, look codeLook, lineHeight float32) *editor.State {
+	cacheKey := "thought:" + key
+	ce, ok := s.codeCache[cacheKey]
+	if !ok {
+		if len(s.codeCache) > 64 {
+			clear(s.codeCache)
+		}
+		ce = &codeCacheEntry{state: &editor.State{
+			Buffer:          editor.NewBuffer(""),
+			LineHeight:      lineHeight,
+			TabSize:         4,
+			SoftWrap:        true,
+			WrapIndent:      editor.WrapIndentNone,
+			LineNumbers:     editor.LineNumbersOff,
+			GutterPadding:   -1,
+			ReadOnly:        true,
+			NoFolding:       true,
+			NoActiveLine:    true,
+			NoIndentGuides:  true,
+			NoStickyScroll:  true,
+			NoScrollPastEnd: true,
+			NoScrollbars:    true,
+			CursorShape:     editor.CursorNone,
+			FitContent:      true,
+		}}
+		s.codeCache[cacheKey] = ce
+	}
+	ce.state.Font, ce.state.Theme, ce.state.LineHeight = look.font, look.theme, lineHeight
+	syncBuffer(ce.state.Buffer, text)
+	return ce.state
+}
+
 func viewToolOutputText(ts *theme.ThemeState, st *State, key string, entry *session.ToolCallEntry, live func() *session.ToolCallEntry) {
 	c := ui.Current()
-	scroll := ui.ScrollView().Key("out:"+key).Style(style.Width(style.Fill), style.MaxHeight(320))
-	if entry.Running {
-		scroll.FollowEnd()
-	}
-	scroll.Children(func() {
+	kit.ScrollFadeYWith(toolOutputMaxHeight, style.Palette.Background, func(scroll ui.Element) {
+		scroll.Key("out:" + key)
+		if entry.Running {
+			scroll.FollowEnd()
+		}
+	}, func() {
 		ui.Box().Style(style.Width(style.Fill), style.Padding(theme.Space2, theme.Space9, theme.Space2, theme.Space3)).Children(func() {
 			ui.DynamicOn(st.mdFontRev.Get, func(_ uint64) {
 				ed := st.outputEditor(key, ui.Untrack(live), codeEditorLook(c, ts))

@@ -63,13 +63,20 @@ func ScrollFadeX(bg s.Color, content func()) {
 }
 
 func ScrollFadeY(maxHeight float32, bg s.Color, content func()) {
+	ScrollFadeYWith(maxHeight, bg, nil, content)
+}
+
+func ScrollFadeYWith(maxHeight float32, bg s.Color, configure func(ui.Element), content func()) {
 	scroll := ui.NewScrollState()
 	ui.Box().Style(s.Width(s.Fill), s.MaxHeight(maxHeight)).Children(func() {
-		ui.ScrollView().
+		sv := ui.ScrollView().
 			TrackScroll(scroll).
 			ScrollbarStyle(ui.ScrollbarStyle{MaxLengthRatio: 0.4}).
-			Style(s.Width(s.Fill), s.MaxHeight(maxHeight)).
-			Children(content)
+			Style(s.Width(s.Fill), s.MaxHeight(maxHeight))
+		if configure != nil {
+			configure(sv)
+		}
+		sv.Children(content)
 		ui.Show(func() bool { return scroll.Y() > 0.5 }, func() {
 			ui.Box().PassThrough(true).Style(
 				s.Position(s.Absolute),

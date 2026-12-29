@@ -281,58 +281,8 @@ func activeTurnStartAt(rows []session.TimelineRow) int64 {
 	return 0
 }
 
-func formatElapsedSec(ms int64) string {
-	if ms < 1000 {
-		return "0s"
-	}
-	return session.FormatDurationShort(ms)
-}
-
-func activityElapsedStart(st *State, turnStart int64) int64 {
-	if act := st.Activity.Get(); act != nil && act.Kind == "compaction" && act.StartedAt > 0 {
-		return act.StartedAt
-	}
-	return turnStart
-}
-
-func turnClockText(st *State, slot *RowSlot) string {
-	now := st.ClockSig.Get()
-	label := st.FormatActivityLabel(now)
-	if st.IsRetrying() {
-		return label
-	}
-	if start := activityElapsedStart(st, slot.TurnStartAt.Get()); start > 0 {
-		return label + " " + formatElapsedSec(max(int64(0), now-start))
-	}
-	return label
-}
-
 func chatLane() ui.Element {
 	return ui.Column().Style(style.Width(style.Fill), style.Align(style.Center))
-}
-
-func viewTurnActivitySpinner(ts *theme.ThemeState, st *State) {
-	kit.SpinnerFunc(theme.IconMD, func() style.Color {
-		if st.IsRetrying() {
-			return style.Palette.Warning
-		}
-		return theme.Cyan
-	}).Style(theme.InlineIcon(ts.ProcessSize))
-}
-
-func viewTurnStatusSlot(ts *theme.ThemeState, st *State, slot *RowSlot) {
-	chatLane().Children(func() {
-		ui.Row().Style(
-			style.MaxWidth(ts.ChatWidthLength),
-			style.Width(style.Fill),
-			style.Gap(theme.Space2),
-			style.Align(style.Center),
-			style.TextColor(style.Palette.TextMuted),
-		).Children(func() {
-			viewTurnActivitySpinner(ts, st)
-			kit.LiveNumberText(kit.NumberQuick, func() string { return turnClockText(st, slot) }, true, style.FontSize(ts.ProcessSize), style.SingleLine(true), style.MinWidth(0))
-		})
-	})
 }
 
 func forkableEntryID(hub *session.Hub, row session.TimelineRow) string {
@@ -424,8 +374,7 @@ func viewTimelineSlotWithContext(ts *theme.ThemeState, st *State, hub *session.H
 					viewTurnEndNotice(ts, st, hub, slot)
 					ui.Show(slot.Streaming, func() {
 						ui.Row().Style(style.Gap(theme.Space2), style.Align(style.Center), style.Padding(theme.SpaceHalf, 0), style.TextColor(style.Palette.TextMuted), kit.CollapseMotion()).Children(func() {
-							viewTurnActivitySpinner(ts, st)
-							kit.LiveNumberText(kit.NumberQuick, func() string { return turnClockText(st, slot) }, true, style.FontSize(ts.ProcessSize), style.SingleLine(true), style.MinWidth(0))
+							viewTurnActivityContent(ts, st, slot)
 						})
 					}, func() {
 						ui.Show(func() bool { return slot.Aborted.Get() && !prevIsAbortedTools() }, func() {

@@ -270,14 +270,22 @@ func formatToolSummaryLabel(steps []ToolStep, aborted, interrupted, live bool) s
 	counts := map[string]int{}
 	var order []string
 	hasThinking := false
+	thinkingLive := false
+	anyToolRunning := false
 	for i := range steps {
 		st := &steps[i]
 		if st.Kind == "thinking" {
 			hasThinking = true
+			if st.Streaming {
+				thinkingLive = true
+			}
 			continue
 		}
 		if st.Tool == nil {
 			continue
+		}
+		if st.Tool.Running {
+			anyToolRunning = true
 		}
 		if counts[st.Tool.Variant] == 0 {
 			order = append(order, st.Tool.Variant)
@@ -313,6 +321,8 @@ func formatToolSummaryLabel(steps []ToolStep, aborted, interrupted, live bool) s
 		} else {
 			summary = locales.Interrupted()
 		}
+	} else if live && thinkingLive && !anyToolRunning {
+		summary = locales.ThinkingNow()
 	} else if len(parts) > 0 {
 		summary = upperFirst(strings.Join(parts, locales.ListSeparator()))
 	} else if hasThinking {
