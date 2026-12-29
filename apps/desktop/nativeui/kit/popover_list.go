@@ -26,8 +26,43 @@ func PopoverSearch(query *ui.Signal[string], placeholder, label, key string) ui.
 }
 
 func PopoverList(maxHeight float32, rows func()) {
-	ui.ScrollView().Style(s.Width(s.Fill), s.MaxHeight(maxHeight)).Children(func() {
-		PopoverSection(func() { ui.Dynamic(rows) })
+	scroll := ui.NewScrollState()
+	ui.Box().Style(s.Width(s.Fill), s.MaxHeight(maxHeight)).Children(func() {
+		ui.ScrollView().
+			TrackScroll(scroll).
+			ScrollbarStyle(ui.ScrollbarStyle{MaxLengthRatio: 0.4}).
+			Style(s.Width(s.Fill), s.MaxHeight(maxHeight)).
+			Children(func() {
+				PopoverSection(func() { ui.Dynamic(rows) })
+			})
+		ui.Show(func() bool { return scroll.Y() > 0.5 }, func() {
+			ui.Box().PassThrough(true).Style(
+				s.Position(s.Absolute),
+				s.Top(0),
+				s.Left(0),
+				s.Right(theme.ScrollTrack),
+				s.Height(theme.Space7),
+				ui.GradientFill(ui.LinearGradient{
+					Angle: 180,
+					From:  theme.SurfaceCard,
+					To:    theme.SurfaceCard.Alpha(0),
+				}),
+			)
+		})
+		ui.Show(func() bool { return scroll.MaxY() > 0.5 && scroll.Y() < scroll.MaxY()-0.5 }, func() {
+			ui.Box().PassThrough(true).Style(
+				s.Position(s.Absolute),
+				s.Bottom(0),
+				s.Left(0),
+				s.Right(theme.ScrollTrack),
+				s.Height(theme.Space7),
+				ui.GradientFill(ui.LinearGradient{
+					Angle: 180,
+					From:  theme.SurfaceCard.Alpha(0),
+					To:    theme.SurfaceCard,
+				}),
+			)
+		})
 	})
 }
 

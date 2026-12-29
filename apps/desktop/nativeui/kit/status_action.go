@@ -36,7 +36,11 @@ func StatusAction(statusIcon string, statusColor s.Color, icon, label string, ho
 			}),
 			s.GroupHover(s.Opacity(0)),
 		).Children(func() {
-			theme.StaticIcon(statusIcon, theme.IconMD, statusColor).Style(theme.TextIcon(theme.TextMD))
+			if statusIcon == "circle-dashed" {
+				Spinner(theme.IconMD, statusColor).Style(theme.TextIcon(theme.TextMD))
+			} else {
+				theme.StaticIcon(statusIcon, theme.IconMD, statusColor).Style(theme.TextIcon(theme.TextMD))
+			}
 		})
 	})
 	return button

@@ -9,6 +9,7 @@ import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -118,7 +119,7 @@ func viewGeneratedImagesBox(ts *theme.ThemeState, st *State, slot *RowSlot) {
 								style.Gap(theme.Space2),
 								style.NoShrink(true),
 							).Children(func() {
-								theme.StaticIcon("circle-dashed", theme.IconMD, theme.Cyan).Style(theme.TextIcon(theme.TextSM))
+								kit.Spinner(theme.IconMD, theme.Cyan).Style(theme.TextIcon(theme.TextSM))
 								ui.Text(func() string {
 									if startedAt > 0 {
 										return formatElapsedSec(max(int64(0), st.ClockSig.Get()-startedAt))
@@ -165,7 +166,7 @@ func viewGeneratedImagesBox(ts *theme.ThemeState, st *State, slot *RowSlot) {
 									style.Justify(style.Center),
 									style.NoShrink(true),
 								).Children(func() {
-									theme.StaticIcon("circle-dashed", theme.IconMD, theme.Cyan)
+									kit.Spinner(theme.IconMD, theme.Cyan)
 								})
 							}, func(src func() ui.ImageSource) {
 								ui.ButtonBase().

@@ -337,7 +337,11 @@ func viewProviderLoginPanel(ts *theme.ThemeState, st *State, hub *session.Hub, a
 		s.NoShrink(true),
 	).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-			theme.StaticIcon(statusIcon, theme.IconMD, statusCol).Style(theme.TextIcon(theme.TextMD))
+			if statusIcon == "circle-dashed" {
+				kit.Spinner(theme.IconMD, statusCol).Style(theme.TextIcon(theme.TextMD))
+			} else {
+				theme.StaticIcon(statusIcon, theme.IconMD, statusCol).Style(theme.TextIcon(theme.TextMD))
+			}
 			ui.Text(statusText).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium), s.TextColor(statusCol), s.Grow(1))
 		})
 		if login.Instruction != "" {

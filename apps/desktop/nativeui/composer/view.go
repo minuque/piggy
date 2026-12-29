@@ -535,7 +535,7 @@ func viewStopButton(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	}, kit.KeybindingHint(hub.KeyFor, "piggy.interrupt"))
 	stop.Children(func() {
 		ui.Show(stopping, func() {
-			theme.StaticIcon("circle-dashed", theme.IconLG, s.Palette.TextMuted)
+			kit.Spinner(theme.IconLG, s.Palette.TextMuted)
 		}, func() {
 			theme.StaticIcon("square", theme.IconMD, s.Palette.AccentText)
 		})

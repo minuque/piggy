@@ -292,11 +292,15 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, mo
 }
 
 func renderPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, tab int, mod *shared.TabModule) {
+	showSkeleton := kit.DelayedLoading(st.Loading.Get)
 	failed := func() bool { return !st.Loading.Get() && st.LoadError.Get() != "" }
 	content := func() {
 		ui.Dynamic(func() {
-			if st.Loading.Get() {
+			if showSkeleton.Get() {
 				kit.Skeleton(kit.SkeletonSettings)
+				return
+			}
+			if st.Loading.Get() {
 				return
 			}
 			if mod.Render != nil {

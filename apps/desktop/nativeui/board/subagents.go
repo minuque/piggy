@@ -194,7 +194,7 @@ func ViewSubagents(ts *theme.ThemeState, bar *SubagentBar, hub *session.Hub) {
 						running := bar.Running.Get()
 						rows := bar.Rows.Get()
 						if len(running) > 0 {
-							theme.StaticIcon("circle-dashed", theme.IconMD, theme.Cyan).Style(theme.TextIcon(theme.TextMD))
+							kit.Spinner(theme.IconMD, theme.Cyan).Style(theme.TextIcon(theme.TextMD))
 							ui.Text(locales.WorkBarRunning(len(running))).Style(
 								theme.Text(theme.TextMD),
 								styleStrongWeight(),

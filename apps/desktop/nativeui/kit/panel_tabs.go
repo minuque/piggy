@@ -24,6 +24,7 @@ type PanelTabsSpec[T any] struct {
 	Menu     func(item T, m *ui.Menu)
 	Drags    *CiteDrags
 	Cite     func(item T) *CiteDrag
+	FadeBg   func() s.Color
 }
 
 func closeTabs[T any](sp PanelTabsSpec[T], keep T, drop func(i, at int) bool) {
@@ -89,25 +90,57 @@ func PanelTabs[T any](sp PanelTabsSpec[T]) {
 		}
 		page := func(dir float32) func() { return func() { scrollTo(off.Peek() + dir*viewW.Peek().Width*0.8) } }
 		tabsArrow(overflow, "chevron-left", locales.TabsScrollBack(), func() bool { return off.Get() <= 0.5 }, page(-1))
-		view = ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill), s.Align(s.Center), s.Overflow(s.ScrollX)).Scrollbars(false)
-		viewW = view.Size()
-		ui.Watch(maxOff, func(m, _ float32) {
-			if off.Peek() > m {
-				scrollTo(m)
-			}
+		fadeBg := sp.FadeBg
+		if fadeBg == nil {
+			fadeBg = func() s.Color { return s.Palette.Background }
+		}
+		ui.Box().Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill)).Children(func() {
+			view = ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Overflow(s.ScrollX)).Scrollbars(false)
+			viewW = view.Size()
+			ui.Watch(maxOff, func(m, _ float32) {
+				if off.Peek() > m {
+					scrollTo(m)
+				}
+			})
+			view.OnScroll(func(ev ui.ScrollEvent) bool {
+				if maxOff() <= 0 {
+					return false
+				}
+				d := ev.DX
+				if d == 0 {
+					d = ev.DY
+				}
+				scrollTo(off.Peek() + d)
+				return true
+			})
+			view.Children(func() { panelTabList(sp, view, off, contentW, scrollTo) })
+			ui.Show(func() bool { return overflow() && off.Get() > 0.5 }, func() {
+				ui.Box().PassThrough(true).Style(
+					s.Position(s.Absolute),
+					s.Top(0),
+					s.Bottom(0),
+					s.Left(0),
+					s.Width(theme.Space6),
+					s.Dynamic(func() s.Attr {
+						bg := fadeBg()
+						return ui.GradientFill(ui.LinearGradient{Angle: 90, From: bg, To: bg.Alpha(0)})
+					}),
+				)
+			})
+			ui.Show(func() bool { return overflow() && off.Get() < maxOff()-0.5 }, func() {
+				ui.Box().PassThrough(true).Style(
+					s.Position(s.Absolute),
+					s.Top(0),
+					s.Bottom(0),
+					s.Right(0),
+					s.Width(theme.Space6),
+					s.Dynamic(func() s.Attr {
+						bg := fadeBg()
+						return ui.GradientFill(ui.LinearGradient{Angle: 90, From: bg.Alpha(0), To: bg})
+					}),
+				)
+			})
 		})
-		view.OnScroll(func(ev ui.ScrollEvent) bool {
-			if maxOff() <= 0 {
-				return false
-			}
-			d := ev.DX
-			if d == 0 {
-				d = ev.DY
-			}
-			scrollTo(off.Peek() + d)
-			return true
-		})
-		view.Children(func() { panelTabList(sp, view, off, contentW, scrollTo) })
 		tabsArrow(overflow, "chevron-right", locales.TabsScrollForward(), func() bool { return off.Get() >= maxOff()-0.5 }, page(1))
 	})
 }

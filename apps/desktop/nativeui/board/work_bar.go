@@ -168,7 +168,7 @@ func viewNonSubagentWorkRow(hub *session.Hub, it session.WorkItem) {
 				Key("work-stop:" + item.Key).
 				OnClick(func() { hub.RequestStop(hub.ActiveSessionID, item) })
 		} else {
-			theme.StaticIcon("circle-dashed", theme.IconMD, theme.Cyan).Style(theme.TextIcon(theme.TextMD))
+			kit.Spinner(theme.IconMD, theme.Cyan).Style(theme.TextIcon(theme.TextMD))
 		}
 	})
 }

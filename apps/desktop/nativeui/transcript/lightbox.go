@@ -377,7 +377,7 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 							if shown.failed {
 								theme.StaticIcon("circle-alert", theme.IconXL, style.Palette.Danger)
 							} else {
-								theme.StaticIcon("circle-dashed", theme.IconXL, theme.Cyan)
+								kit.Spinner(theme.IconXL, theme.Cyan)
 							}
 						})
 						return

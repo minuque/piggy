@@ -258,7 +258,7 @@ func viewImageAttachment(st *State, hub *session.Hub, act Actions, a session.Sta
 					s.Align(s.Center),
 					s.Background(theme.SurfaceCard.Alpha(0.55)),
 				).PassThrough(true).Children(func() {
-					theme.StaticIcon("circle-dashed", theme.IconLG, theme.Cyan)
+					kit.Spinner(theme.IconLG, theme.Cyan)
 				})
 			case failed:
 				ui.Box().Style(

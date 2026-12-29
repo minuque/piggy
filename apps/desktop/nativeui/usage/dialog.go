@@ -50,28 +50,37 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, onSelectSession fun
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 			viewTopBar(ts, st, hub)
 			ui.Divider()
+			showSkeleton := kit.DelayedLoading(st.Loading.Get)
 			ui.DynamicOn(func() bodyViewKey {
-				loading := st.Loading.Get()
 				data := st.Data.Get()
 				errMsg := st.Error.Get()
+				loading := st.Loading.Get()
 				switch {
-				case loading:
-					return bodyViewKey{mode: "loading"}
-				case data == nil && errMsg != "":
-					return bodyViewKey{mode: "error", errMsg: errMsg}
-				case data == nil:
-					return bodyViewKey{mode: "loading"}
-				case data.Totals.Requests == 0:
+				case data != nil && data.Totals.Requests == 0:
 					mode := "empty"
 					if st.HasActiveFilter() {
 						mode = "empty-filtered"
 					}
 					return bodyViewKey{mode: mode}
-				default:
+				case data != nil:
 					return bodyViewKey{mode: "ready", stamp: data.Stamp + "|" + data.Range}
+				case loading:
+					if showSkeleton.Get() {
+						return bodyViewKey{mode: "loading"}
+					}
+					return bodyViewKey{mode: "pending"}
+				case errMsg != "":
+					return bodyViewKey{mode: "error", errMsg: errMsg}
+				default:
+					if showSkeleton.Get() {
+						return bodyViewKey{mode: "loading"}
+					}
+					return bodyViewKey{mode: "pending"}
 				}
 			}, func(k bodyViewKey) {
 				switch k.mode {
+				case "pending":
+					ui.Box().Style(s.Grow(1), s.Width(s.Fill))
 				case "loading":
 					ui.ScrollView().Style(s.Grow(1), s.Width(s.Fill)).Children(func() {
 						kit.Skeleton(kit.SkeletonUsage)
@@ -111,7 +120,20 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, onSelectSession fun
 					})
 				default:
 					if data := st.Data.Peek(); data != nil {
-						viewBody(ts, st, hub, data, onSelectSession)
+						ui.Column().Style(
+							s.Grow(1),
+							s.Width(s.Fill),
+							s.MinHeight(0),
+							ui.Animate(kit.FadeTx),
+							s.Opacity(func() float32 {
+								if st.Loading.Get() {
+									return 0.55
+								}
+								return 1
+							}),
+						).Children(func() {
+							viewBody(ts, st, hub, data, onSelectSession)
+						})
 					}
 				}
 			})
@@ -196,8 +218,18 @@ func viewTopBar(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			theme.StaticIconFor(pricingBtn, "scale", theme.IconXL, s.Palette.TextMuted, s.Palette.Text)
 		})
 		theme.ShortcutTooltip(ts, pricingBtn, locales.UsagePricingTitle, nil)
-		refreshBtn := theme.IconButton("rotate-cw", locales.CommonRefresh()).Key("usage-refresh").OnClick(func() {
+		refreshBtn := ui.Button("").Key("usage-refresh").Label(locales.CommonRefresh()).Tooltip(locales.CommonRefresh()).Disabled(st.Loading.Get).Style(
+			s.Padding(theme.IconButtonPad),
+			s.Background(s.Transparent),
+			s.BorderWidth(0),
+			s.Cursor(s.CursorPointer),
+			s.Hover(s.Background(theme.HoverBg)),
+			s.Pressed(s.Background(s.Palette.SurfacePressed)),
+		).OnClick(func() {
 			st.Load(hub)
+		})
+		refreshBtn.Children(func() {
+			kit.SpinningReload(theme.IconXL, s.Palette.TextMuted, st.Loading.Get)
 		})
 		theme.ShortcutTooltip(ts, refreshBtn, locales.CommonRefresh, nil)
 		theme.CloseButton(locales.CommonClose()).Key("usage-close").OnClick(st.CloseDialog)

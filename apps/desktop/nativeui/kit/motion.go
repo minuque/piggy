@@ -78,6 +78,14 @@ func reduceMotion() bool {
 }
 
 func CollapseMotion() style.Attr {
+	if reduceMotion() {
+		return style.Of(
+			style.Overflow(style.Clip),
+			ui.Animate(RowFadeTx),
+			style.Enter(style.Opacity(0)),
+			style.Exit(style.Opacity(0)),
+		)
+	}
 	return style.Of(
 		style.Overflow(style.Clip),
 		ui.Animate(CollapseTx),
@@ -107,20 +115,45 @@ func PopoverMotion(side ui.Side) style.Attr {
 			style.Exit(style.Opacity(0)),
 		)
 	}
-	dy := float32(-5)
-	if side == ui.SideTop {
-		dy = 5
+	switch side {
+	case ui.SideTop:
+		return style.Of(
+			style.Origin(0.5, 1),
+			ui.Animate(PopoverTx),
+			style.Enter(style.Opacity(0), style.Y(4), style.ScaleX(0.98), style.ScaleY(0.96)),
+			style.Exit(style.Opacity(0), style.Y(2), style.Scale(0.98)),
+		)
+	case ui.SideRight:
+		return style.Of(
+			style.Origin(0, 0.5),
+			ui.Animate(PopoverTx),
+			style.Enter(style.Opacity(0), style.X(-4), style.ScaleX(0.96), style.ScaleY(0.98)),
+			style.Exit(style.Opacity(0), style.X(-2), style.Scale(0.98)),
+		)
+	case ui.SideLeft:
+		return style.Of(
+			style.Origin(1, 0.5),
+			ui.Animate(PopoverTx),
+			style.Enter(style.Opacity(0), style.X(4), style.ScaleX(0.96), style.ScaleY(0.98)),
+			style.Exit(style.Opacity(0), style.X(2), style.Scale(0.98)),
+		)
+	default:
+		return style.Of(
+			style.Origin(0.5, 0),
+			ui.Animate(PopoverTx),
+			style.Enter(style.Opacity(0), style.Y(-4), style.ScaleX(0.98), style.ScaleY(0.96)),
+			style.Exit(style.Opacity(0), style.Y(-2), style.Scale(0.98)),
+		)
 	}
-	return style.Of(
-		ui.Animate(PopoverTx),
-		style.Enter(style.Opacity(0), style.Y(dy), style.Scale(0.99)),
-		style.Exit(style.Opacity(0), style.Y(dy/2)),
-	)
 }
 
 func DialogBackdropMotion() style.Attr {
+	tx := DialogBackdropTx
+	if reduceMotion() {
+		tx = RowFadeTx
+	}
 	return style.Of(
-		ui.Animate(DialogBackdropTx),
+		ui.Animate(tx),
 		style.Enter(style.Opacity(0)),
 		style.Exit(style.Opacity(0)),
 	)

@@ -38,8 +38,8 @@ func ToastTimeout(base time.Duration, title, desc string) time.Duration {
 
 var toastTx = &ui.Transition{
 	Animation: ui.Animation{
-		Duration: 500 * time.Millisecond,
-		Ease:     ui.CubicBezier(0.25, 0.1, 0.25, 1),
+		Duration: theme.MotionSlow,
+		Ease:     ChatEase,
 	},
 	Opacity:      true,
 	Pose:         true,
@@ -51,6 +51,15 @@ var toastTx = &ui.Transition{
 var toastCardTx = &ui.Transition{Animation: toastTx.Animation, Pose: true}
 
 func toastRowStyle(root ui.Element, fromBottom bool) {
+	if reduceMotion() {
+		root.Style(
+			s.Width(s.Fill),
+			ui.Animate(RowFadeTx),
+			s.Enter(s.Opacity(0)),
+			s.Exit(s.Opacity(0)),
+		)
+		return
+	}
 	enterY := float32(-10)
 	exitY := float32(-6)
 	if fromBottom {
@@ -66,6 +75,13 @@ func toastRowStyle(root ui.Element, fromBottom bool) {
 }
 
 func toastCardStyle() s.Attr {
+	if reduceMotion() {
+		return s.Of(
+			s.MaxWidth(520),
+			s.Padding(theme.Space2, theme.Space3),
+			theme.PopoverSurface(),
+		)
+	}
 	return s.Of(
 		s.MaxWidth(520),
 		s.Padding(theme.Space2, theme.Space3),
@@ -259,7 +275,7 @@ const (
 var noticeTx = &ui.Transition{
 	Animation: ui.Animation{
 		Duration: theme.MotionSlow,
-		Ease:     ui.CubicBezier(0.25, 0.1, 0.25, 1),
+		Ease:     ChatEase,
 	},
 	Opacity:      true,
 	Pose:         true,
@@ -342,6 +358,14 @@ func viewStackedNotice(ts *theme.ThemeState, t ui.Toast, items *ui.Signal[[]ui.T
 			return s.Auto
 		}
 	}
+	noticeAnim := noticeTx
+	noticeEnter := s.Enter(s.Opacity(0), s.Scale(0.96))
+	noticeExit := s.Exit(s.Opacity(0), s.Scale(0.96))
+	if reduceMotion() {
+		noticeAnim = RowFadeTx
+		noticeEnter = s.Enter(s.Opacity(0))
+		noticeExit = s.Exit(s.Opacity(0))
+	}
 	root := ui.Column().Key("notice:" + id).Role(ui.RoleStatus).Label(t.Title)
 	root.Style(
 		theme.PopoverSurface(),
@@ -371,9 +395,9 @@ func viewStackedNotice(ts *theme.ThemeState, t ui.Toast, items *ui.Signal[[]ui.T
 			}
 			return s.Of(s.Origin(0.5, originY), s.Y(y), s.Scale(scale), s.Opacity(opacity))
 		}),
-		ui.Animate(noticeTx),
-		s.Enter(s.Opacity(0), s.Scale(0.96)),
-		s.Exit(s.Opacity(0), s.Scale(0.96)),
+		ui.Animate(noticeAnim),
+		noticeEnter,
+		noticeExit,
 	)
 	root.OnKey(func(k ui.KeyEvent) bool {
 		if k.Key == ui.KeyEscape && k.Mods == 0 && dismiss != nil {

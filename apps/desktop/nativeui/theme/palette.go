@@ -242,16 +242,20 @@ func scrollbars(t *ui.Theme) {
 	t.ScrollbarWidth = 4
 	t.Scrollbar = t.TextMuted.Alpha(0.28)
 	t.ScrollbarStyle = ui.ScrollbarStyle{
-		TrackWidth: ScrollTrack,
-		ThumbWidth: 4,
-		MinLength:  28,
-		Thumb:      t.TextMuted.Alpha(0.26),
-		Hover:      t.TextMuted.Alpha(0.52),
-		Active:     t.TextMuted.Alpha(0.76),
+		TrackWidth:     ScrollTrack,
+		ThumbWidth:     4,
+		MinLength:      28,
+		MaxLengthRatio: 0.5,
+		Thumb:          t.TextMuted.Alpha(0.26),
+		Hover:          t.TextMuted.Alpha(0.52),
+		Active:         t.TextMuted.Alpha(0.76),
 	}
 }
 
-const tooltipDelay = 400 * time.Millisecond
+const (
+	tooltipDelay = 400 * time.Millisecond
+	tooltipWarm  = 400 * time.Millisecond
+)
 
 func BuildTheme(scheme Scheme, prefs ...FontPrefs) *ui.Theme {
 	var fp FontPrefs
@@ -290,6 +294,7 @@ func BuildTheme(scheme Scheme, prefs ...FontPrefs) *ui.Theme {
 	base.FocusRingOffset = 0
 	base.Spacing = Space1
 	base.TooltipDelay = tooltipDelay
+	base.TooltipWarm = tooltipWarm
 	base.Font = fp.UIFont
 	base.FontSize = uiSize
 	scrollbars(base)
