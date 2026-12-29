@@ -176,4 +176,97 @@ describe("turn-summary", () => {
 
     expect(h.sendMessage).not.toHaveBeenCalled()
   })
+
+  it("收集 codemode 落盘截图、MCP 生图路径及内部文件与画板调用", async () => {
+    const cwd = await makeTempDir("piggy-turn-summary-codemode-")
+    const tempShot = join(tmpdir(), "pi-codemode-edcd6a066e9706de.png")
+    const h = harness(cwd, "sess-cm-1")
+
+    await h.emit("agent_start")
+    await h.emit("tool_result", {
+      toolName: "read",
+      input: { path: "existing.png" },
+      content: [{ type: "text", text: `[Image saved to ${tempShot} (image/png, 10KB)]` }],
+      isError: false,
+    })
+    await h.emit("tool_result", {
+      toolName: "codemode",
+      input: { code: "..." },
+      details: {
+        calls: [
+          {
+            id: "c1",
+            name: "mcp__magpie__chrome_devtools__take_screenshot",
+            args: '{"pageId":2}',
+            status: "ok",
+          },
+        ],
+      },
+      content: [
+        { type: "text", text: "Script completed\nOutput:\n" },
+        { type: "text", text: `[Image saved to ${tempShot} (image/png, 886.4KB)]` },
+        { type: "image", mimeType: "image/png", data: "AAAA" },
+      ],
+      isError: false,
+    })
+    await h.emit("tool_result", {
+      toolName: "codemode",
+      input: { code: "..." },
+      details: {
+        calls: [
+          {
+            id: "c2",
+            name: "mcp__magpie__magpie_image__generate_image",
+            args: '{"prompt":"tree"}',
+            status: "ok",
+          },
+          {
+            id: "c3",
+            name: "write",
+            args: '{"path":"index.html"}',
+            status: "ok",
+          },
+          {
+            id: "c4",
+            name: BOARD_ADD_TOOL,
+            args: "{}",
+            status: "ok",
+          },
+        ],
+      },
+      content: [
+        {
+          type: "text",
+          text: '{"saved":"generated-images/wish-tree.png","url":"https://example.com/ignore.png"}',
+        },
+      ],
+      isError: false,
+    })
+    await h.emit("agent_end")
+
+    expect(h.sendMessage).toHaveBeenCalledTimes(1)
+    expect(h.sendMessage.mock.calls[0]![0].details.piggyUi).toEqual({
+      version: 1,
+      kind: "diff_summary",
+      title: "本轮产物",
+      files: [{ path: "index.html", add: 0, del: 0 }],
+      artifacts: [
+        {
+          kind: "image",
+          label: "pi-codemode-edcd6a066e9706de.png",
+          target: tempShot.replaceAll("\\", "/"),
+        },
+        {
+          kind: "image",
+          label: "wish-tree.png",
+          target: "generated-images/wish-tree.png",
+        },
+        {
+          kind: "board",
+          label: "会话画板",
+          target: "sess-cm-1",
+        },
+      ],
+    })
+  })
 })

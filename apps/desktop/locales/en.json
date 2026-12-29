@@ -1552,6 +1552,14 @@
   "workspaceCsvParseFailedBanner": "Failed to parse table; showing source view",
   "turnSummaryFilesGroup": "Code and file changes",
   "turnSummaryArtifactsGroup": "Docs, images, and board",
+  "turnSummaryItemCount": "{count} items",
+  "@turnSummaryItemCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "turnSummaryPreviewDiff": "Preview diff",
   "turnSummaryViewFullFile": "View full file",
   "workspaceSearchPrompt": "Type a query after ? to search file contents",

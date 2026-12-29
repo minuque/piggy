@@ -263,10 +263,10 @@ func TestDiffSummaryCardCollapsibleGroupsAndAutoCollapse(t *testing.T) {
 	if !tt.HasText("+72") || !tt.HasText("-36") {
 		t.Fatal("expected aggregated +add -del on files group header")
 	}
-	if tt.HasText("pkg/mod/a.go") {
+	if tt.HasText("a.go") {
 		t.Fatal("files group exceeding threshold must start collapsed")
 	}
-	if !tt.HasText("docs/a.csv") {
+	if !tt.HasText("a.csv") {
 		t.Fatal("small artifacts group must start expanded")
 	}
 
@@ -274,15 +274,15 @@ func TestDiffSummaryCardCollapsibleGroupsAndAutoCollapse(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Advance(time.Second)
-	if !tt.HasText("pkg/mod/a.go") {
-		t.Fatal("clicking files group header must expand rows")
+	if !tt.HasText("a.go") || !tt.HasText("pkg/mod") {
+		t.Fatal("clicking files group header must expand rows with filename and directory")
 	}
 
 	if err := tt.Click(locales.TurnSummaryArtifactsGroup()); err != nil {
 		t.Fatal(err)
 	}
 	tt.Advance(time.Second)
-	if tt.HasText("docs/a.csv") {
+	if tt.HasText("a.csv") {
 		t.Fatal("clicking artifacts group header must collapse rows")
 	}
 }

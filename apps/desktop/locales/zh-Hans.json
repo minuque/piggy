@@ -1095,6 +1095,7 @@
   "workspaceCsvParseFailedBanner": "表格解析失败，已自动退回源码视图",
   "turnSummaryFilesGroup": "代码与文件改动",
   "turnSummaryArtifactsGroup": "文档、图片与画板",
+  "turnSummaryItemCount": "{count} 项",
   "turnSummaryPreviewDiff": "弹框预览改动",
   "turnSummaryViewFullFile": "查看完整文件",
   "workspaceSearchPrompt": "在 ? 后输入关键字搜索文件内容",

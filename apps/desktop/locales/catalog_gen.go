@@ -12838,6 +12838,18 @@ func (msgs Messages) TurnSummaryArtifactsGroup() string {
 	return Catalog.Format(msgs.locale, "turnSummaryArtifactsGroup", nil)
 }
 
+// TurnSummaryItemCount says "{count} items"
+// in the language the app shows.
+func TurnSummaryItemCount(count int) string {
+	return Catalog.Say("turnSummaryItemCount", map[string]any{"count": count})
+}
+
+// TurnSummaryItemCount says "{count} items"
+// in the language of msgs.
+func (msgs Messages) TurnSummaryItemCount(count int) string {
+	return Catalog.Format(msgs.locale, "turnSummaryItemCount", map[string]any{"count": count})
+}
+
 // TurnSummaryPreviewDiff says "Preview diff"
 // in the language the app shows.
 func TurnSummaryPreviewDiff() string {
