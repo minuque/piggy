@@ -109,14 +109,15 @@ func mermaidPillButton(key, icon string, label func() string, onClick func()) ui
 }
 
 func (s *State) viewMermaidCard(b *markdown.CodeBlockView, svgDoc *ui.SVG, showSource *ui.Signal[bool]) {
+	var box ui.Element
 	openPreview := func() {
-		s.OpenLightbox([]LightboxImage{{
+		s.OpenLightboxFrom([]LightboxImage{{
 			Source:  svgDoc,
 			Title:   locales.DiagramPreviewLabel(),
 			Diagram: true,
-		}}, 0)
+		}}, 0, box.Bounds())
 	}
-	box := ui.Column().Group().Style(
+	box = ui.Column().Group().Style(
 		style.Width(style.Fill),
 		style.Margin(theme.Space4, 0),
 		style.Padding(theme.Space8, 0, 0, 0),

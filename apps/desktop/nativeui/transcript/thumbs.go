@@ -81,7 +81,8 @@ func viewToolMiniThumbs(ts *theme.ThemeState, st *State, keyPrefix string, specs
 		if rest > 0 {
 			moreText := fmt.Sprintf("+%d", rest)
 			if interactive {
-				ui.ButtonBase().
+				var moreBtn ui.Element
+				moreBtn = ui.ButtonBase().
 					Key("thumb-more:"+keyPrefix).
 					Label(locales.ImagePreviewMore()).
 					Style(
@@ -92,7 +93,7 @@ func viewToolMiniThumbs(ts *theme.ThemeState, st *State, keyPrefix string, specs
 						style.Hover(style.TextColor(style.Palette.Text)),
 					).
 					OnClick(func() {
-						st.OpenLightbox(st.lightboxImages(specs), shown)
+						st.OpenLightboxFrom(st.lightboxImages(specs), shown, moreBtn.Bounds())
 					}).
 					Children(func() {
 						ui.Text(moreText).Style(style.Font(ts.BodyFont), theme.Text(theme.TextSM))
@@ -115,7 +116,8 @@ func viewToolMiniThumbs(ts *theme.ThemeState, st *State, keyPrefix string, specs
 					})
 					return
 				}
-				btn := ui.ButtonBase().
+				var btn ui.Element
+				btn = ui.ButtonBase().
 					Key(fmt.Sprintf("mini:%s:%d", keyPrefix, i)).
 					Label(locales.ImagePreviewTitle(sp.Title)).
 					Style(
@@ -125,7 +127,7 @@ func viewToolMiniThumbs(ts *theme.ThemeState, st *State, keyPrefix string, specs
 						style.Hover(style.BorderColor(style.Palette.Accent)),
 					).
 					OnClick(func() {
-						st.OpenLightbox(st.lightboxImages(specs), i)
+						st.OpenLightboxFrom(st.lightboxImages(specs), i, btn.Bounds())
 					})
 				btn.Children(func() {
 					ui.Image(src).Fit(ui.Cover).Style(style.Width(thumbW), style.Height(thumbH))
@@ -177,7 +179,8 @@ func viewThumbnails(st *State, keyPrefix string, specs []ToolThumbSpec, thumbW, 
 					kit.Spinner(theme.IconMD, theme.Cyan)
 				})
 			}, func(src func() ui.ImageSource) {
-				ui.ButtonBase().
+				var btn ui.Element
+				btn = ui.ButtonBase().
 					Key(fmt.Sprintf("thumb:%s:%d", keyPrefix, idx)).
 					Label(locales.ImagePreviewIndex(sp.Title, idx+1)).
 					Tooltip(locales.ImageZoomHint()).
@@ -191,7 +194,7 @@ func viewThumbnails(st *State, keyPrefix string, specs []ToolThumbSpec, thumbW, 
 						style.Hover(style.BorderColor(style.Palette.Accent)),
 					).
 					OnClick(func() {
-						st.OpenLightbox(st.lightboxImages(specs), idx)
+						st.OpenLightboxFrom(st.lightboxImages(specs), idx, btn.Bounds())
 					}).
 					Children(func() {
 						img := ui.Image(src).Fit(fit)

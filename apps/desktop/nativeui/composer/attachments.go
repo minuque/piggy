@@ -221,7 +221,8 @@ func viewImageAttachment(st *State, hub *session.Hub, act Actions, a session.Sta
 		if failed {
 			btnKey = "att-retry:" + a.Key
 		}
-		btn := ui.ButtonBase().Key(btnKey).Label(label).Tooltip(tip).Style(
+		var btn ui.Element
+		btn = ui.ButtonBase().Key(btnKey).Label(label).Tooltip(tip).Style(
 			s.Width(attachmentThumb),
 			s.Height(attachmentThumb),
 			s.Radius(theme.RadiusLG),
@@ -239,7 +240,7 @@ func viewImageAttachment(st *State, hub *session.Hub, act Actions, a session.Sta
 				return
 			}
 			if i, ok := pv.index[a.Key]; ok && act.PreviewImages != nil {
-				act.PreviewImages(pv.refs, pv.names, i)
+				act.PreviewImages(pv.refs, pv.names, i, btn.Bounds())
 			}
 		})
 		btn.Children(func() {

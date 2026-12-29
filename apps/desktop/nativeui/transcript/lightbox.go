@@ -106,6 +106,7 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 		if !open {
 			st.LightboxImages.Set(nil)
 			st.LightboxIndex.Set(0)
+			st.LightboxOrigin = ui.Rect{}
 		}
 	})
 	kit.DialogBase(st.LightboxOpen, func(backdrop, panel ui.Element) {
@@ -290,6 +291,7 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 					style.Align(style.Center),
 					style.Justify(style.Center),
 					style.Overflow(style.Clip),
+					kit.LightboxStageMotion(st.LightboxOrigin, c.Size().Peek()),
 				).
 				OnScroll(func(ev ui.ScrollEvent) bool {
 					_, dy := ev.Distance()
@@ -419,7 +421,13 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 				})
 			})
 
-			tools = ui.Column().Style(style.Align(style.Center), style.Gap(theme.Space2))
+			tools = ui.Column().Style(
+				style.Align(style.Center),
+				style.Gap(theme.Space2),
+				ui.Animate(kit.FadeTx),
+				style.Enter(style.Opacity(0)),
+				style.Exit(style.Opacity(0)),
+			)
 			tools.Children(func() {
 				ui.Show(func() bool { return len(st.LightboxImages.Get()) > 1 }, func() {
 					viewLightboxFilmstrip(st)

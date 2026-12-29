@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/composer"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
@@ -251,10 +252,10 @@ func (w *Workbench) pickAndStageFiles() {
 	}()
 }
 
-func (w *Workbench) previewImages(refs []kit.ImageRef, names []string, index int) {
+func (w *Workbench) previewImages(refs []kit.ImageRef, names []string, index int, origin ui.Rect) {
 	images := make([]transcript.LightboxImage, len(refs))
 	for i, ref := range refs {
 		images[i] = transcript.LightboxImage{Ref: ref, Title: names[i]}
 	}
-	w.transcript.OpenLightbox(images, index)
+	w.transcript.OpenLightboxFrom(images, index, origin)
 }

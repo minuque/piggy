@@ -169,7 +169,8 @@ func viewGeneratedImagesBox(ts *theme.ThemeState, st *State, slot *RowSlot) {
 									kit.Spinner(theme.IconMD, theme.Cyan)
 								})
 							}, func(src func() ui.ImageSource) {
-								ui.ButtonBase().
+								var btn ui.Element
+								btn = ui.ButtonBase().
 									Key(it.key).
 									Label(locales.ImagePreviewIndex(it.spec.Title, i+1)).
 									Tooltip(locales.ImageZoomHint()).
@@ -186,7 +187,7 @@ func viewGeneratedImagesBox(ts *theme.ThemeState, st *State, slot *RowSlot) {
 										style.Hover(style.BorderColor(style.Palette.Accent)),
 									).
 									OnClick(func() {
-										st.OpenLightbox(st.lightboxImages(ready), slices.IndexFunc(ready, func(sp ToolThumbSpec) bool { return sp.Key == it.spec.Key }))
+										st.OpenLightboxFrom(st.lightboxImages(ready), slices.IndexFunc(ready, func(sp ToolThumbSpec) bool { return sp.Key == it.spec.Key }), btn.Bounds())
 									}).
 									Children(func() {
 										ui.Image(src).Fit(ui.Cover).Style(style.Width(genImageTileW), style.Height(genImageTileH))

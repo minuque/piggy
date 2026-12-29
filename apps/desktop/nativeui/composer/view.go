@@ -17,7 +17,7 @@ type Actions struct {
 	HasPickFiles      bool
 	PickFiles         func()
 	RenderContextRing func()
-	PreviewImages     func(refs []kit.ImageRef, names []string, index int)
+	PreviewImages     func(refs []kit.ImageRef, names []string, index int, origin ui.Rect)
 	OpenProviders     func()
 	QuotaWarning      func(provider string) (string, bool)
 	OpenGit           func()

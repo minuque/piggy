@@ -174,6 +174,36 @@ func DialogPanelMotion() style.Attr {
 	)
 }
 
+func lightboxOriginPoint(origin ui.Rect, win ui.Size) (float32, float32, bool) {
+	if origin.W <= 0 || origin.H <= 0 || win.Width <= 0 || win.Height <= 0 {
+		return 0.5, 0.5, false
+	}
+	ox := (origin.X + origin.W/2) / win.Width
+	oy := (origin.Y + origin.H/2) / win.Height
+	return min(float32(0.92), max(float32(0.08), ox)), min(float32(0.92), max(float32(0.08), oy)), true
+}
+
+func LightboxStageMotion(origin ui.Rect, win ui.Size) style.Attr {
+	if reduceMotion() {
+		return style.Of(
+			ui.Animate(RowFadeTx),
+			style.Enter(style.Opacity(0)),
+			style.Exit(style.Opacity(0)),
+		)
+	}
+	ox, oy, anchored := lightboxOriginPoint(origin, win)
+	enterScale, exitScale := float32(0.95), float32(0.97)
+	if anchored {
+		enterScale, exitScale = 0.86, 0.90
+	}
+	return style.Of(
+		style.Origin(ox, oy),
+		ui.Animate(DialogPanelTx),
+		style.Enter(style.Opacity(0), style.Scale(enterScale)),
+		style.Exit(style.Opacity(0), style.Scale(exitScale)),
+	)
+}
+
 func ViewSwitchMotion() style.Attr {
 	if reduceMotion() {
 		return style.Of(
