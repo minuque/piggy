@@ -3790,6 +3790,18 @@ func (msgs Messages) LightboxAnnotateDraw() string {
 	return Catalog.Format(msgs.locale, "lightboxAnnotateDraw", nil)
 }
 
+// LightboxAnnotateDrawLabel says "Draw"
+// in the language the app shows.
+func LightboxAnnotateDrawLabel() string {
+	return Catalog.Say("lightboxAnnotateDrawLabel", nil)
+}
+
+// LightboxAnnotateDrawLabel says "Draw"
+// in the language of msgs.
+func (msgs Messages) LightboxAnnotateDrawLabel() string {
+	return Catalog.Format(msgs.locale, "lightboxAnnotateDrawLabel", nil)
+}
+
 // LightboxAnnotateArrow says "Arrow (A)"
 // in the language the app shows.
 func LightboxAnnotateArrow() string {
@@ -3800,6 +3812,18 @@ func LightboxAnnotateArrow() string {
 // in the language of msgs.
 func (msgs Messages) LightboxAnnotateArrow() string {
 	return Catalog.Format(msgs.locale, "lightboxAnnotateArrow", nil)
+}
+
+// LightboxAnnotateArrowLabel says "Arrow"
+// in the language the app shows.
+func LightboxAnnotateArrowLabel() string {
+	return Catalog.Say("lightboxAnnotateArrowLabel", nil)
+}
+
+// LightboxAnnotateArrowLabel says "Arrow"
+// in the language of msgs.
+func (msgs Messages) LightboxAnnotateArrowLabel() string {
+	return Catalog.Format(msgs.locale, "lightboxAnnotateArrowLabel", nil)
 }
 
 // LightboxAnnotateText says "Text (T)"
@@ -3814,6 +3838,18 @@ func (msgs Messages) LightboxAnnotateText() string {
 	return Catalog.Format(msgs.locale, "lightboxAnnotateText", nil)
 }
 
+// LightboxAnnotateTextLabel says "Text"
+// in the language the app shows.
+func LightboxAnnotateTextLabel() string {
+	return Catalog.Say("lightboxAnnotateTextLabel", nil)
+}
+
+// LightboxAnnotateTextLabel says "Text"
+// in the language of msgs.
+func (msgs Messages) LightboxAnnotateTextLabel() string {
+	return Catalog.Format(msgs.locale, "lightboxAnnotateTextLabel", nil)
+}
+
 // LightboxAnnotateErase says "Erase (E)"
 // in the language the app shows.
 func LightboxAnnotateErase() string {
@@ -3824,6 +3860,18 @@ func LightboxAnnotateErase() string {
 // in the language of msgs.
 func (msgs Messages) LightboxAnnotateErase() string {
 	return Catalog.Format(msgs.locale, "lightboxAnnotateErase", nil)
+}
+
+// LightboxAnnotateEraseLabel says "Erase"
+// in the language the app shows.
+func LightboxAnnotateEraseLabel() string {
+	return Catalog.Say("lightboxAnnotateEraseLabel", nil)
+}
+
+// LightboxAnnotateEraseLabel says "Erase"
+// in the language of msgs.
+func (msgs Messages) LightboxAnnotateEraseLabel() string {
+	return Catalog.Format(msgs.locale, "lightboxAnnotateEraseLabel", nil)
 }
 
 // LightboxAnnotateDone says "Done"

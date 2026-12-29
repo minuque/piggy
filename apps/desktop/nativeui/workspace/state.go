@@ -30,7 +30,7 @@ const (
 	minTreeWidth       float32 = 180
 	maxTreeWidth       float32 = 480
 	paneHeadH          float32 = 40
-	minimapW           float32 = 72
+	minimapW           float32 = 84
 	minimapMinRowW     float32 = 560
 	treeAutoFoldW      float32 = 540
 	treeAutoExpandW    float32 = 700

@@ -263,8 +263,8 @@ func TestDiffPreviewDefaultsExpandedAndMinimalHeader(t *testing.T) {
 	if _, ok := tt.Find(locales.CommonCopy()); ok {
 		t.Fatal("diff preview header must not show copy button")
 	}
-	if _, ok := tt.Find(locales.WorkspaceFileOpenInPanel()); ok {
-		t.Fatal("diff preview header must not show open-in-file-panel button")
+	if !tt.HasText(locales.WorkspaceFileOpenInPanel()) {
+		t.Fatal("diff preview header must display open-in-panel text on git panel button")
 	}
 	if err := tt.Click(locales.WorkspaceSplitDiff()); err != nil {
 		t.Fatal(err)

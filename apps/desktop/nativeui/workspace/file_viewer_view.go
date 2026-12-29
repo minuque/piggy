@@ -128,6 +128,7 @@ func ViewFileViewer(ts *theme.ThemeState, v *FileViewerState, opts FileViewerOpt
 				style.Grow(1),
 				style.MinHeight(0),
 				style.Align(style.Stretch),
+				style.Background(theme.CodeSurfaceBg),
 			)
 			row.ObserveInput(func(ev ui.InputEvent) {
 				if ev.Kind == ui.InputPointerDown {
@@ -149,8 +150,7 @@ func ViewFileViewer(ts *theme.ThemeState, v *FileViewerState, opts FileViewerOpt
 						style.Width(minimapW),
 						style.NoShrink(true),
 						style.Height(style.Fill),
-						style.BorderColor(theme.BorderSubtle),
-						style.BorderWidth(0, 0, 0, 1),
+						style.Background(theme.CodeSurfaceBg),
 					)
 				})
 				if !isOutside {

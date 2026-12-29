@@ -142,7 +142,7 @@ func viewPreviewFileBody(ts *theme.ThemeState, st *State, pv *PreviewDialogState
 							attachLocalFileWith(targetHub, diskPath, canFn, toastFn, pv.localAttachmentReader(), pv.Attaching)
 						})
 					btn.Children(func() {
-						theme.StaticIconFor(btn, "plus", theme.IconMD, style.Palette.TextMuted, style.Palette.Text).Style(theme.TextIcon(theme.TextSM))
+						theme.StaticIconFor(btn, "message-square-plus", theme.IconMD, style.Palette.TextMuted, style.Palette.Text).Style(theme.TextIcon(theme.TextSM))
 						ui.Text(locales.LightboxAddToChat())
 					})
 				}
@@ -296,13 +296,21 @@ func viewPreviewDiffBody(ts *theme.ThemeState, st *State, pv *PreviewDialogState
 						actions.CiteFile(p, false)
 					}
 				})
-				theme.SmallIconButton("panel-right", locales.WorkspaceFileOpenInGitPanel()).Key("preview-diff-open-git").OnClick(func() {
-					pv.Close()
-					if actions.OpenInGitPanel != nil {
-						actions.OpenInGitPanel(p)
-					} else {
-						st.FocusAndExpandGitFile(hub, p)
-					}
+				openGitBtn := kit.SmallGhostButton("").
+					Key("preview-diff-open-git").
+					Label(locales.WorkspaceFileOpenInGitPanel()).
+					Tooltip(locales.WorkspaceFileOpenInGitPanel()).
+					OnClick(func() {
+						pv.Close()
+						if actions.OpenInGitPanel != nil {
+							actions.OpenInGitPanel(p)
+						} else {
+							st.FocusAndExpandGitFile(hub, p)
+						}
+					})
+				openGitBtn.Children(func() {
+					theme.MutedGlyphFor(openGitBtn, "panel-right", theme.IconMD).Style(theme.TextIcon(theme.TextSM))
+					ui.Text(locales.WorkspaceFileOpenInPanel())
 				})
 				previewHeaderDivider()
 				theme.SmallIconButton("x", locales.CommonClose()).Key("preview-diff-close").OnClick(pv.Close)

@@ -338,146 +338,231 @@ func (s *State) turnArtifactMenu(m *ui.Menu, art gateway.PiggyUITurnArtifact) {
 	}
 }
 
-func viewDiffSummaryGroupLabel(ts *theme.ThemeState, label string) {
-	ui.Text(label).Style(
-		style.Font(ts.BodyFont),
-		theme.Text(theme.TextXS),
-		style.FontWeight(theme.WeightMedium),
-		style.TextColor(style.Palette.TextMuted),
-	)
+const diffSummaryAutoCollapseThreshold = 6
+
+func isExpandedDefault(hub *session.Hub, key string, defaultOpen bool) bool {
+	if hub != nil {
+		if v, ok := hub.ExpandedTools[key]; ok {
+			return v
+		}
+	}
+	return defaultOpen
+}
+
+func viewDiffSummaryGroup(ts *theme.ThemeState, st *State, hub *session.Hub, key, label string, count int, right func(), rows func()) {
+	open := ui.NewSignal(isExpandedDefault(hub, key, count <= diffSummaryAutoCollapseThreshold))
+	cp := ui.CollapsibleBase(open)
+	ui.Column().Style(
+		style.Width(style.Fill),
+		style.Radius(theme.RadiusSM),
+		style.Background(style.Palette.Background),
+		style.BorderWidth(1),
+		style.BorderColor(theme.BorderSubtle),
+		style.Overflow(style.Clip),
+	).Children(func() {
+		tr := cp.Trigger.
+			Key(key).
+			Label(label).
+			Style(
+				style.Width(style.Fill),
+				style.Padding(theme.Space2, theme.Space3),
+				style.Gap(theme.Space2),
+				style.Align(style.Center),
+				style.Cursor(style.CursorPointer),
+				style.Hover(style.Background(theme.HoverBg)),
+			).
+			OnChange(func() {
+				st.HoldPlace()
+				st.setExpanded(hub, key, open.Peek())
+			})
+		tr.Children(func() {
+			viewDisclosureChevron(tr, open, theme.IconMD).Style(theme.TextIcon(theme.TextXS))
+			ui.Text(label).Style(
+				style.Font(ts.BodyFont),
+				theme.Text(theme.TextXS),
+				style.FontWeight(theme.WeightMedium),
+				style.TextColor(style.Palette.TextMuted),
+				style.SingleLine(true),
+			)
+			ui.Text(fmt.Sprintf("%d", count)).Style(
+				style.Font(ts.BodyFont),
+				theme.Text(theme.TextXS),
+				style.FontFeatures("tnum"),
+				style.TextColor(theme.TextDim),
+				style.NoShrink(true),
+			)
+			ui.Box().Style(style.Grow(1), style.MinWidth(0))
+			if right != nil {
+				right()
+			}
+		})
+		cp.Panel(func(panel ui.Element) {
+			panel.Style(style.Width(style.Fill), collapsePanelMotion())
+			ui.Column().Style(style.Width(style.Fill)).Children(func() {
+				ui.Box().Style(style.Width(style.Fill), style.Height(1), style.Background(theme.BorderSubtle))
+				rows()
+			})
+		})
+	})
 }
 
 func viewDiffSummaryCard(ts *theme.ThemeState, st *State, hub *session.Hub, slotID string, card *gateway.PiggyUICard) {
 	hasFiles := len(card.Files) > 0
 	hasArtifacts := len(card.Artifacts) > 0
 	showGroups := hasFiles && hasArtifacts
+	renderFileRows := func() {
+		for idx, f := range card.Files {
+			file := f
+			if idx > 0 {
+				ui.Box().Style(style.Width(style.Fill), style.Height(1), style.Background(theme.BorderSubtle))
+			}
+			btn := ui.ButtonBase().
+				Key(fmt.Sprintf("diff:%s:%d", slotID, idx)).
+				Label(file.Path).
+				Tooltip(file.Path).
+				Style(
+					style.Width(style.Fill),
+					style.Padding(theme.Space2, theme.Space3),
+					style.Gap(theme.Space2),
+					style.Align(style.Center),
+					style.Cursor(style.CursorPointer),
+					style.Hover(style.Background(theme.HoverBg)),
+				).
+				OnClick(func() {
+					st.openDiffSummaryFile(file.Path)
+				})
+			btn.ContextMenu(func(m *ui.Menu) {
+				st.diffSummaryFileMenu(m, file.Path)
+			})
+			btn.Children(func() {
+				theme.FileIcon(file.Path, false, theme.IconMD).Style(theme.TextIcon(theme.TextSM))
+				ui.Text(file.Path).Style(
+					style.Font(ts.BodyFont),
+					theme.Text(theme.TextSM),
+					style.Grow(1),
+					style.MinWidth(0),
+					style.MaxLines(1),
+				)
+				ui.Row().Style(style.Gap(theme.Space2), style.NoShrink(true)).Children(func() {
+					ui.Text(fmt.Sprintf("+%d", file.Add)).Style(
+						style.Font(ts.BodyFont),
+						theme.Text(theme.TextSM),
+						style.FontWeight(theme.WeightMedium),
+						style.FontFeatures("tnum"),
+						style.TextColor(style.Palette.Success),
+					)
+					ui.Text(fmt.Sprintf("-%d", file.Del)).Style(
+						style.Font(ts.BodyFont),
+						theme.Text(theme.TextSM),
+						style.FontWeight(theme.WeightMedium),
+						style.FontFeatures("tnum"),
+						style.TextColor(style.Palette.Danger),
+					)
+				})
+			})
+		}
+	}
+	renderArtifactRows := func() {
+		for idx, a := range card.Artifacts {
+			art := a
+			if idx > 0 {
+				ui.Box().Style(style.Width(style.Fill), style.Height(1), style.Background(theme.BorderSubtle))
+			}
+			label := strings.TrimSpace(art.Label)
+			if label == "" {
+				label = art.Target
+			}
+			btn := ui.ButtonBase().
+				Key(fmt.Sprintf("artifact:%s:%d", slotID, idx)).
+				Label(label).
+				Tooltip(art.Target).
+				Style(
+					style.Width(style.Fill),
+					style.Padding(theme.Space2, theme.Space3),
+					style.Gap(theme.Space2),
+					style.Align(style.Center),
+					style.Cursor(style.CursorPointer),
+					style.Hover(style.Background(theme.HoverBg)),
+				).
+				OnClick(func() {
+					st.openTurnArtifact(art)
+				})
+			btn.ContextMenu(func(m *ui.Menu) {
+				st.turnArtifactMenu(m, art)
+			})
+			btn.Children(func() {
+				switch art.Kind {
+				case "image":
+					theme.FileIcon(artifactImageIconPath(art.Target), false, theme.IconMD).Style(theme.TextIcon(theme.TextSM))
+				case "board":
+					theme.Glyph("shapes", theme.IconMD, style.Palette.TextMuted).Style(theme.TextIcon(theme.TextSM))
+				default:
+					theme.FileIcon(art.Target, false, theme.IconMD).Style(theme.TextIcon(theme.TextSM))
+				}
+				ui.Text(label).Style(
+					style.Font(ts.BodyFont),
+					theme.Text(theme.TextSM),
+					style.Grow(1),
+					style.MinWidth(0),
+					style.MaxLines(1),
+				)
+			})
+		}
+	}
 	viewCardShell(ts, theme.SurfaceCard, theme.BorderSubtle, func() {
 		ui.Row().Style(style.Width(style.Fill), style.Gap(theme.Space2), style.Align(style.Center)).Children(func() {
 			theme.StaticIcon("git-compare", theme.IconMD, style.Palette.TextMuted).Style(theme.TextIcon(theme.TextXL))
 			ui.Text(card.Title).Style(theme.Text(theme.TextXL), style.FontWeight(theme.WeightSemibold), style.Grow(1), style.MinWidth(0))
 		})
 		if hasFiles {
-			if showGroups {
-				viewDiffSummaryGroupLabel(ts, locales.TurnSummaryFilesGroup())
-			}
-			ui.Column().Style(
-				style.Width(style.Fill),
-				style.Radius(theme.RadiusSM),
-				style.Background(style.Palette.Background),
-				style.BorderWidth(1),
-				style.BorderColor(theme.BorderSubtle),
-				style.Overflow(style.Clip),
-			).Children(func() {
-				for idx, f := range card.Files {
-					file := f
-					if idx > 0 {
-						ui.Box().Style(style.Width(style.Fill), style.Height(1), style.Background(theme.BorderSubtle))
-					}
-					btn := ui.ButtonBase().
-						Key(fmt.Sprintf("diff:%s:%d", slotID, idx)).
-						Label(file.Path).
-						Tooltip(file.Path).
-						Style(
-							style.Width(style.Fill),
-							style.Padding(theme.Space2, theme.Space3),
-							style.Gap(theme.Space2),
-							style.Align(style.Center),
-							style.Cursor(style.CursorPointer),
-							style.Hover(style.Background(theme.HoverBg)),
-						).
-						OnClick(func() {
-							st.openDiffSummaryFile(file.Path)
-						})
-					btn.ContextMenu(func(m *ui.Menu) {
-						st.diffSummaryFileMenu(m, file.Path)
-					})
-					btn.Children(func() {
-						theme.FileIcon(file.Path, false, theme.IconMD).Style(theme.TextIcon(theme.TextSM))
-						ui.Text(file.Path).Style(
-							style.Font(ts.BodyFont),
-							theme.Text(theme.TextSM),
-							style.Grow(1),
-							style.MinWidth(0),
-							style.MaxLines(1),
-						)
-						ui.Row().Style(style.Gap(theme.Space2), style.NoShrink(true)).Children(func() {
-							ui.Text(fmt.Sprintf("+%d", file.Add)).Style(
-								style.Font(ts.BodyFont),
-								theme.Text(theme.TextSM),
-								style.FontWeight(theme.WeightMedium),
-								style.FontFeatures("tnum"),
-								style.TextColor(style.Palette.Success),
-							)
-							ui.Text(fmt.Sprintf("-%d", file.Del)).Style(
-								style.Font(ts.BodyFont),
-								theme.Text(theme.TextSM),
-								style.FontWeight(theme.WeightMedium),
-								style.FontFeatures("tnum"),
-								style.TextColor(style.Palette.Danger),
-							)
-						})
-					})
+			if showGroups || len(card.Files) > diffSummaryAutoCollapseThreshold {
+				totalAdd, totalDel := 0, 0
+				for _, f := range card.Files {
+					totalAdd += f.Add
+					totalDel += f.Del
 				}
-			})
+				viewDiffSummaryGroup(ts, st, hub, "diff-group:"+slotID+":files", locales.TurnSummaryFilesGroup(), len(card.Files), func() {
+					ui.Row().Style(style.Gap(theme.Space2), style.NoShrink(true)).Children(func() {
+						ui.Text(fmt.Sprintf("+%d", totalAdd)).Style(
+							style.Font(ts.BodyFont),
+							theme.Text(theme.TextXS),
+							style.FontWeight(theme.WeightMedium),
+							style.FontFeatures("tnum"),
+							style.TextColor(style.Palette.Success),
+						)
+						ui.Text(fmt.Sprintf("-%d", totalDel)).Style(
+							style.Font(ts.BodyFont),
+							theme.Text(theme.TextXS),
+							style.FontWeight(theme.WeightMedium),
+							style.FontFeatures("tnum"),
+							style.TextColor(style.Palette.Danger),
+						)
+					})
+				}, renderFileRows)
+			} else {
+				ui.Column().Style(
+					style.Width(style.Fill),
+					style.Radius(theme.RadiusSM),
+					style.Background(style.Palette.Background),
+					style.BorderWidth(1),
+					style.BorderColor(theme.BorderSubtle),
+					style.Overflow(style.Clip),
+				).Children(renderFileRows)
+			}
 		}
 		if hasArtifacts {
-			if showGroups {
-				viewDiffSummaryGroupLabel(ts, locales.TurnSummaryArtifactsGroup())
+			if showGroups || len(card.Artifacts) > diffSummaryAutoCollapseThreshold {
+				viewDiffSummaryGroup(ts, st, hub, "diff-group:"+slotID+":artifacts", locales.TurnSummaryArtifactsGroup(), len(card.Artifacts), nil, renderArtifactRows)
+			} else {
+				ui.Column().Style(
+					style.Width(style.Fill),
+					style.Radius(theme.RadiusSM),
+					style.Background(style.Palette.Background),
+					style.BorderWidth(1),
+					style.BorderColor(theme.BorderSubtle),
+					style.Overflow(style.Clip),
+				).Children(renderArtifactRows)
 			}
-			ui.Column().Style(
-				style.Width(style.Fill),
-				style.Radius(theme.RadiusSM),
-				style.Background(style.Palette.Background),
-				style.BorderWidth(1),
-				style.BorderColor(theme.BorderSubtle),
-				style.Overflow(style.Clip),
-			).Children(func() {
-				for idx, a := range card.Artifacts {
-					art := a
-					if idx > 0 {
-						ui.Box().Style(style.Width(style.Fill), style.Height(1), style.Background(theme.BorderSubtle))
-					}
-					label := strings.TrimSpace(art.Label)
-					if label == "" {
-						label = art.Target
-					}
-					btn := ui.ButtonBase().
-						Key(fmt.Sprintf("artifact:%s:%d", slotID, idx)).
-						Label(label).
-						Tooltip(art.Target).
-						Style(
-							style.Width(style.Fill),
-							style.Padding(theme.Space2, theme.Space3),
-							style.Gap(theme.Space2),
-							style.Align(style.Center),
-							style.Cursor(style.CursorPointer),
-							style.Hover(style.Background(theme.HoverBg)),
-						).
-						OnClick(func() {
-							st.openTurnArtifact(art)
-						})
-					btn.ContextMenu(func(m *ui.Menu) {
-						st.turnArtifactMenu(m, art)
-					})
-					btn.Children(func() {
-						switch art.Kind {
-						case "image":
-							theme.FileIcon(artifactImageIconPath(art.Target), false, theme.IconMD).Style(theme.TextIcon(theme.TextSM))
-						case "board":
-							theme.Glyph("shapes", theme.IconMD, style.Palette.TextMuted).Style(theme.TextIcon(theme.TextSM))
-						default:
-							theme.FileIcon(art.Target, false, theme.IconMD).Style(theme.TextIcon(theme.TextSM))
-						}
-						ui.Text(label).Style(
-							style.Font(ts.BodyFont),
-							theme.Text(theme.TextSM),
-							style.Grow(1),
-							style.MinWidth(0),
-							style.MaxLines(1),
-						)
-					})
-				}
-			})
 		}
 		viewCardDetail(ts, st, hub, "card:"+slotID, card.Detail)
 	})

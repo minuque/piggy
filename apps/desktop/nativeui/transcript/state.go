@@ -86,6 +86,7 @@ type State struct {
 	LightboxImages   *ui.Signal[[]LightboxImage]
 	LightboxIndex    *ui.Signal[int]
 	LightboxOrigin   ui.Rect
+	lightboxToastID  string
 	hub              *session.Hub
 	Images           *kit.ImageStore
 	openExternal     func(string)

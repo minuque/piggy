@@ -668,6 +668,7 @@ func fullWorld() labWorld {
 	sessions := slices.Concat([]*labSession{
 		sideChatSession(),
 		previewSession(),
+		previewManySession(),
 		richSession(),
 		streamingSession(),
 		queueSession(),

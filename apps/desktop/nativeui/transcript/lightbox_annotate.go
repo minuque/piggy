@@ -32,14 +32,15 @@ func annotateScaledIcon(path *ui.Path, size float32, col style.Color) ui.Element
 	})
 }
 
-func viewAnnotateToolButton(key, label string, active func() bool, icon func(col style.Color), onClick func()) {
+func viewAnnotateToolButton(ts *theme.ThemeState, key, text, tooltip string, active func() bool, icon func(col style.Color), onClick func()) {
 	b := ui.ButtonBase().
 		Key(key).
-		Label(label).
-		Tooltip(label).
+		Label(tooltip).
+		Tooltip(tooltip).
 		Style(
-			style.Width(theme.ControlLG),
-			style.Height(theme.ControlLG),
+			style.Height(theme.ControlMD),
+			style.Padding(0, theme.Space2+2),
+			style.Gap(theme.Space1+2),
 			style.Radius(theme.RadiusMD),
 			style.Align(style.Center),
 			style.Justify(style.Center),
@@ -61,11 +62,20 @@ func viewAnnotateToolButton(key, label string, active func() bool, icon func(col
 		).
 		OnClick(onClick)
 	b.Children(func() {
-		col := theme.MediaTextMuted
-		if active() {
-			col = theme.MediaText
-		}
-		icon(col)
+		ui.DynamicOn(active, func(on bool) {
+			col := theme.MediaTextMuted
+			if on {
+				col = theme.MediaText
+			}
+			icon(col)
+			ui.Text(text).Style(
+				style.Font(ts.UIFont),
+				theme.Text(theme.TextSM),
+				style.FontWeight(theme.WeightMedium),
+				style.TextColor(col),
+				style.SingleLine(true),
+			)
+		})
 	})
 }
 
@@ -127,8 +137,8 @@ func viewAnnotateToolbar(ts *theme.ThemeState, st *State, c *ui.Context, an *ann
 					Style(
 						style.Align(style.Center),
 						style.Gap(theme.Space2),
-						style.Padding(theme.Space1, theme.Space2),
-						style.Radius(theme.RadiusFull),
+						style.Padding(theme.Space1+2, theme.Space2),
+						style.Radius(theme.RadiusLG),
 						style.Background(theme.MediaPanel),
 						style.BorderWidth(1),
 						style.BorderColor(theme.MediaLine),
@@ -136,22 +146,22 @@ func viewAnnotateToolbar(ts *theme.ThemeState, st *State, c *ui.Context, an *ann
 					).
 					Children(func() {
 						ui.Row().Style(style.Align(style.Center), style.Gap(theme.SpaceHalf)).Children(func() {
-							viewAnnotateToolButton("annotate-tool-draw", locales.LightboxAnnotateDraw(), func() bool {
+							viewAnnotateToolButton(ts, "annotate-tool-draw", locales.LightboxAnnotateDrawLabel(), locales.LightboxAnnotateDraw(), func() bool {
 								return an.tool.Get() == annotateDraw
 							}, func(col style.Color) {
 								theme.Glyph("pencil", theme.IconMD, col)
 							}, func() { an.selectTool(annotateDraw) })
-							viewAnnotateToolButton("annotate-tool-arrow", locales.LightboxAnnotateArrow(), func() bool {
+							viewAnnotateToolButton(ts, "annotate-tool-arrow", locales.LightboxAnnotateArrowLabel(), locales.LightboxAnnotateArrow(), func() bool {
 								return an.tool.Get() == annotateArrow
 							}, func(col style.Color) {
 								annotateScaledIcon(annotateArrowGlyph, theme.IconMD, col)
 							}, func() { an.selectTool(annotateArrow) })
-							viewAnnotateToolButton("annotate-tool-text", locales.LightboxAnnotateText(), func() bool {
+							viewAnnotateToolButton(ts, "annotate-tool-text", locales.LightboxAnnotateTextLabel(), locales.LightboxAnnotateText(), func() bool {
 								return an.tool.Get() == annotateText
 							}, func(col style.Color) {
 								annotateScaledIcon(annotateTextGlyph, theme.IconMD, col)
 							}, func() { an.selectTool(annotateText) })
-							viewAnnotateToolButton("annotate-tool-erase", locales.LightboxAnnotateErase(), func() bool {
+							viewAnnotateToolButton(ts, "annotate-tool-erase", locales.LightboxAnnotateEraseLabel(), locales.LightboxAnnotateErase(), func() bool {
 								return an.tool.Get() == annotateErase
 							}, func(col style.Color) {
 								annotateScaledIcon(annotateEraserGlyph, theme.IconMD, col)
@@ -184,8 +194,8 @@ func viewAnnotateToolbar(ts *theme.ThemeState, st *State, c *ui.Context, an *ann
 									OnClick(func() { an.selectColor(col) }).
 									Children(func() {
 										ui.Box().Style(
-											style.Width(theme.IconLG),
-											style.Height(theme.IconLG),
+											style.Width(theme.IconMD+2),
+											style.Height(theme.IconMD+2),
 											style.Radius(theme.RadiusFull),
 											style.Background(col),
 											style.BorderWidth(1),
@@ -207,8 +217,9 @@ func viewAnnotateToolbar(ts *theme.ThemeState, st *State, c *ui.Context, an *ann
 							Tooltip(locales.CommonUndo()).
 							Disabled(func() bool { return !canUndo() }).
 							Style(
-								style.Width(theme.ControlLG),
-								style.Height(theme.ControlLG),
+								style.Height(theme.ControlMD),
+								style.Padding(0, theme.Space2+2),
+								style.Gap(theme.Space1+2),
 								style.Radius(theme.RadiusMD),
 								style.Align(style.Center),
 								style.Justify(style.Center),
@@ -218,21 +229,28 @@ func viewAnnotateToolbar(ts *theme.ThemeState, st *State, c *ui.Context, an *ann
 									if canUndo() {
 										return 1
 									}
-									return 0.4
+									return 0.42
 								}),
 							).
 							OnClick(an.undo)
 						undoBtn.Children(func() {
 							theme.GlyphFor(undoBtn, "undo-2", theme.IconMD, theme.MediaText)
+							ui.Text(locales.CommonUndo()).Style(
+								style.Font(ts.UIFont),
+								theme.Text(theme.TextSM),
+								style.FontWeight(theme.WeightMedium),
+								style.TextColor(theme.MediaText),
+								style.SingleLine(true),
+							)
 						})
 
 						ui.ButtonBase().
 							Key("annotate-done").
 							Label(locales.LightboxAnnotateDone()).
 							Style(
-								style.Height(theme.ControlLG),
+								style.Height(theme.ControlMD),
 								style.Padding(0, theme.Space3),
-								style.Radius(theme.RadiusFull),
+								style.Radius(theme.RadiusMD),
 								style.Align(style.Center),
 								style.Justify(style.Center),
 								style.Background(style.Palette.Accent),
@@ -244,7 +262,7 @@ func viewAnnotateToolbar(ts *theme.ThemeState, st *State, c *ui.Context, an *ann
 									style.Font(ts.UIFont),
 									theme.Text(theme.TextSM),
 									style.FontWeight(theme.WeightSemibold),
-									style.TextColor(theme.AccentInk),
+									style.TextColor(theme.White),
 									style.SingleLine(true),
 								)
 							})

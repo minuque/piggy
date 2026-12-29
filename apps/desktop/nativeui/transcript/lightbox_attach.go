@@ -143,7 +143,7 @@ func (s *State) attachCurrentLightboxImage(c *ui.Context) {
 	}
 	s.attachLightboxImage(*cur, func(kind, title string) {
 		if c != nil {
-			c.AddToast(ui.Toast{Title: title, Type: kind})
+			s.lightboxToastID = c.AddToast(ui.Toast{Title: title, Type: kind})
 			return
 		}
 		if s.hub != nil {

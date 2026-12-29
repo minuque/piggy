@@ -189,7 +189,7 @@ func viewLightboxToolIcon(key, label, icon string, color, hoverBg style.Color, o
 	})
 }
 
-func viewLightboxControl(key, label, icon string, isDiagram func() bool, onClick func()) ui.Element {
+func viewLightboxControlWith(key, label string, isDiagram func() bool, renderIcon func(b ui.Element, fg style.Color), onClick func()) ui.Element {
 	wrap := ui.Box()
 	wrap.Children(func() {
 		ui.DynamicOn(isDiagram, func(diagram bool) {
@@ -221,9 +221,21 @@ func viewLightboxControl(key, label, icon string, isDiagram func() bool, onClick
 				).
 				OnClick(onClick)
 			b.Children(func() {
-				theme.GlyphFor(b, icon, theme.IconXL, fg)
+				renderIcon(b, fg)
 			})
 		})
 	})
 	return wrap
+}
+
+func viewLightboxControl(key, label, icon string, isDiagram func() bool, onClick func()) ui.Element {
+	return viewLightboxControlWith(key, label, isDiagram, func(b ui.Element, fg style.Color) {
+		theme.GlyphFor(b, icon, theme.IconXL, fg)
+	}, onClick)
+}
+
+func viewLightboxStaticControl(key, label, icon string, isDiagram func() bool, onClick func()) ui.Element {
+	return viewLightboxControlWith(key, label, isDiagram, func(b ui.Element, fg style.Color) {
+		theme.StaticIconFor(b, icon, theme.IconXL, fg, fg)
+	}, onClick)
 }

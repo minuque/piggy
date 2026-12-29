@@ -106,6 +106,43 @@ func previewSession() *labSession {
 	}
 }
 
+func previewManySession() *labSession {
+	return &labSession{
+		meta: meta("s-preview-many", "大量产物与分组折叠", labCwdMain, 2),
+		history: []gateway.TranscriptItem{
+			userAt("pvm-u1", ts(30), "把文件预览、Diff 弹框、路径安全校验和图片批注整套链路一起落地，并补全测试与文档。"),
+			assistantAt("pvm-a1", ts(31), text("已完成整套链路重构并补齐单测，本次改动涉及 10 个源码文件和 4 项衍生文档/图表产物。")),
+			systemAt("pvm-card", ts(31)+300, gateway.SystemEvent{
+				Kind:       "extension_message",
+				CustomType: "turn-summary",
+				Card: &gateway.PiggyUICard{
+					Version: 1,
+					Kind:    "diff_summary",
+					Title:   "本轮产物",
+					Files: []gateway.PiggyUIDiffFile{
+						{Path: "apps/desktop/nativeui/workspace/preview_dialog.go", Add: 124, Del: 18},
+						{Path: "apps/desktop/nativeui/workspace/preview_state.go", Add: 96, Del: 12},
+						{Path: "apps/desktop/nativeui/workspace/file_viewer_view.go", Add: 64, Del: 9},
+						{Path: "apps/desktop/nativeui/workspace/file_preview.go", Add: 88, Del: 4},
+						{Path: "apps/desktop/nativeui/transcript/ext_card.go", Add: 72, Del: 15},
+						{Path: "apps/desktop/nativeui/transcript/user_markdown.go", Add: 41, Del: 7},
+						{Path: "apps/desktop/nativeui/transcript/lightbox.go", Add: 33, Del: 6},
+						{Path: "apps/desktop/nativeui/transcript/lightbox_annotate.go", Add: 118, Del: 21},
+						{Path: "apps/desktop/nativeui/kit/local_path.go", Add: 54, Del: 3},
+						{Path: "apps/desktop/nativeui/kit/image_guard.go", Add: 46, Del: 0},
+					},
+					Artifacts: []gateway.PiggyUITurnArtifact{
+						{Kind: "file", Label: "docs/data/usage.csv", Target: "docs/data/usage.csv"},
+						{Kind: "file", Label: "docs/DESIGN.md", Target: "docs/DESIGN.md"},
+						{Kind: "image", Label: "workbench-preview.png", Target: labSamplePNGPath()},
+						{Kind: "board", Label: "会话画板 · 预览交互架构", Target: "s-rich"},
+					},
+				},
+			}),
+		},
+	}
+}
+
 func labPreviewFileContent(relPath string) (string, bool) {
 	switch relPath {
 	case "apps/desktop/nativeui/transcript/user_markdown.go":

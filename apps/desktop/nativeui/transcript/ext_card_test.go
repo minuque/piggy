@@ -225,3 +225,64 @@ func TestDiffSummaryCardHidesGroupHeadersForSingleGroup(t *testing.T) {
 		t.Fatal("single group card must not display group headers")
 	}
 }
+
+func TestDiffSummaryCardCollapsibleGroupsAndAutoCollapse(t *testing.T) {
+	t.Setenv("PIGGY_HOME", t.TempDir())
+	hub := session.NewHub(nil, t.TempDir(), session.HubHooks{})
+	st := NewState(hub, nil)
+	ts := theme.NewThemeState()
+
+	files := make([]gateway.PiggyUIDiffFile, 0, 8)
+	for i := 1; i <= 8; i++ {
+		files = append(files, gateway.PiggyUIDiffFile{
+			Path: filepath.ToSlash(filepath.Join("pkg", "mod", string(rune('a'+i-1))+".go")),
+			Add:  i * 2,
+			Del:  i,
+		})
+	}
+	card := &gateway.PiggyUICard{
+		Version: 1,
+		Kind:    "diff_summary",
+		Title:   "本轮产物",
+		Files:   files,
+		Artifacts: []gateway.PiggyUITurnArtifact{
+			{Kind: "file", Label: "docs/a.csv", Target: "docs/a.csv"},
+			{Kind: "board", Label: "会话画板", Target: "board"},
+		},
+	}
+
+	tt := ui.NewTester(func() {
+		viewDiffSummaryCard(ts, st, hub, "many", card)
+	}, 900, 700)
+	defer tt.Close()
+	tt.Advance(time.Second)
+
+	if !tt.HasText(locales.TurnSummaryFilesGroup()) || !tt.HasText("8") {
+		t.Fatal("expected collapsible files group header with count")
+	}
+	if !tt.HasText("+72") || !tt.HasText("-36") {
+		t.Fatal("expected aggregated +add -del on files group header")
+	}
+	if tt.HasText("pkg/mod/a.go") {
+		t.Fatal("files group exceeding threshold must start collapsed")
+	}
+	if !tt.HasText("docs/a.csv") {
+		t.Fatal("small artifacts group must start expanded")
+	}
+
+	if err := tt.Click(locales.TurnSummaryFilesGroup()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Advance(time.Second)
+	if !tt.HasText("pkg/mod/a.go") {
+		t.Fatal("clicking files group header must expand rows")
+	}
+
+	if err := tt.Click(locales.TurnSummaryArtifactsGroup()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Advance(time.Second)
+	if tt.HasText("docs/a.csv") {
+		t.Fatal("clicking artifacts group header must collapse rows")
+	}
+}
