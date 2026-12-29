@@ -279,12 +279,12 @@ func viewTaskBoxRowWithDialog(ts *theme.ThemeState, st *State, hub *session.Hub,
 			return workDurationText(it, nowMs)
 		}
 		ui.Show(func() bool { return dur() != "" }, func() {
-			ui.Text(dur).Style(
+			kit.NumberText(kit.NumberQuick, dur,
 				style.Font(ts.BodyFont),
 				theme.Text(theme.TextSM),
 				style.TextColor(style.Palette.TextMuted),
-				style.FontFeatures("tnum"),
 				style.NoShrink(true),
+				kit.NumberQuick.EaseWidth(),
 			)
 		})
 

@@ -6,7 +6,6 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
-	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
@@ -14,7 +13,6 @@ import (
 
 type bodyViewKey struct {
 	mode   string
-	stamp  string
 	errMsg string
 }
 
@@ -63,7 +61,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, onSelectSession fun
 					}
 					return bodyViewKey{mode: mode}
 				case data != nil:
-					return bodyViewKey{mode: "ready", stamp: data.Stamp + "|" + data.Range}
+					return bodyViewKey{mode: "ready"}
 				case loading:
 					if showSkeleton.Get() {
 						return bodyViewKey{mode: "loading"}
@@ -119,7 +117,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, onSelectSession fun
 						Description: desc,
 					})
 				default:
-					if data := st.Data.Peek(); data != nil {
+					if st.Data.Peek() != nil {
 						ui.Column().Style(
 							s.Grow(1),
 							s.Width(s.Fill),
@@ -132,7 +130,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, onSelectSession fun
 								return 1
 							}),
 						).Children(func() {
-							viewBody(ts, st, hub, data, onSelectSession)
+							viewBody(ts, st, hub, onSelectSession)
 						})
 					}
 				}
@@ -236,7 +234,14 @@ func viewTopBar(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	})
 }
 
-func viewBody(ts *theme.ThemeState, st *State, hub *session.Hub, data *gateway.UsageSummaryResponse, onSelectSession func(string)) {
+func viewBody(ts *theme.ThemeState, st *State, hub *session.Hub, onSelectSession func(string)) {
+	dataStamp := func() string {
+		d := st.Data.Get()
+		if d == nil {
+			return ""
+		}
+		return d.Stamp + "|" + d.Range
+	}
 	ui.ScrollView().Style(s.Grow(1), s.Width(s.Fill)).Children(func() {
 		ui.Column().Style(
 			s.Width(s.Fill),
@@ -244,40 +249,54 @@ func viewBody(ts *theme.ThemeState, st *State, hub *session.Hub, data *gateway.U
 			s.Gap(theme.Space4),
 		).Children(func() {
 			viewQuotasSection(st, hub)
-			ui.Box().Style(
-				s.Width(s.Fill),
-				s.Columns(s.Repeat(4, s.Fr(1))),
-				s.Gap(theme.Space3),
-				s.Align(s.Stretch),
-			).Children(func() {
-				viewKpiCards(st, data)
-				if len(data.UnpricedModels) > 0 {
-					firstUnpriced := data.UnpricedModels[0]
-					ui.Row().Style(s.ColumnSpan(-1), s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-						theme.StaticIcon("circle-alert", theme.IconMD, s.Palette.Warning).Style(theme.TextIcon(theme.TextXS))
-						ui.Text(locales.UsageUnpricedNotice(strings.Join(data.UnpricedModels, ", "))).
-							Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.Warning), s.MaxLines(1), s.Grow(1), s.MinWidth(0))
-						kit.SmallButton(kit.ButtonSecondary, locales.UsageOpenPricing()).
-							Key("usage-open-pricing").
-							OnClick(func() {
-								st.OpenPricingDialog(firstUnpriced)
-							})
+			ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space3)).Children(func() {
+				viewKpiCards(st)
+				ui.DynamicOn(dataStamp, func(stamp string) {
+					if stamp == "" {
+						return
+					}
+					data := st.Data.Peek()
+					if data == nil {
+						return
+					}
+					if len(data.UnpricedModels) > 0 {
+						firstUnpriced := data.UnpricedModels[0]
+						ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
+							theme.StaticIcon("circle-alert", theme.IconMD, s.Palette.Warning).Style(theme.TextIcon(theme.TextXS))
+							ui.Text(locales.UsageUnpricedNotice(strings.Join(data.UnpricedModels, ", "))).
+								Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.Warning), s.MaxLines(1), s.Grow(1), s.MinWidth(0))
+							kit.SmallButton(kit.ButtonSecondary, locales.UsageOpenPricing()).
+								Key("usage-open-pricing").
+								OnClick(func() {
+									st.OpenPricingDialog(firstUnpriced)
+								})
+						})
+					}
+					ui.Box().Style(
+						s.Width(s.Fill),
+						s.Columns(s.Repeat(4, s.Fr(1))),
+						s.Gap(theme.Space3),
+						s.Align(s.Stretch),
+					).Children(func() {
+						viewTrendCard(ts, st, data)
+						viewHeatmapCard(st, data)
 					})
-				}
-				viewTrendCard(ts, st, data)
-				viewHeatmapCard(st, data)
+				})
 			})
-			viewBreakdownSection(st, hub, data, onSelectSession)
+			ui.DynamicOn(dataStamp, func(stamp string) {
+				if stamp == "" {
+					return
+				}
+				if data := st.Data.Peek(); data != nil {
+					viewBreakdownSection(st, hub, data, onSelectSession)
+				}
+			})
 		})
 	})
 }
 
-func viewKpiCards(st *State, data *gateway.UsageSummaryResponse) {
-	t := data.Totals
-	primary, secondary := displayCost(data.CostMode, t.BilledMicroUsd, t.EquivMicroUsd)
-
+func viewKpiCards(st *State) {
 	ui.Box().Style(
-		s.ColumnSpan(-1),
 		s.Width(s.Fill),
 		s.Columns(s.Repeat(4, s.Fr(1))),
 		s.Radius(theme.RadiusLG),
@@ -287,56 +306,98 @@ func viewKpiCards(st *State, data *gateway.UsageSummaryResponse) {
 		s.Overflow(s.Clip),
 	).Children(func() {
 		viewKpiCardReactive(true, locales.UsageKpiCost(), func() string {
+			d := st.Data.Get()
+			if d == nil {
+				return ""
+			}
+			primary, _ := displayCost(d.CostMode, d.Totals.BilledMicroUsd, d.Totals.EquivMicroUsd)
 			return formatMoney(primary, st.Currency.Get(), st.CnyRate.Get())
 		}, func() {
-			if secondary > 0 {
-				ui.Dynamic(func() {
+			ui.Dynamic(func() {
+				d := st.Data.Get()
+				if d == nil {
+					return
+				}
+				_, secondary := displayCost(d.CostMode, d.Totals.BilledMicroUsd, d.Totals.EquivMicroUsd)
+				if secondary > 0 {
 					kit.Tag(locales.UsageKpiCostEquiv(formatMoney(secondary, st.Currency.Get(), st.CnyRate.Get())), theme.Cyan, theme.CyanSubtle)
-				})
-			}
-			if t.UnpricedRequests > 0 {
-				kit.Tag(locales.UsageKpiUnpriced(formatCount(t.UnpricedRequests)), s.Palette.Warning, theme.WarningSubtle)
-			}
+				}
+				if d.Totals.UnpricedRequests > 0 {
+					kit.Tag(locales.UsageKpiUnpriced(formatCount(d.Totals.UnpricedRequests)), s.Palette.Warning, theme.WarningSubtle)
+				}
+			})
 		})
 
-		viewKpiCard(false, locales.UsageKpiTokens(), formatTokens(t.TotalTokens), func() {
-			ui.Text(locales.UsageKpiTokensBreakdown(formatTokens(t.InputTokens), formatTokens(t.OutputTokens))).
-				Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
-			if t.ReasoningTokens > 0 {
-				ui.Text(locales.UsageKpiReasoning(formatTokens(t.ReasoningTokens))).
-					Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
+		viewKpiCardReactive(false, locales.UsageKpiTokens(), func() string {
+			d := st.Data.Get()
+			if d == nil {
+				return ""
 			}
+			return formatTokens(d.Totals.TotalTokens)
+		}, func() {
+			ui.Dynamic(func() {
+				d := st.Data.Get()
+				if d == nil {
+					return
+				}
+				t := d.Totals
+				ui.Text(locales.UsageKpiTokensBreakdown(formatTokens(t.InputTokens), formatTokens(t.OutputTokens))).
+					Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
+				if t.ReasoningTokens > 0 {
+					ui.Text(locales.UsageKpiReasoning(formatTokens(t.ReasoningTokens))).
+						Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
+				}
+			})
 		})
 
-		hitRate := formatCacheHit(t.CacheKnownReadTokens, t.CacheKnownPromptTokens)
-		viewKpiCard(false, locales.UsageKpiCacheRead(), formatTokens(t.CacheReadTokens), func() {
-			ui.Text(locales.UsageKpiCacheHit(hitRate)).
-				Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
+		viewKpiCardReactive(false, locales.UsageKpiCacheRead(), func() string {
+			d := st.Data.Get()
+			if d == nil {
+				return ""
+			}
+			return formatTokens(d.Totals.CacheReadTokens)
+		}, func() {
+			ui.Text(func() string {
+				d := st.Data.Get()
+				if d == nil {
+					return ""
+				}
+				return locales.UsageKpiCacheHit(formatCacheHit(d.Totals.CacheKnownReadTokens, d.Totals.CacheKnownPromptTokens))
+			}).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
 		})
 
-		viewKpiCard(false, locales.UsageKpiRequests(), formatCount(t.Requests), func() {
-			ui.Text(locales.UsageKpiSessions(formatCount(t.Sessions))).
-				Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
-			if t.MedianTps != nil && *t.MedianTps > 0 {
-				ui.Text(locales.UsageKpiMedianTps(formatCount(*t.MedianTps))).
-					Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
-			} else if t.ActiveSeconds > 0 {
-				ui.Text(formatDuration(t.ActiveSeconds)).
-					Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
+		viewKpiCardReactive(false, locales.UsageKpiRequests(), func() string {
+			d := st.Data.Get()
+			if d == nil {
+				return ""
 			}
-			if t.Failed > 0 {
-				ui.Text(locales.UsageKpiFailures(formatCount(t.Failed))).
-					Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.Danger), s.FontFeatures("tnum"), s.MaxLines(1))
-			} else if t.Canceled > 0 {
-				ui.Text(locales.UsageKpiCanceled(formatCount(t.Canceled))).
+			return formatCount(d.Totals.Requests)
+		}, func() {
+			ui.Dynamic(func() {
+				d := st.Data.Get()
+				if d == nil {
+					return
+				}
+				t := d.Totals
+				ui.Text(locales.UsageKpiSessions(formatCount(t.Sessions))).
 					Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
-			}
+				if t.MedianTps != nil && *t.MedianTps > 0 {
+					ui.Text(locales.UsageKpiMedianTps(formatCount(*t.MedianTps))).
+						Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
+				} else if t.ActiveSeconds > 0 {
+					ui.Text(formatDuration(t.ActiveSeconds)).
+						Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
+				}
+				if t.Failed > 0 {
+					ui.Text(locales.UsageKpiFailures(formatCount(t.Failed))).
+						Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.Danger), s.FontFeatures("tnum"), s.MaxLines(1))
+				} else if t.Canceled > 0 {
+					ui.Text(locales.UsageKpiCanceled(formatCount(t.Canceled))).
+						Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
+				}
+			})
 		})
 	})
-}
-
-func viewKpiCard(first bool, label, value string, sub func()) {
-	viewKpiCardReactive(first, label, func() string { return value }, sub)
 }
 
 func viewKpiCardReactive(first bool, label string, value func() string, sub func()) {

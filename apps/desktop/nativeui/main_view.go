@@ -252,11 +252,11 @@ func (w *Workbench) viewGitTotals() {
 	totals := ui.NewMemo(func() gateway.GitDiffTotals { return w.workspace.GitDiff.Get().Totals() })
 	count := func(sign string, value func(gateway.GitDiffTotals) int, col style.Color) {
 		ui.Show(func() bool { return value(totals.Get()) > 0 }, func() {
-			kit.NumberText(kit.NumberPushed, func() string { return sign + strconv.Itoa(value(totals.Get())) },
+			kit.NumberText(kit.NumberStream, func() string { return sign + strconv.Itoa(value(totals.Get())) },
 				style.Font(w.themeState.MonoFont),
 				theme.Text(theme.TextXS),
 				style.TextColor(col),
-				kit.NumberPushed.EaseWidth(),
+				kit.NumberStream.EaseWidth(),
 			)
 		})
 	}

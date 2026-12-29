@@ -65,6 +65,83 @@ func quotaPeakUsed(windows []gateway.UsageQuotaWindow) float64 {
 	return peak
 }
 
+const quotaPctSlot = "\x00"
+
+var (
+	quotaLabelFade = ui.ContentTransition{Animation: ui.Animation{Duration: theme.MotionFast, Ease: ui.EaseOut}}
+	quotaBarTx     = &ui.Transition{Animation: ui.Smooth, Width: true, Colors: true}
+)
+
+func quotaLayoutKey(q *gateway.UsageQuotasResponse) string {
+	if q == nil || len(q.Quotas) == 0 {
+		return ""
+	}
+	subs, balances, unavailable := splitQuotaTracks(q.Quotas)
+	if len(subs) == 0 && len(balances) == 0 && len(unavailable) == 0 {
+		return ""
+	}
+	var b strings.Builder
+	for _, it := range subs {
+		b.WriteString("S:")
+		b.WriteString(it.key)
+		if it.quota.Balance != nil {
+			b.WriteString(":bal")
+		}
+		for _, w := range it.quota.Windows {
+			b.WriteByte('/')
+			b.WriteString(w.ID)
+		}
+		b.WriteByte(';')
+	}
+	for _, it := range balances {
+		b.WriteString("B:")
+		b.WriteString(it.key)
+		b.WriteByte(';')
+	}
+	for _, it := range unavailable {
+		b.WriteString("U:")
+		b.WriteString(it.key)
+		b.WriteByte(';')
+	}
+	return b.String()
+}
+
+func lookupQuotaItem(st *State, key string, fallback gateway.UsageProviderQuota) gateway.UsageProviderQuota {
+	q := st.Quotas.Get()
+	if q == nil {
+		return fallback
+	}
+	subs, balances, unavailable := splitQuotaTracks(q.Quotas)
+	for _, list := range [][]quotaCardItem{subs, balances, unavailable} {
+		for _, it := range list {
+			if it.key == key {
+				return it.quota
+			}
+		}
+	}
+	return fallback
+}
+
+func lookupQuotaWindow(st *State, key string, fallback gateway.UsageProviderQuota, winID string, winFallback gateway.UsageQuotaWindow) gateway.UsageQuotaWindow {
+	pq := lookupQuotaItem(st, key, fallback)
+	for _, w := range pq.Windows {
+		if w.ID == winID {
+			return w
+		}
+	}
+	return winFallback
+}
+
+func subscriptionCardBadge(pq gateway.UsageProviderQuota) *quotaBadge {
+	badge := quotaStatusBadge(pq.Status)
+	if peak := quotaPeakUsed(pq.Windows); badge == nil && peak >= 100 {
+		return &quotaBadge{locales.UsageQuotaExhausted(), s.Palette.Danger, theme.DangerSubtle}
+	} else if badge == nil && peak >= 85 {
+		return &quotaBadge{locales.UsageQuotaNearLimit(), s.Palette.Warning, theme.WarningSubtle}
+	}
+	return badge
+}
+
 func viewQuotasSection(st *State, hub *session.Hub) {
 	tickNow := ui.NewSignal(time.Now().UnixMilli())
 	c := ui.Current()
@@ -88,8 +165,13 @@ func viewQuotasSection(st *State, hub *session.Hub) {
 		}
 	})
 
-	ui.Dynamic(func() {
-		q := st.Quotas.Get()
+	ui.DynamicOn(func() string {
+		return quotaLayoutKey(st.Quotas.Get())
+	}, func(layoutKey string) {
+		if layoutKey == "" {
+			return
+		}
+		q := st.Quotas.Peek()
 		if q == nil || len(q.Quotas) == 0 {
 			return
 		}
@@ -161,12 +243,6 @@ func viewQuotasSection(st *State, hub *session.Hub) {
 func viewSubscriptionCard(st *State, hub *session.Hub, item quotaCardItem, tickNow *ui.Signal[int64]) {
 	pq := item.quota
 	title := quotaDisplayTitle(pq)
-	badge := quotaStatusBadge(pq.Status)
-	if peak := quotaPeakUsed(pq.Windows); badge == nil && peak >= 100 {
-		badge = &quotaBadge{locales.UsageQuotaExhausted(), s.Palette.Danger, theme.DangerSubtle}
-	} else if badge == nil && peak >= 85 {
-		badge = &quotaBadge{locales.UsageQuotaNearLimit(), s.Palette.Warning, theme.WarningSubtle}
-	}
 
 	ui.Column().Key(item.key).Style(
 		s.Width(s.Fill),
@@ -181,18 +257,23 @@ func viewSubscriptionCard(st *State, hub *session.Hub, item quotaCardItem, tickN
 			ui.Text(title).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightSemibold), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
 			ui.Row().Style(s.Align(s.Center), s.Gap(theme.Space1), s.NoShrink(true)).Children(func() {
 				viewQuotaRefreshButton(st, hub, item)
-				viewQuotaBadge(item, badge)
+				ui.Dynamic(func() {
+					cur := lookupQuotaItem(st, item.key, pq)
+					viewQuotaBadge(quotaCardItem{quota: cur, key: item.key}, subscriptionCardBadge(cur))
+				})
 			})
 		})
 
 		for _, w := range pq.Windows {
-			viewQuotaWindowRow(st, w, tickNow)
+			viewQuotaWindowRow(st, item.key, pq, w, tickNow)
 		}
 
 		if pq.Balance != nil {
 			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(theme.Space2)).Children(func() {
 				ui.Text(locales.UsageBalanceLabel()).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.NoWrap(true))
-				ui.Text(formatBalance(pq.Balance)).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightSemibold), s.TextColor(s.Palette.Text), s.FontFeatures("tnum"), s.NoWrap(true))
+				kit.NumberText(kit.NumberPushed, func() string {
+					return formatBalance(lookupQuotaItem(st, item.key, pq).Balance)
+				}, theme.Text(theme.TextMD), s.FontWeight(theme.WeightSemibold), s.TextColor(s.Palette.Text), kit.NumberPushed.EaseWidth())
 			})
 		}
 	})
@@ -223,7 +304,6 @@ func viewBalanceAndUnavailableStrip(st *State, hub *session.Hub, balances, unava
 func viewBalanceChip(st *State, hub *session.Hub, item quotaCardItem) {
 	pq := item.quota
 	title := quotaDisplayTitle(pq)
-	badge := quotaStatusBadge(pq.Status)
 
 	ui.Row().Key(item.key).Style(
 		s.Padding(theme.Space1, theme.Space3),
@@ -236,9 +316,14 @@ func viewBalanceChip(st *State, hub *session.Hub, item quotaCardItem) {
 		theme.VendorLogo(pq.Provider, theme.IconMD).Style(theme.TextIcon(theme.TextSM))
 		ui.Text(title).Style(theme.Text(theme.TextSM), s.FontWeight(theme.WeightMedium), s.TextColor(s.Palette.Text), s.NoWrap(true))
 		ui.Text(locales.UsageBalanceLabel()).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.NoWrap(true))
-		ui.Text(formatBalance(pq.Balance)).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightSemibold), s.TextColor(s.Palette.Text), s.FontFeatures("tnum"), s.NoWrap(true))
+		kit.NumberText(kit.NumberPushed, func() string {
+			return formatBalance(lookupQuotaItem(st, item.key, pq).Balance)
+		}, theme.Text(theme.TextMD), s.FontWeight(theme.WeightSemibold), s.TextColor(s.Palette.Text), kit.NumberPushed.EaseWidth())
 		viewQuotaRefreshButton(st, hub, item)
-		viewQuotaBadge(item, badge)
+		ui.Dynamic(func() {
+			cur := lookupQuotaItem(st, item.key, pq)
+			viewQuotaBadge(quotaCardItem{quota: cur, key: item.key}, quotaStatusBadge(cur.Status))
+		})
 	})
 }
 
@@ -339,43 +424,83 @@ func quotaRefreshAction(st *State, hub *session.Hub, item quotaCardItem) (label 
 		func() { st.RefreshQuota(hub, provider, title) }
 }
 
-func viewQuotaWindowRow(st *State, w gateway.UsageQuotaWindow, tickNow *ui.Signal[int64]) {
-	display := strings.TrimSpace(w.Display)
-	displayOnly := w.UsedPercent == 0 && w.RemainingPercent == 0 && display != ""
-	used, rem := quotaPercents(w)
-	barCol, textCol := s.Palette.Accent, theme.AccentInk
+func quotaBarColors(used float64) (barCol, textCol s.Color) {
 	switch {
 	case used >= 95:
-		barCol, textCol = s.Palette.Danger, s.Palette.Danger
+		return s.Palette.Danger, s.Palette.Danger
 	case used >= 85:
-		barCol, textCol = s.Palette.Warning, s.Palette.Warning
+		return s.Palette.Warning, s.Palette.Warning
+	default:
+		return s.Palette.Accent, theme.AccentInk
 	}
+}
+
+func viewQuotaWindowRow(st *State, itemKey string, fallback gateway.UsageProviderQuota, w gateway.UsageQuotaWindow, tickNow *ui.Signal[int64]) {
+	winID := w.ID
+	curWin := ui.NewMemo(func() gateway.UsageQuotaWindow {
+		return lookupQuotaWindow(st, itemKey, fallback, winID, w)
+	})
+	displayOnly := w.UsedPercent == 0 && w.RemainingPercent == 0 && strings.TrimSpace(w.Display) != ""
 	label := strings.TrimSpace(w.Label)
 	if label == "" {
 		label = w.ID
 	}
-	resetsAt := w.ResetsAt
 
 	ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space1)).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(theme.Space2)).Children(func() {
 			ui.Text(label).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.Text), s.FontWeight(theme.WeightMedium), s.NoWrap(true))
-			if !displayOnly && display != "" {
-				ui.Text(display).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.SingleLine(true), s.MinWidth(0))
+			if !displayOnly && strings.TrimSpace(w.Display) != "" {
+				ui.Text(func() string { return strings.TrimSpace(curWin.Get().Display) }).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.SingleLine(true), s.MinWidth(0))
 			}
-			if resetsAt != nil && *resetsAt > 0 {
-				ui.Text(func() string { return formatResetLabel(resetsAt, tickNow.Get()) }).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.SingleLine(true), s.MinWidth(0))
+			if w.ResetsAt != nil && *w.ResetsAt > 0 {
+				ui.Text(func() string { return formatResetLabel(curWin.Get().ResetsAt, tickNow.Get()) }).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.SingleLine(true), s.MinWidth(0))
 			}
 			ui.Spacer()
 			if displayOnly {
-				ui.Text(display).Style(theme.Text(theme.TextXS), s.FontWeight(theme.WeightMedium), s.TextColor(s.Palette.Text), s.FontFeatures("tnum"), s.NoWrap(true))
+				ui.Text(func() string { return strings.TrimSpace(curWin.Get().Display) }).Style(theme.Text(theme.TextXS), s.FontWeight(theme.WeightMedium), s.TextColor(s.Palette.Text), s.FontFeatures("tnum"), s.NoWrap(true))
 				return
 			}
-			ui.Text(func() string {
+			textCol := func() s.Color {
+				used, _ := quotaPercents(curWin.Get())
+				_, col := quotaBarColors(used)
+				return col
+			}
+			pctTpl := func() string {
+				if st.QuotaShowLeft.Get() {
+					return locales.UsageQuotaLeftPct(quotaPctSlot)
+				}
+				return locales.UsageQuotaUsedPct(quotaPctSlot)
+			}
+			prefix := func() string {
+				p, _, _ := strings.Cut(pctTpl(), quotaPctSlot)
+				return strings.TrimSpace(p)
+			}
+			suffix := func() string {
+				_, sf, _ := strings.Cut(pctTpl(), quotaPctSlot)
+				return strings.TrimSpace(sf)
+			}
+			pctText := func() string {
+				used, rem := quotaPercents(curWin.Get())
+				if st.QuotaShowLeft.Get() {
+					return fmt.Sprintf("%.0f%%", rem)
+				}
+				return fmt.Sprintf("%.0f%%", used)
+			}
+			ui.Row().Label(func() string {
+				used, rem := quotaPercents(curWin.Get())
 				if st.QuotaShowLeft.Get() {
 					return locales.UsageQuotaLeftPct(fmt.Sprintf("%.0f%%", rem))
 				}
 				return locales.UsageQuotaUsedPct(fmt.Sprintf("%.0f%%", used))
-			}).Style(theme.Text(theme.TextXS), s.FontWeight(theme.WeightMedium), s.TextColor(textCol), s.FontFeatures("tnum"), s.NoWrap(true))
+			}).Style(s.Align(s.Center), s.Gap(theme.Space1), s.NoShrink(true)).Children(func() {
+				ui.Show(func() bool { return prefix() != "" }, func() {
+					ui.Text(prefix).Style(theme.Text(theme.TextXS), s.FontWeight(theme.WeightMedium), s.TextColor(textCol), s.NoWrap(true)).ContentTransition(quotaLabelFade)
+				})
+				kit.NumberText(kit.NumberPushed, pctText, theme.Text(theme.TextXS), s.FontWeight(theme.WeightMedium), s.TextColor(textCol), kit.NumberPushed.EaseWidth())
+				ui.Show(func() bool { return suffix() != "" }, func() {
+					ui.Text(suffix).Style(theme.Text(theme.TextXS), s.FontWeight(theme.WeightMedium), s.TextColor(textCol), s.NoWrap(true)).ContentTransition(quotaLabelFade)
+				})
+			})
 		})
 
 		if displayOnly {
@@ -389,21 +514,27 @@ func viewQuotaWindowRow(st *State, w gateway.UsageQuotaWindow, tickNow *ui.Signa
 			s.Background(theme.BorderSubtle),
 			s.Overflow(s.Clip),
 		).Children(func() {
-			ui.DynamicOn(st.QuotaShowLeft.Get, func(showLeft bool) {
-				pct := float32(used)
-				if showLeft {
-					pct = float32(rem)
-				}
-				if pct <= 0 {
-					return
-				}
-				ui.Box().Style(
-					s.Width(s.Percent(min(max(pct, 2), 100))),
-					s.Height(s.Fill),
-					s.Radius(theme.Radius2XS),
-					s.Background(barCol),
-				)
-			})
+			ui.Box().Style(
+				s.Width(func() s.Length {
+					used, rem := quotaPercents(curWin.Get())
+					pct := float32(used)
+					if st.QuotaShowLeft.Get() {
+						pct = float32(rem)
+					}
+					if pct <= 0 {
+						return s.Px(0)
+					}
+					return s.Percent(min(max(pct, 2), 100))
+				}),
+				s.Height(s.Fill),
+				s.Radius(theme.Radius2XS),
+				s.Background(func() s.Color {
+					used, _ := quotaPercents(curWin.Get())
+					col, _ := quotaBarColors(used)
+					return col
+				}),
+				ui.Animate(quotaBarTx),
+			)
 		})
 	})
 }

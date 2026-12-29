@@ -42,7 +42,7 @@ func DiffPair(ts *theme.ThemeState, added, removed func() int) {
 func diffPairSide(ts *theme.ThemeState, sign string, count func() int, fg, bg s.Color) {
 	ui.Show(func() bool { return count() > 0 }, func() {
 		ui.Box().Style(s.Padding(theme.SpaceHalf, theme.Space1), s.Background(bg), s.NoShrink(true)).Children(func() {
-			NumberText(NumberQuick, func() string { return sign + strconv.Itoa(count()) }, diffChipText(ts, fg), NumberQuick.EaseWidth())
+			NumberText(NumberStream, func() string { return sign + strconv.Itoa(count()) }, diffChipText(ts, fg), NumberStream.EaseWidth())
 		})
 	})
 }

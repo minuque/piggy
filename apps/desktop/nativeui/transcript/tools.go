@@ -181,13 +181,13 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 						kit.DiffPair(ts, func() int { return slot.Row.Get().Added }, func() int { return slot.Row.Get().Removed })
 					})
 					ui.Show(hasDuration, func() {
-						ui.Text(durationText).Style(
+						kit.NumberText(kit.NumberQuick, durationText,
 							style.Font(ts.BodyFont),
 							style.FontSize(func() float32 { return max(10, ts.ProcessSize()-1) }),
 							style.Margin(0, 0, 0, theme.SpaceHalf),
 							style.NoShrink(true),
 							style.TextColor(style.Palette.TextMuted),
-							style.FontFeatures("tnum"),
+							kit.NumberQuick.EaseWidth(),
 						)
 					})
 					viewDisclosureChevron(tr, open, theme.IconMD).Style(theme.InlineIcon(ts.ProcessSize))

@@ -175,29 +175,47 @@ func viewFooterBranch(ts *theme.ThemeState, st *State, hub *session.Hub, act Act
 				s.Gap(theme.Space2),
 			)
 			panel.Children(func() {
-				ui.DynamicOn(st.GitDiffSig.Get, func(diff *gateway.GitDiff) {
-					if diff == nil {
-						return
+				totals := ui.NewMemo(func() gateway.GitDiffTotals {
+					if diff := st.GitDiffSig.Get(); diff != nil {
+						return diff.Totals()
 					}
-					totals := diff.Totals()
-					if totals.Files == 0 {
-						ui.Text(locales.ComposerGitNoChanges()).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.NoShrink(true))
-					} else {
-						ui.Text(locales.ComposerGitDiffFiles(totals.Files)).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.Text), s.SingleLine(true), s.NoShrink(true), s.FontFeatures("tnum"))
-						if totals.Added > 0 || totals.Deleted > 0 {
-							kit.DiffPair(ts, func() int { return totals.Added }, func() int { return totals.Deleted })
-						}
+					return gateway.GitDiffTotals{}
+				})
+				ui.Show(func() bool { return totals.Get().Files == 0 }, func() {
+					ui.Text(locales.ComposerGitNoChanges()).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.NoShrink(true))
+				})
+				ui.Show(func() bool { return totals.Get().Files > 0 }, func() {
+					kit.NumberText(kit.NumberStream, func() string { return locales.ComposerGitDiffFiles(totals.Get().Files) },
+						theme.Text(theme.TextSM), s.TextColor(s.Palette.Text), s.SingleLine(true), s.NoShrink(true), kit.NumberStream.EaseWidth(),
+					)
+					ui.Show(func() bool {
+						t := totals.Get()
+						return t.Added > 0 || t.Deleted > 0
+					}, func() {
+						kit.DiffPair(ts, func() int { return totals.Get().Added }, func() int { return totals.Get().Deleted })
+					})
+				})
+				ahead := func() int {
+					if diff := st.GitDiffSig.Get(); diff != nil {
+						return diff.Ahead
 					}
-					if diff.Ahead > 0 {
-						ui.Text(fmt.Sprintf("↑%d", diff.Ahead)).
-							Label(locales.ComposerGitAhead(diff.Ahead)).
-							Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.NoShrink(true), s.FontFeatures("tnum"))
+					return 0
+				}
+				behind := func() int {
+					if diff := st.GitDiffSig.Get(); diff != nil {
+						return diff.Behind
 					}
-					if diff.Behind > 0 {
-						ui.Text(fmt.Sprintf("↓%d", diff.Behind)).
-							Label(locales.ComposerGitBehind(diff.Behind)).
-							Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.NoShrink(true), s.FontFeatures("tnum"))
-					}
+					return 0
+				}
+				ui.Show(func() bool { return ahead() > 0 }, func() {
+					kit.NumberText(kit.NumberStream, func() string { return fmt.Sprintf("↑%d", ahead()) },
+						theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.NoShrink(true), kit.NumberStream.EaseWidth(),
+					).Label(func() string { return locales.ComposerGitAhead(ahead()) })
+				})
+				ui.Show(func() bool { return behind() > 0 }, func() {
+					kit.NumberText(kit.NumberStream, func() string { return fmt.Sprintf("↓%d", behind()) },
+						theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.NoShrink(true), kit.NumberStream.EaseWidth(),
+					).Label(func() string { return locales.ComposerGitBehind(behind()) })
 				})
 			})
 		})

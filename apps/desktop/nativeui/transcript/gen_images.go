@@ -125,17 +125,16 @@ func viewGeneratedImagesBox(ts *theme.ThemeState, st *State, slot *RowSlot) {
 									style.Radius(theme.RadiusFull),
 									style.Background(style.Palette.Surface.Alpha(0.88)),
 								).Children(func() {
-									ui.Text(func() string {
+									kit.NumberText(kit.NumberQuick, func() string {
 										if startedAt > 0 {
 											return formatElapsedSec(max(int64(0), st.ClockSig.Get()-startedAt))
 										}
 										return locales.TaskGenerating()
-									}).Style(
+									},
 										style.Font(ts.MonoFont),
 										theme.Text(theme.TextXS),
 										style.TextColor(style.Palette.TextMuted),
-										style.FontFeatures("tnum"),
-										style.NoWrap(true),
+										kit.NumberQuick.EaseWidth(),
 									)
 								})
 							})
