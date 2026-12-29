@@ -110,11 +110,11 @@ func viewProviderActions(st *State, hub *session.Hub, prov gateway.ProviderItem)
 				testProviderConnection(st, hub, prov.ID, "", "")
 			})
 			testBtn.Children(func() {
-				col := theme.AccentInk
 				if testing {
-					col = theme.Cyan
+					kit.Spinner(theme.IconMD, theme.Cyan).Style(theme.TextIcon(theme.TextSM))
+				} else {
+					theme.StaticIcon("zap", theme.IconMD, theme.AccentInk).Style(theme.TextIcon(theme.TextSM))
 				}
-				theme.GlyphFor(testBtn, "link", theme.IconMD, col).Style(theme.TextIcon(theme.TextSM))
 				ui.Text(testLabel).Style(theme.Text(theme.TextSM), s.FontWeight(theme.WeightMedium))
 			})
 		}
