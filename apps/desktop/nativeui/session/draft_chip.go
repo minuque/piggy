@@ -3,6 +3,8 @@ package session
 import (
 	"net/url"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 )
 
 const DraftChipMark = "\U0010F8F0"
@@ -98,8 +100,36 @@ func DraftChipLink(chip DraftChip) string {
 }
 
 func JoinDraftChips(text string, chips []DraftChip) string {
-	for _, chip := range chips {
-		text = strings.Replace(text, DraftChipMark, DraftChipLink(chip), 1)
+	if len(chips) == 0 {
+		return text
 	}
-	return text
+	var b strings.Builder
+	b.Grow(len(text))
+	rest := text
+	for _, chip := range chips {
+		before, after, found := strings.Cut(rest, DraftChipMark)
+		if !found {
+			break
+		}
+		b.WriteString(before)
+		link := DraftChipLink(chip)
+		if _, isFile := chip.(FileChip); isFile {
+			if written := b.String(); written != "" {
+				if r, _ := utf8.DecodeLastRuneInString(written); !unicode.IsSpace(r) {
+					b.WriteByte(' ')
+				}
+			}
+			b.WriteString(link)
+			if after != "" {
+				if r, _ := utf8.DecodeRuneInString(after); !unicode.IsSpace(r) {
+					b.WriteByte(' ')
+				}
+			}
+		} else {
+			b.WriteString(link)
+		}
+		rest = after
+	}
+	b.WriteString(rest)
+	return b.String()
 }

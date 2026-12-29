@@ -455,14 +455,13 @@ func dropParts() []labPart {
 	return []labPart{{"允许与拒绝（kit.DropHint）", func() {
 		row(func() {
 			for _, it := range []struct {
-				label   string
-				color   s.Color
-				stacked bool
-			}{{"松开以添加文件", theme.AccentInk, false}, {"松开以添加文件", theme.AccentInk, true}, {"不支持这种文件", s.Palette.Danger, false}} {
+				label string
+				color s.Color
+			}{{"松开以添加文件", theme.AccentInk}, {"不支持这种文件", s.Palette.Danger}} {
 				ui.ZStack().Style(s.Width(260), s.Height(112), s.Radius(theme.RadiusLG), s.Background(theme.SurfaceCard)).Children(func() {
 					veil := ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill))
 					color := func() s.Color { return it.color }
-					kit.DropHint(veil, kit.DropHintSpec{Icon: "paperclip", Label: it.label, TextSize: theme.TextMD, Radius: theme.RadiusLG, Stacked: it.stacked,
+					kit.DropHint(veil, kit.DropHintSpec{Icon: "paperclip", Label: it.label, TextSize: theme.TextMD, Radius: theme.RadiusLG,
 						Veil: func() s.Color { return it.color.Alpha(0.10) }, IconCol: color, TextCol: color})
 				})
 			}

@@ -2,49 +2,60 @@ package session
 
 import "strings"
 
+type contextKindMeta struct {
+	kind     string
+	word     string
+	partKind UserPartKind
+}
+
+var contextKinds = []contextKindMeta{
+	{"code", "Code", UserPartCodeRef},
+	{"commit", "Commit", UserPartCommitRef},
+	{"session", "Session", UserPartSessionRef},
+	{"terminal", "Terminal", UserPartTerminalRef},
+	{"board", "Board", UserPartBoardRef},
+	{"browser", "Browser", UserPartBrowserRef},
+	{"reply", "Reply", UserPartReplyRef},
+}
+
 func contextRefToPart(ref contextRef) UserPart {
-	if ref.kind == "code" {
-		return UserPart{Kind: UserPartCodeRef, Label: ref.label, Quote: ref.text, Comment: ref.comment, URL: ref.code.Href()}
-	}
-	if ref.kind == "commit" {
-		return UserPart{Kind: UserPartCommitRef, EntryID: ref.entryID, Label: ref.label, Quote: ref.text}
-	}
-	if ref.kind == "session" {
-		return UserPart{
-			Kind:      UserPartSessionRef,
-			SessionID: ref.sessionID,
-			Label:     ref.label,
+	partKind := UserPartReplyRef
+	for _, meta := range contextKinds {
+		if meta.kind == ref.kind {
+			partKind = meta.partKind
+			break
 		}
 	}
-	if ref.kind == "terminal" {
-		return UserPart{
-			Kind:      UserPartTerminalRef,
-			SessionID: ref.sessionID,
-			EntryID:   ref.entryID,
-			Label:     ref.label,
-			Quote:     ref.text,
-		}
-	}
-	if ref.kind == "board" {
-		return UserPart{Kind: UserPartBoardRef, SessionID: ref.sessionID, Label: ref.label, Quote: ref.text}
-	}
-	if ref.kind == "browser" {
-		return UserPart{
-			Kind:      UserPartBrowserRef,
-			SessionID: ref.sessionID,
-			EntryID:   ref.entryID,
-			Label:     ref.label,
-			Quote:     ref.text,
-		}
-	}
-	return UserPart{
-		Kind:      UserPartReplyRef,
+	part := UserPart{
+		Kind:      partKind,
 		SessionID: ref.sessionID,
 		EntryID:   ref.entryID,
 		Label:     ref.label,
 		Quote:     ref.text,
 		Comment:   ref.comment,
 	}
+	if ref.kind == "code" {
+		part.URL = ref.code.Href()
+	}
+	return part
+}
+
+func contextKindForWord(word string) string {
+	for _, meta := range contextKinds {
+		if meta.word == word {
+			return meta.kind
+		}
+	}
+	return "reply"
+}
+
+func contextWordForPart(kind UserPartKind) (string, bool) {
+	for _, meta := range contextKinds {
+		if meta.partKind == kind {
+			return meta.word, true
+		}
+	}
+	return "", false
 }
 
 func splitInlineContextLinks(out []UserPart, text string) []UserPart {
@@ -77,22 +88,8 @@ func splitContextSegments(body string, refs map[string]contextRef) []UserPart {
 	cursor := 0
 	for _, loc := range reContextMarker.FindAllStringSubmatchIndex(body, -1) {
 		start, end := loc[0], loc[1]
-		kindWord := body[loc[2]:loc[3]]
+		expected := contextKindForWord(body[loc[2]:loc[3]])
 		refID := body[loc[6]:loc[7]]
-		expected := "reply"
-		if kindWord == "Session" {
-			expected = "session"
-		} else if kindWord == "Terminal" {
-			expected = "terminal"
-		} else if kindWord == "Browser" {
-			expected = "browser"
-		} else if kindWord == "Board" {
-			expected = "board"
-		} else if kindWord == "Code" {
-			expected = "code"
-		} else if kindWord == "Commit" {
-			expected = "commit"
-		}
 		ref, ok := refs[refID]
 		if !ok || ref.kind != expected {
 			continue
@@ -113,39 +110,18 @@ func formatContextDisplayText(clean string, refs map[string]contextRef, stripDan
 	segs := splitContextSegments(clean, refs)
 	var b strings.Builder
 	for _, seg := range segs {
-		switch seg.Kind {
-		case UserPartText:
+		if seg.Kind == UserPartText {
 			if stripDangling {
 				b.WriteString(reContextMarker.ReplaceAllString(seg.Text, "[$1: $2]"))
 			} else {
 				b.WriteString(seg.Text)
 			}
-		case UserPartSessionRef:
-			b.WriteString("[Session: ")
-			b.WriteString(markerLabel(seg.Label))
-			b.WriteByte(']')
-		case UserPartReplyRef:
-			b.WriteString("[Reply: ")
-			b.WriteString(markerLabel(seg.Label))
-			b.WriteByte(']')
-		case UserPartTerminalRef:
-			b.WriteString("[Terminal: ")
-			b.WriteString(markerLabel(seg.Label))
-			b.WriteByte(']')
-		case UserPartBoardRef:
-			b.WriteString("[Board: ")
-			b.WriteString(markerLabel(seg.Label))
-			b.WriteByte(']')
-		case UserPartCodeRef:
-			b.WriteString("[Code: ")
-			b.WriteString(markerLabel(seg.Label))
-			b.WriteByte(']')
-		case UserPartCommitRef:
-			b.WriteString("[Commit: ")
-			b.WriteString(markerLabel(seg.Label))
-			b.WriteByte(']')
-		case UserPartBrowserRef:
-			b.WriteString("[Browser: ")
+			continue
+		}
+		if word, ok := contextWordForPart(seg.Kind); ok {
+			b.WriteByte('[')
+			b.WriteString(word)
+			b.WriteString(": ")
 			b.WriteString(markerLabel(seg.Label))
 			b.WriteByte(']')
 		}

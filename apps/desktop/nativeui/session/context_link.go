@@ -34,6 +34,15 @@ func FormatTerminalContextRef(sessionID, terminalID, title, text string) string 
 }
 
 func FormatBrowserContextRef(sessionID, tabID, pageURL, selector, summary string) string {
+	return formatBrowserRef(sessionID, tabID, pageURL, selector, selector, summary)
+}
+
+func FormatBrowserPageRef(sessionID, tabID, pageURL, title string) string {
+	details := "title: " + title + "\nurl: " + pageURL
+	return formatBrowserRef(sessionID, tabID, pageURL, browserPageSelector, title, details)
+}
+
+func formatBrowserRef(sessionID, tabID, pageURL, selector, title, summary string) string {
 	sid := strings.TrimSpace(sessionID)
 	tid := strings.TrimSpace(tabID)
 	if !reContextID.MatchString(sid) {
@@ -42,15 +51,6 @@ func FormatBrowserContextRef(sessionID, tabID, pageURL, selector, summary string
 	if !reContextID.MatchString(tid) {
 		tid = "tab-1"
 	}
-	return formatBrowserRef(sid, tid, pageURL, selector, selector, summary)
-}
-
-func FormatBrowserPageRef(sessionID, tabID, pageURL, title string) string {
-	details := "title: " + title + "\nurl: " + pageURL
-	return formatBrowserRef(strings.TrimSpace(sessionID), strings.TrimSpace(tabID), pageURL, browserPageSelector, title, details)
-}
-
-func formatBrowserRef(sid, tid, pageURL, selector, title, summary string) string {
 	cleanSel := sanitizeContextLabel(selector, "element")
 	label := sanitizeContextLabel(title, cleanSel)
 	quote := clipRunes(strings.TrimSpace(summary), browserQuoteMax)

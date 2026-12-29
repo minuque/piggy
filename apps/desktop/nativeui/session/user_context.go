@@ -442,7 +442,7 @@ func boardContextRef(sessionID, label, text string) (contextRef, bool) {
 }
 
 func commitContextRef(hash, subject string) (contextRef, bool) {
-	if !reCommitHash.MatchString(hash) || strings.TrimSpace(subject) == "" {
+	if !reCommitHash.MatchString(hash) {
 		return contextRef{}, false
 	}
 	return contextRef{kind: "commit", entryID: hash, text: sanitizeContextLabel(subject, hash), label: hash[:commitLabelLen]}, true

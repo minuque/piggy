@@ -135,18 +135,6 @@ func viewPaneSplit(st *State, actions Actions, rail, main func()) {
 		paneWidth = func() float32 { return splitSize.Get().Width }
 	}
 	canFold := func() bool { return st.ActiveTab.Get() == TabGit || st.FileSelectedPath.Get() != "" }
-	ui.Untrack(func() bool {
-		st.syncTreeAutoFold(paneWidth(), canFold())
-		return true
-	})
-	settledSlot := func() float32 {
-		if st.TreeOpen.Get() {
-			return st.TreeWidth.Get()
-		}
-		return 0
-	}
-	slotAnim := ui.AnimateTo(settledSlot, kit.SlotAnim)
-	slotW := slotAnim.Get
 	type treeFoldInput struct {
 		width   float32
 		canFold bool
@@ -156,6 +144,14 @@ func viewPaneSplit(st *State, actions Actions, rail, main func()) {
 	}, func(cur, _ treeFoldInput) {
 		st.syncTreeAutoFold(cur.width, cur.canFold)
 	})
+	settledSlot := func() float32 {
+		if st.TreeOpen.Get() {
+			return st.TreeWidth.Get()
+		}
+		return 0
+	}
+	slotAnim := ui.AnimateTo(settledSlot, kit.SlotAnim)
+	slotW := slotAnim.Get
 	split.Children(func() {
 		ui.Show(func() bool { return slotW() > 0.5 }, func() {
 			ui.Box().Key("ws-tree-slot").Style(

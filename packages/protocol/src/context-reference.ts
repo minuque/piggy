@@ -462,16 +462,23 @@ export function collectContextReferences(text: string): ContextReferenceMatch[] 
   return matches
 }
 
+const KIND_NAMES: Record<
+  ContextReference["kind"],
+  "Session" | "Reply" | "Terminal" | "Browser" | "Board" | "Code" | "Commit"
+> = {
+  code: "Code",
+  commit: "Commit",
+  session: "Session",
+  terminal: "Terminal",
+  browser: "Browser",
+  board: "Board",
+  reply: "Reply",
+}
+
 function kindName(
   kind: ContextReference["kind"],
 ): "Session" | "Reply" | "Terminal" | "Browser" | "Board" | "Code" | "Commit" {
-  if (kind === "code") return "Code"
-  if (kind === "commit") return "Commit"
-  if (kind === "session") return "Session"
-  if (kind === "terminal") return "Terminal"
-  if (kind === "browser") return "Browser"
-  if (kind === "board") return "Board"
-  return "Reply"
+  return KIND_NAMES[kind]
 }
 
 function markerLabel(label: string): string {
@@ -497,33 +504,27 @@ function parseEnvelopeEntry(
   body: string,
 ): ContextReference | undefined {
   const lines = body.split("\n")
+  const field = (name: string) =>
+    lines.find((line) => line.startsWith(`${name}: `))?.slice(name.length + 2)
 
   if (kind === "session") {
-    const titleLine = lines.find((line) => line.startsWith("title: "))
-    const idLine = lines.find((line) => line.startsWith("sessionId: "))
-    const sessionId = idLine?.slice("sessionId: ".length).trim() ?? ""
+    const title = field("title")
+    const sessionId = field("sessionId")?.trim() ?? ""
 
-    if (!titleLine || !ID.test(sessionId)) return undefined
+    if (title === undefined || !ID.test(sessionId)) return undefined
 
-    const label = sanitizeContextLabel(
-      unescapePayload(titleLine.slice("title: ".length)),
-      "session",
-    )
+    const label = sanitizeContextLabel(unescapePayload(title), "session")
     return { kind: "session", sessionId, label }
   }
 
   if (kind === "commit") {
-    const field = (name: string) =>
-      lines.find((line) => line.startsWith(`${name}: `))?.slice(name.length + 2) ?? ""
-    const hash = field("hash")
-    const subject = unescapePayload(field("subject"))
+    const hash = field("hash") ?? ""
+    const subject = unescapePayload(field("subject") ?? "")
 
     return COMMIT_HASH.test(hash) && subject.trim() ? commitReference(hash, subject) : undefined
   }
 
   if (kind === "code") {
-    const field = (name: string) =>
-      lines.find((line) => line.startsWith(`${name}: `))?.slice(name.length + 2)
     const codeAt = lines.indexOf("code:")
     const commentAt = lines.indexOf("comment:", codeAt + 1)
     const block = (from: number, to: number) =>
@@ -547,12 +548,7 @@ function parseEnvelopeEntry(
   }
 
   if (kind === "board") {
-    const field = (name: string) =>
-      lines
-        .find((line) => line.startsWith(`${name}: `))
-        ?.slice(name.length + 2)
-        .trim() ?? ""
-    const sessionId = field("sessionId")
+    const sessionId = field("sessionId")?.trim() ?? ""
     const start = lines.indexOf("elements:")
     const text = unescapePayload(
       lines
@@ -563,25 +559,17 @@ function parseEnvelopeEntry(
 
     if (!ID.test(sessionId) || start < 0 || !text.trim() || text.length > BOARD_QUOTE_MAX)
       return undefined
-    const label = sanitizeContextLabel(unescapePayload(field("title")), "board")
+    const label = sanitizeContextLabel(unescapePayload(field("title") ?? ""), "board")
     return { kind, sessionId, text, label }
   }
 
   if (kind === "terminal") {
-    const titleLine = lines.find((line) => line.startsWith("title: "))
-    const sessionId =
-      lines
-        .find((line) => line.startsWith("sessionId: "))
-        ?.slice("sessionId: ".length)
-        .trim() ?? ""
-    const terminalId =
-      lines
-        .find((line) => line.startsWith("terminalId: "))
-        ?.slice("terminalId: ".length)
-        .trim() ?? ""
+    const title = field("title")
+    const sessionId = field("sessionId")?.trim() ?? ""
+    const terminalId = field("terminalId")?.trim() ?? ""
     const outputIndex = lines.indexOf("output:")
 
-    if (!titleLine || !ID.test(sessionId) || !ID.test(terminalId) || outputIndex < 0)
+    if (title === undefined || !ID.test(sessionId) || !ID.test(terminalId) || outputIndex < 0)
       return undefined
     const tailIndex = lines.length - 1
 
@@ -593,29 +581,24 @@ function parseEnvelopeEntry(
     const text = unescapePayload(rawOutput)
 
     if (!text.trim() || text.length > TERMINAL_QUOTE_MAX) return undefined
-    const title = sanitizeContextLabel(
-      unescapePayload(titleLine.slice("title: ".length)),
-      "terminal",
-    )
-    return { kind: "terminal", sessionId, terminalId, title, text, label: title }
+    const cleanTitle = sanitizeContextLabel(unescapePayload(title), "terminal")
+    return { kind: "terminal", sessionId, terminalId, title: cleanTitle, text, label: cleanTitle }
   }
 
   if (kind === "browser") {
-    const urlLine = lines.find((line) => line.startsWith("url: "))
-    const selectorLine = lines.find((line) => line.startsWith("selector: "))
-    const sessionId =
-      lines
-        .find((line) => line.startsWith("sessionId: "))
-        ?.slice("sessionId: ".length)
-        .trim() ?? ""
-    const tabId =
-      lines
-        .find((line) => line.startsWith("tabId: "))
-        ?.slice("tabId: ".length)
-        .trim() ?? ""
+    const rawUrl = field("url")
+    const rawSelector = field("selector")
+    const sessionId = field("sessionId")?.trim() ?? ""
+    const tabId = field("tabId")?.trim() ?? ""
     const detailsIndex = lines.indexOf("details:")
 
-    if (!urlLine || !selectorLine || !ID.test(sessionId) || !ID.test(tabId) || detailsIndex < 0)
+    if (
+      rawUrl === undefined ||
+      rawSelector === undefined ||
+      !ID.test(sessionId) ||
+      !ID.test(tabId) ||
+      detailsIndex < 0
+    )
       return undefined
     const tailIndex = lines.length - 1
 
@@ -627,11 +610,8 @@ function parseEnvelopeEntry(
     const text = unescapePayload(rawDetails)
 
     if (!text.trim() || text.length > BROWSER_QUOTE_MAX) return undefined
-    const url = unescapePayload(urlLine.slice("url: ".length)).trim()
-    const selector = sanitizeContextLabel(
-      unescapePayload(selectorLine.slice("selector: ".length)),
-      "element",
-    )
+    const url = unescapePayload(rawUrl).trim()
+    const selector = sanitizeContextLabel(unescapePayload(rawSelector), "element")
     const title = lines
       .slice(0, detailsIndex)
       .find((line) => line.startsWith("title: "))

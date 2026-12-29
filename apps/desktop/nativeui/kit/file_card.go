@@ -76,7 +76,7 @@ func FileCard(el ui.Element, spec FileCardSpec) ui.Element {
 }
 
 func FileDetail(name string, size int64) string {
-	kind := FileKind(name)
+	kind := strings.ToUpper(strings.TrimPrefix(path.Ext(name), "."))
 	if size <= 0 {
 		return kind
 	}
@@ -84,8 +84,4 @@ func FileDetail(name string, size int64) string {
 		return FormatSize(size)
 	}
 	return kind + " · " + FormatSize(size)
-}
-
-func FileKind(name string) string {
-	return strings.ToUpper(strings.TrimPrefix(path.Ext(name), "."))
 }

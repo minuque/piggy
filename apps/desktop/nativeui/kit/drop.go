@@ -14,23 +14,18 @@ type DropHintSpec struct {
 	Label    string
 	TextSize float32
 	Radius   float32
-	Stacked  bool
 	Veil     func() s.Color
 	IconCol  func() s.Color
 	TextCol  func() s.Color
 }
 
 func DropHint(el ui.Element, spec DropHintSpec) ui.Element {
-	dir := s.Horizontal
-	if spec.Stacked {
-		dir = s.Vertical
-	}
 	return el.Material(DropBlur).Style(s.Radius(spec.Radius)).Children(func() {
 		ui.Box().Style(
 			s.Width(s.Fill),
 			s.Height(s.Fill),
 			s.Radius(spec.Radius),
-			s.Direction(dir),
+			s.Direction(s.Horizontal),
 			s.Background(spec.Veil),
 			s.Gap(theme.Space2),
 			s.Justify(s.Center),

@@ -301,11 +301,6 @@ func (w *Workbench) viewDockedBody(actions workspace.Actions, slotAnim *ui.Anima
 			w.dock.lastShown.Set(v)
 		}
 	})
-	ui.Watch(gone.Get, func(done, _ bool) {
-		if done {
-			w.dock.lastShown.Set(dockNone)
-		}
-	})
 
 	row := ui.Row().Style(
 		style.Width(style.Fill),
@@ -525,39 +520,37 @@ func (w *Workbench) viewDockedBody(actions workspace.Actions, slotAnim *ui.Anima
 }
 
 func (w *Workbench) viewDockPane(actions workspace.Actions, bodyWidth style.Attr) {
-	ui.Show(func() bool { return w.shownDock() != dockNone }, func() {
-		ui.Column().Key("right-dock-pane").Style(
-			style.Width(style.Fill),
+	ui.Column().Key("right-dock-pane").Style(
+		style.Width(style.Fill),
+		style.Grow(1),
+		style.MinWidth(0),
+		style.MinHeight(0),
+		style.Background(w.dockBackground),
+	).Children(func() {
+		w.viewDockHeader(actions)
+		ui.Column().Style(
+			bodyWidth,
 			style.Grow(1),
-			style.MinWidth(0),
 			style.MinHeight(0),
-			style.Background(w.dockBackground),
 		).Children(func() {
-			w.viewDockHeader(actions)
-			ui.Column().Style(
-				bodyWidth,
-				style.Grow(1),
-				style.MinHeight(0),
-			).Children(func() {
-				ui.DynamicOn(func() dockView {
-					if v := w.shownDock(); v != dockGit {
-						return v
-					}
-					return dockFiles
-				}, func(v dockView) {
-					switch v {
-					case dockSideChat:
-						w.viewSideChat()
-					case dockBoard:
-						boardpanel.View(w.boardPanel)
-					case dockBrowser:
-						browserpanel.View(w.themeState, w.browser, func() string { return w.activeSessionID.Peek() })
-					case dockTerminal:
-						w.viewTerminal()
-					case dockFiles:
-						workspace.Body(w.themeState, w.workspace, w.hub, actions)
-					}
-				})
+			ui.DynamicOn(func() dockView {
+				if v := w.shownDock(); v != dockGit {
+					return v
+				}
+				return dockFiles
+			}, func(v dockView) {
+				switch v {
+				case dockSideChat:
+					w.viewSideChat()
+				case dockBoard:
+					boardpanel.View(w.boardPanel)
+				case dockBrowser:
+					browserpanel.View(w.themeState, w.browser, func() string { return w.activeSessionID.Peek() })
+				case dockTerminal:
+					w.viewTerminal()
+				case dockFiles:
+					workspace.Body(w.themeState, w.workspace, w.hub, actions)
+				}
 			})
 		})
 	})

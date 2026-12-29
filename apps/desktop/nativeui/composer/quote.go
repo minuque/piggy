@@ -134,18 +134,14 @@ func (st *State) Draft() string {
 
 func (st *State) draftText(draft string) richtext.Text {
 	if st.shellBang != "" {
-		return st.shellText(draft)
+		body, chips := session.SplitContextChips(draft)
+		return st.chipText(richtext.NewText(body), chips)
 	}
 	body, chips := session.SplitDraftChips(draft)
 	if st.plainText() {
 		return st.chipText(richtext.NewText(body), chips)
 	}
 	return st.chipText(richtext.ParseMarkdown(body), chips)
-}
-
-func (st *State) shellText(command string) richtext.Text {
-	body, chips := session.SplitContextChips(command)
-	return st.chipText(richtext.NewText(body), chips)
 }
 
 func (st *State) chipText(text richtext.Text, chips []session.DraftChip) richtext.Text {

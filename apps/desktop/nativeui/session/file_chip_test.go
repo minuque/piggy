@@ -52,4 +52,37 @@ func TestCommitAndPageReferencesSurviveTheEnvelope(t *testing.T) {
 	if FormatCommitRef("HEAD", "x") != "" {
 		t.Fatal("only hex hashes may reach the git command")
 	}
+	if emptySubj := FormatCommitRef("e4e33fb46a1b2c3d", ""); emptySubj == "" {
+		t.Fatal("empty commit subject should still produce a valid commit ref")
+	}
+}
+
+func TestJoinDraftChipsPadsAdjacentFileChips(t *testing.T) {
+	fileA := FileChip{Path: "src/a.go"}
+	fileB := FileChip{Path: "src/b.go"}
+	commit := LinkChip{Kind: "commit", Label: "e4e33fb", URL: "piggy-ctx:commit/e4e33fb46a1b2c3d?subject=fix"}
+
+	got := JoinDraftChips("看"+DraftChipMark+"看看", []DraftChip{fileA})
+	if got != "看 @src/a.go 看看" {
+		t.Fatalf("adjacent Chinese text = %q", got)
+	}
+	_, chips := SplitDraftChips(got)
+	if !slices.Equal(chips, []DraftChip{fileA}) {
+		t.Fatalf("round-trip adjacent file chip failed: %+v", chips)
+	}
+
+	got = JoinDraftChips(DraftChipMark+DraftChipMark, []DraftChip{fileA, fileB})
+	if got != "@src/a.go @src/b.go" {
+		t.Fatalf("consecutive file chips = %q", got)
+	}
+
+	got = JoinDraftChips(DraftChipMark+DraftChipMark, []DraftChip{fileA, commit})
+	if got != "@src/a.go [e4e33fb](piggy-ctx:commit/e4e33fb46a1b2c3d?subject=fix)" {
+		t.Fatalf("file followed by link chip = %q", got)
+	}
+
+	got = JoinDraftChips(DraftChipMark+DraftChipMark, []DraftChip{commit, fileA})
+	if got != "[e4e33fb](piggy-ctx:commit/e4e33fb46a1b2c3d?subject=fix) @src/a.go" {
+		t.Fatalf("link followed by file chip = %q", got)
+	}
 }

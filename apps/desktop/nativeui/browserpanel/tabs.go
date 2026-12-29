@@ -55,7 +55,8 @@ func (s *State) OpenTab(sessionID, rawURL string, byAgent, reveal bool) (*Tab, <
 }
 
 func (s *State) attachPageEvents(tab *Tab) {
-	page := tab.View.Page()
+	view := tab.View
+	page := view.Page()
 	page.OnDidNavigate(func(u string) {
 		s.mu.Lock()
 		tab.URL = u
@@ -67,8 +68,21 @@ func (s *State) attachPageEvents(tab *Tab) {
 		if tab.Title == "" || tab.Title == "New Tab" {
 			tab.Title = tabFallbackTitle(u)
 		}
+		needFallback := !tab.painted && displayAddress(u) != ""
 		active := s.activeBySes[tab.SessionID] == tab.ID && s.ActiveSession.Peek() == tab.SessionID
 		s.mu.Unlock()
+		if needFallback {
+			time.AfterFunc(time.Second, func() {
+				s.mu.Lock()
+				if tab.View != view || tab.painted || displayAddress(tab.URL) == "" {
+					s.mu.Unlock()
+					return
+				}
+				tab.painted = true
+				s.mu.Unlock()
+				s.bump()
+			})
+		}
 		s.runUI(func() {
 			if active {
 				s.AddressDraft.Set(displayAddress(u))
