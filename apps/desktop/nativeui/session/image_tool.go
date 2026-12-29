@@ -33,6 +33,8 @@ var (
 	videoGeneratorNameRe  = regexp.MustCompile(`(?i)(?:^|__|/|-)generate_video$`)
 	screenshotNameRe      = regexp.MustCompile(`(?i)(?:^|__|/|-)take_screenshot$`)
 	codemodeImageCallRe   = regexp.MustCompile(`(?i)\b(?:[\w-]+__)?(?:generate_images?|generation_result)\s*\(`)
+	codemodeShotCallRe    = regexp.MustCompile(`(?i)\b(?:[\w-]+__)?take_screenshot\s*\(`)
+	codemodeEmitImageRe   = regexp.MustCompile(`(?:^|[^\w.$]|\\[nrt])image\s*\(`)
 	codemodeGenImgCallRe  = regexp.MustCompile(`(?i)\b(?:[\w-]+__)?generate_images?\s*\(`)
 	codemodePollCallRe    = regexp.MustCompile(`(?i)\b(?:[\w-]+__)?generation_result\s*\(`)
 	codemodeVideoCallRe   = regexp.MustCompile(`(?i)\b(?:[\w-]+__)?generate_video\s*\(`)
@@ -357,6 +359,11 @@ func codemodeInputCallsImageProducer(input json.RawMessage) bool {
 	return codemodeImageCallRe.Match(input)
 }
 
+func codemodeEmitsScreenshot(input json.RawMessage) bool {
+	code := codemodeScript(input)
+	return codemodeShotCallRe.MatchString(code) && codemodeEmitImageRe.MatchString(code)
+}
+
 func describeGeneratedImages(entry *ToolCallEntry) *ToolCallEntry {
 	if entry == nil {
 		return nil
@@ -399,6 +406,8 @@ func describeGeneratedImages(entry *ToolCallEntry) *ToolCallEntry {
 		}
 	}
 
+	entry.ScreenshotImage = name == "codemode" && !hasGenCall && codemodeEmitsScreenshot(entry.Input)
+
 	detailPaths := collectDetailImagePaths(entry.Details)
 	savedPaths := collectSavedImagePaths(entry.Output)
 	for _, p := range detailPaths {
@@ -414,7 +423,7 @@ func describeGeneratedImages(entry *ToolCallEntry) *ToolCallEntry {
 	}
 
 	hasSavedOrDetail := len(detailPaths) > 0 || len(savedPaths) > 0
-	if hasGenCall || (!entry.Running && entry.ImageTotal() > 0 && (hasShotCall || hasSavedOrDetail)) {
+	if hasGenCall || (entry.Running && entry.ScreenshotImage) || (!entry.Running && entry.ImageTotal() > 0 && (hasShotCall || hasSavedOrDetail)) {
 		entry.GeneratedImages = true
 	}
 	return entry

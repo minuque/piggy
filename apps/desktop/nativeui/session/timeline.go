@@ -30,6 +30,7 @@ type ToolCallEntry struct {
 	Images          []gateway.ContentPart
 	ImageFiles      []string
 	GeneratedImages bool
+	ScreenshotImage bool
 	Genui           *GenuiCard
 	cutShort   bool
 	args       map[string]any

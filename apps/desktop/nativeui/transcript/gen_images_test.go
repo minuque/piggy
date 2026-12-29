@@ -196,6 +196,44 @@ func TestCollectGeneratedImagesParallelAndAbortedAndVideo(t *testing.T) {
 	}
 }
 
+func TestCollectScreenshotRetryKeepsOneWaitingSlot(t *testing.T) {
+	shot := func(running bool, files ...string) session.ToolStep {
+		return session.ToolStep{Kind: "tool", Tool: &session.ToolCallEntry{
+			ToolName: "codemode", Running: running, ScreenshotImage: true,
+			GeneratedImages: running || len(files) > 0, ImageFiles: files,
+		}}
+	}
+	other := session.ToolStep{Kind: "tool", Tool: &session.ToolCallEntry{ToolName: "edit", Running: true}}
+	collect := func(live bool, steps ...session.ToolStep) []genImageItem {
+		return collectGeneratedImages(session.TimelineRow{ID: "tools:4", Live: live, Steps: steps})
+	}
+	const key = "tools:4:tl:0:0"
+
+	for name, steps := range map[string][]session.ToolStep{
+		"running":       {shot(true)},
+		"failed":        {shot(false)},
+		"retry running": {shot(false), shot(true)},
+	} {
+		items := collect(true, steps...)
+		if len(items) != 1 || items[0].kind != genImageRunning || items[0].key != key {
+			t.Fatalf("%s: got %+v, want one waiting slot %q", name, items, key)
+		}
+	}
+	items := collect(true, shot(false), shot(false, `C:\out\shot.png`))
+	if len(items) != 1 || items[0].kind != genImageReady || items[0].key != key {
+		t.Fatalf("retry done: got %+v, want ready slot %q", items, key)
+	}
+	if items := collect(true, shot(false), other); len(items) != 0 {
+		t.Fatalf("failed screenshot must release its slot once another tool runs, got %+v", items)
+	}
+	if items := collect(false, shot(false)); len(items) != 0 {
+		t.Fatalf("failed screenshot must disappear after the turn ends, got %+v", items)
+	}
+	if items := collect(true, shot(false, `C:\out\a.png`), shot(true)); len(items) != 2 || items[0].kind != genImageReady || items[1].kind != genImageRunning {
+		t.Fatalf("new screenshot must not replace a finished one, got %+v", items)
+	}
+}
+
 func TestGeneratedImagesNoOuterBorderAndSmoothRevealTransition(t *testing.T) {
 	ts := theme.NewThemeState()
 	st := NewState(nil, nil)
@@ -225,6 +263,20 @@ func TestGeneratedImagesNoOuterBorderAndSmoothRevealTransition(t *testing.T) {
 
 	if texts := tt.Texts(); len(texts) != 0 {
 		t.Fatalf("running wait tile must not render top-right timer badge, got texts=%v", texts)
+	}
+
+	for range 12 {
+		tt.Advance(25 * time.Millisecond)
+	}
+	frame := tt.Image()
+	shades := map[color.RGBA]bool{}
+	for y := range int(genImageTileH) {
+		for x := range int(genImageTileW) {
+			shades[frame.RGBAAt(x, y)] = true
+		}
+	}
+	if len(shades) < 8 {
+		t.Fatalf("running tile must draw the halftone waiting canvas, got %d distinct colors", len(shades))
 	}
 
 	doneEntry := &session.ToolCallEntry{

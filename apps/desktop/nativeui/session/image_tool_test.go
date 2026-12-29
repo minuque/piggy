@@ -82,6 +82,18 @@ func TestDescribeGeneratedImagesCoversAllScenarios(t *testing.T) {
 		}
 	})
 
+	t.Run("codemode screenshot that emits an image shows waiting canvas while running", func(t *testing.T) {
+		for _, input := range []string{
+			`{"code":"const s = await tools.mcp__magpie__chrome_devtools__take_screenshot({pageId:4});\nconst img = s.content.find(c=>c.type===\"image\");\nimage(\"data:\"+img.data);"}`,
+			`{"code":"const s = await tools.mcp__magpie__chrome_devtools__take_screenshot({pageId:4});\nimage(`,
+		} {
+			entry := describeTool(&ToolCallEntry{ToolName: "codemode", Running: true, Input: json.RawMessage(input)})
+			if !entry.IsGeneratedImages() || !entry.ScreenshotImage {
+				t.Fatalf("screenshot passed to image() must show waiting canvas: %s", input)
+			}
+		}
+	})
+
 	t.Run("read tool with inline image stays excluded from generated images card", func(t *testing.T) {
 		entry := describeTool(&ToolCallEntry{
 			ToolName: "read",

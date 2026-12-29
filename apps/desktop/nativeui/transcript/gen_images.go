@@ -46,6 +46,7 @@ type genImageSlot struct {
 	pending   bool
 	active    bool
 	dropped   bool
+	shot      bool
 }
 
 type genThumbState struct {
@@ -89,6 +90,30 @@ func matchPendingGenSlot(slots []genImageSlot, jobID string) int {
 	return -1
 }
 
+func isPendingShot(s genImageSlot) bool { return s.shot && s.pending }
+
+func collectScreenshotImage(slots []genImageSlot, keyPrefix string, entry *session.ToolCallEntry) []genImageSlot {
+	last := len(slots) - 1
+	if last < 0 || !isPendingShot(slots[last]) {
+		slots = append(slots, genImageSlot{
+			key:       keyPrefix + ":0",
+			kind:      genImageRunning,
+			startedAt: entry.StartedAt,
+			pending:   true,
+			shot:      true,
+		})
+		last = len(slots) - 1
+	}
+	slot := &slots[last]
+	slot.active = entry.Running
+	if !entry.Running && entry.ImageTotal() > 0 {
+		slot.pending = false
+		slot.kind = genImageReady
+		slot.thumbs = genImageThumbs(keyPrefix, entry)
+	}
+	return slots
+}
+
 func collectGeneratedImages(row session.TimelineRow) []genImageItem {
 	var slots []genImageSlot
 	videoJobs := map[string]bool{}
@@ -97,6 +122,12 @@ func collectGeneratedImages(row session.TimelineRow) []genImageItem {
 		if entry == nil {
 			continue
 		}
+		keyPrefix := fmt.Sprintf("%s:tl:%d", row.ID, idx)
+		if entry.ScreenshotImage {
+			slots = collectScreenshotImage(slots, keyPrefix, entry)
+			continue
+		}
+		slots = slices.DeleteFunc(slots, isPendingShot)
 		if entry.IsVideoGenerator() {
 			if id := entry.GenerationJobID(); id != "" {
 				videoJobs[id] = true
@@ -106,7 +137,6 @@ func collectGeneratedImages(row session.TimelineRow) []genImageItem {
 		if !entry.IsGeneratedImages() {
 			continue
 		}
-		keyPrefix := fmt.Sprintf("%s:tl:%d", row.ID, idx)
 		slotKey := keyPrefix + ":0"
 		role := entry.ImageGenRole()
 		if role == session.ImageGenPoll {
