@@ -136,6 +136,13 @@ func ViewFileViewer(ts *theme.ThemeState, v *FileViewerState, opts FileViewerOpt
 					v.lastClickPt = ui.Point{X: x, Y: y}
 				}
 			})
+			if canComment {
+				row.OnHover(func(in bool) {
+					if !in && v.gutterHover.Peek().line >= 0 {
+						v.gutterHover.Set(fileGutterHover{line: -1})
+					}
+				})
+			}
 			rowW := row.Size()
 			wide := ui.NewMemo(func() bool { return rowW.Get().Width >= minimapMinRowW })
 			row.Children(func() {
@@ -153,6 +160,9 @@ func ViewFileViewer(ts *theme.ThemeState, v *FileViewerState, opts FileViewerOpt
 						style.Background(theme.CodeSurfaceBg),
 					)
 				})
+				if canComment {
+					viewFileGutterButton(v, ed, row)
+				}
 				if !isOutside {
 					viewFileSelectionCite(v.selected, ed, activePath, func() float32 {
 						if wide.Get() {
@@ -220,7 +230,7 @@ func viewFileViewerHeader(ts *theme.ThemeState, v *FileViewerState, opts FileVie
 					}).Key(prefix + "-fv-copy")
 				}
 				if opts.OnClose != nil {
-					theme.SmallIconButton("x", locales.CommonClose()).Key(prefix + "-fv-close").OnClick(opts.OnClose)
+					theme.SmallCloseButton(locales.CommonClose()).Key(prefix + "-fv-close").OnClick(opts.OnClose)
 				}
 			}).Label(locales.WorkspaceFiles()).Style(style.Gap(theme.SpaceHalf), style.Padding(0), style.NoShrink(true))
 		})
@@ -369,6 +379,7 @@ func bindFileLineComments(v *FileViewerState, ed *editor.State, activePath strin
 		ed.GutterMarks = nil
 		ed.OnGutterMarkClick = nil
 		ed.OnGutterClick = nil
+		ed.OnInput = nil
 		return
 	}
 	scope := opts.CommentScope
@@ -382,17 +393,99 @@ func bindFileLineComments(v *FileViewerState, ed *editor.State, activePath strin
 		v.noteOpen.Set(true)
 	}
 	ed.GutterMarkColumn = true
-	ed.GutterMarkHint = editor.GutterMark{
-		Color:   theme.Cyan.Alpha(0.45),
-		Icon:    editor.GutterInfo,
-		Tooltip: locales.LineCommentPlaceholder(),
-	}
+	ed.GutterMarkHint = editor.GutterMark{}
 	ed.OnGutterMarkClick = openLine
 	ed.OnGutterClick = openLine
+	ed.OnInput = func(ev editor.InputEvent) bool {
+		switch ev.Kind {
+		case editor.InputPointerMove:
+			v.updateGutterHover(ed, ev.X, ev.Y)
+		case editor.InputScroll:
+			if v.gutterHover.Peek().line >= 0 {
+				v.gutterHover.Set(fileGutterHover{line: -1})
+			}
+		}
+		return false
+	}
 	ui.Effect(func() {
 		opts.Comments.CommentRev.Get()
 		ed.GutterMarks = opts.Comments.fileGutterMarks(scope)
 		ed.Refresh()
+	})
+}
+
+func (v *FileViewerState) updateGutterHover(ed *editor.State, x, y float32) {
+	clear := func() {
+		if v.gutterHover.Peek().line >= 0 {
+			v.gutterHover.Set(fileGutterHover{line: -1})
+		}
+	}
+	if ed == nil || x < 0 || y < 0 || x >= ed.GutterWidth()+40 || float64(y) >= ed.ViewportHeight() {
+		clear()
+		return
+	}
+	off, ok := ed.OffsetAt(ui.Point{X: ed.TextX() + 1, Y: y})
+	if !ok {
+		clear()
+		return
+	}
+	line := ed.Buffer.Pos(off).Line
+	if line < 0 || line >= ed.Buffer.LineCount() {
+		clear()
+		return
+	}
+	rect, ok := ed.Rect(ed.Buffer.Offset(editor.Pos{Line: line, Col: 0}))
+	if !ok || rect.H <= 0 || rect.Y+rect.H <= 0 || float64(rect.Y) >= ed.ViewportHeight() {
+		clear()
+		return
+	}
+	next := fileGutterHover{line: line, top: rect.Y, height: rect.H}
+	if v.gutterHover.Peek() != next {
+		v.gutterHover.Set(next)
+	}
+}
+
+func viewFileGutterButton(v *FileViewerState, ed *editor.State, row ui.Element) {
+	ui.Dynamic(func() {
+		h := v.gutterHover.Get()
+		if h.line < 0 {
+			return
+		}
+		line := h.line
+		top := h.top + 2
+		btnH := max(float32(12), h.height-4)
+		ui.Box().
+			Key("file-gutter-add").
+			Role(ui.RoleButton).
+			Label(locales.LineCommentPlaceholder()).
+			Style(
+				style.Position(style.Absolute),
+				style.Left(2),
+				style.Top(top),
+				style.Width(16),
+				style.Height(btnH),
+				style.ZIndex(4),
+				style.Radius(theme.RadiusXS),
+				style.Background(style.Palette.Accent),
+				style.Cursor(style.CursorPointer),
+			).
+			OnClick(func() {
+				if line < 0 || line >= ed.Buffer.LineCount() {
+					return
+				}
+				x, y := row.LocalToWindow(20, top+btnH/2)
+				v.lastClickPt = ui.Point{X: x, Y: y}
+				v.noteLine.Set(line)
+				v.noteText.Set("")
+				v.noteAt.Set(v.lastClickPt)
+				v.noteOpen.Set(true)
+			}).
+			Draw(func(p *ui.Painter, r ui.Rect) {
+				t := p.Theme()
+				cx, cy := r.X+r.W/2, r.Y+r.H/2
+				p.Line(cx-4, cy, cx+4, cy, 1.5, t.AccentText)
+				p.Line(cx, cy-4, cx, cy+4, 1.5, t.AccentText)
+			})
 	})
 }
 

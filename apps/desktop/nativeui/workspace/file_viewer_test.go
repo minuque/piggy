@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/editor"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
@@ -246,11 +247,25 @@ func TestFileGutterLineCommentSubmitsCodeQuoteAndDeletes(t *testing.T) {
 	if ed == nil || !ed.GutterMarkColumn || ed.OnGutterClick == nil || ed.OnGutterMarkClick == nil {
 		t.Fatal("workspace file editor must enable gutter commenting")
 	}
+	if ed.GutterMarkHint.Color.IsSet() || ed.GutterMarkHint.Tooltip != "" {
+		t.Fatalf("editor must not use info gutter hint: %+v", ed.GutterMarkHint)
+	}
 
-	ed.OnGutterClick(1)
+	rect, ok := ed.Rect(ed.Buffer.Offset(editor.Pos{Line: 1, Col: 0}))
+	if !ok {
+		t.Fatal("line 2 rect not available")
+	}
+	st.File.updateGutterHover(ed, 10, rect.Y+rect.H/2)
+	tt.Frame()
+	if st.File.gutterHover.Peek().line != 1 {
+		t.Fatalf("expected gutter hover line 1, got %+v", st.File.gutterHover.Peek())
+	}
+	if err := tt.Click(locales.LineCommentPlaceholder()); err != nil {
+		t.Fatalf("gutter add button click failed: %v", err)
+	}
 	tt.Advance(time.Second)
 	if _, ok := tt.Find(locales.LineCommentPlaceholder()); !ok {
-		t.Fatal("gutter click must open note editor popover")
+		t.Fatal("gutter button click must open note editor popover")
 	}
 	tt.Type("这里要改")
 	tt.Key(ui.Ctrl, ui.KeyEnter)

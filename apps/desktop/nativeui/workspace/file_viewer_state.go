@@ -24,6 +24,12 @@ import (
 
 const maxLocalFileBytes int64 = 1 << 20
 
+type fileGutterHover struct {
+	line   int
+	top    float32
+	height float32
+}
+
 type FileViewerState struct {
 	Path          *ui.Signal[string]
 	DisplayPath   *ui.Signal[string]
@@ -43,6 +49,7 @@ type FileViewerState struct {
 	ImageMeta     *ui.Signal[kit.PreviewImageMeta]
 
 	selected    *ui.Signal[fileSelection]
+	gutterHover *ui.Signal[fileGutterHover]
 	noteOpen    *ui.Signal[bool]
 	noteText    *ui.Signal[string]
 	noteLine    *ui.Signal[int]
@@ -87,6 +94,7 @@ func NewFileViewerState() *FileViewerState {
 		ImageMeta:     ui.NewSignal(kit.PreviewImageMeta{}),
 		mermaidCache:  kit.NewMermaidCache(8),
 		selected:      ui.NewSignal(fileSelection{}),
+		gutterHover:   ui.NewSignal(fileGutterHover{line: -1}),
 		noteOpen:      ui.NewSignal(false),
 		noteText:      ui.NewSignal(""),
 		noteLine:      ui.NewSignal(-1),
@@ -125,6 +133,7 @@ func (v *FileViewerState) Clear() {
 	v.ImageSrc.Set(nil)
 	v.ImageMeta.Set(kit.PreviewImageMeta{})
 	v.selected.Set(fileSelection{})
+	v.gutterHover.Set(fileGutterHover{line: -1})
 	v.noteOpen.Set(false)
 	v.noteText.Set("")
 	v.noteLine.Set(-1)
@@ -360,6 +369,7 @@ func (v *FileViewerState) openWithResolvedMode(hub *session.Hub, cwd, rawPath st
 	v.findOpen.Set(false)
 	v.findClose = nil
 	v.selected.Set(fileSelection{})
+	v.gutterHover.Set(fileGutterHover{line: -1})
 	v.Path.Set(resolved.target)
 	v.DisplayPath.Set(resolved.display)
 	v.IsOutside.Set(resolved.isOutside)

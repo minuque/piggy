@@ -180,7 +180,7 @@ func viewPreviewFileBody(ts *theme.ThemeState, st *State, pv *PreviewDialogState
 					})
 				}
 				previewHeaderDivider()
-				theme.SmallIconButton("x", locales.CommonClose()).Key("preview-close").OnClick(pv.Close)
+				theme.SmallCloseButton(locales.CommonClose()).Key("preview-close").OnClick(pv.Close)
 			}).Label(locales.WorkspaceFilePreviewTitle()).Style(style.Gap(theme.SpaceHalf), style.Padding(0), style.NoShrink(true))
 		})
 	})
@@ -313,7 +313,7 @@ func viewPreviewDiffBody(ts *theme.ThemeState, st *State, pv *PreviewDialogState
 					ui.Text(locales.WorkspaceFileOpenInPanel())
 				})
 				previewHeaderDivider()
-				theme.SmallIconButton("x", locales.CommonClose()).Key("preview-diff-close").OnClick(pv.Close)
+				theme.SmallCloseButton(locales.CommonClose()).Key("preview-diff-close").OnClick(pv.Close)
 			}).Label(locales.WorkspaceDiffPreviewTitle()).Style(style.Gap(theme.SpaceHalf), style.Padding(0), style.NoShrink(true))
 		})
 	})

@@ -135,26 +135,21 @@ func (s *commentStore) fileGutterMarks(scope string) []editor.GutterMark {
 	if scope == "" || len(s.comments) == 0 {
 		return nil
 	}
-	seen := map[int]string{}
+	seen := map[int]bool{}
 	var order []int
 	for _, c := range s.comments {
-		if c.scope != scope {
+		if c.scope != scope || seen[c.start] {
 			continue
 		}
-		if prev, ok := seen[c.start]; ok {
-			seen[c.start] = prev + "\n" + c.body
-			continue
-		}
-		seen[c.start] = c.body
+		seen[c.start] = true
 		order = append(order, c.start)
 	}
 	out := make([]editor.GutterMark, 0, len(order))
 	for _, line := range order {
 		out = append(out, editor.GutterMark{
-			Line:    line,
-			Color:   theme.Cyan,
-			Icon:    editor.GutterInfo,
-			Tooltip: seen[line],
+			Line:  line,
+			Color: style.Palette.Accent,
+			Icon:  editor.GutterDot,
 		})
 	}
 	return out
