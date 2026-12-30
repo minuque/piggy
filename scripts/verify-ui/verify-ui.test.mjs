@@ -414,7 +414,7 @@ describe("缓存清理与渲染器动态加载", () => {
     assert.ok(
       supportedFeatures(
         'flag.BoolVar(&labPlay, "play", false, "")',
-        'Steps []renderStep `json:"steps"` Frames []int `json:"frames"`',
+        'Steps []renderStep `json:"steps,omitempty"` Frames []int `json:"frames,omitempty"`',
       ).includes("render-steps"),
     )
     assert.ok(

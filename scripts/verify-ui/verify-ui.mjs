@@ -366,7 +366,7 @@ export function parseOptions(argv) {
 export function supportedFeatures(mainSource, renderSource = "") {
   return FEATURES.filter((name) =>
     name === "render-steps"
-      ? renderSource.includes('"steps"') && renderSource.includes('"frames"')
+      ? renderSource.includes('json:"steps') && renderSource.includes('json:"frames')
       : mainSource.includes(`"${name}"`),
   )
 }
