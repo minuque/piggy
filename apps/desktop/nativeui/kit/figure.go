@@ -4,7 +4,17 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/nativeui/hairline"
-	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
+)
+
+const (
+	FigureSM = 160
+	FigureMD = 180
+
+	figureStroke = 0.9
+	figureEdge   = 0.46
+	figureMid    = 0.31
+	figureLow    = 0.14
+	figureFade   = 0.7
 )
 
 type FigureSpec struct {
@@ -74,9 +84,9 @@ func newFigureInk(p *ui.Painter, spec FigureSpec) figureInk {
 	return figureInk{
 		plate: plate,
 		lit:   lit,
-		edge:  plate.Mix(text, theme.FigureEdge),
-		mid:   plate.Mix(text, theme.FigureMid),
-		low:   plate.Mix(text, theme.FigureLow),
+		edge:  plate.Mix(text, figureEdge),
+		mid:   plate.Mix(text, figureMid),
+		low:   plate.Mix(text, figureLow),
 	}
 }
 
@@ -122,9 +132,9 @@ func (ink figureInk) draw(p *ui.Painter, fig *hairline.Figure, r ui.Rect, scale 
 		path.Cap(ui.RoundCap).Join(ui.RoundJoin)
 		col := ink.stroke(n.Class).Alpha(alpha)
 		if n.Class&hairline.Faded != 0 {
-			p.StrokePathGradient(path, theme.FigureStroke, ui.LinearGradient{
+			p.StrokePathGradient(path, figureStroke, ui.LinearGradient{
 				Angle: 180,
-				From:  col.Alpha(theme.FigureFade),
+				From:  col.Alpha(figureFade),
 				To:    col.Alpha(0),
 			})
 			return
@@ -132,7 +142,7 @@ func (ink figureInk) draw(p *ui.Painter, fig *hairline.Figure, r ui.Rect, scale 
 		if n.Class&hairline.Dashed != 0 {
 			path.Dash(0, 1, 3)
 		}
-		p.StrokePath(path, theme.FigureStroke, col)
+		p.StrokePath(path, figureStroke, col)
 	})
 }
 

@@ -166,7 +166,7 @@ func (sh *labShell) buildPages() []labPage {
 		labPage{key: "icon-ui", group: "图标", title: "界面图标", parts: []labPart{{"同行图标跟随字号（theme.TextIcon）", viewInlineIcons}, {"Kubai 动效图标（theme.MutedGlyphFor）", viewMotionIcons}}},
 		labPage{key: "icon-files", group: "图标", title: "文件与项目", parts: fileIconParts()},
 		labPage{key: "icon-vendors", group: "图标", title: "模型与供应商", parts: vendorParts()},
-		labPage{key: "icon-art", group: "图标", title: "双色与线框", parts: []labPart{{"双色图标（theme.DuotoneIconTile）", viewDuotoneIcons}, {"线框图（theme.EmptyWireframe）", viewWireframes}}},
+		labPage{key: "icon-art", group: "图标", title: "双色", parts: []labPart{{"双色图标（theme.DuotoneIconTile）", viewDuotoneIcons}}},
 		labPage{key: "empty-first", group: "空状态", title: "首次使用", frames: emptyFirstFrames()},
 		labPage{key: "empty-none", group: "空状态", title: "无结果", frames: emptyNoneFrames()},
 		labPage{key: "empty-done", group: "空状态", title: "全部完成", frames: emptyDoneFrames()},
