@@ -249,6 +249,7 @@ func withRuntime(base nativeui.RuntimeStatus) func(*nativeui.WorkbenchOptions) {
 func main() {
 	only := flag.String("scenario", "", "直接打开的场景或页面")
 	renderPlanPath := flag.String("render", "", "使用离屏渲染清单批量直出 PNG")
+	liveMode := flag.Bool("live", false, "启动交互试玩模式（stdin/stdout NDJSON 驱动 ui.Tester）")
 	update := flag.String("update", "none", "完整工作台的更新状态：none、available、installed")
 	flag.StringVar(&labTheme, "theme", labTheme, "界面主题：auto、light、dark")
 	flag.StringVar(&startSession, "session", startSession, "完整工作台打开的会话 id")
@@ -274,6 +275,31 @@ func main() {
 		labHasPos = true
 		labX = max(*posX, 0)
 		labY = max(*posY, 0)
+	}
+	if *liveMode {
+		if err := installHeadless(); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		if *freeze {
+			freezeLabClock()
+		}
+		var liveErr error
+		mygo.App.WhenReady(func() {
+			go func() {
+				liveErr = runLiveLoop()
+				mygo.RunOnMain(func() { mygo.App.Quit() })
+			}()
+		})
+		if err := mygo.App.Run(); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		if liveErr != nil {
+			fmt.Fprintln(os.Stderr, liveErr)
+			os.Exit(1)
+		}
+		return
 	}
 	if *renderPlanPath != "" {
 		if err := runRenderPlanFile(*renderPlanPath); err != nil {
@@ -354,18 +380,11 @@ func updateLabels() []string {
 	return labels
 }
 
-func openScenario(sc scenario) {
-	if sc.page != "" {
-		if _, err := openPageWithError(sc.page); err != nil {
-			fmt.Fprintln(os.Stderr, err)
-			os.Exit(1)
-		}
-		return
-	}
+func newLabWorkbench(sc scenario) (*nativeui.Workbench, *labRuntime) {
 	opts := nativeui.WorkbenchOptions{
 		DefaultCwd:     labCwdMain,
 		WindowControls: runtime.GOOS != "darwin",
-		OpenExternal: func(raw string) { _ = mygo.Shell.OpenExternal(raw) },
+		OpenExternal:   func(raw string) { _ = mygo.Shell.OpenExternal(raw) },
 		OpenPath: func(path string) {
 			norm, ok := kit.NormalizeLocalPath(path)
 			if !ok {
@@ -386,7 +405,7 @@ func openScenario(sc scenario) {
 				_ = mygo.Shell.RevealItem(norm)
 			}
 		},
-		PickDirectory:  func() (string, error) { return labCwdOther, nil },
+		PickDirectory: func() (string, error) { return labCwdOther, nil },
 		PickFiles: func() ([]string, error) {
 			return mygo.Dialog.Open(mygo.OpenDialogOptions{Multiple: true})
 		},
@@ -416,6 +435,24 @@ func openScenario(sc scenario) {
 		rt, _ = opts.RuntimeSetup.(*labRuntime)
 	}
 	wb := nativeui.NewWorkbench(opts)
+	if fu, ok := opts.PiUpdater.(*labPiUpdater); ok {
+		fu.bind(wb)
+	}
+	if rt != nil {
+		rt.bind(wb)
+	}
+	return wb, rt
+}
+
+func openScenario(sc scenario) {
+	if sc.page != "" {
+		if _, err := openPageWithError(sc.page); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
+	wb, rt := newLabWorkbench(sc)
 
 	titleBarStyle := mygo.TitleBarHidden
 	var trafficLight *mygo.Point
@@ -432,11 +469,7 @@ func openScenario(sc scenario) {
 	winOpts.Content = labContent(wb.View)
 	win := mygo.NewWindow(winOpts)
 	wb.AttachWindow(win)
-	if fu, ok := opts.PiUpdater.(*labPiUpdater); ok {
-		fu.bind(wb)
-	}
 	if rt != nil {
-		rt.bind(wb)
 		wb.ShowOnboarding(rt.Snapshot())
 	}
 	sc.start(wb)

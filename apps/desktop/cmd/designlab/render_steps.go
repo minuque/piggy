@@ -166,8 +166,36 @@ var namedKeys = map[string]ui.Key{
 	"`":            ui.KeyBackquote,
 }
 
+var pressKeyLabels = map[string]string{
+	"open-settings":          "设置",
+	"open-usage":             "用量统计",
+	"usage-pricing-btn":      "模型定价",
+	"usage-open-pricing":     "设置单价",
+	"context-ring":           "上下文",
+	"context-group-messages": "消息",
+	"view-files":             "文件",
+	"view-git":               "Git",
+	"view-terminal":          "终端",
+	"view-browser":           "浏览器",
+	"view-board":             "画板",
+}
+
 func runRenderStep(tt *ui.Tester, step renderStep, w, h int) error {
 	switch step.Action {
+	case "press":
+		target := step.Value
+		if mapped, ok := pressKeyLabels[target]; ok {
+			target = mapped
+		}
+		if err := tt.Click(target); err == nil {
+			return nil
+		}
+		r, ok := findTesterTarget(tt, target)
+		if !ok {
+			return fmt.Errorf("界面上没有可按的元素「%s」", step.Value)
+		}
+		tt.ClickAt(r.Center())
+		return nil
 	case "click-text":
 		if err := tt.Click(step.Value); err == nil {
 			return nil

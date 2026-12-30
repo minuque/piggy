@@ -19,6 +19,7 @@ import { parseArgs } from "node:util"
 
 import { run } from "../run.mjs"
 import { killAllApps, openApp } from "./app.mjs"
+import { openInBrowser, startLiveServer } from "./live-server.mjs"
 
 const root = resolve(import.meta.dirname, "../..")
 const desktopDir = join(root, "apps/desktop")
@@ -36,6 +37,7 @@ const FEATURES = [
   "bare",
   "part",
   "play",
+  "live",
   "title-prefix",
   "x",
   "y",
@@ -167,6 +169,8 @@ const HELP = `用法: pnpm verify:ui [选项]
   --visible             开真实窗口截图，默认离屏渲染
   --keep-open           打开真实窗口并等待退出信号
   --play                上手交互试玩最小原型（可配 --diff 并排弹出改前改后双窗）
+  --live                产出 Review 页并启动本机交互服务，在网页内直接点选试玩 Before/After
+  --no-open             配合 --live 使用，仅打印本地 Review 地址不自动打开浏览器
 `
 
 function choices(value, allowed, name) {
@@ -282,6 +286,8 @@ export function parseOptions(argv) {
       visible: flag,
       "keep-open": flag,
       play: flag,
+      live: flag,
+      "no-open": flag,
       help: flag,
     },
   })
@@ -304,6 +310,8 @@ export function parseOptions(argv) {
   if (values.play && values.changed) throw new Error("--play 和 --changed 不能同时使用")
   if (values.play && values["keep-open"]) throw new Error("--play 和 --keep-open 不能同时使用")
   if (values.play && values.baseline) throw new Error("--play 和 --baseline 不能同时使用")
+  if (values.live && (values.play || values["keep-open"] || values.baseline))
+    throw new Error("--live 不能和 --play、--keep-open 或 --baseline 同时使用")
   const scenarios =
     values.changed || values.batch
       ? []
@@ -355,10 +363,12 @@ export function parseOptions(argv) {
     base: values.base,
     baseline: values.baseline,
     diff: values.diff,
-    review: !values.play && (values.review || values.diff || Boolean(values.batch)),
+    review: !values.play && (values.review || values.diff || Boolean(values.batch) || values.live),
     visible: values.visible,
     keepOpen: values["keep-open"],
     play: values.play,
+    live: values.live,
+    noOpen: values["no-open"],
     help: values.help,
   }
 }
@@ -387,6 +397,7 @@ export function wantedFeatures(options) {
     if (name === "bare") return wantsBare
     if (name === "part") return Boolean(options.part)
     if (name === "play") return Boolean(play)
+    if (name === "live") return Boolean(options.live)
     if (name === "title-prefix") return Boolean(play && options.diff)
     if (name === "x" || name === "y") return Boolean(play && options.diff)
     if (name === "no-notices") return !keepOpen && !play && !options.withNotices
@@ -976,6 +987,7 @@ function createBefore(warnings) {
         name !== "control" &&
         name !== "render" &&
         name !== "render-steps" &&
+        name !== "live" &&
         name !== "no-notices" &&
         !features.includes(name),
     )
@@ -1026,8 +1038,27 @@ function createBefore(warnings) {
       const source = `commit ${rev.slice(0, 8)}`
       const dir = join(outDir, "cache/before", hash, captureKey(targetOptions, scenario, features))
       const cached = shotsIn(dir, targetOptions.themes)
-      if (complete(cached)) return { target, shots: cached, features, source: `${source}（缓存）` }
-      return { target, rev, hash, features, dir, source, pending: true }
+      if (complete(cached))
+        return {
+          target,
+          rev,
+          hash,
+          shots: cached,
+          features,
+          source: `${source}（缓存）`,
+          supportsLive:
+            bases.get(targetOptions.base ?? "HEAD")?.supported.includes("live") ?? false,
+        }
+      return {
+        target,
+        rev,
+        hash,
+        features,
+        dir,
+        source,
+        pending: true,
+        supportsLive: bases.get(targetOptions.base ?? "HEAD")?.supported.includes("live") ?? false,
+      }
     },
   }
 }
@@ -1121,6 +1152,7 @@ async function verify(options, binPath, workDir, batchPlan = null) {
   const before = needsBefore ? createBefore(warnings) : null
   const beforePlans = new Map()
   const beforeResults = new Map()
+  const baseBins = new Map()
 
   if (before) {
     const pendingByBase = new Map()
@@ -1140,6 +1172,7 @@ async function verify(options, binPath, workDir, batchPlan = null) {
     }
     for (const { rev, hash, plans } of pendingByBase.values()) {
       const baseBin = buildBase(rev, hash, workDir)
+      baseBins.set(`${rev}:${hash}`, baseBin)
       const reusableGroups = new Map()
       const isolated = []
       for (const plan of plans) {
@@ -1331,6 +1364,114 @@ async function verify(options, binPath, workDir, batchPlan = null) {
       warnings.push("未找到全局 render-review.mjs，已跳过生成 review.html")
     }
   }
+  if (options.live) {
+    if (!reviewHtml)
+      throw new Error("--live 需要生成 review.html，请确认全局 render-review.mjs 可用")
+    const beforeSources = new Map()
+    for (const target of targets) {
+      const plan = beforePlans.get(target.id)
+      if (!plan?.rev || !plan?.hash) continue
+      const key = `${plan.rev}:${plan.hash}`
+      let baseBin = baseBins.get(key)
+      if (!baseBin && plan.supportsLive) {
+        baseBin = buildBase(plan.rev, plan.hash, workDir)
+        baseBins.set(key, baseBin)
+      }
+      beforeSources.set(target.id, {
+        binPath: baseBin ?? null,
+        rev: plan.rev,
+        supportsLive: Boolean(plan.supportsLive),
+        reason: plan.supportsLive
+          ? null
+          : `${plan.rev.slice(0, 8)} 尚不支持 -live，左侧显示 Before 静态图，右侧实时交互`,
+      })
+    }
+    let activeNativeApps = []
+    const closeNativeApps = async () => {
+      const prev = activeNativeApps
+      activeNativeApps = []
+      await Promise.allSettled(prev.map((app) => app.close()))
+    }
+    const onPlayNative = async (target, theme) => {
+      await closeNativeApps()
+      const playOpts = { ...target.options, play: true }
+      const playFeatures = wantedFeatures(playOpts)
+      const beforeInfo = beforeSources.get(target.id)
+      const estWidth = playOpts.width > 0 ? playOpts.width : playOpts.bare ? 960 : 1160
+      if (beforeInfo?.rev && playOpts.diff) {
+        const key = `${beforeInfo.rev}:${beforePlans.get(target.id).hash}`
+        const baseBin =
+          baseBins.get(key) ?? buildBase(beforeInfo.rev, beforePlans.get(target.id).hash, workDir)
+        baseBins.set(key, baseBin)
+        const baseSupported = supportedFeatures(
+          git("show", `${beforeInfo.rev}:apps/desktop/cmd/designlab/main.go`),
+        )
+        const baseFeatures = playFeatures.filter((name) => baseSupported.includes(name))
+        activeNativeApps = await Promise.all([
+          openApp({
+            binPath: baseBin,
+            args: appArgs(playOpts, target.scenario, theme, baseFeatures, {
+              titlePrefix: `Before (${beforeInfo.rev.slice(0, 7)})`,
+              x: 32,
+              y: 48,
+            }),
+            stateDir: mkdtempSync(join(workDir, "native-before-")),
+            steps: target.options.steps ?? [],
+          }),
+          openApp({
+            binPath,
+            args: appArgs(playOpts, target.scenario, theme, playFeatures, {
+              titlePrefix: "After",
+              x: Math.min(32 + estWidth + 24, 960),
+              y: 48,
+            }),
+            stateDir: mkdtempSync(join(workDir, "native-after-")),
+            steps: target.options.steps ?? [],
+          }),
+        ])
+      } else {
+        activeNativeApps = [
+          await openApp({
+            binPath,
+            args: appArgs(playOpts, target.scenario, theme, playFeatures, { titlePrefix: "试玩" }),
+            stateDir: mkdtempSync(join(workDir, "native-after-")),
+            steps: target.options.steps ?? [],
+          }),
+        ]
+      }
+    }
+
+    const live = await startLiveServer({
+      reviewHtmlPath: reviewHtml,
+      targets,
+      afterBin: binPath,
+      beforeSources,
+      workDir,
+      onPlayNative,
+    })
+    console.log(
+      JSON.stringify(
+        { liveUrl: live.url, runDir, reviewHtml, manifestPath, warnings, items },
+        null,
+        2,
+      ),
+    )
+    log(`Live Review 已启动：${live.url}（按 Ctrl+C 结束）`)
+    if (!options.noOpen) openInBrowser(live.url)
+    await new Promise((resolve) => {
+      const done = async () => {
+        await closeNativeApps()
+        await live.close()
+        resolve()
+      }
+      process.once("SIGINT", done)
+      process.once("SIGTERM", done)
+      process.once("SIGHUP", done)
+      process.once("SIGBREAK", done)
+    })
+    return
+  }
+
   console.log(JSON.stringify({ runDir, reviewHtml, manifestPath, warnings, items }, null, 2))
 }
 
@@ -1359,7 +1500,9 @@ async function main() {
   }
   process.once("exit", cleanup)
   for (const signal of ["SIGINT", "SIGTERM", "SIGHUP", "SIGBREAK"])
-    process.once(signal, () => process.exit(options.keepOpen || options.play ? 0 : 130))
+    process.once(signal, () => {
+      if (!options.live) process.exit(options.keepOpen || options.play ? 0 : 130)
+    })
 
   const binPath = buildCurrent(workDir)
   await (options.keepOpen || options.play

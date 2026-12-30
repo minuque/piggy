@@ -5,6 +5,7 @@ import { join, resolve } from "node:path"
 import { describe, it } from "node:test"
 
 import { clickPoint, findByText } from "./app.mjs"
+import { injectLiveBootstrap } from "./live-server.mjs"
 import {
   appArgs,
   baselineMatchesHead,
@@ -432,5 +433,19 @@ describe("缓存清理与渲染器动态加载", () => {
       captureKey(parseOptions(["--scenario", "buttons"]), "buttons", ALL, "win32"),
       captureKey(motionOpts, "buttons", ALL, "win32"),
     )
+
+    const liveOpts = parseOptions(["--scenario", "dialogs", "--diff", "--live", "--no-open"])
+    assert.equal(liveOpts.live, true)
+    assert.equal(liveOpts.noOpen, true)
+    assert.equal(liveOpts.review, true)
+    assert.ok(wantedFeatures(liveOpts).includes("live"))
+    assert.throws(() => parseOptions(["--scenario", "dialogs", "--live", "--play"]), /--live/)
+    assert.throws(() => parseOptions(["--scenario", "dialogs", "--live", "--baseline"]), /--live/)
+    const injected = injectLiveBootstrap("<html><head></head><body></body></html>", {
+      base: "http://127.0.0.1:9999",
+      token: "abc",
+    })
+    assert.ok(injected.includes("window.__VERIFY_UI_LIVE__"))
+    assert.ok(injected.includes("http://127.0.0.1:9999"))
   })
 })
