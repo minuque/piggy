@@ -54,12 +54,6 @@ func (o plugPose) point(across, up, along float64) vec3 {
 	return vec3{o.c[0] + across*o.u[0] + along*o.w[0], o.c[1] + across*o.u[1] + along*o.w[1], o.c[2] + up}
 }
 
-func plugWake(f *Figure, now float64) {
-	if !f.awake {
-		f.last = now
-	}
-}
-
 func plugDot(a, b vec3) float64 { return a[0]*b[0] + a[1]*b[1] + a[2]*b[2] }
 
 func plugUntangle(line []Vec2) []Vec2 {
@@ -260,14 +254,10 @@ func newPlug() *Figure {
 
 	from, to := pv(plugAt(0).c), p(0, 0, plugSocketZ)
 	abx, aby := to[0]-from[0], to[1]-from[1]
-	f.move = func(at Vec2, now float64) {
-		plugWake(f, now)
+	f.move = func(at Vec2, _ float64) {
 		along := clamp(((at[0]-from[0])*abx+(at[1]-from[1])*aby)/(abx*abx+aby*aby), 0, 1)
 		sp.t = min(along, plugPull)
 	}
-	f.leave = func(now float64) {
-		plugWake(f, now)
-		sp.t = 0
-	}
+	f.leave = func(float64) { sp.t = 0 }
 	return f
 }

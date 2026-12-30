@@ -324,13 +324,7 @@ func newHub() *Figure {
 		}
 		f.aim(core, to, now, lead)
 	}
-	f.move = func(at Vec2, now float64) {
-		plugWake(f, now)
-		choose(hit(at), now)
-	}
-	f.leave = func(now float64) {
-		plugWake(f, now)
-		choose(-1, now)
-	}
+	f.move = func(at Vec2, now float64) { choose(hit(at), now) }
+	f.leave = func(now float64) { choose(-1, now) }
 	return f
 }

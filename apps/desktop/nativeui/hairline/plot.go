@@ -131,8 +131,7 @@ func newPlot() *Figure {
 	choose(-1)
 	draw()
 
-	f.move = func(at Vec2, now float64) {
-		plugWake(f, now)
+	f.move = func(at Vec2, _ float64) {
 		best := 0
 		for i, t := range tabs {
 			if math.Abs(at[0]-t.x) < math.Abs(at[0]-tabs[best].x) {
@@ -141,9 +140,6 @@ func newPlot() *Figure {
 		}
 		choose(best)
 	}
-	f.leave = func(now float64) {
-		plugWake(f, now)
-		choose(-1)
-	}
+	f.leave = func(float64) { choose(-1) }
 	return f
 }
