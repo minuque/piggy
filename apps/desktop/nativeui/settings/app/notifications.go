@@ -64,6 +64,7 @@ func viewPositionPicker(
 	current func() string,
 	blocked func() string,
 	occupiedTip func() string,
+	enabled func() bool,
 	onPick func(string),
 ) {
 	ui.Row().Style(s.Gap(theme.Space3), s.Align(s.Center)).Children(func() {
@@ -105,7 +106,7 @@ func viewPositionPicker(
 							Label(tip).
 							Tooltip(tip).
 							Checked(selected).
-							Disabled(occupied).
+							Disabled(func() bool { return occupied() || !enabled() }).
 							Style(
 								s.Width(28),
 								s.Height(14),
@@ -121,12 +122,17 @@ func viewPositionPicker(
 									s.Background(s.Palette.Accent),
 									s.BorderColor(s.Palette.Accent),
 								),
-								s.Disabled(
-									s.Background(s.Transparent),
-									s.BorderColor(s.Palette.Border),
-									s.Opacity(0.5),
-									s.Cursor(s.CursorDefault),
-								),
+								s.Dynamic(func() s.Attr {
+									if selected() {
+										return s.Disabled(s.Opacity(0.5), s.Cursor(s.CursorDefault))
+									}
+									return s.Disabled(
+										s.Background(s.Transparent),
+										s.BorderColor(s.Palette.Border),
+										s.Opacity(0.5),
+										s.Cursor(s.CursorDefault),
+									)
+								}),
 							).
 							OnClick(func() {
 								if occupied() || selected() {
@@ -149,6 +155,34 @@ func viewPositionPicker(
 	})
 }
 
+func viewSoundSelect(selected *ui.Signal[string]) ui.Element {
+	sel := ui.SelectBase(selected)
+	sel.Popup(func(panel ui.Element) {
+		panel.Style(kit.OptionPanel(), s.Overflow(s.Scroll), s.MaxHeight(kit.OptionListHeight))
+		for _, id := range session.NotifySounds {
+			item := sel.Item(id).Label(notifySoundLabel(id)).Style(kit.OptionRow(), s.Focused(s.Background(theme.SelectedBg)))
+			item.Children(func() {
+				kit.OptionContent(notifySoundLabel(id), func() bool { return selected.Get() == id })
+			})
+		}
+	})
+	return sel.Trigger.Style(
+		theme.Field(),
+		s.BorderWidth(1),
+		s.Radius(theme.RadiusMD),
+		s.MinHeight(theme.ControlLG),
+		s.Padding(theme.Space1, theme.Space3),
+		s.Gap(theme.Space2),
+		s.Direction(s.Horizontal),
+		s.Align(s.Center),
+		s.Grow(1),
+		s.MinWidth(0),
+	).Children(func() {
+		kit.CutTip(ui.Text(func() string { return notifySoundLabel(selected.Get()) }).Style(s.SingleLine(true), s.Grow(1), s.MinWidth(0)))
+		theme.StaticIcon("chevron-down", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
+	})
+}
+
 func viewSoundPicker(
 	selectKey string,
 	previewKey string,
@@ -159,12 +193,11 @@ func viewSoundPicker(
 	onCommit func(string),
 	onPreview func(string, int),
 ) {
-	ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-		ui.SelectNamed(sig, session.NotifySounds, notifySoundLabel).
+	ui.Row().Style(s.Width(shared.ControlWidth), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
+		viewSoundSelect(sig).
 			Key(selectKey).
 			Label(label).
 			Disabled(func() bool { return !enabled() }).
-			Style(s.Width(156)).
 			OnChange(func() {
 				next := sig.Peek()
 				onCommit(next)
@@ -174,7 +207,7 @@ func viewSoundPicker(
 			})
 
 		canPreview := func() bool {
-			return onPreview != nil && sig.Get() != "none" && volumeFn() > 0
+			return enabled() && onPreview != nil && sig.Get() != "none" && volumeFn() > 0
 		}
 		btn := ui.ButtonBase().
 			Key(previewKey).
@@ -182,8 +215,8 @@ func viewSoundPicker(
 			Tooltip(locales.NotifyPreviewSound).
 			Disabled(func() bool { return !canPreview() }).
 			Style(
-				s.Width(theme.ControlMD),
-				s.Height(theme.ControlMD),
+				s.Width(theme.ControlLG),
+				s.Height(theme.ControlLG),
 				s.Radius(theme.RadiusSM),
 				s.Justify(s.Center),
 				s.Align(s.Center),
@@ -214,6 +247,7 @@ func viewSoundPicker(
 func viewNotifications(st *State, hub *session.Hub, act Actions) {
 	def := session.DefaultPreferences()
 	initSessionPos, initToastPos := session.ResolveNotifyPositions(st.Prefs.NotifySessionPosition, st.Prefs.NotifyToastPosition)
+	sessionNotify := ui.NewSignal(st.Prefs.SessionNotify)
 	notify := ui.NewSignal(st.Prefs.Notify)
 	notifyComplete := ui.NewSignal(st.Prefs.NotifyComplete)
 	notifyInput := ui.NewSignal(st.Prefs.NotifyInput)
@@ -229,6 +263,7 @@ func viewNotifications(st *State, hub *session.Hub, act Actions) {
 	ui.Watch(st.PrefsRev.Get, func(_, _ uint64) {
 		p := st.PrefsSig.Peek()
 		sp, tp := session.ResolveNotifyPositions(p.NotifySessionPosition, p.NotifyToastPosition)
+		sessionNotify.Set(p.SessionNotify)
 		notify.Set(p.Notify)
 		notifyComplete.Set(p.NotifyComplete)
 		notifyInput.Set(p.NotifyInput)
@@ -287,14 +322,79 @@ func viewNotifications(st *State, hub *session.Hub, act Actions) {
 		return session.NormalizeNotifyVolume(int(math.Round(notifyVolume.Get())))
 	}
 
-	inAppRows := []func(){
+	on := func() bool { return st.PrefsSig.Get().SessionNotify }
+	off := func() bool { return !on() }
+	soundOn := func() bool { return on() && notifySound.Get() }
+	toggle := func(sig *ui.Signal[bool], field *bool, key, name, label string) ui.Element {
+		return ui.Switch(sig, "").Key(key).Label(label).OnChange(func() {
+			v := sig.Peek()
+			*field = v
+			syncNotify()
+			st.PatchPreferences(hub, map[string]any{name: v})
+		})
+	}
+
+	shared.Group("", nil, []func(){
+		func() {
+			shared.Row("row-session-notify", locales.NotifySession(), locales.NotifySessionDesc(), func() {
+				toggle(sessionNotify, &st.Prefs.SessionNotify, "pref-session-notify", "sessionNotify", locales.NotifySession())
+			})
+		},
+		func() {
+			shared.Row("row-notify", locales.NotifySystem(), locales.NotifySystemDesc(), func() {
+				toggle(notify, &st.Prefs.Notify, "pref-notify", "notify", locales.NotifySystem()).Disabled(off)
+			})
+		},
+	}, "")
+
+	eventRow := func(rowKey, soundKey, switchKey string, title, soundLabel func() string, switchSig *ui.Signal[bool], switchField *bool, switchName string, sound *ui.Signal[string], soundField *string, soundName, fallback string) func() {
+		commit := func(id string) {
+			id = session.NormalizeNotifySound(id, fallback)
+			sound.Set(id)
+			if id == *soundField {
+				return
+			}
+			*soundField = id
+			syncNotify()
+			st.PatchPreferences(hub, map[string]any{soundName: id})
+		}
+		return func() {
+			shared.RowWithReset(
+				rowKey,
+				title(),
+				"",
+				func() bool { return on() && sound.Get() != fallback },
+				func() { commit(fallback) },
+				func() {
+					viewSoundPicker(soundKey, soundKey+"-preview", soundLabel, sound, soundOn, currentVolume, commit, act.PreviewNotificationSound)
+					toggle(switchSig, switchField, switchKey, switchName, title()).Disabled(off)
+				},
+			)
+		}
+	}
+	shared.Group(locales.NotifySectionEvents(), nil, []func(){
+		eventRow("row-notify-complete", "pref-notify-complete-sound", "pref-notify-complete", locales.NotifyComplete, locales.NotifyCompleteSound,
+			notifyComplete, &st.Prefs.NotifyComplete, "notifyComplete", completeSound, &st.Prefs.NotifyCompleteSound, "notifyCompleteSound", def.NotifyCompleteSound),
+		eventRow("row-notify-input", "pref-notify-input-sound", "pref-notify-input", locales.NotifyInput, locales.NotifyInputSound,
+			notifyInput, &st.Prefs.NotifyInput, "notifyInput", inputSound, &st.Prefs.NotifyInputSound, "notifyInputSound", def.NotifyInputSound),
+		eventRow("row-notify-error", "pref-notify-error-sound", "pref-notify-error", locales.NotifyError, locales.NotifyErrorSound,
+			notifyError, &st.Prefs.NotifyError, "notifyError", errorSound, &st.Prefs.NotifyErrorSound, "notifyErrorSound", def.NotifyErrorSound),
+	}, "")
+
+	var test func()
+	if act.SendTestNotification != nil {
+		test = func() {
+			kit.SecondaryButton(locales.NotifyTestAction()).Key("notify-test-btn").Disabled(off).OnClick(act.SendTestNotification)
+		}
+	}
+	shared.Group(locales.NotifySectionInApp(), test, []func(){
 		func() {
 			shared.RowWithReset(
 				"row-notify-session-pos",
 				locales.NotifySessionPos(),
-				locales.NotifySessionPosDesc(),
+				"",
 				func() bool {
-					return sessionPos.Get() != def.NotifySessionPosition && toastPos.Get() != def.NotifySessionPosition
+					return on() && sessionPos.Get() != def.NotifySessionPosition && toastPos.Get() != def.NotifySessionPosition
 				},
 				func() { commitSessionPos(def.NotifySessionPosition) },
 				func() {
@@ -304,6 +404,7 @@ func viewNotifications(st *State, hub *session.Hub, act Actions) {
 						sessionPos.Get,
 						toastPos.Get,
 						locales.NotifyPosOccupiedByToast,
+						on,
 						commitSessionPos,
 					)
 				},
@@ -325,56 +426,33 @@ func viewNotifications(st *State, hub *session.Hub, act Actions) {
 						toastPos.Get,
 						sessionPos.Get,
 						locales.NotifyPosOccupiedBySession,
+						func() bool { return true },
 						commitToastPos,
 					)
 				},
 			)
 		},
-	}
-	if act.SendTestNotification != nil {
-		inAppRows = append(inAppRows, func() {
-			shared.Row("row-notify-test", locales.NotifyTestTitle(), locales.NotifyTestRowDesc(), func() {
-				kit.SecondaryButton(locales.NotifyTestAction()).Key("notify-test-btn").OnClick(act.SendTestNotification)
-			})
-		})
-	}
-	shared.Group(locales.NotifySectionInApp(), nil, inAppRows, "")
-
-	shared.Group(locales.NotifySectionSounds(), nil, []func(){
-		func() {
-			shared.Row("row-notify-sound", locales.NotifySoundEnable(), locales.NotifySoundEnableDesc(), func() {
-				ui.Switch(notifySound, "").Key("pref-notify-sound").Label(locales.NotifySoundEnable()).OnChange(func() {
-					v := notifySound.Peek()
-					st.Prefs.NotifySound = v
-					syncNotify()
-					st.PatchPreferences(hub, map[string]any{"notifySound": v})
-				})
-			})
-		},
 		func() {
 			shared.RowWithReset(
-				"row-notify-volume",
-				locales.NotifyVolume(),
-				locales.NotifyVolumeDesc(),
-				func() bool { return session.NormalizeNotifyVolume(st.PrefsSig.Get().NotifyVolume) != def.NotifyVolume },
+				"row-notify-sound",
+				locales.NotifySoundEnable(),
+				locales.NotifySoundEnableDesc(),
+				func() bool {
+					return on() && session.NormalizeNotifyVolume(st.PrefsSig.Get().NotifyVolume) != def.NotifyVolume
+				},
 				func() { commitVolume(def.NotifyVolume) },
 				func() {
-					ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
+					ui.Row().Style(s.Width(shared.ControlWidth), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 						ui.Show(func() bool { return currentVolume() == 0 }, func() {
 							theme.StaticIcon("volume-x", theme.IconMD, s.Palette.TextMuted)
 						}, func() {
 							theme.StaticIcon("volume-2", theme.IconMD, s.Palette.TextMuted)
 						})
-						ui.StepSlider(
-							notifyVolume,
-							float64(session.NotifyVolumeMin),
-							float64(session.NotifyVolumeMax),
-							float64(session.NotifyVolumeStep),
-						).
+						ui.Slider(notifyVolume, float64(session.NotifyVolumeMin), float64(session.NotifyVolumeMax)).
 							Key("pref-notify-volume").
 							Label(locales.NotifyVolume()).
-							Disabled(func() bool { return !notifySound.Get() }).
-							Style(s.Width(172)).
+							Disabled(func() bool { return !soundOn() }).
+							Style(s.Grow(1), s.MinWidth(0)).
 							OnChange(func() {
 								commitVolume(int(math.Round(notifyVolume.Peek())))
 							})
@@ -387,144 +465,9 @@ func viewNotifications(st *State, hub *session.Hub, act Actions) {
 							s.Width(42),
 						)
 					})
+					toggle(notifySound, &st.Prefs.NotifySound, "pref-notify-sound", "notifySound", locales.NotifySoundEnable()).Disabled(off)
 				},
 			)
-		},
-		func() {
-			commit := func(id string) {
-				id = session.NormalizeNotifySound(id, def.NotifyCompleteSound)
-				completeSound.Set(id)
-				if id == st.Prefs.NotifyCompleteSound {
-					return
-				}
-				st.Prefs.NotifyCompleteSound = id
-				syncNotify()
-				st.PatchPreferences(hub, map[string]any{"notifyCompleteSound": id})
-			}
-			shared.RowWithReset(
-				"row-notify-complete-sound",
-				locales.NotifyCompleteSound(),
-				"",
-				func() bool { return completeSound.Get() != def.NotifyCompleteSound },
-				func() { commit(def.NotifyCompleteSound) },
-				func() {
-					viewSoundPicker(
-						"pref-notify-complete-sound",
-						"pref-notify-complete-sound-preview",
-						locales.NotifyCompleteSound,
-						completeSound,
-						notifySound.Get,
-						currentVolume,
-						commit,
-						act.PreviewNotificationSound,
-					)
-				},
-			)
-		},
-		func() {
-			commit := func(id string) {
-				id = session.NormalizeNotifySound(id, def.NotifyInputSound)
-				inputSound.Set(id)
-				if id == st.Prefs.NotifyInputSound {
-					return
-				}
-				st.Prefs.NotifyInputSound = id
-				syncNotify()
-				st.PatchPreferences(hub, map[string]any{"notifyInputSound": id})
-			}
-			shared.RowWithReset(
-				"row-notify-input-sound",
-				locales.NotifyInputSound(),
-				"",
-				func() bool { return inputSound.Get() != def.NotifyInputSound },
-				func() { commit(def.NotifyInputSound) },
-				func() {
-					viewSoundPicker(
-						"pref-notify-input-sound",
-						"pref-notify-input-sound-preview",
-						locales.NotifyInputSound,
-						inputSound,
-						notifySound.Get,
-						currentVolume,
-						commit,
-						act.PreviewNotificationSound,
-					)
-				},
-			)
-		},
-		func() {
-			commit := func(id string) {
-				id = session.NormalizeNotifySound(id, def.NotifyErrorSound)
-				errorSound.Set(id)
-				if id == st.Prefs.NotifyErrorSound {
-					return
-				}
-				st.Prefs.NotifyErrorSound = id
-				syncNotify()
-				st.PatchPreferences(hub, map[string]any{"notifyErrorSound": id})
-			}
-			shared.RowWithReset(
-				"row-notify-error-sound",
-				locales.NotifyErrorSound(),
-				"",
-				func() bool { return errorSound.Get() != def.NotifyErrorSound },
-				func() { commit(def.NotifyErrorSound) },
-				func() {
-					viewSoundPicker(
-						"pref-notify-error-sound",
-						"pref-notify-error-sound-preview",
-						locales.NotifyErrorSound,
-						errorSound,
-						notifySound.Get,
-						currentVolume,
-						commit,
-						act.PreviewNotificationSound,
-					)
-				},
-			)
-		},
-	}, "")
-
-	shared.Group(locales.NotifySectionSystem(), nil, []func(){
-		func() {
-			shared.Row("row-notify", locales.NotifySystem(), locales.NotifySystemDesc(), func() {
-				ui.Switch(notify, "").Key("pref-notify").Label(locales.NotifySystem()).OnChange(func() {
-					v := notify.Peek()
-					st.Prefs.Notify = v
-					syncNotify()
-					st.PatchPreferences(hub, map[string]any{"notify": v})
-				})
-			})
-		},
-		func() {
-			shared.Row("row-notify-complete", locales.NotifyComplete(), locales.NotifyCompleteDesc(), func() {
-				ui.Switch(notifyComplete, "").Key("pref-notify-complete").Label(locales.NotifyComplete()).OnChange(func() {
-					v := notifyComplete.Peek()
-					st.Prefs.NotifyComplete = v
-					syncNotify()
-					st.PatchPreferences(hub, map[string]any{"notifyComplete": v})
-				})
-			})
-		},
-		func() {
-			shared.Row("row-notify-input", locales.NotifyInput(), locales.NotifyInputDesc(), func() {
-				ui.Switch(notifyInput, "").Key("pref-notify-input").Label(locales.NotifyInput()).OnChange(func() {
-					v := notifyInput.Peek()
-					st.Prefs.NotifyInput = v
-					syncNotify()
-					st.PatchPreferences(hub, map[string]any{"notifyInput": v})
-				})
-			})
-		},
-		func() {
-			shared.Row("row-notify-error", locales.NotifyError(), locales.NotifyErrorDesc(), func() {
-				ui.Switch(notifyError, "").Key("pref-notify-error").Label(locales.NotifyError()).OnChange(func() {
-					v := notifyError.Peek()
-					st.Prefs.NotifyError = v
-					syncNotify()
-					st.PatchPreferences(hub, map[string]any{"notifyError": v})
-				})
-			})
 		},
 	}, "")
 }

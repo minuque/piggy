@@ -10402,30 +10402,6 @@ func (msgs Messages) PiInvalidNumber() string {
 	return Catalog.Format(msgs.locale, "piInvalidNumber", nil)
 }
 
-// GeneralNotify says "Completion notifications"
-// in the language the app shows.
-func GeneralNotify() string {
-	return Catalog.Say("generalNotify", nil)
-}
-
-// GeneralNotify says "Completion notifications"
-// in the language of msgs.
-func (msgs Messages) GeneralNotify() string {
-	return Catalog.Format(msgs.locale, "generalNotify", nil)
-}
-
-// GeneralNotifyDesc says "Send a system notification when a turn finishes or needs confirmation"
-// in the language the app shows.
-func GeneralNotifyDesc() string {
-	return Catalog.Say("generalNotifyDesc", nil)
-}
-
-// GeneralNotifyDesc says "Send a system notification when a turn finishes or needs confirmation"
-// in the language of msgs.
-func (msgs Messages) GeneralNotifyDesc() string {
-	return Catalog.Format(msgs.locale, "generalNotifyDesc", nil)
-}
-
 // GeneralComposerRichText says "Rich text composer"
 // in the language the app shows.
 func GeneralComposerRichText() string {
@@ -10462,13 +10438,13 @@ func (msgs Messages) GeneralMetrics() string {
 	return Catalog.Format(msgs.locale, "generalMetrics", nil)
 }
 
-// GeneralMetricsDesc says "Show the Go heap and frame time in the top bar"
+// GeneralMetricsDesc says "Show memory and frame time in the top bar"
 // in the language the app shows.
 func GeneralMetricsDesc() string {
 	return Catalog.Say("generalMetricsDesc", nil)
 }
 
-// GeneralMetricsDesc says "Show the Go heap and frame time in the top bar"
+// GeneralMetricsDesc says "Show memory and frame time in the top bar"
 // in the language of msgs.
 func (msgs Messages) GeneralMetricsDesc() string {
 	return Catalog.Format(msgs.locale, "generalMetricsDesc", nil)
@@ -10484,6 +10460,18 @@ func GeneralPrefs() string {
 // in the language of msgs.
 func (msgs Messages) GeneralPrefs() string {
 	return Catalog.Format(msgs.locale, "generalPrefs", nil)
+}
+
+// GeneralDiagnostics says "Diagnostics"
+// in the language the app shows.
+func GeneralDiagnostics() string {
+	return Catalog.Say("generalDiagnostics", nil)
+}
+
+// GeneralDiagnostics says "Diagnostics"
+// in the language of msgs.
+func (msgs Messages) GeneralDiagnostics() string {
+	return Catalog.Format(msgs.locale, "generalDiagnostics", nil)
 }
 
 // ProvidersTitle says "Providers"
@@ -11710,40 +11698,52 @@ func (msgs Messages) AppearancePreview() string {
 	return Catalog.Format(msgs.locale, "appearancePreview", nil)
 }
 
-// AppearancePreviewHeading says "Conversation layout and interface text"
+// AppearancePreviewUser says "Change `uiPx` to 14 and run the tests again"
 // in the language the app shows.
-func AppearancePreviewHeading() string {
-	return Catalog.Say("appearancePreviewHeading", nil)
+func AppearancePreviewUser() string {
+	return Catalog.Say("appearancePreviewUser", nil)
 }
 
-// AppearancePreviewHeading says "Conversation layout and interface text"
+// AppearancePreviewUser says "Change `uiPx` to 14 and run the tests again"
 // in the language of msgs.
-func (msgs Messages) AppearancePreviewHeading() string {
-	return Catalog.Format(msgs.locale, "appearancePreviewHeading", nil)
+func (msgs Messages) AppearancePreviewUser() string {
+	return Catalog.Format(msgs.locale, "appearancePreviewUser", nil)
 }
 
-// AppearancePreviewBody says "The quick brown fox jumps over 0123456789. 敏捷的棕色狐狸。Change the Markdown font, size and line height abo…"
+// AppearancePreviewThought says "Thought for 4s"
+// in the language the app shows.
+func AppearancePreviewThought() string {
+	return Catalog.Say("appearancePreviewThought", nil)
+}
+
+// AppearancePreviewThought says "Thought for 4s"
+// in the language of msgs.
+func (msgs Messages) AppearancePreviewThought() string {
+	return Catalog.Format(msgs.locale, "appearancePreviewThought", nil)
+}
+
+// AppearancePreviewTool says "Edit theme.go"
+// in the language the app shows.
+func AppearancePreviewTool() string {
+	return Catalog.Say("appearancePreviewTool", nil)
+}
+
+// AppearancePreviewTool says "Edit theme.go"
+// in the language of msgs.
+func (msgs Messages) AppearancePreviewTool() string {
+	return Catalog.Format(msgs.locale, "appearancePreviewTool", nil)
+}
+
+// AppearancePreviewBody says "Size went from `13px` to `14px` and **line height follows**. See [DESIGN.md](DESIGN.md).\n\n- English and 中文, 01234…"
 // in the language the app shows.
 func AppearancePreviewBody() string {
 	return Catalog.Say("appearancePreviewBody", nil)
 }
 
-// AppearancePreviewBody says "The quick brown fox jumps over 0123456789. 敏捷的棕色狐狸。Change the Markdown font, size and line height abo…"
+// AppearancePreviewBody says "Size went from `13px` to `14px` and **line height follows**. See [DESIGN.md](DESIGN.md).\n\n- English and 中文, 01234…"
 // in the language of msgs.
 func (msgs Messages) AppearancePreviewBody() string {
 	return Catalog.Format(msgs.locale, "appearancePreviewBody", nil)
-}
-
-// AppearancePreviewTools says "Ran 2 commands, edited 1 file"
-// in the language the app shows.
-func AppearancePreviewTools() string {
-	return Catalog.Say("appearancePreviewTools", nil)
-}
-
-// AppearancePreviewTools says "Ran 2 commands, edited 1 file"
-// in the language of msgs.
-func (msgs Messages) AppearancePreviewTools() string {
-	return Catalog.Format(msgs.locale, "appearancePreviewTools", nil)
 }
 
 // LanguageSystem says "System"
@@ -11768,18 +11768,6 @@ func GeneralLanguage() string {
 // in the language of msgs.
 func (msgs Messages) GeneralLanguage() string {
 	return Catalog.Format(msgs.locale, "generalLanguage", nil)
-}
-
-// GeneralLanguageDesc says "Language of the interface. System uses the language of your computer"
-// in the language the app shows.
-func GeneralLanguageDesc() string {
-	return Catalog.Say("generalLanguageDesc", nil)
-}
-
-// GeneralLanguageDesc says "Language of the interface. System uses the language of your computer"
-// in the language of msgs.
-func (msgs Messages) GeneralLanguageDesc() string {
-	return Catalog.Format(msgs.locale, "generalLanguageDesc", nil)
 }
 
 // SidebarSearchProjects says "Search projects..."
@@ -13666,100 +13654,88 @@ func (msgs Messages) SettingsTabNotifications() string {
 	return Catalog.Format(msgs.locale, "settingsTabNotifications", nil)
 }
 
-// NotifySystem says "System notifications"
+// NotifySession says "Session notifications"
+// in the language the app shows.
+func NotifySession() string {
+	return Catalog.Say("notifySession", nil)
+}
+
+// NotifySession says "Session notifications"
+// in the language of msgs.
+func (msgs Messages) NotifySession() string {
+	return Catalog.Format(msgs.locale, "notifySession", nil)
+}
+
+// NotifySessionDesc says "Tell you when a session finishes, needs input or fails"
+// in the language the app shows.
+func NotifySessionDesc() string {
+	return Catalog.Say("notifySessionDesc", nil)
+}
+
+// NotifySessionDesc says "Tell you when a session finishes, needs input or fails"
+// in the language of msgs.
+func (msgs Messages) NotifySessionDesc() string {
+	return Catalog.Format(msgs.locale, "notifySessionDesc", nil)
+}
+
+// NotifySystem says "Native system notifications"
 // in the language the app shows.
 func NotifySystem() string {
 	return Catalog.Say("notifySystem", nil)
 }
 
-// NotifySystem says "System notifications"
+// NotifySystem says "Native system notifications"
 // in the language of msgs.
 func (msgs Messages) NotifySystem() string {
 	return Catalog.Format(msgs.locale, "notifySystem", nil)
 }
 
-// NotifySystemDesc says "Controls desktop OS notifications; in-app prompts are unaffected"
+// NotifySystemDesc says "Show a system notification when the window is in the background"
 // in the language the app shows.
 func NotifySystemDesc() string {
 	return Catalog.Say("notifySystemDesc", nil)
 }
 
-// NotifySystemDesc says "Controls desktop OS notifications; in-app prompts are unaffected"
+// NotifySystemDesc says "Show a system notification when the window is in the background"
 // in the language of msgs.
 func (msgs Messages) NotifySystemDesc() string {
 	return Catalog.Format(msgs.locale, "notifySystemDesc", nil)
 }
 
-// NotifyComplete says "Turn finished"
+// NotifyComplete says "Session finished"
 // in the language the app shows.
 func NotifyComplete() string {
 	return Catalog.Say("notifyComplete", nil)
 }
 
-// NotifyComplete says "Turn finished"
+// NotifyComplete says "Session finished"
 // in the language of msgs.
 func (msgs Messages) NotifyComplete() string {
 	return Catalog.Format(msgs.locale, "notifyComplete", nil)
 }
 
-// NotifyCompleteDesc says "Send a desktop notification when a background turn finishes"
-// in the language the app shows.
-func NotifyCompleteDesc() string {
-	return Catalog.Say("notifyCompleteDesc", nil)
-}
-
-// NotifyCompleteDesc says "Send a desktop notification when a background turn finishes"
-// in the language of msgs.
-func (msgs Messages) NotifyCompleteDesc() string {
-	return Catalog.Format(msgs.locale, "notifyCompleteDesc", nil)
-}
-
-// NotifyInput says "Waiting for input"
+// NotifyInput says "Waiting for you"
 // in the language the app shows.
 func NotifyInput() string {
 	return Catalog.Say("notifyInput", nil)
 }
 
-// NotifyInput says "Waiting for input"
+// NotifyInput says "Waiting for you"
 // in the language of msgs.
 func (msgs Messages) NotifyInput() string {
 	return Catalog.Format(msgs.locale, "notifyInput", nil)
 }
 
-// NotifyInputDesc says "Notify when a session asks a question or waits for confirmation"
-// in the language the app shows.
-func NotifyInputDesc() string {
-	return Catalog.Say("notifyInputDesc", nil)
-}
-
-// NotifyInputDesc says "Notify when a session asks a question or waits for confirmation"
-// in the language of msgs.
-func (msgs Messages) NotifyInputDesc() string {
-	return Catalog.Format(msgs.locale, "notifyInputDesc", nil)
-}
-
-// NotifyError says "Errors and disconnects"
+// NotifyError says "Error or disconnect"
 // in the language the app shows.
 func NotifyError() string {
 	return Catalog.Say("notifyError", nil)
 }
 
-// NotifyError says "Errors and disconnects"
+// NotifyError says "Error or disconnect"
 // in the language of msgs.
 func (msgs Messages) NotifyError() string {
 	return Catalog.Format(msgs.locale, "notifyError", nil)
-}
-
-// NotifyErrorDesc says "Notify when a turn fails or the gateway disconnects"
-// in the language the app shows.
-func NotifyErrorDesc() string {
-	return Catalog.Say("notifyErrorDesc", nil)
-}
-
-// NotifyErrorDesc says "Notify when a turn fails or the gateway disconnects"
-// in the language of msgs.
-func (msgs Messages) NotifyErrorDesc() string {
-	return Catalog.Format(msgs.locale, "notifyErrorDesc", nil)
 }
 
 // NotifyTestAction says "Send test"
@@ -13870,100 +13846,64 @@ func (msgs Messages) NotifyView() string {
 	return Catalog.Format(msgs.locale, "notifyView", nil)
 }
 
-// NotifySectionInApp says "In-app notifications"
+// NotifySectionInApp says "In app"
 // in the language the app shows.
 func NotifySectionInApp() string {
 	return Catalog.Say("notifySectionInApp", nil)
 }
 
-// NotifySectionInApp says "In-app notifications"
+// NotifySectionInApp says "In app"
 // in the language of msgs.
 func (msgs Messages) NotifySectionInApp() string {
 	return Catalog.Format(msgs.locale, "notifySectionInApp", nil)
 }
 
-// NotifySectionSounds says "Sounds"
+// NotifySectionEvents says "Events"
 // in the language the app shows.
-func NotifySectionSounds() string {
-	return Catalog.Say("notifySectionSounds", nil)
+func NotifySectionEvents() string {
+	return Catalog.Say("notifySectionEvents", nil)
 }
 
-// NotifySectionSounds says "Sounds"
+// NotifySectionEvents says "Events"
 // in the language of msgs.
-func (msgs Messages) NotifySectionSounds() string {
-	return Catalog.Format(msgs.locale, "notifySectionSounds", nil)
+func (msgs Messages) NotifySectionEvents() string {
+	return Catalog.Format(msgs.locale, "notifySectionEvents", nil)
 }
 
-// NotifySectionSystem says "System notifications"
-// in the language the app shows.
-func NotifySectionSystem() string {
-	return Catalog.Say("notifySectionSystem", nil)
-}
-
-// NotifySectionSystem says "System notifications"
-// in the language of msgs.
-func (msgs Messages) NotifySectionSystem() string {
-	return Catalog.Format(msgs.locale, "notifySectionSystem", nil)
-}
-
-// NotifySessionPos says "Session notice position"
+// NotifySessionPos says "Session card position"
 // in the language the app shows.
 func NotifySessionPos() string {
 	return Catalog.Say("notifySessionPos", nil)
 }
 
-// NotifySessionPos says "Session notice position"
+// NotifySessionPos says "Session card position"
 // in the language of msgs.
 func (msgs Messages) NotifySessionPos() string {
 	return Catalog.Format(msgs.locale, "notifySessionPos", nil)
 }
 
-// NotifySessionPosDesc says "Where persistent cards appear when background sessions finish, wait, or fail"
-// in the language the app shows.
-func NotifySessionPosDesc() string {
-	return Catalog.Say("notifySessionPosDesc", nil)
-}
-
-// NotifySessionPosDesc says "Where persistent cards appear when background sessions finish, wait, or fail"
-// in the language of msgs.
-func (msgs Messages) NotifySessionPosDesc() string {
-	return Catalog.Format(msgs.locale, "notifySessionPosDesc", nil)
-}
-
-// NotifyToastPos says "General toast position"
+// NotifyToastPos says "Brief notice position"
 // in the language the app shows.
 func NotifyToastPos() string {
 	return Catalog.Say("notifyToastPos", nil)
 }
 
-// NotifyToastPos says "General toast position"
+// NotifyToastPos says "Brief notice position"
 // in the language of msgs.
 func (msgs Messages) NotifyToastPos() string {
 	return Catalog.Format(msgs.locale, "notifyToastPos", nil)
 }
 
-// NotifyToastPosDesc says "Where brief status banners appear, such as save and copy confirmations"
+// NotifyToastPosDesc says "Saves, copies and the like. Not affected by session notifications"
 // in the language the app shows.
 func NotifyToastPosDesc() string {
 	return Catalog.Say("notifyToastPosDesc", nil)
 }
 
-// NotifyToastPosDesc says "Where brief status banners appear, such as save and copy confirmations"
+// NotifyToastPosDesc says "Saves, copies and the like. Not affected by session notifications"
 // in the language of msgs.
 func (msgs Messages) NotifyToastPosDesc() string {
 	return Catalog.Format(msgs.locale, "notifyToastPosDesc", nil)
-}
-
-// NotifyTestRowDesc says "Preview notification positions, sound, and system alert"
-// in the language the app shows.
-func NotifyTestRowDesc() string {
-	return Catalog.Say("notifyTestRowDesc", nil)
-}
-
-// NotifyTestRowDesc says "Preview notification positions, sound, and system alert"
-// in the language of msgs.
-func (msgs Messages) NotifyTestRowDesc() string {
-	return Catalog.Format(msgs.locale, "notifyTestRowDesc", nil)
 }
 
 // NotifyPosTopLeft says "Top left"
@@ -14038,49 +13978,49 @@ func (msgs Messages) NotifyPosBottomRight() string {
 	return Catalog.Format(msgs.locale, "notifyPosBottomRight", nil)
 }
 
-// NotifyPosOccupiedBySession says "In use by session notices"
+// NotifyPosOccupiedBySession says "In use by session cards"
 // in the language the app shows.
 func NotifyPosOccupiedBySession() string {
 	return Catalog.Say("notifyPosOccupiedBySession", nil)
 }
 
-// NotifyPosOccupiedBySession says "In use by session notices"
+// NotifyPosOccupiedBySession says "In use by session cards"
 // in the language of msgs.
 func (msgs Messages) NotifyPosOccupiedBySession() string {
 	return Catalog.Format(msgs.locale, "notifyPosOccupiedBySession", nil)
 }
 
-// NotifyPosOccupiedByToast says "In use by general toasts"
+// NotifyPosOccupiedByToast says "In use by brief notices"
 // in the language the app shows.
 func NotifyPosOccupiedByToast() string {
 	return Catalog.Say("notifyPosOccupiedByToast", nil)
 }
 
-// NotifyPosOccupiedByToast says "In use by general toasts"
+// NotifyPosOccupiedByToast says "In use by brief notices"
 // in the language of msgs.
 func (msgs Messages) NotifyPosOccupiedByToast() string {
 	return Catalog.Format(msgs.locale, "notifyPosOccupiedByToast", nil)
 }
 
-// NotifySoundEnable says "Play notification sounds"
+// NotifySoundEnable says "Sound"
 // in the language the app shows.
 func NotifySoundEnable() string {
 	return Catalog.Say("notifySoundEnable", nil)
 }
 
-// NotifySoundEnable says "Play notification sounds"
+// NotifySoundEnable says "Sound"
 // in the language of msgs.
 func (msgs Messages) NotifySoundEnable() string {
 	return Catalog.Format(msgs.locale, "notifySoundEnable", nil)
 }
 
-// NotifySoundEnableDesc says "Play a chime when an in-app session notice appears while the window is focused"
+// NotifySoundEnableDesc says "Plays along with session cards"
 // in the language the app shows.
 func NotifySoundEnableDesc() string {
 	return Catalog.Say("notifySoundEnableDesc", nil)
 }
 
-// NotifySoundEnableDesc says "Play a chime when an in-app session notice appears while the window is focused"
+// NotifySoundEnableDesc says "Plays along with session cards"
 // in the language of msgs.
 func (msgs Messages) NotifySoundEnableDesc() string {
 	return Catalog.Format(msgs.locale, "notifySoundEnableDesc", nil)
@@ -14096,18 +14036,6 @@ func NotifyVolume() string {
 // in the language of msgs.
 func (msgs Messages) NotifyVolume() string {
 	return Catalog.Format(msgs.locale, "notifyVolume", nil)
-}
-
-// NotifyVolumeDesc says "Applies to in-app notification chimes and previews"
-// in the language the app shows.
-func NotifyVolumeDesc() string {
-	return Catalog.Say("notifyVolumeDesc", nil)
-}
-
-// NotifyVolumeDesc says "Applies to in-app notification chimes and previews"
-// in the language of msgs.
-func (msgs Messages) NotifyVolumeDesc() string {
-	return Catalog.Format(msgs.locale, "notifyVolumeDesc", nil)
 }
 
 // NotifyCompleteSound says "Turn finished sound"

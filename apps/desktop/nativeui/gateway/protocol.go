@@ -379,6 +379,7 @@ type UserPreferences struct {
 	Contrast              int                    `json:"contrast,omitempty"`
 	Locale                string                 `json:"locale,omitempty"`
 	ChatMaxWidth          int                    `json:"chatMaxWidth"`
+	SessionNotify         bool                   `json:"sessionNotify"`
 	Notify                bool                   `json:"notify"`
 	NotifyComplete        bool                   `json:"notifyComplete"`
 	NotifyInput           bool                   `json:"notifyInput"`

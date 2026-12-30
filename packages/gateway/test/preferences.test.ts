@@ -284,6 +284,19 @@ describe("preferences 接口", () => {
     expect(repaired.preferences.notifyToastPosition).toBe("top-right")
   })
 
+  it("旧文件没有会话通知总开关时按开启处理，关掉后能落盘", async () => {
+    const { base, piggyHome } = await startGateway()
+
+    await writeFile(join(piggyHome, "preferences.json"), JSON.stringify({ notify: false }))
+    const old = (await (await request(base, "/api/v1/platform/preferences")).json()) as {
+      preferences: UserPreferences
+    }
+    expect(old.preferences.sessionNotify).toBe(true)
+    expect(old.preferences.notify).toBe(false)
+
+    expect((await patchPreferences(base, { sessionNotify: false })).sessionNotify).toBe(false)
+  })
+
   it("损坏的 JSON 拒绝覆写并保留原文件", async () => {
     const { base, piggyHome } = await startGateway()
     const file = join(piggyHome, "preferences.json")

@@ -106,6 +106,7 @@ export interface UserPreferences {
   contrast: number
   locale: UserLocale
   chatMaxWidth: UserChatMaxWidth
+  sessionNotify: boolean
   notify: boolean
   notifyComplete: boolean
   notifyInput: boolean
