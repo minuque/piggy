@@ -50,7 +50,12 @@ export interface ProviderView {
   authHeader?: boolean
   compat?: { thinkingFormat?: string }
   capabilities: { apiKey: boolean; oauth: boolean; ambient: boolean }
-  status: { configured: boolean; source: ProviderSource | null; hint: string | null }
+  status: {
+    configured: boolean
+    source: ProviderSource | null
+    hint: string | null
+    label?: string
+  }
   models: ProviderModelView[]
 }
 
@@ -72,6 +77,28 @@ export interface ProviderTestResult {
   latencyMs?: number
   message?: string
 }
+
+export interface ProviderProbeInput {
+  providerId?: string
+  baseUrl: string
+  api: string
+  apiKey?: string
+  headers?: Record<string, string> | null
+  authHeader?: boolean
+}
+
+export type ProviderProbeFailure =
+  | "unsupported"
+  | "invalid_url"
+  | "auth"
+  | "http"
+  | "timeout"
+  | "network"
+  | "bad_response"
+
+export type ProviderProbeResult =
+  | { ok: true; models: string[] }
+  | { ok: false; reason: ProviderProbeFailure; status?: number }
 
 export interface ModelParamsPatch {
   thinkingLevel?: ThinkingLevel | null

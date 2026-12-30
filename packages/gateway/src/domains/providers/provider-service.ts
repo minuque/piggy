@@ -8,12 +8,15 @@ import type {
   ModelMetadata,
   ModelParamsPatch,
   ProviderListResponse,
+  ProviderProbeInput,
+  ProviderProbeResult,
   ProviderTestResult,
   ThinkingLevel,
 } from "@piggy/protocol"
 
 import { toModelMetadata } from "./model-metadata.js"
 import { ModelsConfigError, ProviderConfigStore } from "./models-config.js"
+import { probeModels } from "./model-probe.js"
 import { patchModelCompactionOverride, PI_SETTINGS_DEFAULTS } from "../extensions/index.js"
 import {
   applyRequestConfig,
@@ -184,6 +187,24 @@ export class ProviderService {
     } catch (error) {
       return { ok: false, message: errorText(error) }
     }
+  }
+
+  async probeModels(input: ProviderProbeInput): Promise<ProviderProbeResult> {
+    const apiKey = input.apiKey?.trim() || (await this.savedKey(input))
+    return probeModels({ ...input, ...(apiKey ? { apiKey } : {}) })
+  }
+
+  private async savedKey(input: ProviderProbeInput): Promise<string | undefined> {
+    if (!input.providerId) return undefined
+    const runtime = await this.runtime()
+    const trim = (url: string | undefined) => url?.trim().replace(/\/+$/, "")
+
+    if (trim(runtime.getProvider(input.providerId)?.baseUrl) !== trim(input.baseUrl)) {
+      return undefined
+    }
+
+    const resolved = await runtime.getAuth(input.providerId).catch(() => undefined)
+    return resolved?.auth.apiKey
   }
 
   async updateModelParams(

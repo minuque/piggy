@@ -55,8 +55,16 @@ type ProviderItem struct {
 		Configured bool    `json:"configured"`
 		Source     *string `json:"source"`
 		Hint       *string `json:"hint"`
+		Label      string  `json:"label,omitempty"`
 	} `json:"status"`
 	Models []ProviderModelItem `json:"models"`
+}
+
+type ProviderProbePayload struct {
+	OK     bool     `json:"ok"`
+	Models []string `json:"models"`
+	Reason string   `json:"reason"`
+	Status int      `json:"status"`
 }
 
 type ProviderListPayload struct {

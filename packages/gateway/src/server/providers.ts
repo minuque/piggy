@@ -68,6 +68,25 @@ const providerRoutes = {
     return ctx.deps.providers.testConnection(providerId, modelId)
   },
 
+  "POST /api/v1/platform/providers/probe-models": async (ctx) => {
+    const payload = await ctx.json()
+    const { providerId, baseUrl, api, apiKey } = payload
+
+    if (typeof baseUrl !== "string" || !baseUrl || typeof api !== "string" || !api) {
+      throw new HttpError(400, "INVALID_REQUEST")
+    }
+
+    const { headers, authHeader } = requestConfigOf(payload)
+    return ctx.deps.providers.probeModels({
+      baseUrl,
+      api,
+      ...(typeof providerId === "string" && providerId ? { providerId } : {}),
+      ...(typeof apiKey === "string" && apiKey ? { apiKey } : {}),
+      ...(headers ? { headers } : {}),
+      ...(authHeader !== undefined ? { authHeader } : {}),
+    })
+  },
+
   "GET /api/v1/platform/providers/login/:loginId/events": async ({ res, url, params, deps }) => {
     const { loginId } = params
 

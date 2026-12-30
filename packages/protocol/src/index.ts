@@ -267,6 +267,9 @@ export type {
   ProviderListResponse,
   ProviderModelView,
   ProviderSource,
+  ProviderProbeFailure,
+  ProviderProbeInput,
+  ProviderProbeResult,
   ProviderTestResult,
   ProviderView,
 } from "./provider.js"
