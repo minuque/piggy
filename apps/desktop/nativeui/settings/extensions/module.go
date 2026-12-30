@@ -42,16 +42,14 @@ func resetAllDetails(st *State) {
 
 func ExtensionsModule(host *shared.Host, st *State) shared.TabModule {
 	st.Host = host
-	globalScope := func() string { return locales.SettingsScopeAllGlobal() }
 	return shared.TabModule{
-		Key:           "extensions",
-		Icon:          "memory-card",
-		Label:         locales.SettingsTabExtensions,
-		Scoped:        true,
-		ScopeAllLabel: globalScope,
-		Layout:        shared.PaneFull,
-		PaneKey:       "settings-extensions-pane",
-		Entries:       func() []shared.SettingEntry { return extensionEntries() },
+		Key:     "extensions",
+		Icon:    "memory-card",
+		Label:   locales.SettingsTabExtensions,
+		Scoped:  true,
+		Layout:  shared.PaneFull,
+		PaneKey: "settings-extensions-pane",
+		Entries: func() []shared.SettingEntry { return extensionEntries() },
 		HeaderTitle: func(ts *theme.ThemeState, hub *session.Hub, act shared.Actions) bool {
 			if st.ExtensionsUI == nil {
 				return false
@@ -76,7 +74,7 @@ func ExtensionsModule(host *shared.Host, st *State) shared.TabModule {
 			})
 			return true
 		},
-		HeaderSuffix: shared.ScopeHeaderSuffix(host, globalScope),
+		HeaderSuffix: shared.ScopeHeaderSuffix(host),
 		HeaderActions: func(ts *theme.ThemeState, hub *session.Hub, act shared.Actions) {
 			viewExtensionsTopActions(st, hub, act)
 		},
@@ -120,16 +118,14 @@ func ExtensionsModule(host *shared.Host, st *State) shared.TabModule {
 
 func SkillsModule(host *shared.Host, st *State) shared.TabModule {
 	st.Host = host
-	globalScope := func() string { return locales.SettingsScopeAllGlobal() }
 	return shared.TabModule{
-		Key:           "skills",
-		Icon:          "zap",
-		Label:         locales.SettingsTabSkills,
-		Scoped:        true,
-		ScopeAllLabel: globalScope,
-		Layout:        shared.PaneFull,
-		PaneKey:       "settings-skills-pane",
-		Keywords:      []string{"skill", "folder", "技能", "目录"},
+		Key:      "skills",
+		Icon:     "zap",
+		Label:    locales.SettingsTabSkills,
+		Scoped:   true,
+		Layout:   shared.PaneFull,
+		PaneKey:  "settings-skills-pane",
+		Keywords: []string{"skill", "folder", "技能", "目录"},
 		HeaderTitle: func(ts *theme.ThemeState, hub *session.Hub, act shared.Actions) bool {
 			if st.SkillsUI == nil {
 				return false
@@ -155,7 +151,7 @@ func SkillsModule(host *shared.Host, st *State) shared.TabModule {
 			})
 			return true
 		},
-		HeaderSuffix: shared.ScopeHeaderSuffix(host, globalScope),
+		HeaderSuffix: shared.ScopeHeaderSuffix(host),
 		HeaderActions: func(ts *theme.ThemeState, hub *session.Hub, act shared.Actions) {
 			viewSkillsTopActions(st, hub)
 		},
@@ -188,16 +184,14 @@ func SkillsModule(host *shared.Host, st *State) shared.TabModule {
 
 func PromptsModule(host *shared.Host, st *State) shared.TabModule {
 	st.Host = host
-	globalScope := func() string { return locales.SettingsScopeAllGlobal() }
 	return shared.TabModule{
-		Key:           "prompts",
-		Icon:          "file-text",
-		Label:         locales.SettingsTabPrompts,
-		Scoped:        true,
-		ScopeAllLabel: globalScope,
-		Layout:        shared.PaneFull,
-		PaneKey:       "settings-prompts-pane",
-		Keywords:      []string{"prompt", "command", "提示词", "新建提示词", "命令"},
+		Key:      "prompts",
+		Icon:     "file-text",
+		Label:    locales.SettingsTabPrompts,
+		Scoped:   true,
+		Layout:   shared.PaneFull,
+		PaneKey:  "settings-prompts-pane",
+		Keywords: []string{"prompt", "command", "提示词", "新建提示词", "命令"},
 		HeaderTitle: func(ts *theme.ThemeState, hub *session.Hub, act shared.Actions) bool {
 			if st.PromptsUI == nil {
 				return false
@@ -223,7 +217,7 @@ func PromptsModule(host *shared.Host, st *State) shared.TabModule {
 			})
 			return true
 		},
-		HeaderSuffix: shared.ScopeHeaderSuffix(host, globalScope),
+		HeaderSuffix: shared.ScopeHeaderSuffix(host),
 		HeaderActions: func(ts *theme.ThemeState, hub *session.Hub, act shared.Actions) {
 			viewPromptsTopActions(st, hub)
 		},

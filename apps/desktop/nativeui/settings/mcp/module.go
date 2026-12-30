@@ -14,16 +14,14 @@ import (
 
 func Module(host *shared.Host, st *State) shared.TabModule {
 	st.Host = host
-	globalScope := func() string { return locales.SettingsScopeAllGlobal() }
 	return shared.TabModule{
-		Key:           "mcp",
-		Icon:          "wrench",
-		Label:         locales.SettingsTabMcp,
-		Scoped:        true,
-		ScopeAllLabel: globalScope,
-		Layout:        shared.PaneSplit,
-		PaneKey:       "settings-mcp-pane",
-		HeaderSuffix:  shared.ScopeHeaderSuffix(host, globalScope),
+		Key:          "mcp",
+		Icon:         "wrench",
+		Label:        locales.SettingsTabMcp,
+		Scoped:       true,
+		Layout:       shared.PaneSplit,
+		PaneKey:      "settings-mcp-pane",
+		HeaderSuffix: shared.ScopeHeaderSuffix(host),
 		Load: func(hub *session.Hub, scope string, quiet bool) {
 			if hub.Client == nil {
 				return

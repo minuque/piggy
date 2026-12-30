@@ -139,7 +139,7 @@ func viewNav(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, mod
 	material := theme.GlassMaterial(ts)
 	ui.Column().Style(s.Width(232), s.Height(s.Fill), s.Padding(theme.Space4, 0, theme.Space3, 0), s.Gap(theme.Space1)).Children(func() {
 		ui.Box().Style(s.Width(s.Fill), s.Padding(0, theme.Space3, theme.Space2, theme.Space3), s.NoShrink(true)).Children(func() {
-			kit.SearchField(st.NavQuery, locales.CommonSearch(), "settings-search").Style(s.Width(s.Fill))
+			kit.SearchField(st.NavQuery, locales.SettingsSearch(), "settings-search").Style(s.Width(s.Fill))
 		})
 		searching := func() bool { return strings.TrimSpace(st.NavQuery.Get()) != "" }
 		noMatch := func() bool { return searching() && len(searchNav(modules, st.NavQuery.Get())) == 0 }

@@ -32,18 +32,9 @@ func ProjectsList(hub *session.Hub, act Actions) []session.ProjectItem {
 	return session.KnownProjects(hub, nil)
 }
 
-func HeaderSlash(ts *theme.ThemeState) {
-	ui.Text("/").Style(theme.Text(theme.TextXL), s.TextColor(s.Palette.TextMuted), s.Padding(0, theme.SpaceHalf))
-}
-
-func ScopeHeaderSuffix(host *Host, allLabel func() string) func(*theme.ThemeState, *session.Hub, Actions) {
-	return func(ts *theme.ThemeState, hub *session.Hub, act Actions) {
-		HeaderSlash(ts)
-		label := locales.SettingsScopeAllGlobal()
-		if allLabel != nil {
-			label = allLabel()
-		}
-		ViewScopePicker(ts, host, hub, act, label)
+func ScopeHeaderSuffix(host *Host) func(*theme.ThemeState, *session.Hub, Actions) {
+	return func(_ *theme.ThemeState, hub *session.Hub, act Actions) {
+		viewScopePicker(host, hub, act)
 	}
 }
 
@@ -85,10 +76,14 @@ func TogglePinnedProject(host *Host, hub *session.Hub, act Actions, cwd string) 
 	}
 }
 
-func ViewScopePicker(ts *theme.ThemeState, host *Host, hub *session.Hub, act Actions, allLabel string) {
+func viewScopePicker(host *Host, hub *session.Hub, act Actions) {
+	allLabel := locales.SettingsScopeAllProjects()
 	trigger := ui.ButtonBase().Key("settings-scope").Label(locales.SettingsScopeAppliesTo()).Style(
 		s.Padding(theme.Space1, theme.Space2),
+		s.Margin(0, 0, 0, theme.Space2),
 		s.Radius(theme.RadiusSM),
+		s.BorderWidth(1),
+		s.BorderColor(s.Palette.Border),
 		s.Gap(theme.Space2),
 		s.Align(s.Center),
 		s.Cursor(s.CursorPointer),
@@ -108,11 +103,11 @@ func ViewScopePicker(ts *theme.ThemeState, host *Host, hub *session.Hub, act Act
 			host.PrefsRev.Get()
 			label := allLabel
 			if cwd != "" {
-				theme.ProjectIcon(ProjectIconSpec(host, cwd), false, theme.IconMD).Style(theme.TextIcon(theme.TextXL))
+				theme.ProjectIcon(ProjectIconSpec(host, cwd), false, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
 				label = session.ProjectName(cwd)
 			}
-			ui.Text(label).Style(theme.Text(theme.TextXL), s.FontWeight(theme.WeightSemibold))
-			theme.StaticIcon("chevron-down", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextXL))
+			ui.Text(label).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium))
+			theme.StaticIcon("chevron-down", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
 		})
 	})
 

@@ -29,7 +29,6 @@ type TabModule struct {
 	Keywords      []string
 	Entries       func() []SettingEntry
 	Scoped        bool
-	ScopeAllLabel func() string
 	Layout        PaneLayout
 	PaneKey       string
 	NavBadge      func(ts *theme.ThemeState, act Actions) (s.Color, bool)

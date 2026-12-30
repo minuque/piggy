@@ -12502,16 +12502,16 @@ func (msgs Messages) SettingsScopeAppliesTo() string {
 	return Catalog.Format(msgs.locale, "settingsScopeAppliesTo", nil)
 }
 
-// SettingsScopeAllGlobal says "All projects (Global)"
+// SettingsSearch says "Search settings"
 // in the language the app shows.
-func SettingsScopeAllGlobal() string {
-	return Catalog.Say("settingsScopeAllGlobal", nil)
+func SettingsSearch() string {
+	return Catalog.Say("settingsSearch", nil)
 }
 
-// SettingsScopeAllGlobal says "All projects (Global)"
+// SettingsSearch says "Search settings"
 // in the language of msgs.
-func (msgs Messages) SettingsScopeAllGlobal() string {
-	return Catalog.Format(msgs.locale, "settingsScopeAllGlobal", nil)
+func (msgs Messages) SettingsSearch() string {
+	return Catalog.Format(msgs.locale, "settingsSearch", nil)
 }
 
 // SettingsScopeAllProjects says "All projects"

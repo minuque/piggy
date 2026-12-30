@@ -1546,7 +1546,7 @@
   },
   "settingsTabProjects": "Projects",
   "settingsScopeAppliesTo": "Applies to",
-  "settingsScopeAllGlobal": "All projects (Global)",
+  "settingsSearch": "Search settings",
   "settingsScopeAllProjects": "All projects",
   "settingsBackAllProjects": "All projects",
   "projectsEmpty": "No project directories yet",
