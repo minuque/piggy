@@ -104,4 +104,23 @@ describe("repo-rules", () => {
     assert.match(problems[0], /^README\.md: 最低 Pi 版本是 1\.6\.0/)
     assert.match(problems[1], /^README\.en\.md: 最低 Pi 版本是 空/)
   })
+
+  it("拦截 verify-ui 过期的 KIT_SCENARIOS 映射与漏登记的 designlab 页面", () => {
+    const base = {
+      "apps/desktop/nativeui/kit/buttons.go": "package kit\n",
+      "apps/desktop/cmd/designlab/shell.go":
+        'labPage{key: "buttons", group: "操作"}\nlabPage{key: "orphan-page", group: "操作"}\n',
+      "scripts/verify-ui/verify-ui.mjs": [
+        'export const LAB_SHELL_PAGES = new Set(["buttons"])',
+        'const KIT_SCENARIOS = { "buttons.go": ["buttons"], "gone.go": ["buttons"], "bad.go": ["missing"] }',
+      ].join("\n"),
+    }
+
+    const problems = audit(base)
+    assert.equal(problems.length, 4)
+    assert.match(problems[0], /gone\.go.*不存在/)
+    assert.match(problems[1], /bad\.go.*不存在/)
+    assert.match(problems[2], /指向未登记场景 missing/)
+    assert.match(problems[3], /designlab 页面 orphan-page 未登记/)
+  })
 })

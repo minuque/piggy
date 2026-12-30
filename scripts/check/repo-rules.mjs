@@ -12,6 +12,9 @@ const EXACT_VERSION =
 const EXTENSION_DIR_PREFIX = "packages/extensions/src/"
 const EXTENSION_DIAGRAM_REF = /!\[[^\]]*\]\(\.\/diagram\.svg\)/
 const CODEMAP = "docs/CODEMAP.md"
+const VERIFY_UI = "scripts/verify-ui/verify-ui.mjs"
+const DESIGNLAB_SHELL = "apps/desktop/cmd/designlab/shell.go"
+const KIT_DIR = "apps/desktop/nativeui/kit/"
 const DOC_MAX_KB = {
   "AGENTS.md": 3,
   "docs/PRODUCT.md": 4,
@@ -100,6 +103,43 @@ function auditDocs(fileSet, files, read) {
   return problems
 }
 
+function auditVerifyUi(fileSet, files, read) {
+  if (!fileSet.has(VERIFY_UI)) return []
+  const problems = []
+  const src = read(VERIFY_UI)
+  const pagesMatch = src.match(/LAB_SHELL_PAGES\s*=\s*new Set\(\[([\s\S]*?)\]\)/)
+  const pages = new Set(
+    pagesMatch ? [...pagesMatch[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]) : [],
+  )
+  const kitMatch = src.match(/KIT_SCENARIOS\s*=\s*\{([\s\S]*?)\}/)
+  const hasKitDir = files.some((f) => f.startsWith(KIT_DIR))
+  if (kitMatch) {
+    for (const m of kitMatch[1].matchAll(/"([^"]+\.go)"\s*:\s*\[([^\]]*)\]/g)) {
+      const kitFile = m[1]
+      const targets = [...m[2].matchAll(/"([^"]+)"/g)].map((t) => t[1])
+      if (hasKitDir && !fileSet.has(`${KIT_DIR}${kitFile}`)) {
+        problems.push(
+          `${VERIFY_UI}: KIT_SCENARIOS 中的 ${kitFile} 在 ${KIT_DIR} 下不存在，请同步日落或更名`,
+        )
+      }
+      for (const target of targets) {
+        if (pages.size > 0 && !pages.has(target)) {
+          problems.push(`${VERIFY_UI}: KIT_SCENARIOS["${kitFile}"] 指向未登记场景 ${target}`)
+        }
+      }
+    }
+  }
+  if (fileSet.has(DESIGNLAB_SHELL) && pages.size > 0) {
+    const shell = read(DESIGNLAB_SHELL)
+    for (const m of shell.matchAll(/labPage\{key:\s*"([^"]+)"\s*,/g)) {
+      if (!pages.has(m[1])) {
+        problems.push(`${VERIFY_UI}: designlab 页面 ${m[1]} 未登记在 LAB_SHELL_PAGES 中`)
+      }
+    }
+  }
+  return problems
+}
+
 /**
  * @param {{ files: string[], read: (file: string) => string, isDir: (dir: string) => boolean }} repo
  * @returns {string[]}
@@ -177,6 +217,7 @@ export function auditRepo({ files, read }) {
 
   problems.push(...auditMinPiVersion(fileSet, read))
   problems.push(...auditDocs(fileSet, files, read))
+  problems.push(...auditVerifyUi(fileSet, files, read))
 
   return problems
 }
