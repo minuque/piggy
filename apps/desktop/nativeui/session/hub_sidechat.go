@@ -114,13 +114,31 @@ func (h *Hub) SideParentID(id string) string {
 	return s.SideChatParentID
 }
 
+func closesTurnItem(it gateway.TranscriptItem) bool {
+	if it.Role != "assistant" {
+		return false
+	}
+	if it.StopReason == "stop" || it.StopReason == "length" || (it.StopReason == "" && it.Status == "complete") {
+		return !slices.ContainsFunc(it.Content, func(part gateway.ContentPart) bool { return part.Type == "toolCall" })
+	}
+	return false
+}
+
 func (h *Hub) SideInheritedParentTitle(id string) string {
 	parent := h.parent
 	if parent == nil {
 		parent = h
 	}
 	if IsDraftSessionID(id) {
-		return ""
+		parentID := parent.SideParentID(id)
+		p, ok := parent.SessionByID(parentID)
+		if !ok {
+			return ""
+		}
+		if b := parent.PeekBucket(parentID); b != nil && b.HistoryReady && !b.HasMore && !slices.ContainsFunc(b.Items(), closesTurnItem) {
+			return ""
+		}
+		return parent.SessionTitle(p)
 	}
 	meta, ok := parent.sideChat(id)
 	if !ok || meta.SideChatForkEntryID == "" {
