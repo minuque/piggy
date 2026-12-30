@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -25,17 +26,31 @@ import (
 const (
 	tabGeneral = iota
 	tabAppearance
+	tabNotifications
 	tabKeybindings
-	tabCore
 	tabModels
+	tabCore
 	tabExtensions
 	tabMcp
 	tabSkills
 	tabPrompts
 	tabProjects
 	tabArchive
-	tabNotifications
 )
+
+const headerHeight = theme.ControlXL + theme.Space4
+
+func navSectionTitle(tab int) func() string {
+	switch tab {
+	case tabGeneral:
+		return locales.SettingsNavApp
+	case tabModels:
+		return locales.SettingsNavAgent
+	case tabProjects:
+		return locales.SettingsNavWorkspace
+	}
+	return nil
+}
 
 func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	st.Host.ToastFn = act.Toast
@@ -65,87 +80,56 @@ func tabModuleAt(modules []shared.TabModule, tab int) *shared.TabModule {
 	return &modules[tab]
 }
 
-func viewNav(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, modules []shared.TabModule) {
-	material := theme.GlassMaterial(ts)
-	ui.Column().Style(s.Width(232), s.Height(s.Fill), s.Padding(theme.Space4, theme.Space3, theme.Space3, theme.Space3), s.Gap(theme.Space1)).Children(func() {
-		ui.Box().Style(s.Width(s.Fill), s.Padding(0, 0, theme.Space2, 0)).Children(func() {
-			kit.SearchField(st.NavQuery, locales.CommonSearch(), "settings-search").Style(s.Width(s.Fill))
-		})
-		for idx := range modules {
-			i := idx
-			mod := modules[i]
-			lblText := mod.Label()
-			matches := func() bool {
-				return tabMatchesQuery(mod, lblText, st.NavQuery.Get())
-			}
-			isActive := func() bool { return st.Tab.Get() == i }
-			ui.Show(matches, func() {
-				btn := ui.ButtonBase().Key("stab:"+mod.Key).Label(lblText).Style(
-					s.Width(s.Fill),
-					s.Padding(theme.Space2, theme.Space3),
-					s.Radius(theme.RadiusMD),
-					theme.SidebarHover(material),
-					s.Background(func() s.Color {
-						if isActive() {
-							return theme.SidebarRaisedBg(material())
-						}
-						return s.Transparent
-					}),
-					theme.RaisedLift(isActive),
-				)
-				btn.Children(func() {
-					ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-						theme.GlyphForFunc(btn, func() string { return mod.Icon }, theme.IconLG, func() s.Color {
-							if isActive() {
-								return s.Palette.Text
-							}
-							return s.Palette.TextMuted
-						}).Style(theme.GlyphTextIcon(theme.TextLG))
-						ui.Text(lblText).Style(
-							theme.Text(theme.TextLG),
-							s.TextColor(func() s.Color {
-								if isActive() {
-									return s.Palette.Text
-								}
-								return s.Palette.TextMuted
-							}),
-							s.FontWeight(func() s.Weight {
-								if isActive() {
-									return theme.WeightSemibold
-								}
-								return theme.WeightRegular
-							}),
-						)
-						if mod.NavBadge != nil {
-							ui.Show(func() bool {
-								_, ok := mod.NavBadge(ts, act)
-								return ok
-							}, func() {
-								ui.Spacer()
-								ui.Box().Style(s.Width(7), s.Height(7), s.Radius(theme.RadiusXS), s.Background(func() s.Color {
-									c, _ := mod.NavBadge(ts, act)
-									return c
-								}))
-							})
-						}
-					})
-				})
-				btn.OnClick(func() {
-					if st.Tab.Peek() != i {
-						st.LoadTab(hub, i)
-					}
-				})
-			})
-		}
-		ui.Show(func() bool {
-			q := st.NavQuery.Get()
-			for i := range modules {
-				if tabMatchesQuery(modules[i], modules[i].Label(), q) {
-					return false
+type navHit struct {
+	tab     int
+	page    bool
+	entries []shared.SettingEntry
+}
+
+func containsQuery(query string, values ...string) bool {
+	return slices.ContainsFunc(values, func(v string) bool { return strings.Contains(strings.ToLower(v), query) })
+}
+
+func searchNav(modules []shared.TabModule, query string) []navHit {
+	q := strings.ToLower(strings.TrimSpace(query))
+	var hits []navHit
+	for i, mod := range modules {
+		hit := navHit{tab: i}
+		if mod.Entries != nil {
+			for _, e := range mod.Entries() {
+				if containsQuery(q, e.Title()) || containsQuery(q, e.Keywords...) {
+					hit.entries = append(hit.entries, e)
 				}
 			}
-			return true
-		}, func() {
+		}
+		hit.page = containsQuery(q, mod.Label(), mod.Key) || len(hit.entries) == 0 && containsQuery(q, mod.Keywords...)
+		if hit.page || len(hit.entries) > 0 {
+			hits = append(hits, hit)
+		}
+	}
+	return hits
+}
+
+func matchSpans(title, query string) []ui.Span {
+	q := strings.ToLower(strings.TrimSpace(query))
+	lower := strings.ToLower(title)
+	at := strings.Index(lower, q)
+	if q == "" || at < 0 || len(lower) != len(title) {
+		return []ui.Span{{Text: title}}
+	}
+	end := at + len(q)
+	return []ui.Span{{Text: title[:at]}, {Text: title[at:end], Style: s.TextColor(theme.AccentInk)}, {Text: title[end:]}}
+}
+
+func viewNav(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, modules []shared.TabModule) {
+	material := theme.GlassMaterial(ts)
+	ui.Column().Style(s.Width(232), s.Height(s.Fill), s.Padding(theme.Space4, 0, theme.Space3, 0), s.Gap(theme.Space1)).Children(func() {
+		ui.Box().Style(s.Width(s.Fill), s.Padding(0, theme.Space3, theme.Space2, theme.Space3), s.NoShrink(true)).Children(func() {
+			kit.SearchField(st.NavQuery, locales.CommonSearch(), "settings-search").Style(s.Width(s.Fill))
+		})
+		searching := func() bool { return strings.TrimSpace(st.NavQuery.Get()) != "" }
+		noMatch := func() bool { return searching() && len(searchNav(modules, st.NavQuery.Get())) == 0 }
+		ui.Show(noMatch, func() {
 			ui.Dynamic(func() {
 				kit.NoResults(kit.NoResultsSpec{
 					Key:      "settings-nav-no-match",
@@ -155,7 +139,22 @@ func viewNav(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, mod
 				})
 			})
 		}, func() {
-			ui.Spacer()
+			ui.ScrollView().Key("settings-nav-list").Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
+				ui.Column().Style(s.Width(s.Fill), s.Padding(0, theme.Space3, theme.Space1, theme.Space3), s.Gap(theme.SpaceHalf)).Children(func() {
+					ui.Show(searching, func() {
+						ui.Dynamic(func() {
+							viewNavHits(ts, st, hub, act, modules, material)
+						})
+					}, func() {
+						for i := range modules {
+							if title := navSectionTitle(i); title != nil {
+								navHeading(title())
+							}
+							navPageButton(ts, st, hub, act, modules, i, material)
+						}
+					})
+				})
+			})
 		})
 		if act.OpenPath != nil {
 			label := locales.SettingsOpenConfigFile()
@@ -165,6 +164,7 @@ func viewNav(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, mod
 				s.Radius(theme.RadiusMD),
 				s.Cursor(s.CursorPointer),
 				s.Hover(s.Background(theme.HoverBg)),
+				s.NoShrink(true),
 			).OnClick(func() { openPreferencesFile(hub, act.OpenPath) })
 			openBtn.Children(func() {
 				ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
@@ -176,20 +176,107 @@ func viewNav(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, mod
 	})
 }
 
-func tabMatchesQuery(mod shared.TabModule, label, query string) bool {
-	q := strings.ToLower(strings.TrimSpace(query))
-	if q == "" {
-		return true
-	}
-	if strings.Contains(strings.ToLower(label), q) || strings.Contains(strings.ToLower(mod.Key), q) {
-		return true
-	}
-	for _, kw := range mod.Keywords {
-		if strings.Contains(strings.ToLower(kw), q) {
-			return true
+func navHeading(title string) {
+	ui.Text(title).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.Padding(theme.Space3, theme.Space3, theme.Space1, theme.Space3))
+}
+
+func navButton(key, label string, material func() bool, active func() bool) ui.Element {
+	return ui.ButtonBase().Key(key).Label(label).Style(
+		s.Width(s.Fill),
+		s.Padding(theme.Space2, theme.Space3),
+		s.Radius(theme.RadiusMD),
+		theme.SidebarHover(material),
+		s.Background(func() s.Color {
+			if active() {
+				return theme.SidebarRaisedBg(material())
+			}
+			return s.Transparent
+		}),
+		theme.RaisedLift(active),
+	)
+}
+
+func viewNavHits(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, modules []shared.TabModule, material func() bool) {
+	query := st.NavQuery.Get()
+	for _, hit := range searchNav(modules, query) {
+		i := hit.tab
+		mod := modules[i]
+		if hit.page {
+			navPageButton(ts, st, hub, act, modules, i, material)
+		} else {
+			navHeading(mod.Label())
+		}
+		for _, entry := range hit.entries {
+			title := entry.Title()
+			pick := mod.Key + "/" + entry.RowKey
+			active := func() bool { return st.Tab.Get() == i && st.navPick.Get() == pick }
+			btn := navButton("sentry:"+pick, title, material, active)
+			btn.Children(func() {
+				ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
+					kit.CutTip(ui.Spans(matchSpans(title, query)).Style(theme.Text(theme.TextMD), s.MaxLines(1), s.Grow(1), s.MinWidth(0)))
+					if entry.Group != nil {
+						ui.Text(entry.Group()).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
+					}
+				})
+			})
+			btn.OnClick(func() {
+				if st.Tab.Peek() != i {
+					st.LoadTab(hub, i)
+				}
+				st.navPick.Set(pick)
+				shared.Reveal(entry.RowKey)
+			})
 		}
 	}
-	return false
+}
+
+func navPageButton(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, modules []shared.TabModule, i int, material func() bool) {
+	mod := modules[i]
+	label := mod.Label()
+	isActive := func() bool { return st.Tab.Get() == i }
+	btn := navButton("stab:"+mod.Key, label, material, isActive)
+	btn.Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
+			theme.GlyphForFunc(btn, func() string { return mod.Icon }, theme.IconLG, func() s.Color {
+				if isActive() {
+					return s.Palette.Text
+				}
+				return s.Palette.TextMuted
+			}).Style(theme.GlyphTextIcon(theme.TextLG))
+			ui.Text(label).Style(
+				theme.Text(theme.TextLG),
+				s.TextColor(func() s.Color {
+					if isActive() {
+						return s.Palette.Text
+					}
+					return s.Palette.TextMuted
+				}),
+				s.FontWeight(func() s.Weight {
+					if isActive() {
+						return theme.WeightSemibold
+					}
+					return theme.WeightRegular
+				}),
+			)
+			if mod.NavBadge != nil {
+				ui.Show(func() bool {
+					_, ok := mod.NavBadge(ts, act)
+					return ok
+				}, func() {
+					ui.Spacer()
+					ui.Box().Style(s.Width(7), s.Height(7), s.Radius(theme.RadiusXS), s.Background(func() s.Color {
+						c, _ := mod.NavBadge(ts, act)
+						return c
+					}))
+				})
+			}
+		})
+	})
+	btn.OnClick(func() {
+		if st.Tab.Peek() != i {
+			st.LoadTab(hub, i)
+		}
+	})
 }
 
 func openPreferencesFile(hub *session.Hub, open func(string)) {
@@ -236,7 +323,7 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, mo
 			s.Height(s.Fill),
 			s.Overflow(s.Clip),
 		), theme.RadiusLG, theme.GlassMaterial(ts)).Children(func() {
-			ui.Row().Style(s.Width(s.Fill), s.Padding(theme.Space3, theme.Space4, theme.Space3, theme.Space7), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
+			ui.Row().Style(s.Width(s.Fill), s.Height(headerHeight), s.NoShrink(true), s.Padding(0, theme.Space4, 0, theme.Space7), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 				ui.Dynamic(func() {
 					mod := tabModuleAt(modules, st.Tab.Get())
 					if mod == nil {

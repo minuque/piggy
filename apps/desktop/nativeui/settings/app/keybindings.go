@@ -18,6 +18,7 @@ type keybindingSpec struct {
 	id    string
 	label func() string
 	desc  func() string
+	words []string
 }
 
 type keybindingGroup struct {
@@ -27,32 +28,46 @@ type keybindingGroup struct {
 
 var keybindingGroups = []keybindingGroup{
 	{locales.KeybindingGroupNavigation, []keybindingSpec{
-		{"piggy.search", locales.KeybindingSearch, nil},
-		{"piggy.sidebar.toggle", locales.KeybindingToggleSidebar, nil},
-		{"piggy.settings.toggle", locales.KeybindingToggleSettings, nil},
-		{"piggy.usage.toggle", locales.KeybindingToggleUsage, nil},
-		{"piggy.view.files", locales.KeybindingViewFiles, nil},
-		{"piggy.view.git", locales.KeybindingViewGit, nil},
-		{"piggy.terminal.toggle", locales.KeybindingToggleTerminal, nil},
-		{"piggy.browser.toggle", locales.KeybindingToggleBrowser, nil},
-		{"piggy.board.toggle", locales.KeybindingToggleBoard, nil},
-		{"piggy.sidechat.toggle", locales.KeybindingToggleSideChat, nil},
-		{"piggy.daily.toggle", locales.KeybindingToggleDaily, nil},
+		{"piggy.search", locales.KeybindingSearch, nil, []string{"search", "搜索", "查找"}},
+		{"piggy.sidebar.toggle", locales.KeybindingToggleSidebar, nil, []string{"sidebar", "侧栏", "侧边栏"}},
+		{"piggy.settings.toggle", locales.KeybindingToggleSettings, nil, []string{"settings", "设置", "偏好"}},
+		{"piggy.usage.toggle", locales.KeybindingToggleUsage, nil, []string{"usage", "用量", "统计"}},
+		{"piggy.view.files", locales.KeybindingViewFiles, nil, []string{"files", "文件"}},
+		{"piggy.view.git", locales.KeybindingViewGit, nil, []string{"git", "版本"}},
+		{"piggy.terminal.toggle", locales.KeybindingToggleTerminal, nil, []string{"terminal", "终端", "命令行"}},
+		{"piggy.browser.toggle", locales.KeybindingToggleBrowser, nil, []string{"browser", "浏览器"}},
+		{"piggy.board.toggle", locales.KeybindingToggleBoard, nil, []string{"board", "画板"}},
+		{"piggy.sidechat.toggle", locales.KeybindingToggleSideChat, nil, []string{"side chat", "侧聊"}},
+		{"piggy.daily.toggle", locales.KeybindingToggleDaily, nil, []string{"daily notes", "每日笔记"}},
 	}},
 	{locales.KeybindingGroupSessions, []keybindingSpec{
-		{"piggy.session.new", locales.KeybindingNewSession, nil},
-		{"piggy.session.previousActive", locales.KeybindingSessionPrevious, locales.KeybindingSessionCycleDesc},
-		{"piggy.session.nextActive", locales.KeybindingSessionNext, locales.KeybindingSessionCycleDesc},
-		{"piggy.interrupt", locales.KeybindingInterrupt, nil},
+		{"piggy.session.new", locales.KeybindingNewSession, nil, []string{"new session", "新建会话"}},
+		{"piggy.session.previousActive", locales.KeybindingSessionPrevious, locales.KeybindingSessionCycleDesc, []string{"previous session", "上一个会话"}},
+		{"piggy.session.nextActive", locales.KeybindingSessionNext, locales.KeybindingSessionCycleDesc, []string{"next session", "下一个会话"}},
+		{"piggy.interrupt", locales.KeybindingInterrupt, nil, []string{"stop", "interrupt", "停止", "中断"}},
 	}},
 	{locales.KeybindingGroupModel, []keybindingSpec{
-		{"piggy.model.next", locales.KeybindingModelNext, locales.KeybindingModelCycleDesc},
-		{"piggy.model.previous", locales.KeybindingModelPrevious, locales.KeybindingModelCycleDesc},
-		{"piggy.thinking.cycle", locales.KeybindingThinkingCycle, locales.KeybindingThinkingCycleDesc},
+		{"piggy.model.next", locales.KeybindingModelNext, locales.KeybindingModelCycleDesc, []string{"next model", "切换模型"}},
+		{"piggy.model.previous", locales.KeybindingModelPrevious, locales.KeybindingModelCycleDesc, []string{"previous model", "切换模型"}},
+		{"piggy.thinking.cycle", locales.KeybindingThinkingCycle, locales.KeybindingThinkingCycleDesc, []string{"thinking", "思考强度"}},
 	}},
 	{locales.KeybindingGroupComposer, []keybindingSpec{
-		{"piggy.composer.stash", locales.KeybindingComposerStash, nil},
+		{"piggy.composer.stash", locales.KeybindingComposerStash, nil, []string{"stash", "composer", "暂存", "输入框"}},
 	}},
+}
+
+func keybindingRowKey(id string) string {
+	return "kb:" + id
+}
+
+func keybindingEntries() []shared.SettingEntry {
+	var out []shared.SettingEntry
+	for _, g := range keybindingGroups {
+		for _, it := range g.items {
+			out = append(out, shared.SettingEntry{RowKey: keybindingRowKey(it.id), Title: it.label, Group: g.title, Keywords: it.words})
+		}
+	}
+	return out
 }
 
 func keybindingLabel(id string) string {
@@ -126,6 +141,11 @@ func viewKeybindings(st *State, hub *session.Hub, act Actions) {
 		}
 		hub.PatchKeybinding(id, &key)
 	}
+	ui.Watch(shared.Revealed, func(key, _ string) {
+		if key != "" {
+			query.Set("")
+		}
+	})
 	ui.Watch(confirmOpen.Get, func(open, was bool) {
 		if was && !open {
 			localRev.Update(func(v int) int { return v + 1 })
@@ -213,8 +233,10 @@ func keybindingRow(spec keybindingSpec, b gateway.Keybinding, all []gateway.Keyb
 	for _, other := range keyUsers(all, b.Key, b.ID) {
 		conflicts = append(conflicts, locales.KeybindingConflict(keybindingLabel(other)))
 	}
-	ui.Row().Key("kb:"+b.ID).Style(s.Width(s.Fill), s.Padding(theme.Space3, theme.Space4), s.Gap(theme.Space4), s.Align(s.Center)).Children(func() {
-		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space1)).Children(func() {
+	row := ui.Row().Key(keybindingRowKey(b.ID)).Style(s.Width(s.Fill), s.MinHeight(theme.Space10), s.Padding(theme.Space1, theme.Space4), s.Gap(theme.Space4), s.Align(s.Center))
+	shared.Revealable(row, keybindingRowKey(b.ID))
+	row.Children(func() {
+		ui.Column().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
 			ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 				kit.CutTip(ui.Text(spec.label()).Style(theme.Text(theme.TextLG), s.FontWeight(theme.WeightMedium), s.MaxLines(1)))
 				if custom {
@@ -233,7 +255,7 @@ func keybindingRow(spec keybindingSpec, b gateway.Keybinding, all []gateway.Keyb
 		ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 			parsed := parseBinding(b.Key)
 			val := ui.NewSignal(parsed)
-			ui.ShortcutRecorder(val).Label(spec.label())
+			ui.ShortcutRecorder(val).Label(spec.label()).Style(s.Width(shared.ControlWidthSmall))
 			ui.Watch(val.Get, func(next, _ ui.KeyShortcut) {
 				if next == parsed {
 					return
