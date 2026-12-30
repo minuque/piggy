@@ -2154,5 +2154,6 @@
   "genuiJump": "跳到问题",
   "composerPlaceholderReply": "也可以直接在这里回复，Enter 发送",
   "composerReply": "回复",
-  "treeEmptyNoMessages": "还没有可跳转的消息"
+  "treeEmptyNoMessages": "还没有可跳转的消息",
+  "reasonBoardEmpty": "画板还是空的"
 }

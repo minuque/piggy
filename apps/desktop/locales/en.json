@@ -3310,5 +3310,6 @@
   "genuiJump": "Go to the question",
   "composerPlaceholderReply": "Or just reply here, Enter to send",
   "composerReply": "Reply",
-  "treeEmptyNoMessages": "No messages to jump to yet"
+  "treeEmptyNoMessages": "No messages to jump to yet",
+  "reasonBoardEmpty": "the board is empty"
 }

@@ -23133,3 +23133,15 @@ func TreeEmptyNoMessages() string {
 func (msgs Messages) TreeEmptyNoMessages() string {
 	return Catalog.Format(msgs.locale, "treeEmptyNoMessages", nil)
 }
+
+// ReasonBoardEmpty says "the board is empty"
+// in the language the app shows.
+func ReasonBoardEmpty() string {
+	return Catalog.Say("reasonBoardEmpty", nil)
+}
+
+// ReasonBoardEmpty says "the board is empty"
+// in the language of msgs.
+func (msgs Messages) ReasonBoardEmpty() string {
+	return Catalog.Format(msgs.locale, "reasonBoardEmpty", nil)
+}
