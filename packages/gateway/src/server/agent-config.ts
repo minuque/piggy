@@ -299,7 +299,7 @@ const agentConfigRoutes = {
   },
 
   "POST /api/v1/platform/extensions/reload": async ({ deps }) => {
-    deps.hostService.extensionsChanged()
+    await deps.hostService.reloadExtensionFiles()
     return { ok: true as const }
   },
 

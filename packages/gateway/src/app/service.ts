@@ -330,6 +330,23 @@ export class PiHostService implements SessionService {
     return hit
   }
 
+  private probeLoader(cwd: string, eventBus?: EventBus) {
+    return createResourceLoader(
+      cwd,
+      {
+        ...(this.options.agentDir ? { agentDir: this.options.agentDir } : {}),
+        piggyDir: this.piggyExtensionsDir,
+        allowlist: this.extensionAllowlist,
+      },
+      eventBus,
+    )
+  }
+
+  async reloadExtensionFiles(): Promise<void> {
+    if (!this.options.createSession) await (await this.probeLoader(this.agentDir)).reload()
+    this.extensionsChanged()
+  }
+
   async extensionCapabilities(cwd?: string): Promise<Map<string, LoadedCapabilities>> {
     const key = cwd === undefined ? undefined : canonicalizePath(cwd)
     const sessions = [...this.activeSessions.values()]
@@ -340,17 +357,7 @@ export class PiHostService implements SessionService {
     const loader =
       live?.loader ??
       (key === undefined ? undefined : (await this.resources.peek(key))?.loader) ??
-      (this.options.createSession
-        ? undefined
-        : await createResourceLoader(
-            key ?? this.agentDir,
-            {
-              ...(this.options.agentDir ? { agentDir: this.options.agentDir } : {}),
-              piggyDir: this.piggyExtensionsDir,
-              allowlist: this.extensionAllowlist,
-            },
-            this.events,
-          ))
+      (this.options.createSession ? undefined : await this.probeLoader(key ?? this.agentDir, this.events))
     const map = new Map<string, LoadedCapabilities>()
 
     const loaded = loader?.getExtensions()

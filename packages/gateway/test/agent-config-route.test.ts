@@ -535,3 +535,24 @@ describe("新建提示词路由", () => {
       expect((await create(name)).status, name).toBe(400)
   })
 })
+
+describe("扩展重新加载路由", () => {
+  it("修好加载失败的扩展后，重新加载能清掉旧错误", async () => {
+    const list = async () =>
+      (await call("GET", scoped("/api/v1/platform/extensions", "global"))).json()
+    const { piggyDir } = await list()
+    const path = join(piggyDir, "broken.ts")
+    const errorOf = async () =>
+      (await list()).piggy.find((item: { path: string }) => item.path === path)?.error
+
+    await mkdir(piggyDir, { recursive: true })
+    await writeFile(path, 'export default function () {\n  throw new Error("boom")\n}\n')
+
+    expect(await errorOf()).toContain("boom")
+
+    await writeFile(path, "export default function () {}\n")
+
+    expect((await call("POST", "/api/v1/platform/extensions/reload", {})).status).toBe(200)
+    expect(await errorOf()).toBeUndefined()
+  }, 30_000)
+})

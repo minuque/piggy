@@ -29,6 +29,9 @@ export async function runSettingsScenario(binPath) {
     promptPath,
     '---\ndescription: 审查当前改动\nargument-hint: "<file>"\n---\n\n请审查 $ARGUMENTS。\n',
   )
+  const brokenPath = join(sandbox.piggyHome, "extensions", "e2e-broken.ts")
+  await mkdir(join(sandbox.piggyHome, "extensions"), { recursive: true })
+  await writeFile(brokenPath, 'export default function () {\n  throw new Error("boom-e2e")\n}\n')
   const gw = await startFauxGateway(sandbox)
   try {
     await launchNativeWindow(
@@ -87,71 +90,78 @@ export async function runSettingsScenario(binPath) {
 
         await app.pressKey("stab:extensions")
         await app.waitForText("Piggy 扩展")
-        await app.waitForText("Pi 扩展")
-        await app.waitForText("核心")
+        await app.waitForText("来自 Pi")
+        await app.waitForText("始终启用")
         await app.waitForNoText(/^[A-Z]:\\.*index\.[jt]s$/)
+        await app.waitForText("boom-e2e")
+        await app.pressKey("ext-head:" + brokenPath)
+        await app.waitForKey("ext-failure-reload")
+        await writeFile(brokenPath, "export default function () {}\n")
+        await app.pressKey("ext-failure-reload")
+        await app.waitForNoKey("ext-failure-reload")
+        await app.waitForNoText("boom-e2e")
+        await app.pressKey("ext-back")
+        await app.waitForText("Piggy 扩展")
+
         const extNodes = await app.getNodes()
-        const autoRenameHead = extNodes.find(
-          (n) =>
-            typeof n.key === "string" &&
-            n.key.startsWith("ext-head:") &&
-            n.key.includes("auto-rename"),
-        )
+        const headOf = (name) =>
+          extNodes.find(
+            (n) =>
+              n.key?.startsWith("ext-head:") &&
+              new RegExp(`[\\\\/]${name}[\\\\/]index\\.`).test(n.key),
+          )
+        const autoRenameHead = headOf("auto-rename")
         assert.ok(autoRenameHead, "auto-rename extension row header should exist")
-        const autoRenameCap = autoRenameHead.key.replace("ext-head:", "ext-cap-cmd:")
-        assert.ok(
-          extNodes.some((n) => n.key === autoRenameCap),
-          "auto-rename capability trigger should exist",
-        )
-        await app.pressKey(autoRenameCap)
-        await app.waitForText("/auto-rename")
         await app.pressKey(autoRenameHead.key)
         await app.waitForKey("ext-back")
         const autoRenamePath = autoRenameHead.key.slice("ext-head:".length)
         await app.clickText("说明")
         await app.waitForText("架构图解")
-        await app.clickText("架构图解")
+        await app.pressKey(`ext-arch:${autoRenamePath}`)
         await app.waitForKey(`ext-arch-zoom:${autoRenamePath}`)
         await app.pressKey(`ext-arch-toggle:${autoRenamePath}`)
         await app.waitForText("flowchart")
         await app.pressKey(`ext-arch-toggle:${autoRenamePath}`)
         await app.pressKey("ext-back")
         await app.waitForText("Piggy 扩展")
-        const modelToolsHead = extNodes.find(
-          (n) => n.key?.startsWith("ext-head:") && /[\\/]model-tools[\\/]index\./.test(n.key),
-        )
+        const modelToolsHead = headOf("model-tools")
         assert.ok(modelToolsHead, "model-tools extension row header should exist")
-        const modelToolsToolCap = modelToolsHead.key.replace("ext-head:", "ext-cap-tool:")
-        assert.ok(
-          extNodes.some((n) => n.key === modelToolsToolCap),
-          "model-tools tool capability trigger should exist",
-        )
-        await app.pressKey(modelToolsToolCap)
+        await app.pressKey(modelToolsHead.key)
         await app.waitForText("model_list")
+        await app.pressKey("ext-back")
 
         await app.pressKey("stab:skills")
-        await app.waitForText("启用技能斜杠命令")
-        const skillCmdsBefore = await app.waitForKey("skill-cmds")
-        const skillCmdsChecked = (skillCmdsBefore.states ?? []).includes("checked")
-        await app.pressKey("skill-cmds")
-        await app.waitForText("已保存")
-        await waitForState(app, "skill-cmds", "checked", !skillCmdsChecked)
-
         await app.waitForKey("sk-head:" + skillPath)
         await app.pressKey("sk-head:" + skillPath)
-        await app.waitForKey("sk-file:" + skillPath + ":scripts/run.sh")
+        await app.waitForKey("sk-files:" + skillPath)
         await app.waitForText("用图解释当前话题")
+        await app.waitForKey("skill-main:" + skillPath + ":md-toggle")
+        await app.pressText(/^run\.sh$/)
+        await app.waitForNoKey("skill-main:" + skillPath + ":md-toggle")
         await app.pressKey("skill-back")
-        await app.waitForText("启用技能斜杠命令")
+        await app.waitForKey("sk-search")
 
         await app.pressKey("stab:prompts")
-        await app.waitForText(/^提示词 \(\d+\)$/)
         await app.waitForKey("pr-head:" + promptPath)
         await app.pressKey("pr-head:" + promptPath)
         await app.waitForKey("prompt-file:" + promptPath + ":md-toggle")
         await app.waitForText("审查当前改动")
         await app.pressKey("prompt-back")
-        await app.waitForText(/^提示词 \(\d+\)$/)
+        await app.pressKey("prompt-new")
+        await app.focusKey("prompt-new-name")
+        await app.type("review")
+        await app.pressKey("prompt-new-create")
+        await app.waitForText("已经有同名提示词")
+        await app.pressKey("prompt-new-cancel")
+        await app.pressKey("prompt-new")
+        await app.focusKey("prompt-new-name")
+        await app.type("e2e-release")
+        await app.pressKey("prompt-new-create")
+        const createdPath = join(sandbox.agentDir, "prompts", "e2e-release.md")
+        await app.waitForKey("prompt-file:" + createdPath + ":md-toggle")
+        assert.equal(await readFile(createdPath, "utf8"), "---\ndescription:\n---\n")
+        await app.pressKey("prompt-back")
+        await app.waitForKey("pr-head:" + createdPath)
 
         await app.pressKey("stab:projects")
         await app.waitForText("设置应用于")
