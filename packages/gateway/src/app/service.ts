@@ -357,7 +357,9 @@ export class PiHostService implements SessionService {
     const loader =
       live?.loader ??
       (key === undefined ? undefined : (await this.resources.peek(key))?.loader) ??
-      (this.options.createSession ? undefined : await this.probeLoader(key ?? this.agentDir, this.events))
+      (this.options.createSession
+        ? undefined
+        : await this.probeLoader(key ?? this.agentDir, this.events))
     const map = new Map<string, LoadedCapabilities>()
 
     const loaded = loader?.getExtensions()
