@@ -228,6 +228,8 @@ describe("POST /providers/probe-models", () => {
   it("缺字段或请求头类型不对时拒绝", async () => {
     expect((await probe({ api: "openai-completions" })).status).toBe(400)
     await gateway?.stop()
-    expect((await probe({ ...input, baseUrl: "http://x.test", headers: { a: 1 } })).status).toBe(400)
+    expect((await probe({ ...input, baseUrl: "http://x.test", headers: { a: 1 } })).status).toBe(
+      400,
+    )
   })
 })

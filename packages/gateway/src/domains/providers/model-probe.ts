@@ -92,8 +92,7 @@ function probeRequest(input: ProviderProbeInput): ProbeRequest | undefined {
   const anthropic = input.api === "anthropic-messages"
   const google = input.api === "google-generative-ai"
   const path = url.pathname.replace(/\/+$/, "")
-  const needsVersion =
-    (anthropic || input.api === "mistral-conversations") && !/\/v1$/.test(path)
+  const needsVersion = (anthropic || input.api === "mistral-conversations") && !/\/v1$/.test(path)
   url.pathname = `${path}${needsVersion ? "/v1" : ""}/models`
 
   const headers = new Headers({ accept: "application/json" })
