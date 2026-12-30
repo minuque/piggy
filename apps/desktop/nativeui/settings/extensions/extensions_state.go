@@ -18,6 +18,7 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
+	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
@@ -223,6 +224,7 @@ func openExtensionDetail(st *State, hub *session.Hub, item gateway.ExtensionItem
 	if eui == nil {
 		return
 	}
+	shared.ClearReveal()
 	eui.SelectedPath.Set(item.Path)
 	eui.Detail = nil
 	if eui.OverviewUI != nil {

@@ -90,7 +90,7 @@ func viewPromptsList(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 			inherit: inherited,
 			open:    func(path string) { openPromptDetail(st, hub, path) },
 		}, locales.PromptsSearch(), func() {
-			openDirButton(act, "prompt-open-dir", firstRoot(st.Prompts.Roots))
+			openDirButton(act, kit.SecondaryButton(""), "prompt-open-dir", firstRoot(st.Prompts.Roots), s.Palette.Text)
 			toolbarButton(kit.PrimaryButton(""), "prompt-new", "plus", locales.PromptNew(), s.Palette.AccentText, st.PromptsUI.openNew)
 		})
 	})
@@ -145,7 +145,7 @@ func viewPromptDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Act
 				return
 			}
 			pui.MdSource.Get()
-			shared.ViewDocReader(ts, act, &pui.ed, "prompt-file:"+item.FilePath, filepath.Base(item.FilePath), detail.Raw, pui.MdSource, false, "", false, false)
+			shared.ViewDocReader(ts, act, &pui.ed, "prompt-file:"+item.FilePath, filepath.Base(item.FilePath), detail.Raw, pui.MdSource, false, "", false, false, nil)
 		})
 	})
 }

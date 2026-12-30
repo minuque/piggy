@@ -4,6 +4,7 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/hairline"
 	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
 	"path/filepath"
+	"slices"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -88,7 +89,7 @@ func viewSkillsList(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 			inherit: inherited,
 			open:    func(path string) { openSkillDetail(st, hub, path) },
 		}, locales.SkillsSearch(), func() {
-			openDirButton(act, "skill-open-dir", firstRoot(st.Skills.Roots))
+			openDirButton(act, kit.SecondaryButton(""), "skill-open-dir", firstRoot(st.Skills.Roots), s.Palette.Text)
 		})
 	})
 }
@@ -157,17 +158,12 @@ func viewSkillDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 			}
 			selected := sui.SelectedFile.Get()
 			sui.MdSource.Get()
+			var tabs func()
 			if len(detail.Files) > 0 {
-				ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center), s.Wrap(true)).Children(func() {
-					skillFileChip(ts, st, hub, item, skillMainFileLabel(item.FilePath), "", selected == "")
-					for _, raw := range detail.Files {
-						file := raw
-						skillFileChip(ts, st, hub, item, filepath.Base(file), file, selected == file)
-					}
-				})
+				tabs = func() { skillFileTabs(st, hub, item.FilePath, detail.Files, selected) }
 			}
 			if selected == "" {
-				shared.ViewDocReader(ts, act, &sui.ed, "skill-main:"+item.FilePath, skillMainFileLabel(item.FilePath), detail.Raw, sui.MdSource, false, "", false, false)
+				shared.ViewDocReader(ts, act, &sui.ed, "skill-main:"+item.FilePath, skillMainFileLabel(item.FilePath), detail.Raw, sui.MdSource, false, "", false, false, tabs)
 				return
 			}
 			loading := sui.FileLoading.Get()
@@ -180,33 +176,24 @@ func viewSkillDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 				binary = fc.Binary
 				tooLarge = fc.TooLarge
 			}
-			shared.ViewDocReader(ts, act, &sui.ed, "skill-asset:"+item.FilePath+":"+selected, selected, content, sui.MdSource, loading, errText, binary, tooLarge)
+			shared.ViewDocReader(ts, act, &sui.ed, "skill-asset:"+item.FilePath+":"+selected, selected, content, sui.MdSource, loading, errText, binary, tooLarge, tabs)
 		})
 	})
 }
 
-func skillFileChip(ts *theme.ThemeState, st *State, hub *session.Hub, item resourceRow, label, file string, selected bool) {
-	bg := theme.SurfaceCard
-	border := s.Palette.Border
-	if selected {
-		bg = theme.SelectedBg
-		border = theme.Line(theme.AccentInk)
+func skillFileTabs(st *State, hub *session.Hub, path string, files []string, selected string) {
+	choices := append([]string{""}, files...)
+	labels := make([]string, len(choices))
+	labels[0] = skillMainFileLabel(path)
+	for i, file := range files {
+		labels[i+1] = filepath.Base(file)
 	}
-	btn := ui.ButtonBase().Key("sk-file:"+item.FilePath+":"+file).Label(label).Style(
-		s.Padding(theme.Space1, theme.Space2),
-		s.Radius(theme.RadiusSM),
-		s.BorderWidth(1),
-		s.BorderColor(border),
-		s.Background(bg),
-		s.Cursor(s.CursorPointer),
-		s.Hover(s.Background(theme.HoverBg)),
-	).OnClick(func() {
-		selectSkillFile(st, hub, item.FilePath, file)
+	index := ui.NewSignal(max(slices.Index(choices, selected), 0))
+	tabs := ui.Segmented(index, labels...)
+	tabs.Key("sk-files:" + path).Style(s.NoShrink(true)).OnChange(func() {
+		selectSkillFile(st, hub, path, choices[index.Peek()])
 	})
-	btn.Children(func() {
-		ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-			theme.FileIcon(label, false, theme.IconMD).Style(theme.TextIcon(theme.TextSM))
-			ui.Text(label).Style(s.Font(ts.MonoFont), theme.Text(theme.TextSM), s.TextColor(s.Palette.Text))
-		})
-	})
+	if at := index.Peek(); at > 0 {
+		tabs.Choice(at).ScrollIntoView(ui.ScrollIntoViewOptions{NearestContainer: true})
+	}
 }

@@ -278,11 +278,11 @@ func toolbarButton(button ui.Element, key, icon, label string, color s.Color, on
 	})
 }
 
-func openDirButton(act Actions, key, dir string) {
+func openDirButton(act Actions, button ui.Element, key, dir string, color s.Color) {
 	if act.OpenPath == nil || dir == "" {
 		return
 	}
-	toolbarButton(kit.SecondaryButton(""), key, "folder-open", locales.EmptyOpenFolder(), s.Palette.Text, func() { act.OpenPath(dir) })
+	toolbarButton(button, key, "folder-open", locales.EmptyOpenFolder(), color, func() { act.OpenPath(dir) })
 }
 
 func viewResourceList(ts *theme.ThemeState, st *State, hub *session.Hub, list resourceList, searchLabel string, toolbar func()) {
@@ -323,7 +323,7 @@ func viewResourceList(ts *theme.ThemeState, st *State, hub *session.Hub, list re
 			}
 			if !global && len(inherited) > 0 {
 				shared.Group(locales.ResourceGroupInherited(), func() {
-					kit.SecondaryButton(locales.ExtManageGlobal()).Key(list.kind.prefix + "-go-global").OnClick(func() {
+					kit.SmallGhostButton(locales.ExtManageGlobal()).Key(list.kind.prefix + "-go-global").OnClick(func() {
 						st.SelectScope(hub, "")
 					})
 				}, rows(inherited), "")

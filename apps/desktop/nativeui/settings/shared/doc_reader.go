@@ -90,46 +90,16 @@ func ViewDetailTitle(ts *theme.ThemeState, backLabel, backKey, title string, onB
 		).OnClick(onBack)
 		back.Children(func() {
 			ui.Row().Style(s.Gap(theme.Space1), s.Align(s.Center)).Children(func() {
-				theme.StaticIconFor(back, "arrow-left", theme.IconMD, s.Palette.TextMuted, s.Palette.Text).Style(theme.TextIcon(theme.TextLG))
+				theme.StaticIconFor(back, "chevron-left", theme.IconMD, s.Palette.TextMuted, s.Palette.Text).Style(theme.TextIcon(theme.TextLG))
 				ui.Text(backLabel).Style(theme.Text(theme.TextLG), s.FontWeight(theme.WeightMedium), s.TextColor(s.Palette.TextMuted))
 			})
 		})
-		ui.Text("/").Style(theme.Text(theme.TextXL), s.TextColor(s.Palette.TextMuted))
+		ui.Box().Style(s.Width(1), s.Height(theme.Space5), s.Margin(0, theme.SpaceHalf), s.Background(s.Palette.Border), s.NoShrink(true))
 		kit.CutTip(ui.Text(title).Style(theme.Text(theme.TextXL), s.FontWeight(theme.WeightSemibold), s.MaxLines(1), s.MinWidth(0)))
 	})
 }
 
-func DocStateChip(enabled bool) {
-	label, fg, bg := locales.CommonDisabled(), s.Palette.TextMuted, s.Palette.SurfaceHover
-	if enabled {
-		label, fg, bg = locales.CommonEnabled(), s.Palette.Success, theme.SuccessSubtle
-	}
-	kit.Tag(label, fg, bg)
-}
-
-func DocInheritedChip() {
-	kit.Tag(locales.ExtInheritedBadge(), s.Palette.TextMuted, s.Palette.SurfaceHover)
-}
-
-func ViewDocHeader(ts *theme.ThemeState, icon, title, description, path string, chips func()) {
-	ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space3), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-		HeroIconBox(icon)
-		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space1)).Children(func() {
-			ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center), s.Wrap(true)).Children(func() {
-				kit.CutTip(ui.Text(title).Style(theme.Text(theme.TextXL), s.FontWeight(theme.WeightSemibold), s.SingleLine(true)))
-				if chips != nil {
-					chips()
-				}
-			})
-			if strings.TrimSpace(description) != "" {
-				ui.Text(description).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted), s.MaxLines(2))
-			}
-			kit.CutTip(ui.Text(path).Style(s.Font(ts.MonoFont), theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true)))
-		})
-	})
-}
-
-func ViewDocReader(ts *theme.ThemeState, act Actions, cache *DocEditorCache, key, fileLabel, content string, mdSource *ui.Signal[bool], loading bool, errText string, binary, tooLarge bool) {
+func ViewDocReader(ts *theme.ThemeState, act Actions, cache *DocEditorCache, key, fileLabel, content string, mdSource *ui.Signal[bool], loading bool, errText string, binary, tooLarge bool, tabs func()) {
 	c := ui.Current()
 	mdPreview := docIsMarkdown(fileLabel)
 	ui.Box().Key(key+":box").Style(
@@ -152,15 +122,19 @@ func ViewDocReader(ts *theme.ThemeState, act Actions, cache *DocEditorCache, key
 			s.BorderColor(theme.BorderSubtle),
 			s.NoShrink(true),
 		).Children(func() {
-			theme.FileIcon(fileLabel, false, theme.IconMD).Style(theme.TextIcon(theme.TextSM))
-			kit.CutTip(ui.Text(fileLabel).Style(
-				s.Font(ts.MonoFont),
-				theme.Text(theme.TextSM),
-				s.TextColor(s.Palette.Text),
-				s.MaxLines(1),
-				s.MinWidth(0),
-				s.Grow(1),
-			))
+			if tabs != nil {
+				kit.ScrollFadeX(s.Palette.Background, tabs)
+			} else {
+				theme.FileIcon(fileLabel, false, theme.IconMD).Style(theme.TextIcon(theme.TextSM))
+				kit.CutTip(ui.Text(fileLabel).Style(
+					s.Font(ts.MonoFont),
+					theme.Text(theme.TextSM),
+					s.TextColor(s.Palette.Text),
+					s.MaxLines(1),
+					s.MinWidth(0),
+					s.Grow(1),
+				))
+			}
 			if mdPreview && mdSource != nil {
 				ui.Toolbar(func() {
 					ui.Dynamic(func() {

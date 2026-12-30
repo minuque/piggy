@@ -32,6 +32,15 @@ func extensionDrillOpen(st *State) bool {
 
 func viewExtensions(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	eui := st.ExtensionsUI
+	ui.Watch(shared.Revealed, func(key, _ string) {
+		if !strings.HasPrefix(key, "ext:") {
+			return
+		}
+		eui.Query.Set("")
+		if eui.SelectedPath.Peek() != "" {
+			eui.backToList()
+		}
+	})
 	ui.Show(func() bool { return extensionDrillOpen(st) }, func() {
 		shared.DrillPage("ext-detail-page", 1, true, func() {
 			ui.Dynamic(func() {
@@ -127,7 +136,7 @@ func viewExtensionGroups(st *State, hub *session.Hub, act Actions, q string) {
 	if q == "" || len(local) > 0 {
 		dir := st.Extensions.PiggyDir
 		shared.Group(locales.ExtGroupPiggy(), func() {
-			openDirButton(act, "ext-open-dir", dir)
+			openDirButton(act, kit.SmallGhostButton(""), "ext-open-dir", dir, style.Palette.TextMuted)
 		}, rows(local), locales.ExtEmptyPiggy())
 	}
 	if len(builtin) > 0 {
@@ -273,7 +282,9 @@ func extCounts(e gateway.ExtensionItem) string {
 func viewExtListRow(st *State, hub *session.Hub, e gateway.ExtensionItem) {
 	title := extDisplayTitle(e)
 	open := func() { openExtensionDetail(st, hub, e) }
-	listRow(extRowKey(e)).Children(func() {
+	row := listRow(extRowKey(e))
+	shared.Revealable(row, extRowKey(e))
+	row.Children(func() {
 		listRowHead("ext-head:"+e.Path, title, open).Children(func() {
 			shared.IconBox(extIconName(e))
 			ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(theme.Space1)).Children(func() {

@@ -122,9 +122,7 @@ func SkillsModule(host *shared.Host, st *State) shared.TabModule {
 		ScopeAllLabel: globalScope,
 		Layout:        shared.PaneFull,
 		PaneKey:       "settings-skills-pane",
-		Entries: func() []shared.SettingEntry {
-			return []shared.SettingEntry{{RowKey: "skill-open-dir", Title: locales.EmptyOpenFolder, Group: locales.SettingsTabSkills, Keywords: []string{"skill", "folder", "技能", "目录"}}}
-		},
+		Keywords:      []string{"skill", "folder", "技能", "目录"},
 		HeaderTitle: func(ts *theme.ThemeState, hub *session.Hub, act shared.Actions) bool {
 			if st.SkillsUI == nil {
 				return false
@@ -192,9 +190,7 @@ func PromptsModule(host *shared.Host, st *State) shared.TabModule {
 		ScopeAllLabel: globalScope,
 		Layout:        shared.PaneFull,
 		PaneKey:       "settings-prompts-pane",
-		Entries: func() []shared.SettingEntry {
-			return []shared.SettingEntry{{RowKey: "prompt-new", Title: locales.PromptNew, Group: locales.SettingsTabPrompts, Keywords: []string{"prompt", "new", "command", "提示词", "新建", "命令"}}}
-		},
+		Keywords:      []string{"prompt", "command", "提示词", "新建提示词", "命令"},
 		HeaderTitle: func(ts *theme.ThemeState, hub *session.Hub, act shared.Actions) bool {
 			if st.PromptsUI == nil {
 				return false
