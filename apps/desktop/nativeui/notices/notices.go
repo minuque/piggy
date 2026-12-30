@@ -162,8 +162,8 @@ func (st *State) FromHub(kind, text string) {
 	})
 }
 
-func osNotifyEnabled(prefs gateway.UserPreferences, kind string) bool {
-	if !prefs.Notify {
+func sessionEventEnabled(prefs gateway.UserPreferences, kind string) bool {
+	if !prefs.SessionNotify {
 		return false
 	}
 	switch kind {
@@ -176,6 +176,10 @@ func osNotifyEnabled(prefs gateway.UserPreferences, kind string) bool {
 	default:
 		return false
 	}
+}
+
+func osNotifyEnabled(prefs gateway.UserPreferences, kind string) bool {
+	return prefs.Notify && sessionEventEnabled(prefs, kind)
 }
 
 var sessionEventKinds = []string{"complete", "input", "error"}
@@ -243,6 +247,9 @@ func (st *State) SessionEvent(kind, sessionID, title, body string) {
 	body = strings.TrimSpace(body)
 
 	prefs := st.host.Hub().Prefs
+	if !sessionEventEnabled(prefs, kind) {
+		return
+	}
 	win := st.host.Window()
 	focused := win != nil && win.IsFocused()
 	if !focused {
@@ -279,7 +286,8 @@ func (st *State) WithAction(kind, text, actionLabel string, action func()) {
 }
 
 func (st *State) sendDesktop(sessionID, title, body string) {
-	if !st.host.Desktop || !st.host.Hub().Prefs.Notify {
+	prefs := st.host.Hub().Prefs
+	if !st.host.Desktop || !prefs.SessionNotify || !prefs.Notify {
 		return
 	}
 	id := ""
@@ -317,6 +325,9 @@ func (st *State) SendTest() {
 	title := locales.NotifyTestTitle()
 	body := locales.NotifyTestBody()
 	st.sendDesktop("", title, body)
+	if st.host.Hub() != nil && !st.host.Hub().Prefs.SessionNotify {
+		return
+	}
 	st.Show(ui.Toast{
 		ID:          "notify-test",
 		Type:        "success",

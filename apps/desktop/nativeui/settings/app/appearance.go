@@ -10,6 +10,7 @@ import (
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/markdown"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
@@ -332,7 +333,7 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 		},
 	}, "")
 
-	viewAppearancePreview(ts, st)
+	viewAppearancePreview(ts)
 }
 
 const fontFieldWidth = 220
@@ -441,7 +442,11 @@ func filterFonts(list []string, query string, filtering bool) []string {
 	return append(starts, contains...)
 }
 
-func viewAppearancePreview(ts *theme.ThemeState, st *State) {
+const appearancePreviewCode = `func applyTheme(uiPx int) *ui.Theme {
+    return BuildTheme("light", uiPx) // 0O 1lI
+}`
+
+func viewAppearancePreview(ts *theme.ThemeState) {
 	ui.Column().Key("appearance-preview-section").Style(style.Width(style.Fill), style.Gap(theme.Space2)).Children(func() {
 		ui.Row().Style(style.Width(style.Fill), style.MinHeight(theme.ControlMD), style.Gap(theme.Space2), style.Align(style.Center)).Children(func() {
 			ui.Text(locales.AppearancePreview()).Style(theme.Text(theme.TextMD), style.FontWeight(theme.WeightMedium), style.TextColor(style.Palette.TextMuted))
@@ -455,33 +460,48 @@ func viewAppearancePreview(ts *theme.ThemeState, st *State) {
 			style.BorderWidth(1),
 			style.BorderColor(style.Palette.Border),
 		).Children(func() {
-			ui.Text(locales.AppearancePreviewHeading()).Style(
-				style.Font(ts.UIFont),
-				style.FontSize(func() float32 { return ts.UISize.Get() + 1.5 }),
-				style.FontWeight(theme.WeightSemibold),
-			)
-			ui.Text(locales.AppearancePreviewBody()).
-				Style(style.Font(ts.BodyFont), style.FontSize(ts.MarkdownSize), style.LineHeight(ts.BodyLineHeight), style.TextColor(style.Palette.Text))
-			ui.Row().Style(style.Align(style.Center), style.Gap(theme.Space2)).Children(func() {
-				ui.Text(locales.AppearancePreviewTools()).Style(style.Font(ts.BodyFont), style.FontSize(ts.ProcessSize), style.TextColor(style.Palette.TextMuted))
-				kit.DiffChip(ts, "+12", style.Palette.Success, theme.SuccessSubtle)
-				kit.DiffChip(ts, "-4", style.Palette.Danger, theme.DangerSubtle)
-				ui.Text("3s").Style(style.Font(ts.BodyFont), style.FontSize(func() float32 { return max(10, ts.ProcessSize()-1) }), style.FontFeatures("tnum"), style.TextColor(style.Palette.TextMuted))
+			c := ui.Current()
+			ui.Dynamic(func() {
+				options := ts.MarkdownOptions(c.Theme())
+				options.OnLink = func(string) bool { return true }
+				viewPreviewUser(locales.AppearancePreviewUser(), options)
+				viewPreviewProcess(ts)
+				markdown.View(locales.AppearancePreviewBody()+"\n\n```go\n"+appearancePreviewCode+"\n```", options)
 			})
+		})
+	})
+}
 
-			ui.Column().Style(
-				style.Width(style.Fill),
-				style.Padding(theme.Space3, theme.Space4),
-				style.Gap(theme.Space1),
-				style.Radius(theme.RadiusMD),
-				style.Background(theme.CodeSurfaceBg),
-				style.BorderWidth(1),
-				style.BorderColor(theme.BorderSubtle),
-			).Children(func() {
-				ui.Text("func applyTheme(uiPx, codePx int) *ui.Theme {").Style(style.Font(ts.MonoFont), style.FontSize(ts.CodeSize), style.LineHeight(theme.CodeLineHeight), style.TextColor(style.Palette.Text))
-				ui.Text("    return BuildTheme(dark, FontPrefs{UISize: uiPx, CodeSize: codePx})").Style(style.Font(ts.MonoFont), style.FontSize(ts.CodeSize), style.LineHeight(theme.CodeLineHeight), style.TextColor(theme.Cyan))
-				ui.Text("}").Style(style.Font(ts.MonoFont), style.FontSize(ts.CodeSize), style.LineHeight(theme.CodeLineHeight), style.TextColor(style.Palette.Text))
-			})
+func viewPreviewUser(text string, options *markdown.Options) {
+	ui.Column().Style(style.Width(style.Fill), style.Align(style.End)).Children(func() {
+		ui.Column().Style(
+			style.MaxWidth(style.Percent(85)),
+			style.Padding(theme.Space2, theme.Space4),
+			style.Radius(theme.RadiusXL),
+			style.Background(style.Palette.Surface),
+			style.BorderWidth(1),
+			style.BorderColor(theme.BorderSubtle),
+		).Children(func() {
+			markdown.View(text, options)
+		})
+	})
+}
+
+func viewPreviewProcess(ts *theme.ThemeState) {
+	line := func(icon, text string, trailing func()) {
+		ui.Row().Style(style.Align(style.Center), style.Gap(theme.Space2)).Children(func() {
+			theme.StaticIcon(icon, theme.IconMD, style.Palette.TextMuted).Style(theme.InlineIcon(ts.ProcessSize))
+			ui.Text(text).Style(style.Font(ts.BodyFont), style.FontSize(ts.ProcessSize), style.TextColor(style.Palette.TextMuted))
+			if trailing != nil {
+				trailing()
+			}
+		})
+	}
+	ui.Column().Style(style.Width(style.Fill), style.Gap(theme.Space1)).Children(func() {
+		line("brain", locales.AppearancePreviewThought(), nil)
+		line("file-code", locales.AppearancePreviewTool(), func() {
+			kit.DiffChip(ts, "+12", style.Palette.Success, theme.SuccessSubtle)
+			kit.DiffChip(ts, "-4", style.Palette.Danger, theme.DangerSubtle)
 		})
 	})
 }

@@ -164,7 +164,7 @@ func viewAboutUpdateButton(act Actions, up AppUpdateInfo) {
 }
 
 func viewAboutGuideRow(ts *theme.ThemeState, act Actions) {
-	aboutLinkRow(ts, "about-guide", locales.AboutGuide(), "", "", false, "external-link", act.OpenGuide)
+	aboutLinkRow(ts, "about-guide", locales.AboutGuide(), "", "", false, "chevron-right", act.OpenGuide)
 }
 
 func viewAboutAutoUpdateRow(act Actions, up AppUpdateInfo) {
@@ -185,7 +185,7 @@ func viewAboutRepoRow(ts *theme.ThemeState, act Actions) {
 }
 
 func viewAboutChangelogRow(ts *theme.ThemeState, act Actions) {
-	aboutLinkRow(ts, "about-changelog", locales.AboutChangelog(), "", "", false, "external-link", act.OpenChangelog)
+	aboutLinkRow(ts, "about-changelog", locales.AboutChangelog(), "", "", false, "chevron-right", act.OpenChangelog)
 }
 
 func viewAboutLicenseRow(ts *theme.ThemeState, act Actions) {

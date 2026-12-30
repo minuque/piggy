@@ -30,7 +30,7 @@ func TestSessionEventNoticesStayInTopRightStack(t *testing.T) {
 }
 
 func TestOSNotifyEnabled(t *testing.T) {
-	all := gateway.UserPreferences{Notify: true, NotifyComplete: true, NotifyInput: true, NotifyError: true}
+	all := gateway.UserPreferences{SessionNotify: true, Notify: true, NotifyComplete: true, NotifyInput: true, NotifyError: true}
 	for _, kind := range []string{"complete", "input", "error"} {
 		if !osNotifyEnabled(all, kind) {
 			t.Fatalf("%s should notify when master and its switch are on", kind)
@@ -50,13 +50,33 @@ func TestOSNotifyEnabled(t *testing.T) {
 		kind  string
 		prefs gateway.UserPreferences
 	}{
-		{"complete", gateway.UserPreferences{Notify: true, NotifyComplete: false, NotifyInput: true, NotifyError: true}},
-		{"input", gateway.UserPreferences{Notify: true, NotifyComplete: true, NotifyInput: false, NotifyError: true}},
-		{"error", gateway.UserPreferences{Notify: true, NotifyComplete: true, NotifyInput: true, NotifyError: false}},
+		{"complete", gateway.UserPreferences{SessionNotify: true, Notify: true, NotifyComplete: false, NotifyInput: true, NotifyError: true}},
+		{"input", gateway.UserPreferences{SessionNotify: true, Notify: true, NotifyComplete: true, NotifyInput: false, NotifyError: true}},
+		{"error", gateway.UserPreferences{SessionNotify: true, Notify: true, NotifyComplete: true, NotifyInput: true, NotifyError: false}},
 	} {
 		if osNotifyEnabled(tc.prefs, tc.kind) {
 			t.Fatalf("%s should stay silent when its own switch is off", tc.kind)
 		}
+	}
+}
+
+func TestSessionEventEnabled(t *testing.T) {
+	def := session.DefaultPreferences()
+	nativeOff := def
+	nativeOff.Notify = false
+	muted := def
+	muted.SessionNotify = false
+	for _, kind := range []string{"complete", "input", "error"} {
+		if !sessionEventEnabled(nativeOff, kind) {
+			t.Fatalf("%s should stay on in-app when only native notifications are off", kind)
+		}
+		if sessionEventEnabled(muted, kind) || osNotifyEnabled(muted, kind) {
+			t.Fatalf("%s should be silent with session notifications off", kind)
+		}
+	}
+	def.NotifyComplete = false
+	if sessionEventEnabled(def, "complete") || !sessionEventEnabled(def, "input") {
+		t.Fatal("event switches should gate only their own kind")
 	}
 }
 

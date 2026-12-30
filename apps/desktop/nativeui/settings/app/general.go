@@ -15,21 +15,21 @@ import (
 func viewGeneral(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	viewAppUpdatesGroup(ts, act)
 
-	prefs := []func(){
-		viewLanguage,
-	}
-	if act.ShowMetrics != nil {
-		prefs = append(prefs, func() {
-			shared.Row("row-metrics", locales.GeneralMetrics(), locales.GeneralMetricsDesc(), func() {
-				ui.Switch(act.ShowMetrics, "").Key("pref-metrics").Label(locales.GeneralMetrics()).OnChange(func() {
-					st.PatchPreferences(hub, map[string]any{"showMetrics": act.ShowMetrics.Peek()})
-				})
-			})
-		})
-	}
-	shared.Group(locales.GeneralPrefs(), nil, prefs, "")
+	shared.Group(locales.GeneralPrefs(), nil, []func(){viewLanguage}, "")
 
 	viewAboutSupportGroup(ts, act)
+
+	if act.ShowMetrics != nil {
+		shared.Group(locales.GeneralDiagnostics(), nil, []func(){
+			func() {
+				shared.Row("row-metrics", locales.GeneralMetrics(), locales.GeneralMetricsDesc(), func() {
+					ui.Switch(act.ShowMetrics, "").Key("pref-metrics").Label(locales.GeneralMetrics()).OnChange(func() {
+						st.PatchPreferences(hub, map[string]any{"showMetrics": act.ShowMetrics.Peek()})
+					})
+				})
+			},
+		}, "")
+	}
 }
 
 func viewLanguage() {
@@ -40,7 +40,7 @@ func viewLanguage() {
 		labels[i+1] = i18n.Autonym(tag)
 	}
 	idx := ui.NewSignal(max(0, slices.Index(tags, mygo.App.ChosenLocale())))
-	shared.Row("row-language", locales.GeneralLanguage(), locales.GeneralLanguageDesc(), func() {
+	shared.Row("row-language", locales.GeneralLanguage(), "", func() {
 		ui.Segmented(idx, labels...).Key("pref-language").OnChange(func() {
 			mygo.App.SetLocale(tags[idx.Peek()])
 		})
