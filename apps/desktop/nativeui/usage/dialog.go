@@ -6,6 +6,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/hairline"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
@@ -88,7 +89,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, onSelectSession fun
 						Key:    "usage-error",
 						Size:   kit.EmptyPage,
 						Kind:   kit.EmptyFailed,
-						Icon:   "circle-alert",
+						Figure: hairline.Plot,
 						Title:  locales.UsageErrorTitle(),
 						Detail: k.errMsg,
 						Primary: &kit.EmptyAction{
@@ -112,7 +113,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, onSelectSession fun
 						Key:         "usage-empty",
 						Size:        kit.EmptyPage,
 						Kind:        kind,
-						Icon:        "database",
+						Figure:      hairline.Plot,
 						Title:       title,
 						Description: desc,
 					})

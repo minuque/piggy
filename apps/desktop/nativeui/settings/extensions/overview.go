@@ -8,6 +8,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/hairline"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -94,7 +95,7 @@ func viewExtOverview(ts *theme.ThemeState, eui *ExtensionsUIState, item gateway.
 				Key:         "ext-no-readme",
 				Size:        kit.EmptyPage,
 				Kind:        kit.EmptyFirstUse,
-				Icon:        "file-text",
+				Figure:      hairline.Riffle,
 				Title:       locales.ExtNoReadme(),
 				Description: locales.EmptyExtReadmeDesc(),
 			})

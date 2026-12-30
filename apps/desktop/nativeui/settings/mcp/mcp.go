@@ -2,6 +2,7 @@ package mcp
 
 import (
 	"fmt"
+	"github.com/minuque/piggy/apps/desktop/nativeui/hairline"
 	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
 	"strings"
 
@@ -410,7 +411,7 @@ func viewMcpEmptyState(st *State, hub *session.Hub) {
 		Key:         "mcp-empty",
 		Size:        kit.EmptyPage,
 		Kind:        kit.EmptyFirstUse,
-		Icon:        "plug",
+		Figure:      hairline.Hub,
 		Title:       locales.EmptyMcpTitle(),
 		Description: locales.EmptyMcpDesc(),
 		Primary: &kit.EmptyAction{
