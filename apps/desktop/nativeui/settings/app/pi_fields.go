@@ -112,7 +112,7 @@ var piFields = func() map[string]piField {
 					return map[string]any{"httpIdleTimeoutMs": nil}, true
 				}
 				secs, err := strconv.ParseFloat(v, 64)
-				if err != nil || secs < 0 || secs > math.MaxInt32 {
+				if err != nil || math.IsNaN(secs) || secs < 0 || secs > math.MaxInt32 {
 					return nil, false
 				}
 				return map[string]any{"httpIdleTimeoutMs": int64(math.Round(secs * 1000))}, true

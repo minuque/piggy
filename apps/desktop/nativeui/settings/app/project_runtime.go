@@ -66,6 +66,14 @@ func setToolDelta(entries []string, name, state string) []string {
 	return out
 }
 
+func followAllPatch() map[string]any {
+	return map[string]any{
+		"defaultProvider": nil, "defaultModel": nil, "defaultThinkingLevel": nil,
+		"compaction": map[string]any{"enabled": nil}, "defaultTools": nil,
+		"shellPath": nil, "shellCommandPrefix": nil,
+	}
+}
+
 func toolPatch(name, state string) patchBuilder {
 	return func(d gateway.PiSettingsPayload) map[string]any {
 		var next any
@@ -223,11 +231,7 @@ func viewProjectRuntime(ts *theme.ThemeState, st *State, hub *session.Hub, cwd s
 		ui.Spacer()
 		if count > 0 {
 			kit.SmallGhostButton(locales.ProjectFollowAll()).Key("proj-follow-all").OnClick(func() {
-				st.patchPi(hub, st.projectPi, fixedPatch(map[string]any{
-					"defaultProvider": nil, "defaultModel": nil, "defaultThinkingLevel": nil,
-					"compaction": map[string]any{"enabled": nil}, "defaultTools": nil,
-					"shellPath": nil, "shellCommandPrefix": nil,
-				}), nil)
+				st.resetPi(hub, st.projectPi, followAllPatch())
 			})
 		}
 	})
@@ -272,7 +276,7 @@ func viewProjectRow(st *State, hub *session.Hub, r projectRow) {
 		ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 			if overridden {
 				kit.SmallGhostButton(locales.ProjectRestore()).Key("row-proj-" + r.key + "-reset").OnClick(func() {
-					st.patchPi(hub, st.projectPi, fixedPatch(r.reset), nil)
+					st.resetPi(hub, st.projectPi, r.reset)
 				})
 			}
 			r.control()

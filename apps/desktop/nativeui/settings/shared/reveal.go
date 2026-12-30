@@ -40,6 +40,11 @@ func Revealed() string {
 	return revealed.Get().key
 }
 
+func RevealedAt() (string, int) {
+	t := revealed.Get()
+	return t.key, t.seq
+}
+
 func Revealable(el ui.Element, rowKey string) {
 	hit := func() int {
 		if t := revealed.Get(); t.key == rowKey {

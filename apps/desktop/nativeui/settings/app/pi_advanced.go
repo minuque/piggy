@@ -31,6 +31,15 @@ func patchSwitch(key, label string, value bool, patch func(bool) map[string]any)
 	}
 }
 
+func (s *State) setHideThinking(hub *session.Hub, v bool) {
+	hub.SetHideThinkingBlock(v)
+	s.patchPi(hub, s.globalPi, fixedPatch(map[string]any{"hideThinkingBlock": v}), func(ok bool) {
+		if !ok {
+			hub.SetHideThinkingBlock(s.globalPi.Data.HideThinkingBlock)
+		}
+	})
+}
+
 func globalInput(spec inputSpec) func(*State, *session.Hub) {
 	return func(st *State, hub *session.Hub) { piInput(st, hub, st.globalPi, spec) }
 }
@@ -62,8 +71,7 @@ func piSections(st *State) []piSection {
 			{key: "row-pi-hide-think", title: locales.PiHideThinking, keywords: []string{"thinking", "思考"},
 				control: func(st *State, hub *session.Hub) {
 					switchControl("pi-hide-think", locales.PiHideThinking(), d.HideThinkingBlock, func(v bool) {
-						hub.SetHideThinkingBlock(v)
-						st.PatchPiSettings(hub, map[string]any{"hideThinkingBlock": v})
+						st.setHideThinking(hub, v)
 					})
 				}},
 			{key: "row-pi-skill-commands", title: locales.PiSkillCommands, desc: locales.PiSkillCommandsDesc, keywords: []string{"skill", "slash", "技能", "斜杠"},
@@ -193,11 +201,10 @@ func viewPi(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 }
 
 func viewPiAdvanced(st *State, hub *session.Hub) {
-	ui.Watch(shared.Revealed, func(key, _ string) {
-		if slices.ContainsFunc(piAdvancedRows(st), func(r piRow) bool { return r.key == key }) {
-			st.PiAdvancedOpen.Set(true)
-		}
-	})
+	if key, seq := shared.RevealedAt(); seq != st.revealSeen && slices.ContainsFunc(piAdvancedRows(st), func(r piRow) bool { return r.key == key }) {
+		st.revealSeen = seq
+		st.PiAdvancedOpen.Set(true)
+	}
 	ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
 		parts := ui.CollapsibleBase(st.PiAdvancedOpen)
 		parts.Trigger.Key("pi-advanced").Label(locales.PiAdvanced()).Style(

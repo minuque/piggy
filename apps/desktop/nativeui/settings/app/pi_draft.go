@@ -10,7 +10,9 @@ type piDraft struct {
 	Text     *ui.Signal[string]
 	Saved    *ui.Signal[bool]
 	base     string
-	sent     *string
+	sent     string
+	seq      int
+	inflight bool
 	savedSeq int
 }
 
@@ -18,37 +20,50 @@ func newPiDraft(server string) *piDraft {
 	return &piDraft{Text: ui.NewSignal(server), Saved: ui.NewSignal(false), base: server}
 }
 
+func (d *piDraft) value() string {
+	return strings.TrimSpace(d.Text.Peek())
+}
+
 func (d *piDraft) dirty() bool {
-	return strings.TrimSpace(d.Text.Peek()) != strings.TrimSpace(d.base)
+	return d.value() != strings.TrimSpace(d.base)
 }
 
 func (d *piDraft) load(server string) {
-	if d.sent == nil && !d.dirty() {
+	if !d.inflight && !d.dirty() {
 		d.Text.Set(server)
 	}
 	d.base = server
 }
 
-func (d *piDraft) submit() (string, bool) {
-	value := strings.TrimSpace(d.Text.Peek())
-	if d.sent != nil {
-		if value == *d.sent {
-			return "", false
-		}
-	} else if !d.dirty() {
-		return "", false
+func (d *piDraft) changed() (string, bool) {
+	value := d.value()
+	if d.inflight {
+		return value, value != d.sent
 	}
-	d.sent = &value
-	return value, true
+	return value, d.dirty()
 }
 
-func (d *piDraft) done(value string, ok bool) bool {
-	if d.sent == nil || *d.sent != value {
+func (d *piDraft) claim() int {
+	d.seq++
+	d.sent, d.inflight = d.value(), true
+	return d.seq
+}
+
+func (d *piDraft) submit() (int, bool) {
+	if _, ok := d.changed(); !ok {
+		return 0, false
+	}
+	return d.claim(), true
+}
+
+func (d *piDraft) done(seq int, ok bool) bool {
+	if !d.inflight || d.seq != seq {
 		return false
 	}
-	d.sent = nil
-	if ok && strings.TrimSpace(d.Text.Peek()) == value {
-		d.Text.Set(d.base)
+	d.inflight = false
+	if !ok || d.value() != d.sent {
+		return false
 	}
-	return ok
+	d.Text.Set(d.base)
+	return true
 }

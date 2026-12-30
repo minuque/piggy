@@ -145,6 +145,9 @@ func (s *State) loadTab(hub *session.Hub, tab int, quiet bool) {
 			m.OnLeave(hub, quiet)
 		}
 	}
+	if !quiet {
+		s.CancelLoad()
+	}
 	mod := tabModuleAt(s.modules, tab)
 	if mod == nil {
 		return

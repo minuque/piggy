@@ -199,15 +199,16 @@ func CoreModule(host *shared.Host, st *State) shared.TabModule {
 			if hub.Client == nil {
 				return
 			}
+			client := hub.Client
 			apply := st.globalPi.beginLoad()
 			freshSkills := st.skillWrites.mark()
 			host.StartLoad(hub, quiet, func(ctx context.Context) (func(), error) {
 				var resp gateway.PiSettingsPayload
-				if err := hub.Client.DoJSON(ctx, http.MethodGet, "/api/v1/platform/pi-settings?scope="+globalScope, nil, &resp); err != nil {
+				if err := client.DoJSON(ctx, http.MethodGet, "/api/v1/platform/pi-settings?scope="+globalScope, nil, &resp); err != nil {
 					return nil, err
 				}
 				var skills gateway.SkillScopePayload
-				if err := hub.Client.DoJSON(ctx, http.MethodGet, "/api/v1/platform/skill-settings?scope="+globalScope, nil, &skills); err != nil {
+				if err := client.DoJSON(ctx, http.MethodGet, "/api/v1/platform/skill-settings?scope="+globalScope, nil, &skills); err != nil {
 					return nil, err
 				}
 				return func() {
@@ -260,7 +261,7 @@ func ProjectsModule(host *shared.Host, st *State) shared.TabModule {
 				return
 			}
 			if scope == globalScope {
-				host.Loading.Set(false)
+				host.CancelLoad()
 				host.BumpData()
 				return
 			}
@@ -269,9 +270,10 @@ func ProjectsModule(host *shared.Host, st *State) shared.TabModule {
 				st.ProjectFilter.Set(0)
 				st.ProjectFile.Set(0)
 			}
+			client := hub.Client
 			project := st.projectStore(scope)
 			applyGlobal, applyOwn := st.globalPi.beginLoad(), project.beginLoad()
-			applyInstructions := st.beginInstructionLoad()
+			applyInstructions := st.beginInstructionLoad(scope)
 			host.StartLoad(hub, quiet, func(ctx context.Context) (func(), error) {
 				var global, own gateway.PiSettingsPayload
 				var instructions gateway.ProjectInstructionsPayload
@@ -280,7 +282,7 @@ func ProjectsModule(host *shared.Host, st *State) shared.TabModule {
 					"/api/v1/platform/pi-settings?scope=" + url.QueryEscape(scope):          &own,
 					"/api/v1/platform/project-instructions?scope=" + url.QueryEscape(scope): &instructions,
 				} {
-					if err := hub.Client.DoJSON(ctx, http.MethodGet, path, nil, out); err != nil {
+					if err := client.DoJSON(ctx, http.MethodGet, path, nil, out); err != nil {
 						return nil, err
 					}
 				}
@@ -288,7 +290,7 @@ func ProjectsModule(host *shared.Host, st *State) shared.TabModule {
 					applyGlobal(global)
 					applyOwn(own)
 					st.projectPi = project
-					applyInstructions(scope, instructions.Files)
+					applyInstructions(instructions.Files)
 					host.BumpData()
 				}, nil
 			})

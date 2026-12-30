@@ -52,11 +52,11 @@ func TestLateSaveResponseKeepsNewerDraft(t *testing.T) {
 	if !ok {
 		t.Fatal("在途时改成别的值应该再提交")
 	}
-	store.apply(gateway.PiSettingsPayload{HTTPProxy: first})
-	if proxy.done(first, true) || proxy.Text.Peek() != second {
+	store.apply(gateway.PiSettingsPayload{HTTPProxy: "http://a"})
+	if proxy.done(first, true) || proxy.Text.Peek() != "http://b" {
 		t.Fatalf("旧请求的返回覆盖了新草稿: %q", proxy.Text.Peek())
 	}
-	store.apply(gateway.PiSettingsPayload{HTTPProxy: second})
+	store.apply(gateway.PiSettingsPayload{HTTPProxy: "http://b"})
 	if !proxy.done(second, true) || proxy.dirty() {
 		t.Fatal("新请求返回后应算已保存")
 	}
