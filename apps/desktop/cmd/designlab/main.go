@@ -254,18 +254,27 @@ func main() {
 	flag.StringVar(&startSession, "session", startSession, "完整工作台打开的会话 id")
 	flag.IntVar(&labWidth, "width", 0, "窗口宽度，0 用场景默认值")
 	flag.IntVar(&labHeight, "height", 0, "窗口高度，0 用场景默认值")
+	posX := flag.Int("x", -1, "窗口左上角 X 坐标")
+	posY := flag.Int("y", -1, "窗口左上角 Y 坐标")
 	flag.IntVar(&labScale, "scale", 1, "截图像素倍率，窗口按倍率放大、布局不变")
 	flag.BoolVar(&labHeadless, "headless", false, "离屏渲染，不创建系统窗口；需要 -tags e2e")
 	flag.BoolVar(&labHidden, "hidden", false, "创建窗口但不显示")
 	flag.BoolVar(&labNoState, "no-state", false, "不读写窗口位置与尺寸记录")
 	flag.BoolVar(&labNoNotices, "no-notices", false, "隐藏其他后台会话启动时自动弹出的输入通知")
 	flag.BoolVar(&labBare, "bare", false, "隐藏顶栏和侧栏，仅渲染内容区")
+	flag.BoolVar(&labPlay, "play", false, "原型试玩模式：裸内容区保留主题切换与重置微条")
+	flag.StringVar(&labTitlePrefix, "title-prefix", "", "窗口标题前缀，用于改前改后并排试玩")
 	flag.StringVar(&labPartFilter, "part", "", "仅渲染标题包含该关键字的小节")
 	flag.StringVar(&labControl, "control", "", "自动化控制监听地址，如 tcp:127.0.0.1:12345")
 	flag.StringVar(&labLightTheme, "light-theme", theme.DefaultLightScheme, "浅色主题 id")
 	flag.StringVar(&labDarkTheme, "dark-theme", theme.DefaultDarkScheme, "深色主题 id")
 	freeze := flag.Bool("freeze-time", false, "假数据时间固定在 2026-06-15 14:30")
 	flag.Parse()
+	if *posX >= 0 || *posY >= 0 {
+		labHasPos = true
+		labX = max(*posX, 0)
+		labY = max(*posY, 0)
+	}
 	if *renderPlanPath != "" {
 		if err := runRenderPlanFile(*renderPlanPath); err != nil {
 			fmt.Fprintln(os.Stderr, err)
@@ -415,7 +424,7 @@ func openScenario(sc scenario) {
 		trafficLight = &mygo.Point{X: 14, Y: 14}
 	}
 	winOpts := labWindow(sc.key, 1200, 800, 800, 560)
-	winOpts.Title = "Design Lab · " + sc.title
+	winOpts.Title = labWindowTitle("Design Lab · " + sc.title)
 	winOpts.TitleBarStyle = titleBarStyle
 	winOpts.Vibrancy = nativeui.WindowVibrancy
 	winOpts.HideWindowButtons = runtime.GOOS != "darwin"

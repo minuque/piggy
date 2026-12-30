@@ -32,14 +32,16 @@ type renderPlan struct {
 }
 
 type renderJob struct {
-	ID     string `json:"id"`
-	Page   string `json:"page"`
-	Theme  string `json:"theme"`
-	Bare   bool   `json:"bare"`
-	Part   string `json:"part"`
-	Width  int    `json:"width"`
-	Height int    `json:"height"`
-	Out    string `json:"out"`
+	ID     string       `json:"id"`
+	Page   string       `json:"page"`
+	Theme  string       `json:"theme"`
+	Bare   bool         `json:"bare"`
+	Part   string       `json:"part"`
+	Width  int          `json:"width"`
+	Height int          `json:"height"`
+	Steps  []renderStep `json:"steps,omitempty"`
+	Frames []int        `json:"frames,omitempty"`
+	Out    string       `json:"out"`
 }
 
 type renderJobResult struct {
@@ -242,9 +244,16 @@ func executeRenderPlan(plan renderPlan) ([]renderJobResult, error) {
 	}
 
 	curW, curH := firstW, firstH
+	dirty := false
 	results := make([]renderJobResult, 0, len(plan.Jobs))
 
 	for _, job := range plan.Jobs {
+		frames := normalizeFrames(job.Frames)
+		if dirty || len(job.Steps) > 0 || len(frames) > 0 {
+			sh.reset()
+			tt.MoveTo(ui.Point{X: -1, Y: -1})
+			dirty = false
+		}
 		p, pageKey, err := resolveRenderPage(sh, job.Page)
 		if err != nil {
 			close(tasks)
@@ -312,14 +321,52 @@ func executeRenderPlan(plan renderPlan) ([]renderJobResult, error) {
 		sh.page.Set(pageKey)
 		tt.SetDark(isDark)
 		tt.Frame()
-		tt.Advance(250 * time.Millisecond)
 
-		raw := tt.Image()
 		var outImg *image.RGBA
-		if autoCrop {
-			outImg = cropBareImage(raw, scale)
+		if len(frames) > 0 {
+			if len(job.Steps) > 0 {
+				tt.Advance(250 * time.Millisecond)
+				for _, step := range job.Steps {
+					if stepErr := runRenderStep(tt, step, w, h); stepErr != nil {
+						close(tasks)
+						wg.Wait()
+						return nil, stepErr
+					}
+				}
+				dirty = true
+			}
+			rawFrames := make([]*image.RGBA, 0, len(frames))
+			prevMs := 0
+			for _, ms := range frames {
+				if ms > prevMs {
+					tt.Advance(time.Duration(ms-prevMs) * time.Millisecond)
+					prevMs = ms
+				}
+				rawFrames = append(rawFrames, tt.Image())
+			}
+			cropped := cropFilmstripFrames(rawFrames, autoCrop, scale)
+			outImg = stitchFilmstrip(cropped, frames, scale, isDark)
 		} else {
-			outImg = cloneCroppedRGBA(raw, raw.Bounds().Dy())
+			tt.Advance(250 * time.Millisecond)
+			if len(job.Steps) > 0 {
+				for _, step := range job.Steps {
+					if stepErr := runRenderStep(tt, step, w, h); stepErr != nil {
+						close(tasks)
+						wg.Wait()
+						return nil, stepErr
+					}
+				}
+				if job.Steps[len(job.Steps)-1].Action != "advance" {
+					tt.Advance(250 * time.Millisecond)
+				}
+				dirty = true
+			}
+			raw := tt.Image()
+			if autoCrop {
+				outImg = cropBareImage(raw, scale)
+			} else {
+				outImg = cloneCroppedRGBA(raw, raw.Bounds().Dy())
+			}
 		}
 		results = append(results, renderJobResult{
 			ID:     job.ID,

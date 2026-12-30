@@ -71,40 +71,44 @@ type labHit struct {
 }
 
 type labShell struct {
-	ts      *theme.ThemeState
-	pages   []labPage
-	hits    []labHit
-	page    *ui.Signal[string]
-	nav     *ui.Signal[string]
-	query   *ui.Signal[string]
-	pick    *ui.Signal[int]
-	mode    *ui.Signal[int]
-	bare    *ui.Signal[bool]
-	part    *ui.Signal[string]
-	copied  *ui.Signal[string]
-	flash   *ui.Signal[string]
-	groups  map[string]*ui.Signal[bool]
-	scrolls map[string]*ui.ScrollState
-	anchors map[string]ui.Element
-	win     *mygo.Window
-	jump    string
+	ts       *theme.ThemeState
+	pages    []labPage
+	hits     []labHit
+	page     *ui.Signal[string]
+	nav      *ui.Signal[string]
+	query    *ui.Signal[string]
+	pick     *ui.Signal[int]
+	mode     *ui.Signal[int]
+	bare     *ui.Signal[bool]
+	play     *ui.Signal[bool]
+	resetSeq *ui.Signal[int]
+	part     *ui.Signal[string]
+	copied   *ui.Signal[string]
+	flash    *ui.Signal[string]
+	groups   map[string]*ui.Signal[bool]
+	scrolls  map[string]*ui.ScrollState
+	anchors  map[string]ui.Element
+	win      *mygo.Window
+	jump     string
 }
 
 func newLabShell(start string) *labShell {
 	sh := &labShell{
-		ts:      theme.NewThemeState(),
-		page:    ui.NewSignal(start),
-		nav:     ui.NewSignal(start),
-		query:   ui.NewSignal(""),
-		pick:    ui.NewSignal(0),
-		mode:    ui.NewSignal(labThemeMode()),
-		bare:    ui.NewSignal(labBare),
-		part:    ui.NewSignal(strings.TrimSpace(labPartFilter)),
-		copied:  ui.NewSignal(""),
-		flash:   ui.NewSignal(""),
-		groups:  map[string]*ui.Signal[bool]{},
-		scrolls: map[string]*ui.ScrollState{},
-		anchors: map[string]ui.Element{},
+		ts:       theme.NewThemeState(),
+		page:     ui.NewSignal(start),
+		nav:      ui.NewSignal(start),
+		query:    ui.NewSignal(""),
+		pick:     ui.NewSignal(0),
+		mode:     ui.NewSignal(labThemeMode()),
+		bare:     ui.NewSignal(labBare),
+		play:     ui.NewSignal(labPlay),
+		resetSeq: ui.NewSignal(0),
+		part:     ui.NewSignal(strings.TrimSpace(labPartFilter)),
+		copied:   ui.NewSignal(""),
+		flash:    ui.NewSignal(""),
+		groups:   map[string]*ui.Signal[bool]{},
+		scrolls:  map[string]*ui.ScrollState{},
+		anchors:  map[string]ui.Element{},
 	}
 	sh.pages = sh.buildPages()
 	for _, p := range sh.pages {
@@ -275,6 +279,16 @@ func (sh *labShell) reveal(section string) {
 	}
 }
 
+func (sh *labShell) reset() {
+	sh.pages = sh.buildPages()
+	sh.query.Set("")
+	sh.flash.Set("")
+	for _, p := range sh.pages {
+		sh.scrolls[p.key] = ui.NewScrollState()
+	}
+	sh.resetSeq.Set(sh.resetSeq.Peek() + 1)
+}
+
 func (sh *labShell) view() {
 	c := ui.Current()
 	ui.Effect(func() {
@@ -311,6 +325,9 @@ func (sh *labShell) view() {
 	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(s.Palette.Background)).Children(func() {
 		ui.DynamicOn(sh.bare.Get, func(bare bool) {
 			if bare {
+				if sh.play.Get() {
+					sh.playBar()
+				}
 				ui.Column().Style(s.Grow(1), s.MinHeight(0), s.MinWidth(0), s.Width(s.Fill)).Children(sh.content)
 				return
 			}
@@ -321,6 +338,30 @@ func (sh *labShell) view() {
 				ui.Show(sh.searching, sh.results)
 			})
 		})
+	})
+}
+
+func (sh *labShell) playBar() {
+	ui.Row().Style(
+		s.Width(s.Fill), s.Padding(theme.Space2, theme.Space4), s.Gap(theme.Space3), s.Align(s.Center),
+		s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border),
+	).Children(func() {
+		if labTitlePrefix != "" {
+			kit.Tag(labTitlePrefix, theme.AccentInk, theme.SelectedBg)
+		}
+		ui.Text(func() string {
+			title := sh.page.Get()
+			if p, ok := sh.findPage(title); ok {
+				title = p.title
+			}
+			if part := sh.part.Get(); part != "" {
+				return title + " · " + part
+			}
+			return title
+		}).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium))
+		ui.Spacer()
+		ui.Segmented(sh.mode, "跟随系统", "浅色", "深色").Key("play-theme")
+		kit.SmallButton(kit.ButtonSecondary, "重置").Key("play-reset").OnClick(sh.reset)
 	})
 }
 
@@ -445,7 +486,7 @@ func (sh *labShell) findPage(key string) (labPage, bool) {
 
 func (sh *labShell) content() {
 	ui.DynamicOn(func() string {
-		return sh.page.Get() + "\x00" + sh.part.Get() + "\x00" + strconv.FormatBool(sh.bare.Get())
+		return sh.page.Get() + "\x00" + sh.part.Get() + "\x00" + strconv.FormatBool(sh.bare.Get()) + "\x00" + strconv.Itoa(sh.resetSeq.Get())
 	}, func(_ string) {
 		clear(sh.anchors)
 		key := sh.page.Peek()
@@ -743,9 +784,9 @@ func openPageWithError(key string) (bool, error) {
 	w, h, minW, minH := shellWindowSize(p, labBare, labPartFilter)
 	opts := labWindow("shell", w, h, minW, minH)
 	if labBare {
-		opts.Title = "Design Lab · " + p.title
+		opts.Title = labWindowTitle("Design Lab · " + p.title)
 	} else {
-		opts.Title = "Piggy Design Lab"
+		opts.Title = labWindowTitle("Piggy Design Lab")
 	}
 	opts.Content = labContent(sh.view)
 	win := mygo.NewWindow(opts)

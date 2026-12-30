@@ -6,16 +6,28 @@ import (
 )
 
 var (
-	labWidth      int
-	labHeight     int
-	labScale      = 1
-	labNoState    bool
-	labHeadless   bool
-	labHidden     bool
-	labBare       bool
-	labPartFilter string
-	labControl    string
+	labWidth       int
+	labHeight      int
+	labX           int
+	labY           int
+	labHasPos      bool
+	labScale       = 1
+	labNoState     bool
+	labHeadless    bool
+	labHidden      bool
+	labBare        bool
+	labPlay        bool
+	labTitlePrefix string
+	labPartFilter  string
+	labControl     string
 )
+
+func labWindowTitle(base string) string {
+	if labTitlePrefix == "" {
+		return base
+	}
+	return labTitlePrefix + " · " + base
+}
 
 func labWindow(key string, width, height, minWidth, minHeight int) mygo.WindowOptions {
 	if labWidth > 0 {
@@ -30,6 +42,9 @@ func labWindow(key string, width, height, minWidth, minHeight int) mygo.WindowOp
 		MinWidth:  min(minWidth, width) * labScale,
 		MinHeight: min(minHeight, height) * labScale,
 		Hidden:    labHidden,
+	}
+	if labHasPos {
+		opts.Position = &mygo.Point{X: labX, Y: labY}
 	}
 	if !labNoState {
 		opts.StateKey = "designlab-" + key

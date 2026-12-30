@@ -198,6 +198,22 @@ export function clickPoint({ x, y, width, height }, scale) {
   return { x: (x + width / 2) * scale, y: (y + height / 2) * scale }
 }
 
+function parseScrollSpec(raw) {
+  let text = String(raw ?? "").trim()
+  if (!text) throw new Error("scroll 步骤缺少滚动量")
+  let target = ""
+  const idx = text.lastIndexOf(":")
+  if (idx > 0) {
+    target = text.slice(0, idx).trim()
+    text = text.slice(idx + 1).trim()
+  }
+  const parts = text.split(",").map((part) => Number(part.trim()))
+  if (parts.length === 1 && Number.isFinite(parts[0])) return { target, dx: 0, dy: parts[0] }
+  if (parts.length === 2 && parts.every(Number.isFinite))
+    return { target, dx: parts[0], dy: parts[1] }
+  throw new Error(`无效 scroll 格式：${raw}`)
+}
+
 async function runStep(call, window, { action, value }, scale) {
   const nodes = async () => (await call("tree", { window })).nodes ?? []
 
@@ -207,6 +223,59 @@ async function runStep(call, window, { action, value }, scale) {
       return node && !node.states?.includes("disabled") ? node : null
     }, `没有可按的元素 key=${value}`)
     await call("act", { window, id: ready.id, action: "press" })
+  } else if (action === "hover") {
+    const trimmed = String(value ?? "").trim()
+    if (!trimmed || trimmed === "out" || trimmed === "none") {
+      await call("input", { window, events: [{ type: "pointerMove", x: 1, y: 1 }] })
+    } else {
+      const node = await poll(
+        async () => findByText(await nodes(), trimmed),
+        `界面上没有可悬停的文字「${trimmed}」`,
+      )
+      await call("input", {
+        window,
+        events: [{ type: "pointerMove", ...clickPoint(node.bounds, scale) }],
+      })
+    }
+  } else if (action === "focus") {
+    const node = await poll(
+      async () => findByText(await nodes(), value),
+      `界面上没有可聚焦的文字「${value}」`,
+    )
+    await call("input", {
+      window,
+      events: [{ type: "click", ...clickPoint(node.bounds, scale), button: "left" }],
+    })
+  } else if (action === "type") {
+    await call("input", { window, events: [{ type: "text", text: value }] })
+  } else if (action === "key") {
+    await call("input", { window, events: [{ type: "key", key: value }] })
+  } else if (action === "scroll") {
+    const { target, dx, dy } = parseScrollSpec(value)
+    let point = { x: 480 * scale, y: 360 * scale }
+    if (target) {
+      const node = await poll(
+        async () => findByText(await nodes(), target),
+        `界面上没有滚动目标「${target}」`,
+      )
+      point = clickPoint(node.bounds, scale)
+    } else {
+      const win = (await call("windows")).windows?.find((item) => item.id === window)
+      if (win?.bounds) point = clickPoint(win.bounds, 1)
+    }
+    await call("input", {
+      window,
+      events: [{ type: "wheel", ...point, dx, dy }],
+    })
+  } else if (action === "advance") {
+    const ms = Number(
+      String(value ?? "")
+        .replace(/ms$/i, "")
+        .trim(),
+    )
+    if (!Number.isFinite(ms) || ms < 0) throw new Error(`无效 advance 毫秒值：${value}`)
+    await sleep(ms)
+    return
   } else {
     const node = await poll(
       async () => findByText(await nodes(), value),

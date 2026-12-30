@@ -35,8 +35,13 @@ const FEATURES = [
   "headless",
   "bare",
   "part",
+  "play",
+  "title-prefix",
+  "x",
+  "y",
   "control",
   "render",
+  "render-steps",
   ...Object.keys(SCHEME_FLAGS),
 ]
 export const LAB_SHELL_PAGES = new Set([
@@ -115,7 +120,18 @@ const DEFAULT_HEIGHT = 900
 const THEME_CONCURRENCY = 2
 const BATCH_CONCURRENCY = 3
 const CACHE_KEEP = 3
-const STEPS = ["press", "click-text", "wait-text"]
+const DEFAULT_MOTION_FRAMES = [0, 60, 120, 200, 320]
+const STEPS = [
+  "press",
+  "click-text",
+  "wait-text",
+  "hover",
+  "focus",
+  "type",
+  "key",
+  "scroll",
+  "advance",
+]
 const GLOBAL_RENDERER = join(homedir(), ".agents/skills/verify-ui/scripts/render-review.mjs")
 const HELP = `用法: pnpm verify:ui [选项]
 
@@ -136,12 +152,21 @@ const HELP = `用法: pnpm verify:ui [选项]
   --press <key>         按下指定 key 的元素
   --click-text <text>   点击文字
   --wait-text <text>    等文字出现
+  --hover <text>        悬停到指定文字（传 out/none 移出指针）
+  --focus <text>        聚焦指定文字元素
+  --type <text>         向当前焦点输入文字
+  --key <combo>         发送按键或快捷键（如 Enter、Escape、Cmd+K）
+  --scroll <spec>       滚动（dy、dx,dy 或 目标文字:dy）
+  --advance <ms>        推进虚拟时钟（毫秒）
+  --frames <ms,...>     按虚拟时间点采样动效并拼成胶片条 PNG（如 0,60,120,240）
+  --motion              动效胶片条快捷参数，等价于 --frames 0,60,120,200,320
   --baseline            把当前界面存为 Before
-  --diff                产出 Before 与 After 对比
+  --diff                产出 Before 与 After 对比（可与 --play 并排双窗试玩）
   --base <rev>          Before 取自该提交，默认 HEAD
   --review              单图也生成 review.html
   --visible             开真实窗口截图，默认离屏渲染
   --keep-open           打开真实窗口并等待退出信号
+  --play                上手交互试玩最小原型（可配 --diff 并排弹出改前改后双窗）
 `
 
 function choices(value, allowed, name) {
@@ -150,6 +175,20 @@ function choices(value, allowed, name) {
   if (list.length === 0 || unknown)
     throw new Error(`--${name} 只支持 ${allowed.join("、")}${unknown ? `，收到 ${unknown}` : ""}`)
   return [...new Set(list)]
+}
+
+function parseFrames(raw) {
+  if (raw === undefined || raw === null) return []
+  const parts = (Array.isArray(raw) ? raw : String(raw).split(","))
+    .map((item) => String(item).replace(/ms$/i, "").trim())
+    .filter(Boolean)
+  if (parts.length === 0) throw new Error("--frames 不能为空，示例：--frames 0,60,120,240")
+  const list = []
+  for (const part of parts) {
+    if (!/^\d+$/.test(part)) throw new Error(`--frames 只支持非负整数毫秒，收到 ${part}`)
+    list.push(Number(part))
+  }
+  return [...new Set(list)].sort((a, b) => a - b)
 }
 
 function parseSizes(values) {
@@ -228,23 +267,43 @@ export function parseOptions(argv) {
       press: many,
       "click-text": many,
       "wait-text": many,
+      hover: many,
+      focus: many,
+      type: many,
+      key: many,
+      scroll: many,
+      advance: many,
+      frames: text,
+      motion: flag,
       base: text,
       baseline: flag,
       diff: flag,
       review: flag,
       visible: flag,
       "keep-open": flag,
+      play: flag,
       help: flag,
     },
   })
   const hasExplicitSize = Boolean(values.size?.length)
   const sizes = parseSizes(values.size ?? [`${DEFAULT_WIDTH}x${DEFAULT_HEIGHT}`])
   const scale = Number(choices(values.scale, ["1", "2", "3", "4"], "scale")[0])
+  const frames = values.frames
+    ? parseFrames(values.frames)
+    : values.motion
+      ? [...DEFAULT_MOTION_FRAMES]
+      : []
   if (values.changed && values.scenario?.length)
     throw new Error("--changed 和 --scenario 不能同时使用")
-  if (values.batch && (values.scenario?.length || values.changed || values["keep-open"]))
-    throw new Error("--batch 不能和 --scenario、--changed 或 --keep-open 同时使用")
+  if (
+    values.batch &&
+    (values.scenario?.length || values.changed || values["keep-open"] || values.play)
+  )
+    throw new Error("--batch 不能和 --scenario、--changed、--keep-open 或 --play 同时使用")
   if (values.bare && values.shell) throw new Error("--bare 和 --shell 不能同时使用")
+  if (values.play && values.changed) throw new Error("--play 和 --changed 不能同时使用")
+  if (values.play && values["keep-open"]) throw new Error("--play 和 --keep-open 不能同时使用")
+  if (values.play && values.baseline) throw new Error("--play 和 --baseline 不能同时使用")
   const scenarios =
     values.changed || values.batch
       ? []
@@ -258,10 +317,19 @@ export function parseOptions(argv) {
     throw new Error("--scenario 不能为空")
   if (values.update) choices(values.update, ["none", "available", "installed"], "update")
   if (values.base && !values.diff && !values.batch) throw new Error("--base 要和 --diff 一起用")
-  if ([values.baseline, values.diff, values["keep-open"]].filter(Boolean).length > 1)
+  if (
+    !values.play &&
+    [values.baseline, values.diff, values["keep-open"]].filter(Boolean).length > 1
+  )
     throw new Error("--baseline、--diff、--keep-open 只能选一个")
-  if (values["keep-open"] && scenarios.length > 1) throw new Error("--keep-open 只能打开一个场景")
-  if (values["keep-open"] && sizes.length > 1) throw new Error("--keep-open 只能用一个尺寸")
+  if ((values["keep-open"] || values.play) && scenarios.length > 1)
+    throw new Error(`${values.play ? "--play" : "--keep-open"} 只能打开一个场景`)
+  if ((values["keep-open"] || values.play) && sizes.length > 1)
+    throw new Error(`${values.play ? "--play" : "--keep-open"} 只能用一个尺寸`)
+  if (frames.length > 0 && (values.visible || values["keep-open"] || values.play))
+    throw new Error("--frames / --motion 仅支持离屏渲染")
+  if (frames.length > 0 && scenarios.some((scenario) => !isLabShellScenario(scenario)))
+    throw new Error("--frames / --motion 仅支持 designlab 组件与页面场景")
 
   return {
     scenarios,
@@ -283,33 +351,48 @@ export function parseOptions(argv) {
     steps: tokens
       .filter((token) => token.kind === "option" && STEPS.includes(token.name))
       .map((token) => ({ action: token.name, value: token.value })),
+    frames,
     base: values.base,
     baseline: values.baseline,
     diff: values.diff,
-    review: values.review || values.diff || Boolean(values.batch),
+    review: !values.play && (values.review || values.diff || Boolean(values.batch)),
     visible: values.visible,
     keepOpen: values["keep-open"],
+    play: values.play,
     help: values.help,
   }
 }
 
-export function supportedFeatures(mainSource) {
-  return FEATURES.filter((name) => mainSource.includes(`"${name}"`))
+export function supportedFeatures(mainSource, renderSource = "") {
+  return FEATURES.filter((name) =>
+    name === "render-steps"
+      ? renderSource.includes('"steps"') && renderSource.includes('"frames"')
+      : mainSource.includes(`"${name}"`),
+  )
 }
 
 export function wantedFeatures(options) {
-  const { visible, keepOpen } = options
+  const { visible, keepOpen, play } = options
   const scenarios = options.scenarios ?? []
+  const steps = options.steps ?? []
+  const frames = options.frames ?? []
+  const hasPress = steps.some((step) => step.action === "press")
+  const hasRenderSteps = steps.length > 0 || frames.length > 0
   const wantsBare =
     Boolean(options.bare) ||
     (!options.shell && !options.hasExplicitSize && scenarios.some(isLabShellScenario))
+  const interactive = Boolean(visible || keepOpen || play)
   return FEATURES.filter((name) => {
-    if (["headless", "scale"].includes(name)) return !(visible || keepOpen)
+    if (["headless", "scale"].includes(name)) return !interactive
     if (name === "bare") return wantsBare
     if (name === "part") return Boolean(options.part)
-    if (name === "no-notices") return !keepOpen && !options.withNotices
-    if (name === "control") return !keepOpen && (options.steps?.length ?? 0) === 0
-    if (name === "render") return !visible && !keepOpen && (options.steps?.length ?? 0) === 0
+    if (name === "play") return Boolean(play)
+    if (name === "title-prefix") return Boolean(play && options.diff)
+    if (name === "x" || name === "y") return Boolean(play && options.diff)
+    if (name === "no-notices") return !keepOpen && !play && !options.withNotices
+    if (name === "control") return !keepOpen && !play && steps.length === 0 && frames.length === 0
+    if (name === "render") return !interactive && !hasPress
+    if (name === "render-steps") return !interactive && !hasPress && hasRenderSteps
     if (name in SCHEME_FLAGS) return Boolean(options[SCHEME_FLAGS[name]])
     return true
   })
@@ -366,8 +449,15 @@ export function expandBatchPlan(plan, defaults) {
         throw new Error(`batch ${baseId} 的步骤只支持 ${STEPS.join("、")}，收到 ${step?.action}`)
       return { action: step.action, value: String(step.value ?? "") }
     })
+    const frames = raw.frames
+      ? parseFrames(raw.frames)
+      : raw.motion
+        ? [...DEFAULT_MOTION_FRAMES]
+        : []
     const shell = Boolean(raw.shell ?? plan.shell ?? defaults.shell)
     const isLab = isLabShellScenario(scenario)
+    if (frames.length > 0 && !isLab)
+      throw new Error(`batch ${baseId} 的 frames / motion 仅支持 designlab 组件与页面场景`)
     const bare = Boolean(!shell && isLab && (raw.bare ?? plan.bare ?? !hasExplicitSize))
     const part = isLab && raw.part ? String(raw.part).trim() : undefined
     const diff = Boolean(raw.diff ?? topDiff)
@@ -397,6 +487,7 @@ export function expandBatchPlan(plan, defaults) {
         darkTheme: raw.darkTheme ?? plan.darkTheme ?? defaults.darkTheme,
         update: raw.update ?? plan.update ?? defaults.update,
         steps,
+        frames,
         diff,
         base,
       }
@@ -437,7 +528,7 @@ export function expandTargets(options) {
   })
 }
 
-export function appArgs(options, scenario, theme, features) {
+export function appArgs(options, scenario, theme, features, extra = {}) {
   const args = ["-scenario", scenario, "-theme", theme]
   const canBare = features.includes("bare") && Boolean(options.bare)
   const canPart = features.includes("part") && Boolean(options.part)
@@ -452,6 +543,11 @@ export function appArgs(options, scenario, theme, features) {
   }
   if (canBare) args.push("-bare")
   if (canPart) args.push("-part", options.part)
+  if (features.includes("play") && options.play) args.push("-play")
+  if (features.includes("title-prefix") && extra.titlePrefix)
+    args.push("-title-prefix", extra.titlePrefix)
+  if (features.includes("x") && Number.isInteger(extra.x)) args.push("-x", String(extra.x))
+  if (features.includes("y") && Number.isInteger(extra.y)) args.push("-y", String(extra.y))
   if (features.includes("width") && width > 0) args.push("-width", String(width))
   if (features.includes("height") && height > 0) args.push("-height", String(height))
   if (features.includes("scale")) args.push("-scale", String(options.scale))
@@ -462,14 +558,37 @@ export function appArgs(options, scenario, theme, features) {
   return args
 }
 
+export function buildPlayCommand(target) {
+  const { scenario, options } = target
+  const quote = (value) =>
+    /[\s"'`$]/.test(value) ? `"${String(value).replaceAll('"', '\\"')}"` : String(value)
+  const parts = ["pnpm", "verify:ui", "--scenario", quote(scenario)]
+  if (options.session) parts.push("--session", quote(options.session))
+  if (options.part) parts.push("--part", quote(options.part))
+  if (options.shell) parts.push("--shell")
+  if (options.bare && options.hasExplicitSize) parts.push("--bare")
+  if (options.hasExplicitSize && options.width > 0 && options.height > 0)
+    parts.push("--size", `${options.width}x${options.height}`)
+  if (options.update && options.update !== "none") parts.push("--update", quote(options.update))
+  for (const step of options.steps ?? []) {
+    parts.push(`--${step.action}`, quote(step.value))
+  }
+  parts.push("--play")
+  if (options.diff) parts.push("--diff")
+  if (options.base) parts.push("--base", quote(options.base))
+  return parts.join(" ")
+}
+
 export function captureKey(options, scenario, features, platform = process.platform) {
-  const { session, scale, update, steps } = options
+  const { session, scale, update, steps, frames = [] } = options
   const canBare = features.includes("bare") && Boolean(options.bare)
   const canPart = features.includes("part") && Boolean(options.part)
   const fallbackSize = Boolean(options.bare) && !canBare
   const width = options.width > 0 ? options.width : fallbackSize ? DEFAULT_WIDTH : 0
   const height = options.height > 0 ? options.height : fallbackSize ? DEFAULT_HEIGHT : 0
-  const pixelFeatures = features.filter((name) => name !== "control" && name !== "render").sort()
+  const pixelFeatures = features
+    .filter((name) => name !== "control" && name !== "render" && name !== "render-steps")
+    .sort()
 
   return createHash("sha256")
     .update(
@@ -484,6 +603,7 @@ export function captureKey(options, scenario, features, platform = process.platf
         canBare,
         canPart ? options.part : null,
         steps.map(({ action, value }) => [action, value]),
+        frames,
         pixelFeatures,
         ...Object.values(SCHEME_FLAGS).map((key) => options[key] ?? null),
       ]),
@@ -648,11 +768,13 @@ function shotsIn(dir, themes) {
 const complete = (shots) => Object.values(shots).every((file) => existsSync(file))
 
 function canReuseSession(target, features) {
-  return (
-    (features.includes("render") || features.includes("control")) &&
-    isLabShellScenario(target.scenario) &&
-    (target.options.steps?.length ?? 0) === 0
-  )
+  if (!isLabShellScenario(target.scenario)) return false
+  const steps = target.options.steps ?? []
+  const frames = target.options.frames ?? []
+  if (steps.some((step) => step.action === "press")) return false
+  if (steps.length > 0 || frames.length > 0)
+    return features.includes("render") && features.includes("render-steps")
+  return features.includes("render") || features.includes("control")
 }
 
 function captureDirect({ binPath, tasks, features, workDir }) {
@@ -668,6 +790,8 @@ function captureDirect({ binPath, tasks, features, workDir }) {
     byId.set(id, { shots, title: scenario })
     const bare = features.includes("bare") && Boolean(options.bare)
     const part = features.includes("part") ? (options.part ?? "") : ""
+    const steps = features.includes("render-steps") ? (options.steps ?? []) : []
+    const frames = features.includes("render-steps") ? (options.frames ?? []) : []
     for (const theme of options.themes) {
       jobs.push({
         id,
@@ -677,6 +801,8 @@ function captureDirect({ binPath, tasks, features, workDir }) {
         part,
         width: options.width > 0 ? options.width : 0,
         height: options.height > 0 ? options.height : 0,
+        ...(steps.length > 0 ? { steps } : {}),
+        ...(frames.length > 0 ? { frames } : {}),
         out: shots[theme],
       })
     }
@@ -833,7 +959,12 @@ function createBefore(warnings) {
     if (!entry) {
       const rev = git("rev-parse", "--verify", `${ref}^{commit}`)
       const hash = git("rev-parse", `${rev}:apps/desktop`)
-      const supported = supportedFeatures(git("show", `${rev}:apps/desktop/cmd/designlab/main.go`))
+      const mainSource = git("show", `${rev}:apps/desktop/cmd/designlab/main.go`)
+      let renderSource = ""
+      try {
+        renderSource = git("show", `${rev}:apps/desktop/cmd/designlab/render.go`)
+      } catch {}
+      const supported = supportedFeatures(mainSource, renderSource)
       entry = { rev, hash, supported }
       bases.set(ref, entry)
     }
@@ -844,11 +975,19 @@ function createBefore(warnings) {
         name !== "headless" &&
         name !== "control" &&
         name !== "render" &&
+        name !== "render-steps" &&
         name !== "no-notices" &&
         !features.includes(name),
     )
     if (missing.length) {
       const msg = `${rev.slice(0, 8)} 的 designlab 没有 ${missing.map((name) => `-${name}`).join("、")}，两侧都不传`
+      if (!warned.has(msg)) {
+        warned.add(msg)
+        warnings.push(msg)
+      }
+    }
+    if (wanted.includes("render-steps") && !features.includes("render-steps")) {
+      const msg = `${rev.slice(0, 8)} 的 designlab 不支持离屏交互与动效胶片条，Before 将降级或跳过胶片条`
       if (!warned.has(msg)) {
         warned.add(msg)
         warnings.push(msg)
@@ -902,14 +1041,71 @@ function describeShots(shots) {
 async function keepOpen(options, binPath, workDir) {
   const [target] = expandTargets(options)
   const [theme] = options.themes
+  const features = wantedFeatures(target.options)
+  if (options.play && options.diff) {
+    const rev = git("rev-parse", "--verify", `${options.base ?? "HEAD"}^{commit}`)
+    const hash = git("rev-parse", `${rev}:apps/desktop`)
+    const baseMain = git("show", `${rev}:apps/desktop/cmd/designlab/main.go`)
+    const baseSupported = supportedFeatures(baseMain)
+    const baseFeatures = features.filter((name) => baseSupported.includes(name))
+    const baseBin = buildBase(rev, hash, workDir)
+    const gap = 24
+    const estWidth =
+      target.options.width > 0 ? target.options.width : target.options.bare ? 960 : 1160
+    const leftX = 32
+    const rightX = Math.min(leftX + estWidth + gap, 960)
+    const [beforeApp, afterApp] = await Promise.all([
+      openApp({
+        binPath: baseBin,
+        args: appArgs(target.options, target.scenario, theme, baseFeatures, {
+          titlePrefix: `Before (${rev.slice(0, 7)})`,
+          x: leftX,
+          y: 48,
+        }),
+        stateDir: mkdtempSync(join(workDir, "state-before-")),
+        steps: options.steps,
+      }),
+      openApp({
+        binPath,
+        args: appArgs(target.options, target.scenario, theme, features, {
+          titlePrefix: "After",
+          x: rightX,
+          y: 48,
+        }),
+        stateDir: mkdtempSync(join(workDir, "state-after-")),
+        steps: options.steps,
+      }),
+    ])
+    console.log(
+      JSON.stringify({
+        mode: "play-diff",
+        scenario: target.scenario,
+        theme,
+        before: { pid: beforeApp.pid, socket: beforeApp.address, rev: rev.slice(0, 8) },
+        after: { pid: afterApp.pid, socket: afterApp.address },
+      }),
+    )
+    await Promise.race([beforeApp.exited, afterApp.exited])
+    await Promise.allSettled([beforeApp.close(), afterApp.close()])
+    return
+  }
+
   const app = await openApp({
     binPath,
-    args: appArgs(target.options, target.scenario, theme, wantedFeatures(options)),
+    args: appArgs(target.options, target.scenario, theme, features, {
+      titlePrefix: options.play ? "试玩" : undefined,
+    }),
     stateDir: mkdtempSync(join(workDir, "state-")),
     steps: options.steps,
   })
   console.log(
-    JSON.stringify({ pid: app.pid, socket: app.address, scenario: target.scenario, theme }),
+    JSON.stringify({
+      pid: app.pid,
+      socket: app.address,
+      scenario: target.scenario,
+      theme,
+      ...(options.play ? { mode: "play" } : {}),
+    }),
   )
   await app.exited
 }
@@ -931,6 +1127,10 @@ async function verify(options, binPath, workDir, batchPlan = null) {
     for (const target of targets) {
       if (!target.options.diff) continue
       const plan = before.plan(target)
+      if (target.options.frames?.length > 0 && !plan.features.includes("render-steps")) {
+        warnings.push(`${target.id} 跳过 Before：${plan.source} 不支持动效胶片条`)
+        continue
+      }
       beforePlans.set(target.id, plan)
       if (!plan.pending) continue
       const key = `${plan.rev}:${plan.hash}`
@@ -1106,7 +1306,16 @@ async function verify(options, binPath, workDir, batchPlan = null) {
       title: item.title,
       scale: item.scale,
       subtitle:
-        [targets[idx].options.session, item.beforeSource].filter(Boolean).join(" · ") || undefined,
+        [
+          targets[idx].options.session,
+          targets[idx].options.frames?.length
+            ? `动效 ${targets[idx].options.frames.map((ms) => `${ms}ms`).join("→")}`
+            : null,
+          item.beforeSource,
+        ]
+          .filter(Boolean)
+          .join(" · ") || undefined,
+      playCommand: buildPlayCommand(targets[idx]),
       ...(item.before ? { before: local(item.before) } : {}),
       after: local(item.after),
     })),
@@ -1150,10 +1359,10 @@ async function main() {
   }
   process.once("exit", cleanup)
   for (const signal of ["SIGINT", "SIGTERM", "SIGHUP", "SIGBREAK"])
-    process.once(signal, () => process.exit(options.keepOpen ? 0 : 130))
+    process.once(signal, () => process.exit(options.keepOpen || options.play ? 0 : 130))
 
   const binPath = buildCurrent(workDir)
-  await (options.keepOpen
+  await (options.keepOpen || options.play
     ? keepOpen(options, binPath, workDir)
     : verify(options, binPath, workDir, batchPlan))
 }

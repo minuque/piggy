@@ -8,6 +8,7 @@ import { clickPoint, findByText } from "./app.mjs"
 import {
   appArgs,
   baselineMatchesHead,
+  buildPlayCommand,
   captureKey,
   expandBatchPlan,
   expandTargets,
@@ -350,5 +351,86 @@ describe("缓存清理与渲染器动态加载", () => {
     assert.equal(expanded.targets[1].id, "narrow@960x760")
     assert.equal(expanded.targets[2].id, "narrow@780x760")
     assert.equal(expanded.targets[2].titleOverride, "窄窗 (780×760)")
+  })
+
+  it("支持扩展交互步骤、动效胶片条与 --play / --play --diff", () => {
+    const stepOpts = parseOptions([
+      "--scenario",
+      "dialogs",
+      "--hover",
+      "普通确认",
+      "--click-text",
+      "普通确认",
+      "--advance",
+      "120",
+      "--key",
+      "Escape",
+      "--scroll",
+      "240",
+      "--frames",
+      "120,0,60,120",
+    ])
+    assert.deepEqual(stepOpts.steps, [
+      { action: "hover", value: "普通确认" },
+      { action: "click-text", value: "普通确认" },
+      { action: "advance", value: "120" },
+      { action: "key", value: "Escape" },
+      { action: "scroll", value: "240" },
+    ])
+    assert.deepEqual(stepOpts.frames, [0, 60, 120])
+    assert.ok(wantedFeatures(stepOpts).includes("render-steps"))
+
+    const motionOpts = parseOptions(["--scenario", "buttons", "--motion"])
+    assert.deepEqual(motionOpts.frames, [0, 60, 120, 200, 320])
+    assert.throws(() => parseOptions(["--scenario", "full", "--motion"]), /designlab/)
+    assert.throws(() => parseOptions(["--scenario", "buttons", "--motion", "--visible"]), /离屏/)
+
+    const playDiff = parseOptions([
+      "--scenario",
+      "buttons",
+      "--part",
+      "主操作",
+      "--play",
+      "--diff",
+      "--base",
+      "HEAD~1",
+    ])
+    assert.equal(playDiff.play, true)
+    assert.equal(playDiff.diff, true)
+    assert.equal(playDiff.review, false)
+    const playFeatures = wantedFeatures(playDiff)
+    assert.ok(playFeatures.includes("play"))
+    assert.ok(playFeatures.includes("title-prefix"))
+    assert.ok(!playFeatures.includes("headless"))
+    const args = appArgs(playDiff, "buttons", "light", playFeatures, {
+      titlePrefix: "After",
+      x: 32,
+      y: 48,
+    })
+    assert.ok(args.includes("-play"))
+    assert.ok(args.includes("-title-prefix") && args.includes("After"))
+    assert.ok(args.includes("-x") && args.includes("32"))
+
+    assert.ok(
+      supportedFeatures(
+        'flag.BoolVar(&labPlay, "play", false, "")',
+        'Steps []renderStep `json:"steps"` Frames []int `json:"frames"`',
+      ).includes("render-steps"),
+    )
+    assert.ok(
+      !supportedFeatures('flag.BoolVar(&labPlay, "play", false, "")', "").includes("render-steps"),
+    )
+
+    const [target] = expandTargets(
+      parseOptions(["--scenario", "buttons", "--part", "主操作", "--hover", "主操作", "--diff"]),
+    )
+    assert.equal(
+      buildPlayCommand(target),
+      "pnpm verify:ui --scenario buttons --part 主操作 --hover 主操作 --play --diff",
+    )
+    assert.notEqual(
+      captureKey(parseOptions(["--scenario", "buttons"]), "buttons", ALL, "win32"),
+      captureKey(motionOpts, "buttons", ALL, "win32"),
+    )
   })
 })
