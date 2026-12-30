@@ -138,7 +138,7 @@ func viewBody(st *State, hub *session.Hub) {
 								Key:   "session-tree-empty",
 								Size:  kit.EmptyRow,
 								Kind:  kit.EmptyFirstUse,
-								Title: locales.TreeEmpty(),
+								Title: locales.TreeEmptyNoMessages(),
 							})
 						}
 					})

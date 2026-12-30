@@ -44,7 +44,7 @@ export async function runSettingsScenario(binPath) {
         PIGGY_CWD: sandbox.cwd,
       },
       async (app) => {
-        await app.waitForText("暂无会话", 20_000)
+        await app.waitForText("还没有会话", 20_000)
         await app.pressKey("open-settings")
         await app.waitForText("应用与更新")
         await app.waitForText("偏好")
@@ -254,7 +254,7 @@ export async function runSettingsScenario(binPath) {
         PIGGY_CWD: sandbox.cwd,
       },
       async (app) => {
-        await app.waitForText("暂无会话", 20_000)
+        await app.waitForText("还没有会话", 20_000)
         await app.pressKey("open-settings")
         await app.waitForText("偏好")
         await app.pressKey("stab:notifications")

@@ -26,7 +26,7 @@ func TestSessionTreeEmptyStates(t *testing.T) {
 		defer tt.Close()
 		tt.Frame()
 		tt.Advance(time.Second)
-		if _, ok := tt.Find(locales.TreeEmpty()); !ok {
+		if _, ok := tt.Find(locales.TreeEmptyNoMessages()); !ok {
 			t.Fatalf("missing empty title, got %v", tt.Texts())
 		}
 		if _, ok := tt.Find(locales.CommonClearSearch()); ok {

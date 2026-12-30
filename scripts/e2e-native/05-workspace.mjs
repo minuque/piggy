@@ -110,7 +110,7 @@ export async function runWorkspaceScenario(binPath) {
         await waitForCardInFeed(app, "diffcard:src/helper.go")
 
         await app.pressKey("view-files")
-        await app.waitForText("未打开文件")
+        await app.waitForNoText("未打开文件")
         await app.waitForText("README.md")
         await app.clickText("README.md")
         await app.waitForKey("ws-md-toggle")

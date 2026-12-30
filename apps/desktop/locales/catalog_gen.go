@@ -4498,18 +4498,6 @@ func (msgs Messages) SearchNoMatchQuery(query string) string {
 	return Catalog.Format(msgs.locale, "searchNoMatchQuery", map[string]any{"query": query})
 }
 
-// SearchNoMatch says "No matching sessions"
-// in the language the app shows.
-func SearchNoMatch() string {
-	return Catalog.Say("searchNoMatch", nil)
-}
-
-// SearchNoMatch says "No matching sessions"
-// in the language of msgs.
-func (msgs Messages) SearchNoMatch() string {
-	return Catalog.Format(msgs.locale, "searchNoMatch", nil)
-}
-
 // SidebarDropToPin says "Drop to pin"
 // in the language the app shows.
 func SidebarDropToPin() string {
@@ -9010,18 +8998,6 @@ func (msgs Messages) ReasonNoWorktree() string {
 	return Catalog.Format(msgs.locale, "reasonNoWorktree", nil)
 }
 
-// ReasonBoardEmpty says "the board is empty"
-// in the language the app shows.
-func ReasonBoardEmpty() string {
-	return Catalog.Say("reasonBoardEmpty", nil)
-}
-
-// ReasonBoardEmpty says "the board is empty"
-// in the language of msgs.
-func (msgs Messages) ReasonBoardEmpty() string {
-	return Catalog.Format(msgs.locale, "reasonBoardEmpty", nil)
-}
-
 // ReasonBoardNoElement says "that element is not on the board"
 // in the language the app shows.
 func ReasonBoardNoElement() string {
@@ -9802,18 +9778,6 @@ func (msgs Messages) McpServers() string {
 	return Catalog.Format(msgs.locale, "mcpServers", nil)
 }
 
-// McpEmpty says "No MCP servers are configured in this scope"
-// in the language the app shows.
-func McpEmpty() string {
-	return Catalog.Say("mcpEmpty", nil)
-}
-
-// McpEmpty says "No MCP servers are configured in this scope"
-// in the language of msgs.
-func (msgs Messages) McpEmpty() string {
-	return Catalog.Format(msgs.locale, "mcpEmpty", nil)
-}
-
 // PiAutoCompact says "Auto-compact context"
 // in the language the app shows.
 func PiAutoCompact() string {
@@ -10484,18 +10448,6 @@ func ProvidersTitle() string {
 // in the language of msgs.
 func (msgs Messages) ProvidersTitle() string {
 	return Catalog.Format(msgs.locale, "providersTitle", nil)
-}
-
-// ProvidersEmpty says "No providers are configured"
-// in the language the app shows.
-func ProvidersEmpty() string {
-	return Catalog.Say("providersEmpty", nil)
-}
-
-// ProvidersEmpty says "No providers are configured"
-// in the language of msgs.
-func (msgs Messages) ProvidersEmpty() string {
-	return Catalog.Format(msgs.locale, "providersEmpty", nil)
 }
 
 // ProviderNotConfigured says "Not configured"
@@ -11948,18 +11900,6 @@ func SidebarAllProjects() string {
 // in the language of msgs.
 func (msgs Messages) SidebarAllProjects() string {
 	return Catalog.Format(msgs.locale, "sidebarAllProjects", nil)
-}
-
-// SidebarNoMatchingProjects says "No matching projects"
-// in the language the app shows.
-func SidebarNoMatchingProjects() string {
-	return Catalog.Say("sidebarNoMatchingProjects", nil)
-}
-
-// SidebarNoMatchingProjects says "No matching projects"
-// in the language of msgs.
-func (msgs Messages) SidebarNoMatchingProjects() string {
-	return Catalog.Format(msgs.locale, "sidebarNoMatchingProjects", nil)
 }
 
 // ProjectSettings says "Project settings"
@@ -13748,18 +13688,6 @@ func WorkspaceSearching() string {
 // in the language of msgs.
 func (msgs Messages) WorkspaceSearching() string {
 	return Catalog.Format(msgs.locale, "workspaceSearching", nil)
-}
-
-// WorkspaceSearchEmpty says "No matches found"
-// in the language the app shows.
-func WorkspaceSearchEmpty() string {
-	return Catalog.Say("workspaceSearchEmpty", nil)
-}
-
-// WorkspaceSearchEmpty says "No matches found"
-// in the language of msgs.
-func (msgs Messages) WorkspaceSearchEmpty() string {
-	return Catalog.Format(msgs.locale, "workspaceSearchEmpty", nil)
 }
 
 // WorkspaceSearchTruncated says "Showing partial matches (truncated)"
@@ -16534,18 +16462,6 @@ func (msgs Messages) McpToolsSearch() string {
 	return Catalog.Format(msgs.locale, "mcpToolsSearch", nil)
 }
 
-// McpToolsEmpty says "No tools discovered yet. Probe this server to fetch tools."
-// in the language the app shows.
-func McpToolsEmpty() string {
-	return Catalog.Say("mcpToolsEmpty", nil)
-}
-
-// McpToolsEmpty says "No tools discovered yet. Probe this server to fetch tools."
-// in the language of msgs.
-func (msgs Messages) McpToolsEmpty() string {
-	return Catalog.Format(msgs.locale, "mcpToolsEmpty", nil)
-}
-
 // McpToolsNeedAuth says "Complete OAuth authorization to discover tools."
 // in the language the app shows.
 func McpToolsNeedAuth() string {
@@ -17890,18 +17806,6 @@ func (msgs Messages) ExtOverviewCustomSubmitted() string {
 	return Catalog.Format(msgs.locale, "extOverviewCustomSubmitted", nil)
 }
 
-// ExtEmptyMatch says "No matching extensions"
-// in the language the app shows.
-func ExtEmptyMatch() string {
-	return Catalog.Say("extEmptyMatch", nil)
-}
-
-// ExtEmptyMatch says "No matching extensions"
-// in the language of msgs.
-func (msgs Messages) ExtEmptyMatch() string {
-	return Catalog.Format(msgs.locale, "extEmptyMatch", nil)
-}
-
 // ExtNoReadme says "No README found for this extension"
 // in the language the app shows.
 func ExtNoReadme() string {
@@ -17960,18 +17864,6 @@ func ExtBackToList() string {
 // in the language of msgs.
 func (msgs Messages) ExtBackToList() string {
 	return Catalog.Format(msgs.locale, "extBackToList", nil)
-}
-
-// ExtEmptyLocal says "No local extensions in this scope yet"
-// in the language the app shows.
-func ExtEmptyLocal() string {
-	return Catalog.Say("extEmptyLocal", nil)
-}
-
-// ExtEmptyLocal says "No local extensions in this scope yet"
-// in the language of msgs.
-func (msgs Messages) ExtEmptyLocal() string {
-	return Catalog.Format(msgs.locale, "extEmptyLocal", nil)
 }
 
 // ExtGroupPiggy says "Piggy Extensions"
@@ -19786,18 +19678,6 @@ func (msgs Messages) ContextPreviewSearchLabel() string {
 	return Catalog.Format(msgs.locale, "contextPreviewSearchLabel", nil)
 }
 
-// ContextPreviewNoMatch says "No matching items"
-// in the language the app shows.
-func ContextPreviewNoMatch() string {
-	return Catalog.Say("contextPreviewNoMatch", nil)
-}
-
-// ContextPreviewNoMatch says "No matching items"
-// in the language of msgs.
-func (msgs Messages) ContextPreviewNoMatch() string {
-	return Catalog.Format(msgs.locale, "contextPreviewNoMatch", nil)
-}
-
 // ContextPreviewRefresh says "Refresh"
 // in the language the app shows.
 func ContextPreviewRefresh() string {
@@ -20252,42 +20132,6 @@ func EmptyNoSessionDesc() string {
 // in the language of msgs.
 func (msgs Messages) EmptyNoSessionDesc() string {
 	return Catalog.Format(msgs.locale, "emptyNoSessionDesc", nil)
-}
-
-// EmptyPickSessionDesc says "Pick a session on the left, or start a new one."
-// in the language the app shows.
-func EmptyPickSessionDesc() string {
-	return Catalog.Say("emptyPickSessionDesc", nil)
-}
-
-// EmptyPickSessionDesc says "Pick a session on the left, or start a new one."
-// in the language of msgs.
-func (msgs Messages) EmptyPickSessionDesc() string {
-	return Catalog.Format(msgs.locale, "emptyPickSessionDesc", nil)
-}
-
-// EmptySessionTitle says "No messages yet"
-// in the language the app shows.
-func EmptySessionTitle() string {
-	return Catalog.Say("emptySessionTitle", nil)
-}
-
-// EmptySessionTitle says "No messages yet"
-// in the language of msgs.
-func (msgs Messages) EmptySessionTitle() string {
-	return Catalog.Format(msgs.locale, "emptySessionTitle", nil)
-}
-
-// EmptySessionDesc says "Type a message below and press Enter to send, or type / for commands."
-// in the language the app shows.
-func EmptySessionDesc() string {
-	return Catalog.Say("emptySessionDesc", nil)
-}
-
-// EmptySessionDesc says "Type a message below and press Enter to send, or type / for commands."
-// in the language of msgs.
-func (msgs Messages) EmptySessionDesc() string {
-	return Catalog.Format(msgs.locale, "emptySessionDesc", nil)
 }
 
 // EmptyHistoryFailedTitle says "Cannot load session history"
@@ -23276,4 +23120,16 @@ func ComposerReply() string {
 // in the language of msgs.
 func (msgs Messages) ComposerReply() string {
 	return Catalog.Format(msgs.locale, "composerReply", nil)
+}
+
+// TreeEmptyNoMessages says "No messages to jump to yet"
+// in the language the app shows.
+func TreeEmptyNoMessages() string {
+	return Catalog.Say("treeEmptyNoMessages", nil)
+}
+
+// TreeEmptyNoMessages says "No messages to jump to yet"
+// in the language of msgs.
+func (msgs Messages) TreeEmptyNoMessages() string {
+	return Catalog.Format(msgs.locale, "treeEmptyNoMessages", nil)
 }
