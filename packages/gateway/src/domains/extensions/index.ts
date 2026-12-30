@@ -46,12 +46,15 @@ export {
   writeProjectInstruction,
 } from "./project-instructions.js"
 export {
+  createPrompt,
   isKnownPromptPath,
+  isValidPromptName,
   listPrompts,
   readPromptFile,
   setPromptEnabled,
 } from "./prompts-config.js"
 export {
+  clearExtensionModuleCache,
   createResourceLoader,
   settingsWithoutPackages,
   type ResourceLoaderOptions,

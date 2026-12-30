@@ -13,137 +13,58 @@ import (
 
 func viewExtOverviewWalkthrough(ov *extOverviewState, extPath string, inter *gateway.ExtensionOverviewInteractive) {
 	ui.Column().Key("ext-walk:"+extPath).Style(s.Width(s.Fill), s.Gap(theme.Space3)).Children(func() {
-		viewOverviewStepPills(ov, extPath, inter.Steps, nil, func(int) {
-			ov.SandboxSelected.Set("")
-			ov.SandboxCustom.Set("")
-			ov.SandboxSubmitted.Set(false)
-			ov.SandboxActionID.Set("")
-		})
+		if inter.Sandbox != nil {
+			viewOverviewSandbox(ov, extPath, inter.Sandbox)
+			return
+		}
+		viewOverviewStepPills(ov, extPath, inter.Steps, nil, nil)
 		ui.Dynamic(func() {
 			stepIdx := ov.ActiveStep.Get()
-			var activeStep *gateway.ExtensionOverviewStep
-			if len(inter.Steps) > 0 {
-				if stepIdx < 0 || stepIdx >= len(inter.Steps) {
-					stepIdx = 0
-				}
-				activeStep = &inter.Steps[stepIdx]
-			}
-			if inter.Sandbox != nil {
-				viewOverviewSandbox(ov, extPath, inter.Sandbox, activeStep)
+			if len(inter.Steps) == 0 {
 				return
 			}
-			viewOverviewStepPreview(activeStep)
+			if stepIdx < 0 || stepIdx >= len(inter.Steps) {
+				stepIdx = 0
+			}
+			viewOverviewStepPreview(&inter.Steps[stepIdx])
 		})
 	})
 }
 
-func viewOverviewSandbox(ov *extOverviewState, extPath string, sb *gateway.ExtensionOverviewSandbox, step *gateway.ExtensionOverviewStep) {
-	isActions := strings.EqualFold(sb.Kind, "actions")
-
-	ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space4), s.Align(s.Stretch), s.Wrap(true)).Children(func() {
-		ui.Column().Style(
-			s.Grow(1),
-			s.Basis(260),
-			s.MinWidth(240),
-			s.Padding(theme.Space4),
-			s.Gap(theme.Space3),
-			s.Radius(theme.RadiusLG),
-			s.Background(theme.SurfaceCard),
-			s.BorderWidth(1),
-			s.BorderColor(theme.BorderSubtle),
-		).Children(func() {
+func viewOverviewSandbox(ov *extOverviewState, extPath string, sb *gateway.ExtensionOverviewSandbox) {
+	ui.Column().Key("ext-sandbox:"+extPath).Style(
+		s.Width(s.Fill),
+		s.Padding(theme.Space4),
+		s.Gap(theme.Space3),
+		s.Radius(theme.RadiusLG),
+		s.Background(theme.SurfaceCard),
+		s.BorderWidth(1),
+		s.BorderColor(s.Palette.Border),
+	).Children(func() {
+		title := sb.Prompt
+		if strings.TrimSpace(title) == "" {
+			title = locales.ExtOverviewTryIt()
+		}
+		ui.Text(title).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightSemibold))
+		ui.Dynamic(func() {
+			isActions := strings.EqualFold(sb.Kind, "actions")
 			selectedID := ov.SandboxSelected.Get()
 			if isActions {
 				selectedID = ov.SandboxActionID.Get()
-			}
-			customText := strings.TrimSpace(ov.SandboxCustom.Get())
-			submitted := ov.SandboxSubmitted.Get()
-
-			var activeOpt *gateway.ExtensionOverviewSandboxOption
-			for i := range sb.Options {
-				if sb.Options[i].ID == selectedID {
-					activeOpt = &sb.Options[i]
-					break
-				}
-			}
-
-			header := sb.Header
-			badge := ""
-			badgeTone := ""
-			var lines []gateway.ExtensionOverviewPreviewLine
-			if step != nil && step.Preview != nil {
-				if strings.TrimSpace(header) == "" {
-					header = step.Preview.Header
-				}
-				badge = step.Preview.Badge
-				badgeTone = step.Preview.BadgeTone
-				lines = step.Preview.Lines
-			}
-			if activeOpt != nil && len(activeOpt.PreviewLines) > 0 {
-				lines = activeOpt.PreviewLines
-			}
-			if strings.TrimSpace(header) != "" || strings.TrimSpace(badge) != "" {
-				ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-					ui.Text(header).Style(
-						theme.Text(theme.TextSM),
-						s.FontWeight(theme.WeightSemibold),
-						s.TextColor(s.Palette.Text),
-						s.Grow(1),
-						s.MinWidth(0),
-					)
-					if strings.TrimSpace(badge) != "" {
-						fg, bg, _ := overviewToneColors(badgeTone)
-						kit.Tag(badge, fg, bg)
-					}
-				})
-			}
-
-			viewPreviewLines(lines)
-
-			switch {
-			case !isActions && submitted && customText != "":
-				viewSandboxFeedback(locales.ExtOverviewCustomSubmitted(), customText, "accent")
-			case activeOpt != nil && (isActions || submitted):
-				viewSandboxFeedback(activeOpt.ResultTitle, activeOpt.ResultText, activeOpt.ResultTone)
-			case step != nil && (strings.TrimSpace(step.Title) != "" || strings.TrimSpace(step.Description) != ""):
-				ui.Column().Style(s.Gap(theme.SpaceHalf)).Children(func() {
-					ui.Text(step.Title).Style(theme.Text(theme.TextSM), s.FontWeight(theme.WeightMedium), s.TextColor(s.Palette.Text))
-					ui.Text(step.Description).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted))
-				})
-			}
-			if step != nil && step.Preview != nil && strings.TrimSpace(step.Preview.ActionHint) != "" {
-				ui.Text(step.Preview.ActionHint).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted))
-			}
-		})
-
-		ui.Column().Style(
-			s.Grow(1),
-			s.Basis(260),
-			s.MinWidth(240),
-			s.Padding(theme.Space4),
-			s.Gap(theme.Space3),
-			s.Radius(theme.RadiusLG),
-			s.Background(s.Palette.Background),
-			s.BorderWidth(1),
-			s.BorderColor(theme.BorderSubtle),
-		).Children(func() {
-			ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-				title := sb.Prompt
-				if strings.TrimSpace(title) == "" {
-					title = locales.ExtOverviewTryIt()
-				}
-				ui.Text(title).Style(
-					theme.Text(theme.TextMD),
-					s.FontWeight(theme.WeightSemibold),
-					s.TextColor(s.Palette.Text),
-					s.Grow(1),
-					s.MinWidth(0),
-				)
-			})
-			if isActions {
 				viewSandboxActions(ov, extPath, sb)
 			} else {
 				viewSandboxChoices(ov, extPath, sb)
+			}
+			customText := strings.TrimSpace(ov.SandboxCustom.Get())
+			submitted := ov.SandboxSubmitted.Get()
+			if !isActions && submitted && customText != "" {
+				viewSandboxFeedback(locales.ExtOverviewCustomSubmitted(), customText, "accent")
+				return
+			}
+			for _, opt := range sb.Options {
+				if opt.ID == selectedID && (isActions || submitted) {
+					viewSandboxFeedback(opt.ResultTitle, opt.ResultText, opt.ResultTone)
+				}
 			}
 		})
 	})
@@ -211,26 +132,27 @@ func viewSandboxChoices(ov *extOverviewState, extPath string, sb *gateway.Extens
 				})
 			})
 		}
-		if sb.AllowCustom {
-			placeholder := sb.CustomPlaceholder
-			kit.TextInput(ov.SandboxCustom).
-				Placeholder(placeholder).
-				OnChange(func() {
-					if strings.TrimSpace(ov.SandboxCustom.Peek()) != "" {
-						ov.SandboxSelected.Set("")
-						ov.SandboxSubmitted.Set(false)
-					}
-				}).
-				OnSubmit(func() {
-					if strings.TrimSpace(ov.SandboxCustom.Peek()) != "" {
-						ov.SandboxSelected.Set("")
-						ov.SandboxSubmitted.Set(true)
-					}
-				}).
-				Key("ext-sb-custom:"+extPath).
-				Style(s.Width(s.Fill), theme.Text(theme.TextSM))
-		}
 		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
+			if sb.AllowCustom {
+				kit.TextInput(ov.SandboxCustom).
+					Placeholder(sb.CustomPlaceholder).
+					OnChange(func() {
+						if strings.TrimSpace(ov.SandboxCustom.Peek()) != "" {
+							ov.SandboxSelected.Set("")
+							ov.SandboxSubmitted.Set(false)
+						}
+					}).
+					OnSubmit(func() {
+						if strings.TrimSpace(ov.SandboxCustom.Peek()) != "" {
+							ov.SandboxSelected.Set("")
+							ov.SandboxSubmitted.Set(true)
+						}
+					}).
+					Key("ext-sb-custom:"+extPath).
+					Style(s.Grow(1), s.MinWidth(0), theme.Text(theme.TextSM))
+			} else {
+				ui.Spacer()
+			}
 			canSubmit := selectedID != "" || strings.TrimSpace(ov.SandboxCustom.Get()) != ""
 			kit.PrimaryButton(locales.ExtOverviewSubmit()).
 				Key("ext-sb-submit:" + extPath).
@@ -240,13 +162,6 @@ func viewSandboxChoices(ov *extOverviewState, extPath string, sb *gateway.Extens
 						return
 					}
 					ov.SandboxSubmitted.Set(true)
-				})
-			kit.GhostButton(locales.ExtOverviewReset()).
-				Key("ext-sb-reset:" + extPath).
-				OnClick(func() {
-					ov.SandboxSelected.Set("")
-					ov.SandboxCustom.Set("")
-					ov.SandboxSubmitted.Set(false)
 				})
 		})
 	})

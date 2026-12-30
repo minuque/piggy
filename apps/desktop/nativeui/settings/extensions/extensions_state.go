@@ -18,14 +18,9 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
+	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
-
-type extDrawerState struct {
-	Detail  *gateway.ExtensionDetailPayload
-	Err     string
-	Loading bool
-}
 
 type ExtensionsUIState struct {
 	Query         *ui.Signal[string]
@@ -42,10 +37,9 @@ type ExtensionsUIState struct {
 	ModelMenuOpen map[string]*ui.Signal[bool]
 	ModelFilter   map[string]*ui.Signal[string]
 
-	Expanded     *ui.Signal[string]
-	ExpandedKind *ui.Signal[string]
-	DrawerRev    *ui.Signal[uint64]
-	drawers      map[string]*extDrawerState
+	CoreOpen  *ui.Signal[bool]
+	Reloading *ui.Signal[bool]
+	onPage    bool
 
 	OverviewUI *extOverviewState
 
@@ -66,10 +60,8 @@ func newExtensionsUIState() *ExtensionsUIState {
 		ConfigDrafts:  make(map[string]*ui.Signal[string]),
 		ModelMenuOpen: make(map[string]*ui.Signal[bool]),
 		ModelFilter:   make(map[string]*ui.Signal[string]),
-		Expanded:      ui.NewSignal(""),
-		ExpandedKind:  ui.NewSignal(""),
-		DrawerRev:     ui.NewSignal(uint64(0)),
-		drawers:       make(map[string]*extDrawerState),
+		CoreOpen:      ui.NewSignal(false),
+		Reloading:     ui.NewSignal(false),
 		OverviewUI:    newExtOverviewState(),
 	}
 }
@@ -204,67 +196,29 @@ func extDetailQuery(st *State, hub *session.Hub, extPath string) url.Values {
 	return q
 }
 
-func toggleExtensionDrawer(st *State, hub *session.Hub, extPath, kind string) {
+func reloadExtensions(st *State, hub *session.Hub) {
 	eui := st.ExtensionsUI
-	if eui == nil {
+	if hub.Client == nil || eui.Reloading.Peek() {
 		return
 	}
-	if eui.Expanded.Peek() == extPath && eui.ExpandedKind.Peek() == kind {
-		eui.Expanded.Set("")
-		eui.ExpandedKind.Set("")
-		return
-	}
-	eui.ExpandedKind.Set(kind)
-	eui.Expanded.Set(extPath)
-	if _, ok := eui.drawers[extPath]; !ok {
-		loadExtensionDrawer(st, hub, extPath)
-	}
-}
-
-func refreshExtensionDrawers(st *State, hub *session.Hub) {
-	eui := st.ExtensionsUI
-	if eui == nil {
-		return
-	}
-	clear(eui.drawers)
-	eui.DrawerRev.Update(func(v uint64) uint64 { return v + 1 })
-	open := eui.Expanded.Peek()
-	if open == "" {
-		return
-	}
-	if _, ok := findExtensionItem(st.Extensions, open); !ok {
-		eui.Expanded.Set("")
-		eui.ExpandedKind.Set("")
-		return
-	}
-	loadExtensionDrawer(st, hub, open)
-}
-
-func loadExtensionDrawer(st *State, hub *session.Hub, extPath string) {
-	eui := st.ExtensionsUI
-	d := &extDrawerState{Loading: hub.Client != nil}
-	eui.drawers[extPath] = d
-	eui.DrawerRev.Update(func(v uint64) uint64 { return v + 1 })
-	if hub.Client == nil {
-		return
-	}
-	q := extDetailQuery(st, hub, extPath)
+	eui.Reloading.Set(true)
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
-		var resp gateway.ExtensionDetailPayload
-		err := hub.Client.DoJSON(ctx, http.MethodGet, "/api/v1/platform/extensions/detail?"+q.Encode(), nil, &resp)
+		err := hub.Client.DoJSON(ctx, http.MethodPost, "/api/v1/platform/extensions/reload", map[string]any{}, nil)
 		hub.RunUI(func() {
-			if eui.drawers[extPath] != d {
+			eui.Reloading.Set(false)
+			if err != nil {
+				st.Toast("settings-scoped", "error", err.Error(), "")
 				return
 			}
-			d.Loading = false
-			if err != nil {
-				d.Err = err.Error()
-			} else {
-				d.Detail = &resp
+			if !eui.onPage {
+				return
 			}
-			eui.DrawerRev.Update(func(v uint64) uint64 { return v + 1 })
+			st.ReloadTab(hub, true)
+			if item, ok := findExtensionItem(st.Extensions, eui.SelectedPath.Peek()); ok {
+				openExtensionDetail(st, hub, item)
+			}
 		})
 	}()
 }
@@ -274,6 +228,7 @@ func openExtensionDetail(st *State, hub *session.Hub, item gateway.ExtensionItem
 	if eui == nil {
 		return
 	}
+	shared.ClearReveal()
 	eui.SelectedPath.Set(item.Path)
 	eui.Detail = nil
 	if eui.OverviewUI != nil {
@@ -342,7 +297,7 @@ func patchExtensionConfigValues(st *State, hub *session.Hub, extPath string, val
 				st.Toast("settings-ext-cfg", "error", err.Error(), "")
 				return
 			}
-			if eui.Detail != nil && eui.SelectedPath.Peek() == extPath {
+			if eui.Detail != nil && eui.SelectedPath.Peek() == extPath && st.Scope(hub) == scope {
 				eui.Detail.Config = resp.Config
 				eui.Detail.InheritedConfig = resp.InheritedConfig
 				eui.Detail.Overridden = resp.Overridden

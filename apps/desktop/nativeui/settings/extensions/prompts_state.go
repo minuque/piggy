@@ -14,7 +14,13 @@ import (
 )
 
 type PromptsUIState struct {
+	Query         *ui.Signal[string]
 	SelectedPath  *ui.Signal[string]
+	NewOpen       *ui.Signal[bool]
+	NewName       *ui.Signal[string]
+	NewError      *ui.Signal[string]
+	Creating      *ui.Signal[bool]
+	createSeq     int
 	listEnter     bool
 	DetailLoading *ui.Signal[bool]
 	DetailError   *ui.Signal[string]
@@ -29,7 +35,12 @@ type PromptsUIState struct {
 
 func newPromptsUIState() *PromptsUIState {
 	return &PromptsUIState{
+		Query:         ui.NewSignal(""),
 		SelectedPath:  ui.NewSignal(""),
+		NewOpen:       ui.NewSignal(false),
+		NewName:       ui.NewSignal(""),
+		NewError:      ui.NewSignal(""),
+		Creating:      ui.NewSignal(false),
 		DetailLoading: ui.NewSignal(false),
 		DetailError:   ui.NewSignal(""),
 		DetailRev:     ui.NewSignal(uint64(0)),
@@ -41,7 +52,25 @@ func (p *PromptsUIState) resetDetail() { p.clearDetail(false) }
 
 func (p *PromptsUIState) backToList() { p.clearDetail(true) }
 
+func (p *PromptsUIState) openNew() {
+	p.resetNew()
+	p.NewOpen.Set(true)
+}
+
+func (p *PromptsUIState) closeNew() {
+	p.resetNew()
+	p.NewOpen.Set(false)
+}
+
+func (p *PromptsUIState) resetNew() {
+	p.createSeq++
+	p.Creating.Set(false)
+	p.NewName.Set("")
+	p.NewError.Set("")
+}
+
 func (p *PromptsUIState) clearDetail(animateList bool) {
+	p.closeNew()
 	p.listEnter = animateList
 	p.SelectedPath.Set("")
 	p.DetailLoading.Set(false)
@@ -55,26 +84,12 @@ func (p *PromptsUIState) clearDetail(animateList bool) {
 	p.DetailRev.Update(func(v uint64) uint64 { return v + 1 })
 }
 
-func findPromptItem(view gateway.PromptScopePayload, filePath string) (gateway.PromptTemplateItem, bool, bool) {
-	for _, item := range view.Prompts {
-		if item.FilePath == filePath {
-			return item, true, true
-		}
-	}
-	for _, item := range view.Inherited {
-		if item.FilePath == filePath {
-			return item, true, false
-		}
-	}
-	return gateway.PromptTemplateItem{}, false, false
-}
-
-func openPromptDetail(st *State, hub *session.Hub, item gateway.PromptTemplateItem) {
+func openPromptDetail(st *State, hub *session.Hub, path string) {
 	pui := st.PromptsUI
 	if pui == nil {
 		return
 	}
-	pui.SelectedPath.Set(item.FilePath)
+	pui.SelectedPath.Set(path)
 	pui.DetailLoading.Set(true)
 	pui.DetailError.Set("")
 	pui.Detail = nil
@@ -89,7 +104,7 @@ func openPromptDetail(st *State, hub *session.Hub, item gateway.PromptTemplateIt
 		pui.DetailLoading.Set(false)
 		return
 	}
-	q := url.Values{"scope": {st.Scope(hub)}, "path": {item.FilePath}}
+	q := url.Values{"scope": {st.Scope(hub)}, "path": {path}}
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
 		defer cancel()
@@ -97,7 +112,7 @@ func openPromptDetail(st *State, hub *session.Hub, item gateway.PromptTemplateIt
 		err := hub.Client.DoJSON(ctx, http.MethodGet, "/api/v1/platform/prompt-settings/file?"+q.Encode(), nil, &resp)
 		hub.RunUI(func() {
 			pui.mu.Lock()
-			stale := seq != pui.detailSeq || pui.SelectedPath.Peek() != item.FilePath
+			stale := seq != pui.detailSeq || pui.SelectedPath.Peek() != path
 			pui.mu.Unlock()
 			if stale {
 				return

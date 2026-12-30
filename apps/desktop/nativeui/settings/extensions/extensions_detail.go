@@ -18,38 +18,22 @@ import (
 
 func viewExtensionDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, item gateway.ExtensionItem) {
 	eui := st.ExtensionsUI
-	ui.Column().Key("ext-detail:"+item.Path).Style(
-		s.Width(s.Fill),
-		s.Grow(1),
-		s.MinHeight(0),
-		s.Padding(theme.Space5, 0, theme.Space5, theme.Space7),
-		s.Gap(theme.Space3),
-	).Children(func() {
+	shared.ScrollPane("ext-detail-scroll:"+item.Path, func() {
 		ui.Dynamic(func() {
 			eui.DetailRev.Get()
 			detail := eui.Detail
-			errMsg := item.Error
-			if detail != nil && detail.Error != "" {
-				errMsg = detail.Error
-			}
-			loaded := item.Loaded
-			diags := item.Diagnostics
-			if detail != nil {
-				loaded = detail.Loaded
-				if len(detail.Diagnostics) > 0 {
-					diags = detail.Diagnostics
-				}
-			}
-			subtitle := item.Path
-			if detail != nil && detail.ConfigFile != "" {
-				subtitle = detail.ConfigFile
-			}
-			viewExtDetailHeader(ts, item, loaded, errMsg, subtitle, act.OpenPath)
+			errMsg := extError(item, detail)
+			label, target := extLocation(item, detail)
+			viewDetailMeta(ts, "ext-open-loc:"+item.Path, item.Description, label, target, act.OpenPath)
 			if errMsg != "" {
-				viewExtBanner("circle-alert", errMsg, s.Palette.Danger, theme.DangerSubtle, theme.Line(s.Palette.Danger), true, ts)
+				viewExtFailure(ts, st, hub, act, item, errMsg)
+			}
+			diags := item.Diagnostics
+			if detail != nil && len(detail.Diagnostics) > 0 {
+				diags = detail.Diagnostics
 			}
 			if len(diags) > 0 {
-				ui.Text(locales.ExtDiagIgnored(extDiagSummary(diags))).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.Padding(0, theme.Space7, 0, 0))
+				ui.Text(locales.ExtDiagIgnored(extDiagSummary(diags))).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
 			}
 		})
 
@@ -83,8 +67,9 @@ func viewExtensionDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act 
 			if detail == nil {
 				return
 			}
+			failed := extError(item, detail) != ""
 			if len(detail.Settings) == 0 {
-				viewExtOverview(ts, eui, item, detail)
+				viewExtOverview(ts, eui, item, detail, failed)
 				return
 			}
 			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.NoShrink(true)).Children(func() {
@@ -93,131 +78,106 @@ func viewExtensionDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act 
 			ui.DynamicOn(eui.ActiveTab.Get, func(tabIdx int) {
 				if tabIdx == 0 {
 					viewExtConfigTab(ts, st, hub, act, item, detail)
+					viewExtCapabilities(ts, detail)
 					return
 				}
-				viewExtOverview(ts, eui, item, detail)
+				viewExtOverview(ts, eui, item, detail, failed)
 			})
 		})
 	})
 }
 
-func viewExtDetailHeader(ts *theme.ThemeState, item gateway.ExtensionItem, loaded bool, errMsg string, subtitle string, openPath func(string)) {
-	ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space3), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-		shared.HeroIconBox(extIconName(item))
-		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space1)).Children(func() {
-			ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center), s.Wrap(true)).Children(func() {
-				kit.CutTip(ui.Text(extDisplayTitle(item)).Style(theme.Text(theme.TextXL), s.FontWeight(theme.WeightSemibold), s.SingleLine(true)))
-				extStateChips(ts, item, errMsg)
-				if errMsg == "" {
-					statusLabel, statusFg, statusBg := extStatusStyle(item.Enabled, loaded)
-					kit.Tag(statusLabel, statusFg, statusBg)
-				}
-			})
-			viewExtPathLink(ts, item.Path, subtitle, openPath)
-		})
-	})
+func extError(item gateway.ExtensionItem, detail *gateway.ExtensionDetailPayload) string {
+	if detail != nil && detail.Error != "" {
+		return detail.Error
+	}
+	return item.Error
 }
 
-func viewExtPathLink(ts *theme.ThemeState, extPath, subtitle string, openPath func(string)) {
-	if openPath == nil || strings.TrimSpace(subtitle) == "" {
-		kit.CutTip(ui.Text(subtitle).Style(s.Font(ts.MonoFont), theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true)))
-		return
+func extLocation(item gateway.ExtensionItem, detail *gateway.ExtensionDetailPayload) (string, string) {
+	if detail != nil && detail.ConfigFile != "" {
+		return detail.ConfigFile, filepath.Dir(detail.ConfigFile)
 	}
-	target := filepath.Dir(subtitle)
-	btn := ui.ButtonBase().
-		Group().
-		Key("ext-open-loc:"+extPath).
-		Label(subtitle).
-		Tooltip(locales.ExtOpenLocation()).
-		Style(
-			s.AlignSelf(s.Start),
-			s.MaxWidth(s.Percent(100)),
-			s.Margin(0, 0, 0, -theme.Space2),
-			s.Padding(theme.SpaceHalf, theme.Space2),
-			s.Radius(theme.RadiusSM),
-			s.Background(s.Transparent),
-			s.Cursor(s.CursorPointer),
-			s.Hover(s.Background(theme.HoverBg)),
-			s.Pressed(s.Background(s.Palette.SurfacePressed)),
-			ui.Animate(kit.FadeTx),
-		).
-		OnClick(func() {
-			openPath(target)
-		})
-	btn.Children(func() {
-		ui.Row().Style(s.Gap(theme.Space1), s.Align(s.Center), s.MinWidth(0)).Children(func() {
-			kit.CutTip(ui.Text(subtitle).Style(
-				s.Font(ts.MonoFont),
-				theme.Text(theme.TextSM),
-				s.TextColor(s.Palette.TextMuted),
-				s.GroupHover(s.TextColor(s.Palette.Text)),
-				s.SingleLine(true),
-				s.MinWidth(0),
-			))
-			theme.StaticIconFor(btn, "folder-open", theme.IconSM, theme.TextDim, s.Palette.Text).
-				Style(theme.TextIcon(theme.TextSM), s.NoShrink(true))
-		})
-	})
+	if item.Origin == "builtin" {
+		return "builtin:" + item.Name, ""
+	}
+	return item.Path, filepath.Dir(item.Path)
 }
 
-func extStatusStyle(enabled, loaded bool) (string, s.Color, s.Color) {
-	if !enabled {
-		return locales.ExtStatusDisabled(), s.Palette.TextMuted, s.Palette.SurfaceHover
-	}
-	if loaded {
-		return locales.ExtStatusLoaded(), s.Palette.Success, theme.SuccessSubtle
-	}
-	return locales.ExtStatusUnloaded(), s.Palette.TextMuted, s.Palette.SurfaceHover
-}
-
-func viewExtBanner(icon, text string, fg, bg, border s.Color, mono bool, ts *theme.ThemeState) {
-	attrs := []s.Attr{theme.Text(theme.TextSM), s.TextColor(fg), s.Grow(1), s.MinWidth(0)}
-	if mono {
-		attrs = append(attrs, s.Font(ts.MonoFont))
-	}
-	ui.Row().Style(
+func viewExtFailure(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, item gateway.ExtensionItem, errMsg string) {
+	ui.Column().Key("ext-failure:"+item.Path).Style(
 		s.Width(s.Fill),
-		s.Margin(0, theme.Space7, 0, 0),
-		s.Padding(theme.Space2, theme.Space3),
-		s.Gap(theme.Space2),
-		s.Align(s.Center),
-		s.Radius(theme.RadiusMD),
-		s.Background(bg),
+		s.Padding(theme.Space4),
+		s.Gap(theme.Space3),
+		s.Radius(theme.RadiusLG),
+		s.Background(theme.DangerSubtle),
 		s.BorderWidth(1),
-		s.BorderColor(border),
+		s.BorderColor(theme.Line(s.Palette.Danger)),
 		s.NoShrink(true),
 	).Children(func() {
-		theme.StaticIcon(icon, theme.IconMD, fg).Style(theme.TextIcon(theme.TextSM))
-		ui.Text(text).Style(attrs...)
+		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
+			theme.StaticIcon("circle-alert", theme.IconMD, s.Palette.Danger)
+			ui.Text(locales.ExtLoadFailedTitle()).Style(theme.Text(theme.TextLG), s.FontWeight(theme.WeightMedium), s.MinWidth(0))
+		})
+		ui.Text(errMsg).Style(s.Width(s.Fill), s.MinWidth(0), s.Font(ts.MonoFont), theme.Text(theme.TextSM), s.TextColor(s.Palette.Danger), s.BreakAll(true))
+		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Wrap(true)).Children(func() {
+			kit.PrimaryButton(locales.ExtReload()).Key("ext-failure-reload").Disabled(st.ExtensionsUI.Reloading.Get).OnClick(func() {
+				reloadExtensions(st, hub)
+			})
+			if item.Origin != "builtin" && act.OpenPath != nil {
+				kit.SecondaryButton(locales.ExtOpenFile()).Key("ext-failure-open").OnClick(func() { act.OpenPath(item.Path) })
+			}
+			if act.CopyText != nil {
+				kit.SecondaryButton(locales.ExtCopyError()).Key("ext-failure-copy").OnClick(func() { act.CopyText(errMsg) })
+			}
+		})
 	})
+}
+
+func viewExtCapabilities(ts *theme.ThemeState, detail *gateway.ExtensionDetailPayload) {
+	group := func(title, prefix string, list []gateway.ExtensionCapability) {
+		if len(list) == 0 {
+			return
+		}
+		rows := make([]func(), 0, len(list))
+		for _, c := range list {
+			rows = append(rows, func() {
+				ui.Column().Key("ext-cap:"+prefix+c.Name).Style(s.Width(s.Fill), s.Padding(theme.Space3, theme.Space4), s.Gap(theme.Space1)).Children(func() {
+					ui.Text(prefix+c.Name).Style(s.Font(ts.MonoFont), theme.Text(theme.TextMD), s.MaxLines(1))
+					if c.Description != "" {
+						kit.CutTip(ui.Text(c.Description).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.MaxLines(2)))
+					}
+				})
+			})
+		}
+		shared.Group(title, nil, rows, "")
+	}
+	group(locales.ExtCommands(), "/", detail.Commands)
+	group(locales.ExtTools(), "", detail.Tools)
 }
 
 func viewExtConfigTab(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, item gateway.ExtensionItem, detail *gateway.ExtensionDetailPayload) {
 	eui := st.ExtensionsUI
-	ui.ScrollView().Key("ext-cfg-scroll:"+item.Path).Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
-		ui.Column().Style(s.Width(s.Fill), s.Padding(0, theme.Space7, 0, 0), s.Gap(theme.Space3)).Children(func() {
-			rows := make([]func(), 0, len(detail.Settings))
-			for _, field := range detail.Settings {
-				f := field
-				rows = append(rows, func() {
-					showReset := func() bool {
-						eui.DetailRev.Get()
-						return extIsOverridden(eui.Detail, f.Key)
-					}
-					onReset := func() {
-						patchExtensionConfigValues(st, hub, item.Path, map[string]any{f.Key: nil})
-					}
-					shared.RowWithReset("ext-cfg:"+item.Path+":"+f.Key, f.Title, f.Description, showReset, onReset, func() {
-						viewExtConfigControl(ts, st, hub, act, item, detail, f)
-					})
+	ui.Column().Key("ext-cfg:"+item.Path).Style(s.Width(s.Fill), s.NoShrink(true)).Children(func() {
+		rows := make([]func(), 0, len(detail.Settings))
+		for _, field := range detail.Settings {
+			f := field
+			rows = append(rows, func() {
+				showReset := func() bool {
+					eui.DetailRev.Get()
+					return extIsOverridden(eui.Detail, f.Key)
+				}
+				onReset := func() {
+					patchExtensionConfigValues(st, hub, item.Path, map[string]any{f.Key: nil})
+				}
+				shared.RowWithReset("ext-cfg:"+item.Path+":"+f.Key, f.Title, f.Description, showReset, onReset, func() {
+					viewExtConfigControl(ts, st, hub, act, item, detail, f)
 				})
-			}
-			shared.Group(locales.ExtTabConfig(), nil, rows, "")
-		})
+			})
+		}
+		shared.Group(locales.ExtTabConfig(), nil, rows, "")
 	})
 }
-
-const extControlWidth = 240
 
 func viewExtConfigControl(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, item gateway.ExtensionItem, detail *gateway.ExtensionDetailPayload, f gateway.ExtensionSettingField) {
 	eui := st.ExtensionsUI
@@ -241,7 +201,7 @@ func viewExtConfigControl(ts *theme.ThemeState, st *State, hub *session.Hub, act
 			curLabel = labels[0]
 		}
 		sel := ui.NewSignal(curLabel)
-		kit.Select(sel, labels).Key("ext-sel:" + f.Key).Style(s.Width(extControlWidth)).OnChange(func() {
+		kit.Select(sel, labels).Key("ext-sel:" + f.Key).Style(s.Width(shared.ControlWidth)).OnChange(func() {
 			chosen := sel.Peek()
 			for _, opt := range f.Options {
 				if opt.Label == chosen {
@@ -281,7 +241,7 @@ func viewExtConfigControl(ts *theme.ThemeState, st *State, hub *session.Hub, act
 				OnThinking: func(string) {},
 				Placement:  ui.Placement{Side: ui.SideBottom, Align: s.End, Offset: 6},
 				Trigger: []s.Attr{
-					s.Width(extControlWidth),
+					s.Width(shared.ControlWidth),
 					s.Padding(theme.Space1, theme.Space3),
 					s.Radius(theme.RadiusSM),
 					s.BorderWidth(1),
@@ -297,7 +257,7 @@ func viewExtConfigControl(ts *theme.ThemeState, st *State, hub *session.Hub, act
 		ui.Text(locales.ExtConfigFollowSession()).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted))
 	case "number":
 		sig := eui.draftFor(f.Key, extConfigString(detail.Config, f.Key, f.Default))
-		ui.Row().Style(s.Width(extControlWidth), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
+		ui.Row().Style(s.Width(shared.ControlWidth), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 			kit.TextInput(sig).Placeholder(f.Placeholder).Key("ext-num:"+f.Key).Style(s.Grow(1), s.MinWidth(0), s.Font(ts.MonoFont), theme.Text(theme.TextMD))
 			kit.SecondaryButton(locales.CommonSave()).Key("ext-num-save:" + f.Key).OnClick(func() {
 				v, err := strconv.ParseFloat(strings.TrimSpace(sig.Peek()), 64)
@@ -310,15 +270,11 @@ func viewExtConfigControl(ts *theme.ThemeState, st *State, hub *session.Hub, act
 		})
 	default:
 		sig := eui.draftFor(f.Key, extConfigString(detail.Config, f.Key, f.Default))
-		ui.Row().Style(s.Width(extControlWidth), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
+		ui.Row().Style(s.Width(shared.ControlWidth), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 			kit.TextInput(sig).Placeholder(f.Placeholder).Key("ext-str:"+f.Key).Style(s.Grow(1), s.MinWidth(0), theme.Text(theme.TextMD))
 			kit.SecondaryButton(locales.CommonSave()).Key("ext-str-save:" + f.Key).OnClick(func() {
 				patchExtensionConfigValues(st, hub, item.Path, map[string]any{f.Key: sig.Peek()})
 			})
 		})
 	}
-}
-
-func viewExtReadmeTab(ts *theme.ThemeState, eui *ExtensionsUIState, act Actions, readme string) {
-	viewExtOverview(ts, eui, gateway.ExtensionItem{}, &gateway.ExtensionDetailPayload{Readme: readme})
 }

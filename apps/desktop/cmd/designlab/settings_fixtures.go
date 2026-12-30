@@ -145,6 +145,7 @@ func labSettings() map[string]any {
 		"/api/v1/platform/extensions":        extensionScopeFixture(),
 		"/api/v1/platform/extensions/detail": extensionDetailFixtures(),
 		"/api/v1/platform/skill-settings": gateway.SkillScopePayload{
+			Roots: []string{`C:\Users\lab\.pi\skills`},
 			Skills: []gateway.SkillItem{
 				{Name: "show-me", Description: "用图解释当前话题", FilePath: `C:\Users\lab\.pi\skills\show-me\SKILL.md`, Enabled: true},
 				{Name: "grill-me", Description: "追问计划", FilePath: `C:\Users\lab\.pi\skills\grill-me\SKILL.md`, Enabled: false, DisableModelInvocation: true},
@@ -173,9 +174,11 @@ func labSettings() map[string]any {
 			},
 		},
 		"/api/v1/platform/prompt-settings": gateway.PromptScopePayload{
+			Roots:   []string{`C:\Users\lab\.pi\prompts`},
 			Prompts: []gateway.PromptTemplateItem{{Name: "review", Description: "审查当前改动", ArgumentHint: "<file>", FilePath: `C:\Users\lab\.pi\prompts\review.md`, Enabled: true}},
 			Inherited: []gateway.PromptTemplateItem{
 				{Name: "commit", Description: "按仓库规范生成提交信息", FilePath: `C:\Users\lab\.piggy\prompts\commit.md`, Enabled: true},
+				{Name: "review", Description: "全局的审查模板", ArgumentHint: "<file>", FilePath: `C:\Users\lab\.piggy\prompts\review.md`, Enabled: true},
 			},
 			Diagnostics: []gateway.DiagnosticItem{
 				{Kind: "collision", Name: "review", Path: `C:\Users\lab\.piggy\prompts\review.md`, Message: "与当前作用域模板 review 同名，已覆盖继承模板"},

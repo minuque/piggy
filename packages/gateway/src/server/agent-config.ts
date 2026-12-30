@@ -298,6 +298,11 @@ const agentConfigRoutes = {
     return { ok: true as const, ...snapshot }
   },
 
+  "POST /api/v1/platform/extensions/reload": async ({ deps }) => {
+    await deps.hostService.reloadExtensionFiles()
+    return { ok: true as const }
+  },
+
   "PATCH /api/v1/platform/extensions/enabled": async (ctx) => {
     const payload = await ctx.json()
 

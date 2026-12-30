@@ -94,7 +94,13 @@ export async function describeScope<T extends { filePath: string }, V extends { 
   const loaded = new Map(result.items.map((item) => [resourceKey(item.filePath), item]))
   const messages = new Map<string, string[]>()
   const view: ScopeView<V> = { own: [], inherited: [], issues: [] }
-  const ownKeys = new Set<string>()
+  const reportedKeys = new Set<string>()
+  const collisions = result.diagnostics.flatMap(({ type, message, collision }) =>
+    type === "collision" && collision?.loserPath
+      ? [{ path: collision.loserPath, name: collision.name ?? "", message }]
+      : [],
+  )
+  const losers = new Set(collisions.map(({ path }) => resourceKey(path)))
 
   for (const { type, path, message } of result.diagnostics) {
     if (type === "collision" || !path) continue
@@ -114,8 +120,11 @@ export async function describeScope<T extends { filePath: string }, V extends { 
   for (const { resource, key, item, entry } of described) {
     const isOwn = scope === "global" || resource.metadata.scope === "project"
 
-    if (isOwn) ownKeys.add(key)
-    if (item || !resource.enabled) (isOwn ? view.own : view.inherited).push(entry)
+    const lost = losers.has(key)
+    const shown = Boolean(item) || !resource.enabled || lost
+
+    if (isOwn || lost) reportedKeys.add(key)
+    if (shown) (isOwn ? view.own : view.inherited).push(entry)
     else if (isOwn)
       view.issues.push({
         kind: "broken",
@@ -125,11 +134,9 @@ export async function describeScope<T extends { filePath: string }, V extends { 
       })
   }
 
-  for (const { type, message, collision } of result.diagnostics) {
-    const loser = collision?.loserPath
-    if (type !== "collision" || !loser || !ownKeys.has(resourceKey(loser))) continue
-    view.issues.push({ kind: "collision", path: loser, name: collision.name ?? "", message })
-  }
+  for (const collision of collisions)
+    if (reportedKeys.has(resourceKey(collision.path)))
+      view.issues.push({ kind: "collision", ...collision })
 
   return view
 }

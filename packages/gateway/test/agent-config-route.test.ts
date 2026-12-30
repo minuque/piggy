@@ -516,3 +516,61 @@ describe("扩展配置路由", () => {
     expect(resetProject.overridden).toEqual([])
   })
 })
+
+describe("新建提示词路由", () => {
+  const create = (name: string) =>
+    call("POST", "/api/v1/platform/prompt-settings", { scope: "global", name })
+
+  it("只在当前作用域的提示词目录里建文件，重名为 409", async () => {
+    const response = await create("release")
+
+    expect(response.status).toBe(200)
+    expect((await response.json()).filePath).toBe(join(agentDir, "prompts", "release.md"))
+    expect((await create("release")).status).toBe(409)
+    expect((await create("Release")).status).toBe(409)
+  })
+
+  it("拒绝空名、路径穿越与系统保留名", async () => {
+    for (const name of ["", "  ", "..", "../auth", "a/b", "a\\b", "C:x", "a b", ".env", "nul"])
+      expect((await create(name)).status, name).toBe(400)
+  })
+})
+
+describe("扩展重新加载路由", () => {
+  it("修好加载失败的扩展后，重新加载能清掉旧错误", async () => {
+    const list = async () =>
+      (await call("GET", scoped("/api/v1/platform/extensions", "global"))).json()
+    const { piggyDir } = await list()
+    const path = join(piggyDir, "broken.ts")
+    const errorOf = async () =>
+      (await list()).piggy.find((item: { path: string }) => item.path === path)?.error
+
+    await mkdir(piggyDir, { recursive: true })
+    await writeFile(path, 'export default function () {\n  throw new Error("boom")\n}\n')
+
+    expect(await errorOf()).toContain("boom")
+
+    await writeFile(path, "export default function () {}\n")
+
+    expect((await call("POST", "/api/v1/platform/extensions/reload", {})).status).toBe(200)
+    expect(await errorOf()).toBeUndefined()
+  }, 30_000)
+})
+
+describe("新建提示词并发与长度", () => {
+  const create = (name: string) =>
+    call("POST", "/api/v1/platform/prompt-settings", { scope: "global", name })
+
+  it("并发创建只差大小写的名字只成功一个", async () => {
+    const statuses = await Promise.all(
+      ["Same", "same", "SAME"].map(async (n) => (await create(n)).status),
+    )
+
+    expect(statuses.sort()).toEqual([200, 409, 409])
+  })
+
+  it("长度按字符数算", async () => {
+    expect((await create("𠮷".repeat(64))).status).toBe(200)
+    expect((await create("长".repeat(65))).status).toBe(400)
+  })
+})

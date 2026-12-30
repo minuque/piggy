@@ -1,6 +1,8 @@
 import type { AgentConfigScope } from "@piggy/protocol"
 import {
+  createPrompt,
   isKnownPromptPath,
+  isValidPromptName,
   listPrompts,
   readPromptFile,
   setPromptEnabled,
@@ -31,6 +33,20 @@ export function createPromptRoutes({ scopeOf, changed }: PromptRouteHelpers) {
   return {
     "GET /api/v1/platform/prompt-settings": async ({ url, deps }) =>
       listPrompts(deps.hostService.agentDir, await scopeOf(url.searchParams.get("scope"), deps)),
+
+    "POST /api/v1/platform/prompt-settings": async (ctx) => {
+      const payload = await ctx.json()
+      const scope = await scopeOf(payload.scope, ctx.deps)
+      const name = text(payload.name)
+
+      if (!isValidPromptName(name)) throw new HttpError(400, "INVALID_REQUEST")
+      const filePath = await createPrompt(ctx.deps.hostService.agentDir, scope, name)
+
+      if (!filePath) throw new HttpError(409, "PROMPT_EXISTS")
+      if (scope === "global") await ctx.deps.hostService.providers.reloadSettings()
+      changed(ctx.deps, scope)
+      return { filePath }
+    },
 
     "GET /api/v1/platform/prompt-settings/file": async ({ url, deps }) => {
       const scope = await scopeOf(url.searchParams.get("scope"), deps)

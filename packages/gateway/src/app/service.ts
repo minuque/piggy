@@ -39,6 +39,7 @@ import {
   type SessionWatch,
 } from "../core/runtime-types.js"
 import {
+  clearExtensionModuleCache,
   createResourceLoader,
   defaultToolNames,
   McpCli,
@@ -330,27 +331,31 @@ export class PiHostService implements SessionService {
     return hit
   }
 
+  async reloadExtensionFiles(): Promise<void> {
+    try {
+      await clearExtensionModuleCache(this.agentDir)
+    } finally {
+      this.extensionsChanged()
+    }
+  }
+
   async extensionCapabilities(cwd?: string): Promise<Map<string, LoadedCapabilities>> {
     const key = cwd === undefined ? undefined : canonicalizePath(cwd)
     const sessions = [...this.activeSessions.values()]
     const live =
       key === undefined
         ? sessions.find((session) => !session.extensionsOutdated())
-        : sessions.find((session) => session.cwd === key)
+        : sessions.find((session) => session.cwd === key && !session.extensionsOutdated())
     const loader =
       live?.loader ??
       (key === undefined ? undefined : (await this.resources.peek(key))?.loader) ??
       (this.options.createSession
         ? undefined
-        : await createResourceLoader(
-            key ?? this.agentDir,
-            {
-              ...(this.options.agentDir ? { agentDir: this.options.agentDir } : {}),
-              piggyDir: this.piggyExtensionsDir,
-              allowlist: this.extensionAllowlist,
-            },
-            this.events,
-          ))
+        : await createResourceLoader(key ?? this.agentDir, {
+            ...(this.options.agentDir ? { agentDir: this.options.agentDir } : {}),
+            piggyDir: this.piggyExtensionsDir,
+            allowlist: this.extensionAllowlist,
+          }))
     const map = new Map<string, LoadedCapabilities>()
 
     const loaded = loader?.getExtensions()

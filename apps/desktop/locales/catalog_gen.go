@@ -10522,54 +10522,6 @@ func (msgs Messages) ExtInherited() string {
 	return Catalog.Format(msgs.locale, "extInherited", nil)
 }
 
-// SkillCommands says "Skill commands"
-// in the language the app shows.
-func SkillCommands() string {
-	return Catalog.Say("skillCommands", nil)
-}
-
-// SkillCommands says "Skill commands"
-// in the language of msgs.
-func (msgs Messages) SkillCommands() string {
-	return Catalog.Format(msgs.locale, "skillCommands", nil)
-}
-
-// SkillSlashCommands says "Enable skill slash commands"
-// in the language the app shows.
-func SkillSlashCommands() string {
-	return Catalog.Say("skillSlashCommands", nil)
-}
-
-// SkillSlashCommands says "Enable skill slash commands"
-// in the language of msgs.
-func (msgs Messages) SkillSlashCommands() string {
-	return Catalog.Format(msgs.locale, "skillSlashCommands", nil)
-}
-
-// SkillSlashCommandsDesc says "Type /skill:<name> in the input to run a skill"
-// in the language the app shows.
-func SkillSlashCommandsDesc() string {
-	return Catalog.Say("skillSlashCommandsDesc", nil)
-}
-
-// SkillSlashCommandsDesc says "Type /skill:<name> in the input to run a skill"
-// in the language of msgs.
-func (msgs Messages) SkillSlashCommandsDesc() string {
-	return Catalog.Format(msgs.locale, "skillSlashCommandsDesc", nil)
-}
-
-// SkillsCount says "Skills ({count})"
-// in the language the app shows.
-func SkillsCount(count int) string {
-	return Catalog.Say("skillsCount", map[string]any{"count": count})
-}
-
-// SkillsCount says "Skills ({count})"
-// in the language of msgs.
-func (msgs Messages) SkillsCount(count int) string {
-	return Catalog.Format(msgs.locale, "skillsCount", map[string]any{"count": count})
-}
-
 // SkillsEmpty says "No skills available"
 // in the language the app shows.
 func SkillsEmpty() string {
@@ -10580,6 +10532,18 @@ func SkillsEmpty() string {
 // in the language of msgs.
 func (msgs Messages) SkillsEmpty() string {
 	return Catalog.Format(msgs.locale, "skillsEmpty", nil)
+}
+
+// SkillsSearch says "Search skills"
+// in the language the app shows.
+func SkillsSearch() string {
+	return Catalog.Say("skillsSearch", nil)
+}
+
+// SkillsSearch says "Search skills"
+// in the language of msgs.
+func (msgs Messages) SkillsSearch() string {
+	return Catalog.Format(msgs.locale, "skillsSearch", nil)
 }
 
 // SkillManualOnly says "Manual only"
@@ -10594,18 +10558,6 @@ func (msgs Messages) SkillManualOnly() string {
 	return Catalog.Format(msgs.locale, "skillManualOnly", nil)
 }
 
-// PromptsCount says "Prompts ({count})"
-// in the language the app shows.
-func PromptsCount(count int) string {
-	return Catalog.Say("promptsCount", map[string]any{"count": count})
-}
-
-// PromptsCount says "Prompts ({count})"
-// in the language of msgs.
-func (msgs Messages) PromptsCount(count int) string {
-	return Catalog.Format(msgs.locale, "promptsCount", map[string]any{"count": count})
-}
-
 // PromptsEmpty says "No prompts available"
 // in the language the app shows.
 func PromptsEmpty() string {
@@ -10616,6 +10568,198 @@ func PromptsEmpty() string {
 // in the language of msgs.
 func (msgs Messages) PromptsEmpty() string {
 	return Catalog.Format(msgs.locale, "promptsEmpty", nil)
+}
+
+// PromptsSearch says "Search prompts"
+// in the language the app shows.
+func PromptsSearch() string {
+	return Catalog.Say("promptsSearch", nil)
+}
+
+// PromptsSearch says "Search prompts"
+// in the language of msgs.
+func (msgs Messages) PromptsSearch() string {
+	return Catalog.Format(msgs.locale, "promptsSearch", nil)
+}
+
+// PromptNew says "New prompt"
+// in the language the app shows.
+func PromptNew() string {
+	return Catalog.Say("promptNew", nil)
+}
+
+// PromptNew says "New prompt"
+// in the language of msgs.
+func (msgs Messages) PromptNew() string {
+	return Catalog.Format(msgs.locale, "promptNew", nil)
+}
+
+// PromptNamePlaceholder says "Name, run it with /name"
+// in the language the app shows.
+func PromptNamePlaceholder() string {
+	return Catalog.Say("promptNamePlaceholder", nil)
+}
+
+// PromptNamePlaceholder says "Name, run it with /name"
+// in the language of msgs.
+func (msgs Messages) PromptNamePlaceholder() string {
+	return Catalog.Format(msgs.locale, "promptNamePlaceholder", nil)
+}
+
+// PromptCreate says "Create"
+// in the language the app shows.
+func PromptCreate() string {
+	return Catalog.Say("promptCreate", nil)
+}
+
+// PromptCreate says "Create"
+// in the language of msgs.
+func (msgs Messages) PromptCreate() string {
+	return Catalog.Format(msgs.locale, "promptCreate", nil)
+}
+
+// PromptNameEmpty says "Enter a name"
+// in the language the app shows.
+func PromptNameEmpty() string {
+	return Catalog.Say("promptNameEmpty", nil)
+}
+
+// PromptNameEmpty says "Enter a name"
+// in the language of msgs.
+func (msgs Messages) PromptNameEmpty() string {
+	return Catalog.Format(msgs.locale, "promptNameEmpty", nil)
+}
+
+// PromptNameTooLong says "Use {count} characters or fewer"
+// in the language the app shows.
+func PromptNameTooLong(count int) string {
+	return Catalog.Say("promptNameTooLong", map[string]any{"count": count})
+}
+
+// PromptNameTooLong says "Use {count} characters or fewer"
+// in the language of msgs.
+func (msgs Messages) PromptNameTooLong(count int) string {
+	return Catalog.Format(msgs.locale, "promptNameTooLong", map[string]any{"count": count})
+}
+
+// PromptNameInvalid says "No spaces, slashes or similar symbols, and no leading or trailing dot"
+// in the language the app shows.
+func PromptNameInvalid() string {
+	return Catalog.Say("promptNameInvalid", nil)
+}
+
+// PromptNameInvalid says "No spaces, slashes or similar symbols, and no leading or trailing dot"
+// in the language of msgs.
+func (msgs Messages) PromptNameInvalid() string {
+	return Catalog.Format(msgs.locale, "promptNameInvalid", nil)
+}
+
+// PromptNameExists says "A prompt with this name already exists"
+// in the language the app shows.
+func PromptNameExists() string {
+	return Catalog.Say("promptNameExists", nil)
+}
+
+// PromptNameExists says "A prompt with this name already exists"
+// in the language of msgs.
+func (msgs Messages) PromptNameExists() string {
+	return Catalog.Format(msgs.locale, "promptNameExists", nil)
+}
+
+// ResourceGroupProject says "This project"
+// in the language the app shows.
+func ResourceGroupProject() string {
+	return Catalog.Say("resourceGroupProject", nil)
+}
+
+// ResourceGroupProject says "This project"
+// in the language of msgs.
+func (msgs Messages) ResourceGroupProject() string {
+	return Catalog.Format(msgs.locale, "resourceGroupProject", nil)
+}
+
+// ResourceGroupInherited says "Inherited from global"
+// in the language the app shows.
+func ResourceGroupInherited() string {
+	return Catalog.Say("resourceGroupInherited", nil)
+}
+
+// ResourceGroupInherited says "Inherited from global"
+// in the language of msgs.
+func (msgs Messages) ResourceGroupInherited() string {
+	return Catalog.Format(msgs.locale, "resourceGroupInherited", nil)
+}
+
+// ResourceCollisionWins says "Name clash, this one wins"
+// in the language the app shows.
+func ResourceCollisionWins() string {
+	return Catalog.Say("resourceCollisionWins", nil)
+}
+
+// ResourceCollisionWins says "Name clash, this one wins"
+// in the language of msgs.
+func (msgs Messages) ResourceCollisionWins() string {
+	return Catalog.Format(msgs.locale, "resourceCollisionWins", nil)
+}
+
+// ResourceCollisionUnused says "Name clash, not used"
+// in the language the app shows.
+func ResourceCollisionUnused() string {
+	return Catalog.Say("resourceCollisionUnused", nil)
+}
+
+// ResourceCollisionUnused says "Name clash, not used"
+// in the language of msgs.
+func (msgs Messages) ResourceCollisionUnused() string {
+	return Catalog.Format(msgs.locale, "resourceCollisionUnused", nil)
+}
+
+// ResourceCovered says "Overridden by this project"
+// in the language the app shows.
+func ResourceCovered() string {
+	return Catalog.Say("resourceCovered", nil)
+}
+
+// ResourceCovered says "Overridden by this project"
+// in the language of msgs.
+func (msgs Messages) ResourceCovered() string {
+	return Catalog.Format(msgs.locale, "resourceCovered", nil)
+}
+
+// ResourceEnabled says "Enabled"
+// in the language the app shows.
+func ResourceEnabled() string {
+	return Catalog.Say("resourceEnabled", nil)
+}
+
+// ResourceEnabled says "Enabled"
+// in the language of msgs.
+func (msgs Messages) ResourceEnabled() string {
+	return Catalog.Format(msgs.locale, "resourceEnabled", nil)
+}
+
+// ResourceDisabled says "Disabled"
+// in the language the app shows.
+func ResourceDisabled() string {
+	return Catalog.Say("resourceDisabled", nil)
+}
+
+// ResourceDisabled says "Disabled"
+// in the language of msgs.
+func (msgs Messages) ResourceDisabled() string {
+	return Catalog.Format(msgs.locale, "resourceDisabled", nil)
+}
+
+// ResourceNoMatch says "Nothing matches “{query}”"
+// in the language the app shows.
+func ResourceNoMatch(query string) string {
+	return Catalog.Say("resourceNoMatch", map[string]any{"query": query})
+}
+
+// ResourceNoMatch says "Nothing matches “{query}”"
+// in the language of msgs.
+func (msgs Messages) ResourceNoMatch(query string) string {
+	return Catalog.Format(msgs.locale, "resourceNoMatch", map[string]any{"query": query})
 }
 
 // FontSystemDefault says "System default"
@@ -13678,42 +13822,6 @@ func (msgs Messages) ExtPiDisabledBadge() string {
 	return Catalog.Format(msgs.locale, "extPiDisabledBadge", nil)
 }
 
-// SkillsInheritedCount says "Inherited skills ({count})"
-// in the language the app shows.
-func SkillsInheritedCount(count int) string {
-	return Catalog.Say("skillsInheritedCount", map[string]any{"count": count})
-}
-
-// SkillsInheritedCount says "Inherited skills ({count})"
-// in the language of msgs.
-func (msgs Messages) SkillsInheritedCount(count int) string {
-	return Catalog.Format(msgs.locale, "skillsInheritedCount", map[string]any{"count": count})
-}
-
-// PromptsInheritedCount says "Inherited prompts ({count})"
-// in the language the app shows.
-func PromptsInheritedCount(count int) string {
-	return Catalog.Say("promptsInheritedCount", map[string]any{"count": count})
-}
-
-// PromptsInheritedCount says "Inherited prompts ({count})"
-// in the language of msgs.
-func (msgs Messages) PromptsInheritedCount(count int) string {
-	return Catalog.Format(msgs.locale, "promptsInheritedCount", map[string]any{"count": count})
-}
-
-// DiagnosticsTitle says "Diagnostics"
-// in the language the app shows.
-func DiagnosticsTitle() string {
-	return Catalog.Say("diagnosticsTitle", nil)
-}
-
-// DiagnosticsTitle says "Diagnostics"
-// in the language of msgs.
-func (msgs Messages) DiagnosticsTitle() string {
-	return Catalog.Format(msgs.locale, "diagnosticsTitle", nil)
-}
-
 // PiShellPath says "Shell path"
 // in the language the app shows.
 func PiShellPath() string {
@@ -16714,30 +16822,6 @@ func (msgs Messages) ExtConfigurable() string {
 	return Catalog.Format(msgs.locale, "extConfigurable", nil)
 }
 
-// ExtStatusLoaded says "Loaded"
-// in the language the app shows.
-func ExtStatusLoaded() string {
-	return Catalog.Say("extStatusLoaded", nil)
-}
-
-// ExtStatusLoaded says "Loaded"
-// in the language of msgs.
-func (msgs Messages) ExtStatusLoaded() string {
-	return Catalog.Format(msgs.locale, "extStatusLoaded", nil)
-}
-
-// ExtStatusDisabled says "Disabled"
-// in the language the app shows.
-func ExtStatusDisabled() string {
-	return Catalog.Say("extStatusDisabled", nil)
-}
-
-// ExtStatusDisabled says "Disabled"
-// in the language of msgs.
-func (msgs Messages) ExtStatusDisabled() string {
-	return Catalog.Format(msgs.locale, "extStatusDisabled", nil)
-}
-
 // ExtStatusError says "Load failed"
 // in the language the app shows.
 func ExtStatusError() string {
@@ -16748,18 +16832,6 @@ func ExtStatusError() string {
 // in the language of msgs.
 func (msgs Messages) ExtStatusError() string {
 	return Catalog.Format(msgs.locale, "extStatusError", nil)
-}
-
-// ExtStatusUnloaded says "Not loaded"
-// in the language the app shows.
-func ExtStatusUnloaded() string {
-	return Catalog.Say("extStatusUnloaded", nil)
-}
-
-// ExtStatusUnloaded says "Not loaded"
-// in the language of msgs.
-func (msgs Messages) ExtStatusUnloaded() string {
-	return Catalog.Format(msgs.locale, "extStatusUnloaded", nil)
 }
 
 // ExtScopeGlobal says "Global"
@@ -17038,25 +17110,277 @@ func (msgs Messages) ExtGroupPiggy() string {
 	return Catalog.Format(msgs.locale, "extGroupPiggy", nil)
 }
 
-// ExtGroupPi says "Pi Extensions"
+// ExtGroupPi says "From Pi"
 // in the language the app shows.
 func ExtGroupPi() string {
 	return Catalog.Say("extGroupPi", nil)
 }
 
-// ExtGroupPi says "Pi Extensions"
+// ExtGroupPi says "From Pi"
 // in the language of msgs.
 func (msgs Messages) ExtGroupPi() string {
 	return Catalog.Format(msgs.locale, "extGroupPi", nil)
 }
 
-// ExtCoreBadge says "Core"
+// ExtGroupBuiltin says "Built-in"
+// in the language the app shows.
+func ExtGroupBuiltin() string {
+	return Catalog.Say("extGroupBuiltin", nil)
+}
+
+// ExtGroupBuiltin says "Built-in"
+// in the language of msgs.
+func (msgs Messages) ExtGroupBuiltin() string {
+	return Catalog.Format(msgs.locale, "extGroupBuiltin", nil)
+}
+
+// ExtAlwaysOnDesc says "Core features need these, so they can't be turned off"
+// in the language the app shows.
+func ExtAlwaysOnDesc() string {
+	return Catalog.Say("extAlwaysOnDesc", nil)
+}
+
+// ExtAlwaysOnDesc says "Core features need these, so they can't be turned off"
+// in the language of msgs.
+func (msgs Messages) ExtAlwaysOnDesc() string {
+	return Catalog.Format(msgs.locale, "extAlwaysOnDesc", nil)
+}
+
+// ExtAlwaysOnCount says "{count} total"
+// in the language the app shows.
+func ExtAlwaysOnCount(count int) string {
+	return Catalog.Say("extAlwaysOnCount", map[string]any{"count": count})
+}
+
+// ExtAlwaysOnCount says "{count} total"
+// in the language of msgs.
+func (msgs Messages) ExtAlwaysOnCount(count int) string {
+	return Catalog.Format(msgs.locale, "extAlwaysOnCount", map[string]any{"count": count})
+}
+
+// ExtNameSeparator says ", "
+// in the language the app shows.
+func ExtNameSeparator() string {
+	return Catalog.Say("extNameSeparator", nil)
+}
+
+// ExtNameSeparator says ", "
+// in the language of msgs.
+func (msgs Messages) ExtNameSeparator() string {
+	return Catalog.Format(msgs.locale, "extNameSeparator", nil)
+}
+
+// ExtReload says "Reload"
+// in the language the app shows.
+func ExtReload() string {
+	return Catalog.Say("extReload", nil)
+}
+
+// ExtReload says "Reload"
+// in the language of msgs.
+func (msgs Messages) ExtReload() string {
+	return Catalog.Format(msgs.locale, "extReload", nil)
+}
+
+// ExtOpenFile says "Open file"
+// in the language the app shows.
+func ExtOpenFile() string {
+	return Catalog.Say("extOpenFile", nil)
+}
+
+// ExtOpenFile says "Open file"
+// in the language of msgs.
+func (msgs Messages) ExtOpenFile() string {
+	return Catalog.Format(msgs.locale, "extOpenFile", nil)
+}
+
+// ExtCopyError says "Copy error"
+// in the language the app shows.
+func ExtCopyError() string {
+	return Catalog.Say("extCopyError", nil)
+}
+
+// ExtCopyError says "Copy error"
+// in the language of msgs.
+func (msgs Messages) ExtCopyError() string {
+	return Catalog.Format(msgs.locale, "extCopyError", nil)
+}
+
+// ExtLoadFailedTitle says "Failed to load, this extension is unavailable"
+// in the language the app shows.
+func ExtLoadFailedTitle() string {
+	return Catalog.Say("extLoadFailedTitle", nil)
+}
+
+// ExtLoadFailedTitle says "Failed to load, this extension is unavailable"
+// in the language of msgs.
+func (msgs Messages) ExtLoadFailedTitle() string {
+	return Catalog.Format(msgs.locale, "extLoadFailedTitle", nil)
+}
+
+// ExtTools says "Tools"
+// in the language the app shows.
+func ExtTools() string {
+	return Catalog.Say("extTools", nil)
+}
+
+// ExtTools says "Tools"
+// in the language of msgs.
+func (msgs Messages) ExtTools() string {
+	return Catalog.Format(msgs.locale, "extTools", nil)
+}
+
+// ExtCommands says "Commands"
+// in the language the app shows.
+func ExtCommands() string {
+	return Catalog.Say("extCommands", nil)
+}
+
+// ExtCommands says "Commands"
+// in the language of msgs.
+func (msgs Messages) ExtCommands() string {
+	return Catalog.Format(msgs.locale, "extCommands", nil)
+}
+
+// ExtBuiltinAutoRename says "Auto-rename Sessions"
+// in the language the app shows.
+func ExtBuiltinAutoRename() string {
+	return Catalog.Say("extBuiltinAutoRename", nil)
+}
+
+// ExtBuiltinAutoRename says "Auto-rename Sessions"
+// in the language of msgs.
+func (msgs Messages) ExtBuiltinAutoRename() string {
+	return Catalog.Format(msgs.locale, "extBuiltinAutoRename", nil)
+}
+
+// ExtBuiltinModelTools says "Model tools"
+// in the language the app shows.
+func ExtBuiltinModelTools() string {
+	return Catalog.Say("extBuiltinModelTools", nil)
+}
+
+// ExtBuiltinModelTools says "Model tools"
+// in the language of msgs.
+func (msgs Messages) ExtBuiltinModelTools() string {
+	return Catalog.Format(msgs.locale, "extBuiltinModelTools", nil)
+}
+
+// ExtBuiltinBoard says "Session board"
+// in the language the app shows.
+func ExtBuiltinBoard() string {
+	return Catalog.Say("extBuiltinBoard", nil)
+}
+
+// ExtBuiltinBoard says "Session board"
+// in the language of msgs.
+func (msgs Messages) ExtBuiltinBoard() string {
+	return Catalog.Format(msgs.locale, "extBuiltinBoard", nil)
+}
+
+// ExtBuiltinGenui says "Interface"
+// in the language the app shows.
+func ExtBuiltinGenui() string {
+	return Catalog.Say("extBuiltinGenui", nil)
+}
+
+// ExtBuiltinGenui says "Interface"
+// in the language of msgs.
+func (msgs Messages) ExtBuiltinGenui() string {
+	return Catalog.Format(msgs.locale, "extBuiltinGenui", nil)
+}
+
+// ExtBuiltinPromptSuggestion says "Next Message Suggestions"
+// in the language the app shows.
+func ExtBuiltinPromptSuggestion() string {
+	return Catalog.Say("extBuiltinPromptSuggestion", nil)
+}
+
+// ExtBuiltinPromptSuggestion says "Next Message Suggestions"
+// in the language of msgs.
+func (msgs Messages) ExtBuiltinPromptSuggestion() string {
+	return Catalog.Format(msgs.locale, "extBuiltinPromptSuggestion", nil)
+}
+
+// ExtBuiltinTurnSummary says "Turn Summary"
+// in the language the app shows.
+func ExtBuiltinTurnSummary() string {
+	return Catalog.Say("extBuiltinTurnSummary", nil)
+}
+
+// ExtBuiltinTurnSummary says "Turn Summary"
+// in the language of msgs.
+func (msgs Messages) ExtBuiltinTurnSummary() string {
+	return Catalog.Format(msgs.locale, "extBuiltinTurnSummary", nil)
+}
+
+// ExtBuiltinTerminal says "Terminal tools"
+// in the language the app shows.
+func ExtBuiltinTerminal() string {
+	return Catalog.Say("extBuiltinTerminal", nil)
+}
+
+// ExtBuiltinTerminal says "Terminal tools"
+// in the language of msgs.
+func (msgs Messages) ExtBuiltinTerminal() string {
+	return Catalog.Format(msgs.locale, "extBuiltinTerminal", nil)
+}
+
+// ExtBuiltinSubagent says "Subagents"
+// in the language the app shows.
+func ExtBuiltinSubagent() string {
+	return Catalog.Say("extBuiltinSubagent", nil)
+}
+
+// ExtBuiltinSubagent says "Subagents"
+// in the language of msgs.
+func (msgs Messages) ExtBuiltinSubagent() string {
+	return Catalog.Format(msgs.locale, "extBuiltinSubagent", nil)
+}
+
+// ExtBuiltinAgentToAgent says "Agent to agent"
+// in the language the app shows.
+func ExtBuiltinAgentToAgent() string {
+	return Catalog.Say("extBuiltinAgentToAgent", nil)
+}
+
+// ExtBuiltinAgentToAgent says "Agent to agent"
+// in the language of msgs.
+func (msgs Messages) ExtBuiltinAgentToAgent() string {
+	return Catalog.Format(msgs.locale, "extBuiltinAgentToAgent", nil)
+}
+
+// ExtBuiltinDispatcher says "Piggy"
+// in the language the app shows.
+func ExtBuiltinDispatcher() string {
+	return Catalog.Say("extBuiltinDispatcher", nil)
+}
+
+// ExtBuiltinDispatcher says "Piggy"
+// in the language of msgs.
+func (msgs Messages) ExtBuiltinDispatcher() string {
+	return Catalog.Format(msgs.locale, "extBuiltinDispatcher", nil)
+}
+
+// ExtBuiltinDailyNotes says "Daily notes"
+// in the language the app shows.
+func ExtBuiltinDailyNotes() string {
+	return Catalog.Say("extBuiltinDailyNotes", nil)
+}
+
+// ExtBuiltinDailyNotes says "Daily notes"
+// in the language of msgs.
+func (msgs Messages) ExtBuiltinDailyNotes() string {
+	return Catalog.Format(msgs.locale, "extBuiltinDailyNotes", nil)
+}
+
+// ExtCoreBadge says "Always on"
 // in the language the app shows.
 func ExtCoreBadge() string {
 	return Catalog.Say("extCoreBadge", nil)
 }
 
-// ExtCoreBadge says "Core"
+// ExtCoreBadge says "Always on"
 // in the language of msgs.
 func (msgs Messages) ExtCoreBadge() string {
 	return Catalog.Format(msgs.locale, "extCoreBadge", nil)
@@ -17134,13 +17458,13 @@ func (msgs Messages) ExtEmptyPi() string {
 	return Catalog.Format(msgs.locale, "extEmptyPi", nil)
 }
 
-// ExtTuiDisabled says "TUI disabled"
+// ExtTuiDisabled says "Disabled in Pi"
 // in the language the app shows.
 func ExtTuiDisabled() string {
 	return Catalog.Say("extTuiDisabled", nil)
 }
 
-// ExtTuiDisabled says "TUI disabled"
+// ExtTuiDisabled says "Disabled in Pi"
 // in the language of msgs.
 func (msgs Messages) ExtTuiDisabled() string {
 	return Catalog.Format(msgs.locale, "extTuiDisabled", nil)
@@ -19832,18 +20156,6 @@ func EmptyDetailFailedDesc() string {
 // in the language of msgs.
 func (msgs Messages) EmptyDetailFailedDesc() string {
 	return Catalog.Format(msgs.locale, "emptyDetailFailedDesc", nil)
-}
-
-// EmptyDrawerFailedTitle says "Cannot load extension capabilities"
-// in the language the app shows.
-func EmptyDrawerFailedTitle() string {
-	return Catalog.Say("emptyDrawerFailedTitle", nil)
-}
-
-// EmptyDrawerFailedTitle says "Cannot load extension capabilities"
-// in the language of msgs.
-func (msgs Messages) EmptyDrawerFailedTitle() string {
-	return Catalog.Format(msgs.locale, "emptyDrawerFailedTitle", nil)
 }
 
 // EmptyKeybindingNoMatchDesc says "Search by action name or shortcut such as Ctrl+K."
