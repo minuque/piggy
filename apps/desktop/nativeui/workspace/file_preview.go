@@ -12,6 +12,7 @@ import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/hairline"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -222,11 +223,11 @@ func viewPreviewImage(v *FileViewerState, prefix, activePath string) {
 	meta := v.ImageMeta.Get()
 	if src == nil {
 		kit.EmptyState(kit.EmptyStateSpec{
-			Key:   prefix + "-img-empty",
-			Size:  kit.EmptyPage,
-			Kind:  kit.EmptyFailed,
-			Icon:  "circle-alert",
-			Title: locales.WorkspaceImageDecodeFailed(),
+			Key:    prefix + "-img-empty",
+			Size:   kit.EmptyPage,
+			Kind:   kit.EmptyFailed,
+			Figure: hairline.Query,
+			Title:  locales.WorkspaceImageDecodeFailed(),
 		})
 		return
 	}
@@ -272,11 +273,11 @@ func viewPreviewSVG(v *FileViewerState, prefix, activePath, content string) {
 	svgDoc, err := v.parseSVG(content)
 	if err != nil || svgDoc == nil {
 		kit.EmptyState(kit.EmptyStateSpec{
-			Key:   prefix + "-svg-failed",
-			Size:  kit.EmptyPage,
-			Kind:  kit.EmptyFailed,
-			Icon:  "circle-alert",
-			Title: locales.WorkspaceSvgParseFailed(),
+			Key:    prefix + "-svg-failed",
+			Size:   kit.EmptyPage,
+			Kind:   kit.EmptyFailed,
+			Figure: hairline.Query,
+			Title:  locales.WorkspaceSvgParseFailed(),
 			Secondary: &kit.EmptyAction{
 				Label:   locales.WorkspaceFileSource(),
 				Key:     prefix + "-svg-to-source",
@@ -306,11 +307,11 @@ func viewPreviewSVG(v *FileViewerState, prefix, activePath, content string) {
 func viewPreviewTable(ts *theme.ThemeState, prefix, activePath string, parsed parsedTable) {
 	if parsed.ColCount == 0 {
 		kit.EmptyState(kit.EmptyStateSpec{
-			Key:   prefix + "-csv-empty",
-			Size:  kit.EmptyPage,
-			Kind:  kit.EmptyFirstUse,
-			Icon:  "file-text",
-			Title: locales.WorkspaceFilesEmptyTitle(),
+			Key:    prefix + "-csv-empty",
+			Size:   kit.EmptyPage,
+			Kind:   kit.EmptyFirstUse,
+			Figure: hairline.Riffle,
+			Title:  locales.WorkspaceFilesEmptyTitle(),
 		})
 		return
 	}
@@ -362,7 +363,7 @@ func viewPreviewTable(ts *theme.ThemeState, prefix, activePath string, parsed pa
 		)
 	})
 	tbl.RowHeight(previewTableRowHeight).
-		Key(prefix+"-csv:"+activePath).
+		Key(prefix + "-csv:" + activePath).
 		Style(
 			style.Width(style.Fill),
 			style.Grow(1),
@@ -399,7 +400,7 @@ func viewPreviewMermaid(ts *theme.ThemeState, v *FileViewerState, prefix, active
 			Key:         prefix + "-mmd-failed",
 			Size:        kit.EmptyPage,
 			Kind:        kit.EmptyFailed,
-			Icon:        "circle-alert",
+			Figure:      hairline.Query,
 			Title:       badge,
 			Description: detail,
 			Secondary: &kit.EmptyAction{
@@ -412,11 +413,11 @@ func viewPreviewMermaid(ts *theme.ThemeState, v *FileViewerState, prefix, active
 	}
 	if svgDoc == nil {
 		kit.EmptyState(kit.EmptyStateSpec{
-			Key:   prefix + "-mmd-empty",
-			Size:  kit.EmptyPage,
-			Kind:  kit.EmptyFirstUse,
-			Icon:  "file-text",
-			Title: locales.MermaidDiagram(),
+			Key:    prefix + "-mmd-empty",
+			Size:   kit.EmptyPage,
+			Kind:   kit.EmptyFirstUse,
+			Figure: hairline.Riffle,
+			Title:  locales.MermaidDiagram(),
 		})
 		return
 	}

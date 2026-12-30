@@ -145,7 +145,7 @@ func (w *Workbench) closeDock() {
 }
 
 func (w *Workbench) toggleDock(v dockView) {
-	if v == dockGit && w.workspace != nil && !w.workspace.GitRepo.Peek() {
+	if v == dockGit && w.workspace != nil && !w.workspace.GitAvailable() {
 		v = dockFiles
 	}
 	if w.currentDock() == v {

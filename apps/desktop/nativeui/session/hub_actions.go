@@ -142,7 +142,9 @@ func (h *Hub) attachAfterHistory(sessionID string) {
 					return
 				}
 				if h.ActiveSessionID == sessionID {
-					h.Notify("error", locales.ErrOpenSession(err.Error()))
+					if !h.Bucket(sessionID).HistoryFailed {
+						h.Notify("error", locales.ErrOpenSession(err.Error()))
+					}
 					h.SyncWatchedSession()
 					h.emitStateChanged()
 				}

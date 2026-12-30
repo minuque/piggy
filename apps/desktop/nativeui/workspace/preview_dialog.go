@@ -8,6 +8,7 @@ import (
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/hairline"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
@@ -339,11 +340,11 @@ func viewPreviewDiffBody(ts *theme.ThemeState, st *State, pv *PreviewDialogState
 				kit.Skeleton(kit.SkeletonCode)
 			case cur.errText != "":
 				kit.EmptyState(kit.EmptyStateSpec{
-					Key:   "preview-diff-failed",
-					Size:  kit.EmptyPage,
-					Kind:  kit.EmptyFailed,
-					Icon:  "circle-alert",
-					Title: locales.EmptyGitFileFailedTitle(),
+					Key:    "preview-diff-failed",
+					Size:   kit.EmptyPage,
+					Kind:   kit.EmptyFailed,
+					Figure: hairline.Branches,
+					Title:  locales.EmptyGitFileFailedTitle(),
 					Primary: &kit.EmptyAction{
 						Label: locales.CommonRetry(),
 						Retry: true,
@@ -354,19 +355,19 @@ func viewPreviewDiffBody(ts *theme.ThemeState, st *State, pv *PreviewDialogState
 				})
 			case cur.resp != nil && cur.resp.Binary:
 				kit.EmptyState(kit.EmptyStateSpec{
-					Key:   "preview-diff-binary",
-					Size:  kit.EmptyPage,
-					Kind:  kit.EmptyFirstUse,
-					Icon:  "file-code",
-					Title: locales.WorkspaceDiffBinary(),
+					Key:    "preview-diff-binary",
+					Size:   kit.EmptyPage,
+					Kind:   kit.EmptyFirstUse,
+					Figure: hairline.Riffle,
+					Title:  locales.WorkspaceDiffBinary(),
 				})
 			case cur.resp != nil && cur.resp.TooLarge:
 				kit.EmptyState(kit.EmptyStateSpec{
-					Key:   "preview-diff-too-large",
-					Size:  kit.EmptyPage,
-					Kind:  kit.EmptyFirstUse,
-					Icon:  "file-code",
-					Title: locales.WorkspaceDiffTooLarge(),
+					Key:    "preview-diff-too-large",
+					Size:   kit.EmptyPage,
+					Kind:   kit.EmptyFirstUse,
+					Figure: hairline.Riffle,
+					Title:  locales.WorkspaceDiffTooLarge(),
 				})
 			default:
 				font := editor.Font{Family: ts.MonoFont(), Size: ts.CodeSize.Get()}

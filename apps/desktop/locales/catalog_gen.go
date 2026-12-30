@@ -19234,13 +19234,13 @@ func (msgs Messages) EmptyHistoryFailedTitle() string {
 	return Catalog.Format(msgs.locale, "emptyHistoryFailedTitle", nil)
 }
 
-// EmptyHistoryFailedDesc says "The connection to the local gateway dropped. Nothing was lost."
+// EmptyHistoryFailedDesc says "The session file could not be read. The file itself was not changed."
 // in the language the app shows.
 func EmptyHistoryFailedDesc() string {
 	return Catalog.Say("emptyHistoryFailedDesc", nil)
 }
 
-// EmptyHistoryFailedDesc says "The connection to the local gateway dropped. Nothing was lost."
+// EmptyHistoryFailedDesc says "The session file could not be read. The file itself was not changed."
 // in the language of msgs.
 func (msgs Messages) EmptyHistoryFailedDesc() string {
 	return Catalog.Format(msgs.locale, "emptyHistoryFailedDesc", nil)
@@ -19258,13 +19258,13 @@ func (msgs Messages) EmptySidebarFiltered() string {
 	return Catalog.Format(msgs.locale, "emptySidebarFiltered", nil)
 }
 
-// EmptySidebarOffline says "Not connected to local gateway"
+// EmptySidebarOffline says "Not connected"
 // in the language the app shows.
 func EmptySidebarOffline() string {
 	return Catalog.Say("emptySidebarOffline", nil)
 }
 
-// EmptySidebarOffline says "Not connected to local gateway"
+// EmptySidebarOffline says "Not connected"
 // in the language of msgs.
 func (msgs Messages) EmptySidebarOffline() string {
 	return Catalog.Format(msgs.locale, "emptySidebarOffline", nil)
@@ -19378,6 +19378,18 @@ func (msgs Messages) EmptyDirEmpty() string {
 	return Catalog.Format(msgs.locale, "emptyDirEmpty", nil)
 }
 
+// EmptyDirFailed says "Couldn’t read this folder"
+// in the language the app shows.
+func EmptyDirFailed() string {
+	return Catalog.Say("emptyDirFailed", nil)
+}
+
+// EmptyDirFailed says "Couldn’t read this folder"
+// in the language of msgs.
+func (msgs Messages) EmptyDirFailed() string {
+	return Catalog.Format(msgs.locale, "emptyDirFailed", nil)
+}
+
 // EmptyFileFilterNoMatch says "No files match “{query}”"
 // in the language the app shows.
 func EmptyFileFilterNoMatch(query string) string {
@@ -19414,13 +19426,13 @@ func (msgs Messages) EmptyFileReadFailedTitle() string {
 	return Catalog.Format(msgs.locale, "emptyFileReadFailedTitle", nil)
 }
 
-// EmptyFileReadFailedDesc says "The file may have moved or the local gateway did not respond. Nothing on disk was lost."
+// EmptyFileReadFailedDesc says "The file could not be read; it may have moved. Nothing on disk was changed."
 // in the language the app shows.
 func EmptyFileReadFailedDesc() string {
 	return Catalog.Say("emptyFileReadFailedDesc", nil)
 }
 
-// EmptyFileReadFailedDesc says "The file may have moved or the local gateway did not respond. Nothing on disk was lost."
+// EmptyFileReadFailedDesc says "The file could not be read; it may have moved. Nothing on disk was changed."
 // in the language of msgs.
 func (msgs Messages) EmptyFileReadFailedDesc() string {
 	return Catalog.Format(msgs.locale, "emptyFileReadFailedDesc", nil)
@@ -19630,13 +19642,13 @@ func (msgs Messages) EmptyContextFailedTitle() string {
 	return Catalog.Format(msgs.locale, "emptyContextFailedTitle", nil)
 }
 
-// EmptyContextFailedDesc says "Could not fetch the request snapshot from the local gateway. Your session is unaffected."
+// EmptyContextFailedDesc says "The request snapshot could not be read. Your session is unchanged."
 // in the language the app shows.
 func EmptyContextFailedDesc() string {
 	return Catalog.Say("emptyContextFailedDesc", nil)
 }
 
-// EmptyContextFailedDesc says "Could not fetch the request snapshot from the local gateway. Your session is unaffected."
+// EmptyContextFailedDesc says "The request snapshot could not be read. Your session is unchanged."
 // in the language of msgs.
 func (msgs Messages) EmptyContextFailedDesc() string {
 	return Catalog.Format(msgs.locale, "emptyContextFailedDesc", nil)
@@ -19666,13 +19678,13 @@ func (msgs Messages) EmptySettingsLoadFailedTitle(tab string) string {
 	return Catalog.Format(msgs.locale, "emptySettingsLoadFailedTitle", map[string]any{"tab": tab})
 }
 
-// EmptySettingsLoadFailedDesc says "Could not reach the local gateway. Your saved settings are intact."
+// EmptySettingsLoadFailedDesc says "Settings could not be read. Your saved settings are unchanged."
 // in the language the app shows.
 func EmptySettingsLoadFailedDesc() string {
 	return Catalog.Say("emptySettingsLoadFailedDesc", nil)
 }
 
-// EmptySettingsLoadFailedDesc says "Could not reach the local gateway. Your saved settings are intact."
+// EmptySettingsLoadFailedDesc says "Settings could not be read. Your saved settings are unchanged."
 // in the language of msgs.
 func (msgs Messages) EmptySettingsLoadFailedDesc() string {
 	return Catalog.Format(msgs.locale, "emptySettingsLoadFailedDesc", nil)
