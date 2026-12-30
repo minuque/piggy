@@ -1,390 +1,214 @@
 package app
 
 import (
-	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
-	"slices"
-	"strings"
-
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
+	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-var (
-	projectToolCandidates = []string{"read", "edit", "write", "bash", "powershell", "grep", "find", "codemode"}
-	projectThinkingValues = []string{"off", "minimal", "low", "medium", "high", "xhigh", "max"}
-)
-
-func isOverridden(st *State, keys ...string) bool {
-	for _, k := range keys {
-		if slices.Contains(st.Pi.Overridden, k) {
-			return true
-		}
-	}
-	return false
+type piRow struct {
+	key      string
+	title    func() string
+	desc     func() string
+	keywords []string
+	control  func(st *State, hub *session.Hub)
 }
 
-func nullableText(v string) any {
-	if v == "" {
+type piSection struct {
+	title func() string
+	rows  []piRow
+}
+
+func patchSwitch(key, label string, value bool, patch func(bool) map[string]any) func(*State, *session.Hub) {
+	return func(st *State, hub *session.Hub) {
+		switchControl(key, label, value, func(v bool) { st.PatchPiSettings(hub, patch(v)) })
+	}
+}
+
+func globalInput(spec inputSpec) func(*State, *session.Hub) {
+	return func(st *State, hub *session.Hub) { piInput(st, hub, st.globalPi, spec) }
+}
+
+func patchSelect(key, label, field string, choices []choice, current string) func(*State, *session.Hub) {
+	return func(st *State, hub *session.Hub) {
+		selectControl(key, label, choices, current, shared.ControlWidth, func(v string) {
+			st.PatchPiSettings(hub, map[string]any{field: v})
+		})
+	}
+}
+
+func queueChoices() []choice {
+	return []choice{{"one-at-a-time", locales.PiQueueOneAtATime()}, {"all", locales.PiQueueAll()}}
+}
+
+func nestedPatch(group, key string) func(bool) map[string]any {
+	return func(v bool) map[string]any { return map[string]any{group: map[string]any{key: v}} }
+}
+
+func piSections(st *State) []piSection {
+	d := st.globalPi.Data
+	return []piSection{
+		{locales.PiGroupMessages, []piRow{
+			{key: "row-pi-steer", title: locales.PiSteerMode, desc: locales.PiSteerModeDesc, keywords: []string{"steering", "插队", "queue"},
+				control: patchSelect("pi-steer", locales.PiSteerMode(), "steeringMode", queueChoices(), d.SteeringMode)},
+			{key: "row-pi-follow-up", title: locales.PiFollowUpMode, desc: locales.PiFollowUpModeDesc, keywords: []string{"follow up", "排队", "queue"},
+				control: patchSelect("pi-follow-up", locales.PiFollowUpMode(), "followUpMode", queueChoices(), d.FollowUpMode)},
+			{key: "row-pi-hide-think", title: locales.PiHideThinking, keywords: []string{"thinking", "思考"},
+				control: func(st *State, hub *session.Hub) {
+					switchControl("pi-hide-think", locales.PiHideThinking(), d.HideThinkingBlock, func(v bool) {
+						hub.SetHideThinkingBlock(v)
+						st.PatchPiSettings(hub, map[string]any{"hideThinkingBlock": v})
+					})
+				}},
+			{key: "row-pi-skill-commands", title: locales.PiSkillCommands, desc: locales.PiSkillCommandsDesc, keywords: []string{"skill", "slash", "技能", "斜杠"},
+				control: func(st *State, hub *session.Hub) {
+					switchControl("pi-skill-commands", locales.PiSkillCommands(), st.SkillCommands, func(v bool) { st.SetSkillCommands(hub, v) })
+				}},
+		}},
+		{locales.PiGroupContext, []piRow{
+			{key: "row-pi-compact", title: locales.PiAutoCompact, desc: locales.PiAutoCompactDesc, keywords: []string{"compaction", "compact", "压缩"},
+				control: patchSwitch("pi-compact", locales.PiAutoCompact(), d.Compaction.Enabled, nestedPatch("compaction", "enabled"))},
+			{key: "row-pi-reserve", title: locales.PiReserve, desc: locales.PiReserveDesc, keywords: []string{"reserve", "tokens", "压缩"},
+				control: globalInput(inputSpec{field: fieldReserve, key: "pi-reserve", label: locales.PiReserve(), suffix: "tokens"})},
+			{key: "row-pi-cache-warming", title: locales.PiCacheWarming, desc: locales.PiCacheWarmingDesc, keywords: []string{"cache", "缓存", "费用", "cost"},
+				control: patchSelect("pi-cache-warming", locales.PiCacheWarming(), "cacheWarming", []choice{
+					{"off", locales.CommonDisabled()}, {"streaming", locales.PiWarmingStreaming()}, {"idle", locales.PiWarmingIdle()},
+				}, d.CacheWarming)},
+			{key: "row-pi-image-resize", title: locales.PiImageResize, desc: locales.PiImageResizeDesc, keywords: []string{"image", "图片", "resize"},
+				control: patchSwitch("pi-image-resize", locales.PiImageResize(), d.Images.AutoResize, nestedPatch("images", "autoResize"))},
+			{key: "row-pi-image-block", title: locales.PiImageBlock, keywords: []string{"image", "图片", "block"},
+				control: patchSwitch("pi-image-block", locales.PiImageBlock(), d.Images.BlockImages, nestedPatch("images", "blockImages"))},
+		}},
+		{locales.PiGroupNetwork, []piRow{
+			{key: "row-pi-transport", title: locales.PiTransport, desc: locales.PiTransportDesc, keywords: []string{"transport", "websocket", "sse", "传输"},
+				control: patchSelect("pi-transport", locales.PiTransport(), "transport", []choice{
+					{"auto", locales.PiTransportAuto()}, {"sse", locales.PiTransportSse()},
+					{"websocket", "WebSocket"}, {"websocket-cached", locales.PiTransportCached()},
+				}, d.Transport)},
+			{key: "row-pi-proxy", title: locales.PiProxy, desc: locales.PiProxyDesc, keywords: []string{"proxy", "代理", "http"},
+				control: globalInput(inputSpec{field: fieldProxy, key: "pi-proxy", label: locales.PiProxy(), placeholder: "http://127.0.0.1:7890"})},
+			{key: "row-pi-idle-timeout", title: locales.PiIdleTimeout, desc: locales.PiIdleTimeoutDesc, keywords: []string{"timeout", "超时"},
+				control: globalInput(inputSpec{field: fieldIdleTimeout, key: "pi-idle-timeout", label: locales.PiIdleTimeout(), suffix: locales.PiSeconds()})},
+			{key: "row-pi-retry", title: locales.PiRetry, desc: locales.PiRetryDesc, keywords: []string{"retry", "重试", "限流"},
+				control: patchSwitch("pi-retry", locales.PiRetry(), d.Retry.Enabled, nestedPatch("retry", "enabled"))},
+		}},
+		{locales.PiGroupShell, []piRow{
+			{key: "row-pi-shell", title: locales.PiShellPath, keywords: []string{"shell", "bash", "终端"},
+				control: globalInput(inputSpec{field: fieldShellPath, key: "pi-shell-path", label: locales.PiShellPath(), placeholder: locales.FontSystemDefault()})},
+			{key: "row-pi-shell-prefix", title: locales.PiShellPrefix, desc: locales.PiShellPrefixDesc, keywords: []string{"shell", "prefix", "前缀"},
+				control: globalInput(inputSpec{field: fieldShellPrefix, key: "pi-shell-prefix", label: locales.PiShellPrefix(), placeholder: locales.PiShellPrefixExample()})},
+		}},
+	}
+}
+
+func piAdvancedRows(st *State) []piRow {
+	d := st.globalPi.Data
+	rows := []piRow{
+		{key: "row-pi-max-retries", title: locales.PiMaxRetries, keywords: []string{"retry", "重试"},
+			control: globalInput(inputSpec{field: fieldMaxRetries, key: "pi-max-retries", label: locales.PiMaxRetries()})},
+	}
+	for _, level := range piBudgetLevels {
+		title := func() string { return locales.PiThinkingBudget(thinkingLabel(level)) }
+		rows = append(rows, piRow{key: "row-pi-budget-" + level, title: title, keywords: []string{"thinking", "budget", "思考", "预算"},
+			control: globalInput(inputSpec{field: fieldBudgetPrefix + level, key: "pi-budget-" + level, label: title(), placeholder: locales.PiDefaultValue(), suffix: "tokens"})})
+	}
+	return append(rows,
+		piRow{key: "row-pi-codemode", title: locales.PiCodemode, desc: locales.PiCodemodeDesc, keywords: []string{"codemode", "工具"},
+			control: func(st *State, hub *session.Hub) {
+				selectControl("pi-codemode", locales.PiCodemode(), []choice{{"on", locales.PiCodemodeOn()}, {"only", locales.PiCodemodeOnly()}},
+					d.Codemode.Mode, shared.ControlWidth, func(v string) {
+						st.PatchPiSettings(hub, map[string]any{"codemode": map[string]any{"mode": v}})
+					})
+			}},
+		piRow{key: "row-pi-codemode-budget", title: locales.PiCodemodeBudget, desc: locales.PiCodemodeBudgetDesc, keywords: []string{"codemode", "inline"},
+			control: globalInput(inputSpec{field: fieldInline, key: "pi-codemode-budget", label: locales.PiCodemodeBudget(), suffix: "tokens"})},
+	)
+}
+
+func coreEntries(st *State) []shared.SettingEntry {
+	entries := []shared.SettingEntry{{RowKey: "row-pi-core", Title: locales.PiCoreTitle, Keywords: []string{"pi", "update", "version", "更新", "版本"}}}
+	add := func(group func() string, rows []piRow) {
+		for _, r := range rows {
+			entries = append(entries, shared.SettingEntry{RowKey: r.key, Title: r.title, Group: group, Keywords: r.keywords})
+		}
+	}
+	for _, section := range piSections(st) {
+		add(section.title, section.rows)
+	}
+	add(locales.PiAdvanced, piAdvancedRows(st))
+	return entries
+}
+
+func piRowViews(st *State, hub *session.Hub, rows []piRow) []func() {
+	views := make([]func(), len(rows))
+	for i, r := range rows {
+		views[i] = func() {
+			desc := ""
+			if r.desc != nil {
+				desc = r.desc()
+			}
+			shared.Row(r.key, r.title(), desc, func() { r.control(st, hub) })
+		}
+	}
+	return views
+}
+
+func settingsFileLink(act Actions, file string) func() {
+	if file == "" || act.OpenPath == nil {
 		return nil
 	}
-	return v
-}
-
-func (s *State) piTextPatch(hub *session.Hub) map[string]any {
-	patch := map[string]any{}
-	if s.Scope(hub) == "global" {
-		if v := strings.TrimSpace(s.PiProxySig.Get()); v != strings.TrimSpace(s.Pi.HTTPProxy) {
-			patch["httpProxy"] = nullableText(v)
-		}
+	return func() {
+		link := ui.ButtonBase().Key("pi-settings-file").Label(locales.CommonOpenFile()).Style(
+			s.Gap(theme.Space1), s.Align(s.Center), s.MinWidth(0), s.Cursor(s.CursorPointer),
+		).OnClick(func() { act.OpenPath(file) })
+		link.Children(func() {
+			kit.CutTip(ui.Text(file).Style(theme.Text(theme.TextSM), s.TextColor(theme.AccentInk), s.MaxLines(1), s.MinWidth(0)))
+			theme.StaticIcon("external-link", theme.IconMD, theme.AccentInk).Style(theme.TextIcon(theme.TextSM))
+		})
 	}
-	if v := strings.TrimSpace(s.PiShellPathSig.Get()); v != strings.TrimSpace(s.Pi.ShellPath) {
-		patch["shellPath"] = nullableText(v)
-	}
-	if v := strings.TrimSpace(s.PiShellPrefixSig.Get()); v != strings.TrimSpace(s.Pi.ShellCommandPrefix) {
-		patch["shellCommandPrefix"] = nullableText(v)
-	}
-	return patch
 }
 
 func viewPi(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	ui.Dynamic(func() {
 		st.DataRev.Get()
-		viewPiCoreGroup(ts, st, act)
-		if st.Scope(hub) != "global" {
-			viewProjectPiOverrides(st, hub, act, true)
-			return
-		}
-		var trailing func()
-		if st.Pi.File != "" {
-			file := st.Pi.File
-			trailing = func() {
-				kit.CutTip(ui.Text(file).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.MaxLines(1)))
+		ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
+			viewPiCoreCard(ts, st, act)
+			ui.Text(locales.PiNewSessionHint()).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
+		})
+		for i, section := range piSections(st) {
+			var trailing func()
+			if i == 0 {
+				trailing = settingsFileLink(act, st.globalPi.Data.File)
 			}
+			shared.Group(section.title(), trailing, piRowViews(st, hub, section.rows), "")
 		}
-		shared.Group(locales.PiCoreSettings(), trailing, []func(){
-			func() {
-				shared.Row("row-pi-compact", locales.PiAutoCompact(), locales.PiAutoCompactDesc(), func() {
-					en := ui.NewSignal(st.Pi.Compaction.Enabled)
-					ui.Switch(en, "").Key("pi-compact").Label(locales.PiAutoCompact()).OnChange(func() {
-						v := en.Peek()
-						st.Pi.Compaction.Enabled = v
-						st.PatchPiSettings(hub, map[string]any{"compaction": map[string]any{"enabled": v}})
-					})
-				})
-			},
-			func() {
-				shared.Row("row-pi-transport", locales.PiTransport(), locales.PiTransportDesc(), func() {
-					initTr := st.Pi.Transport
-					if initTr == "" {
-						initTr = "auto"
-					}
-					tr := ui.NewSignal(initTr)
-					kit.Select(tr, []string{"auto", "sse", "websocket", "websocket-cached"}).
-						Key("pi-transport").Style(s.Width(180)).OnChange(func() {
-						v := tr.Peek()
-						st.Pi.Transport = v
-						st.PatchPiSettings(hub, map[string]any{"transport": v})
-					})
-				})
-			},
-			func() {
-				shared.Row("row-pi-steer", locales.PiSteerMode(), locales.PiSteerModeDesc(), func() {
-					initSm := st.Pi.SteeringMode
-					if initSm == "" {
-						initSm = "one-at-a-time"
-					}
-					sm := ui.NewSignal(initSm)
-					kit.Select(sm, []string{"one-at-a-time", "all"}).
-						Key("pi-steer").Style(s.Width(180)).OnChange(func() {
-						v := sm.Peek()
-						st.Pi.SteeringMode = v
-						st.PatchPiSettings(hub, map[string]any{"steeringMode": v})
-					})
-				})
-			},
-			func() {
-				shared.Row("row-pi-follow-up", locales.PiFollowUpMode(), locales.PiFollowUpModeDesc(), func() {
-					initFm := st.Pi.FollowUpMode
-					if initFm == "" {
-						initFm = "one-at-a-time"
-					}
-					fm := ui.NewSignal(initFm)
-					kit.Select(fm, []string{"one-at-a-time", "all"}).
-						Key("pi-follow-up").Style(s.Width(180)).OnChange(func() {
-						v := fm.Peek()
-						st.Pi.FollowUpMode = v
-						st.PatchPiSettings(hub, map[string]any{"followUpMode": v})
-					})
-				})
-			},
-			func() {
-				shared.Row("row-pi-hide-think", locales.PiHideThinking(), locales.PiHideThinkingDesc(), func() {
-					hide := ui.NewSignal(st.Pi.HideThinkingBlock)
-					ui.Switch(hide, "").Key("pi-hide-think").Label(locales.PiHideThinking()).OnChange(func() {
-						v := hide.Peek()
-						st.Pi.HideThinkingBlock = v
-						hub.SetHideThinkingBlock(v)
-						st.PatchPiSettings(hub, map[string]any{"hideThinkingBlock": v})
-					})
-				})
-			},
-			func() {
-				shared.Row("row-pi-proxy", locales.PiProxy(), locales.PiProxyDesc(), func() {
-					kit.TextInput(st.PiProxySig).
-						Placeholder("http://127.0.0.1:7890").
-						Key("pi-proxy").
-						Style(s.Width(200))
-				})
-			},
-			func() {
-				shared.Row("row-pi-shell", locales.PiShellPath(), locales.PiShellPathDesc(), func() {
-					kit.TextInput(st.PiShellPathSig).Placeholder(locales.FontSystemDefault()).Key("pi-shell-path").Style(s.Width(200))
-				})
-			},
-			func() {
-				shared.Row("row-pi-shell-prefix", locales.PiShellPrefix(), locales.PiShellPrefixDesc(), func() {
-					kit.TextInput(st.PiShellPrefixSig).Placeholder("").Key("pi-shell-prefix").Style(s.Width(200))
-				})
-			}}, "")
+		viewPiAdvanced(st, hub)
 	})
 }
 
-func viewProjectPiOverrides(st *State, hub *session.Hub, act Actions, includeShell bool) {
-	followLabel := locales.ProjectFollowGlobal()
-
-	models := hub.AvailableModels()
-	modelOpts := make([]string, 0, len(models)+2)
-	modelOpts = append(modelOpts, followLabel)
-	curModel := followLabel
-	if isOverridden(st, "defaultProvider", "defaultModel") && st.Pi.DefaultProvider != "" && st.Pi.DefaultModel != "" {
-		curModel = st.Pi.DefaultProvider + "/" + st.Pi.DefaultModel
-	}
-	hasCur := curModel == followLabel
-	for _, m := range models {
-		key := m.Provider + "/" + m.ID
-		modelOpts = append(modelOpts, key)
-		if key == curModel {
-			hasCur = true
-		}
-	}
-	if !hasCur {
-		modelOpts = append(modelOpts, curModel)
-	}
-
-	thinkingOpts := append([]string{followLabel}, projectThinkingValues...)
-	curThinking := followLabel
-	if isOverridden(st, "defaultThinkingLevel") && st.Pi.DefaultThinkingLevel != "" {
-		curThinking = st.Pi.DefaultThinkingLevel
-	}
-
-	compactOpts := []string{followLabel, locales.CommonEnabled(), locales.CommonDisabled()}
-	curCompact := followLabel
-	if isOverridden(st, "compaction.enabled") {
-		if st.Pi.Compaction.Enabled {
-			curCompact = locales.CommonEnabled()
-		} else {
-			curCompact = locales.CommonDisabled()
-		}
-	}
-
-	var trailing func()
-	if st.Pi.File != "" {
-		file := st.Pi.File
-		trailing = func() {
-			ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-				kit.CutTip(ui.Text(file).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.MaxLines(1)))
-				if act.OpenPath != nil {
-					kit.SecondaryButton(locales.CommonOpenFile()).Key("proj-pi-open-file").OnClick(func() {
-						act.OpenPath(file)
-					})
-				}
-			})
-		}
-	}
-
-	rows := []func(){
-		func() {
-			shared.RowWithReset("row-proj-model", locales.DefaultModelTitle(), locales.DefaultModelDesc(),
-				func() bool { return isOverridden(st, "defaultProvider", "defaultModel") },
-				func() {
-					st.PatchPiSettings(hub, map[string]any{"defaultProvider": nil, "defaultModel": nil})
-				},
-				func() {
-					sel := ui.NewSignal(curModel)
-					kit.Select(sel, modelOpts).Key("proj-model").Style(s.Width(240)).OnChange(func() {
-						v := sel.Peek()
-						if v == followLabel {
-							st.PatchPiSettings(hub, map[string]any{"defaultProvider": nil, "defaultModel": nil})
-							return
-						}
-						if prov, id, ok := strings.Cut(v, "/"); ok {
-							st.PatchPiSettings(hub, map[string]any{"defaultProvider": prov, "defaultModel": id})
-						}
-					})
-				},
-			)
-		},
-		func() {
-			shared.RowWithReset("row-proj-thinking", locales.DefaultThinking(), locales.DefaultThinkingDesc(),
-				func() bool { return isOverridden(st, "defaultThinkingLevel") },
-				func() {
-					st.PatchPiSettings(hub, map[string]any{"defaultThinkingLevel": nil})
-				},
-				func() {
-					sel := ui.NewSignal(curThinking)
-					kit.Select(sel, thinkingOpts).Key("proj-thinking").Style(s.Width(180)).OnChange(func() {
-						v := sel.Peek()
-						if v == followLabel {
-							st.PatchPiSettings(hub, map[string]any{"defaultThinkingLevel": nil})
-							return
-						}
-						st.PatchPiSettings(hub, map[string]any{"defaultThinkingLevel": v})
-					})
-				},
-			)
-		},
-		func() {
-			shared.RowWithReset("row-proj-compact", locales.PiAutoCompact(), locales.PiAutoCompactDesc(),
-				func() bool { return isOverridden(st, "compaction.enabled") },
-				func() {
-					st.PatchPiSettings(hub, map[string]any{"compaction": map[string]any{"enabled": nil}})
-				},
-				func() {
-					sel := ui.NewSignal(curCompact)
-					kit.Select(sel, compactOpts).Key("proj-compact").Style(s.Width(180)).OnChange(func() {
-						v := sel.Peek()
-						switch v {
-						case locales.CommonEnabled():
-							st.PatchPiSettings(hub, map[string]any{"compaction": map[string]any{"enabled": true}})
-						case locales.CommonDisabled():
-							st.PatchPiSettings(hub, map[string]any{"compaction": map[string]any{"enabled": false}})
-						default:
-							st.PatchPiSettings(hub, map[string]any{"compaction": map[string]any{"enabled": nil}})
-						}
-					})
-				},
-			)
-		},
-		func() {
-			viewProjectToolsRow(st, hub)
-		},
-	}
-
-	if includeShell {
-		rows = append(rows,
-			func() {
-				shared.RowWithReset("row-proj-shell", locales.ProjectShellPath(), locales.ProjectShellPathDesc(),
-					func() bool { return isOverridden(st, "shellPath") },
-					func() {
-						st.PatchPiSettings(hub, map[string]any{"shellPath": nil})
-					},
-					func() {
-						kit.TextInput(st.PiShellPathSig).Placeholder(followLabel).Key("proj-shell-path").Style(s.Width(200))
-					},
-				)
-			},
-			func() {
-				shared.RowWithReset("row-proj-shell-prefix", locales.ProjectShellPrefix(), locales.ProjectShellPrefixDesc(),
-					func() bool { return isOverridden(st, "shellCommandPrefix") },
-					func() {
-						st.PatchPiSettings(hub, map[string]any{"shellCommandPrefix": nil})
-					},
-					func() {
-						kit.TextInput(st.PiShellPrefixSig).Placeholder(followLabel).Key("proj-shell-prefix").Style(s.Width(200))
-					},
-				)
-			},
-		)
-	}
-
-	shared.Group(locales.ProjectPiOverrides(), trailing, rows, "")
-}
-
-func toolDeltaState(entries []string, name string) string {
-	for _, e := range entries {
-		if e == "+"+name {
-			return "on"
-		}
-		if e == "-"+name {
-			return "off"
-		}
-	}
-	return ""
-}
-
-func cycleToolDelta(entries []string, name string) []string {
-	cur := toolDeltaState(entries, name)
-	out := make([]string, 0, len(entries)+1)
-	for _, e := range entries {
-		if e == "+"+name || e == "-"+name || e == name {
-			continue
-		}
-		out = append(out, e)
-	}
-	switch cur {
-	case "":
-		out = append(out, "+"+name)
-	case "on":
-		out = append(out, "-"+name)
-	}
-	return out
-}
-
-func viewProjectToolsRow(st *State, hub *session.Hub) {
-	ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space3, theme.Space4), s.Gap(theme.Space2)).Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-			ui.Column().Style(s.Grow(1), s.Gap(theme.SpaceHalf)).Children(func() {
-				ui.Text(locales.ProjectToolsOverride()).Style(theme.Text(theme.TextLG), s.FontWeight(theme.WeightMedium))
-				ui.Text(locales.ProjectToolsOverrideDesc()).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
-			})
-			if len(st.Pi.ProjectTools) > 0 {
-				kit.SecondaryButton(locales.CommonResetDefault()).Key("proj-tools-reset").OnClick(func() {
-					st.PatchPiSettings(hub, map[string]any{"defaultTools": nil})
-				})
-			}
+func viewPiAdvanced(st *State, hub *session.Hub) {
+	ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
+		parts := ui.CollapsibleBase(st.PiAdvancedOpen)
+		parts.Trigger.Key("pi-advanced").Label(locales.PiAdvanced()).Style(
+			s.Gap(theme.Space1), s.Align(s.Center), s.AlignSelf(s.Start), s.Cursor(s.CursorPointer), s.MinHeight(theme.ControlMD),
+		).Children(func() {
+			ui.Text(locales.PiAdvanced()).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium), s.TextColor(s.Palette.TextMuted))
+			kit.DisclosureChevron(parts.Trigger, st.PiAdvancedOpen.Get, theme.IconMD)
 		})
-		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Wrap(true)).Children(func() {
-			for _, name := range projectToolCandidates {
-				toolName := name
-				state := toolDeltaState(st.Pi.ProjectTools, toolName)
-				label := toolName
-				bg := s.Palette.Background
-				border := s.Palette.Border
-				fg := s.Palette.TextMuted
-				switch state {
-				case "on":
-					label = "+" + toolName
-					bg = theme.SelectedBg
-					border = s.Palette.Accent
-					fg = s.Palette.Text
-				case "off":
-					label = "-" + toolName
-					bg = theme.DangerSubtle
-					border = s.Palette.Danger
-					fg = s.Palette.Danger
+		parts.Panel(func(panel ui.Element) {
+			panel.Style(
+				s.Width(s.Fill), s.Radius(theme.RadiusLG), s.Background(theme.SurfaceCard),
+				s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Overflow(s.Clip),
+			)
+			for i, row := range piRowViews(st, hub, piAdvancedRows(st)) {
+				if i > 0 {
+					ui.Divider()
 				}
-				btn := ui.ButtonBase().Key("proj-tool:"+toolName).Label(label).Style(
-					s.Padding(theme.Space1, theme.Space3),
-					s.Radius(theme.RadiusSM),
-					s.Background(bg),
-					s.BorderWidth(1),
-					s.BorderColor(border),
-					s.Cursor(s.CursorPointer),
-				).OnClick(func() {
-					next := cycleToolDelta(st.Pi.ProjectTools, toolName)
-					if len(next) == 0 {
-						st.PatchPiSettings(hub, map[string]any{"defaultTools": nil})
-						return
-					}
-					st.PatchPiSettings(hub, map[string]any{"defaultTools": next})
-				})
-				btn.Children(func() {
-					ui.Text(label).Style(theme.Text(theme.TextSM), s.TextColor(fg), s.FontWeight(theme.WeightMedium))
-				})
+				row()
 			}
 		})
 	})

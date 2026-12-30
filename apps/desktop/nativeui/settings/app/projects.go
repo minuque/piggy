@@ -1,68 +1,25 @@
 package app
 
 import (
-	"encoding/base64"
-	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
-	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
-	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
+	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-const maxProjectIconRawBytes = 96 * 1024
+const (
+	projectTabGeneral = iota
+	projectTabRuntime
+	projectTabInstructions
+)
 
-func projectIconDesc(ic gateway.ProjectIcon, ok bool) string {
-	if !ok {
-		return locales.ProjectIconDefault()
-	}
-	switch ic.Kind {
-	case "glyph":
-		return locales.ProjectIconGlyph()
-	case "emoji":
-		return locales.ProjectIconEmoji()
-	case "image":
-		return locales.ProjectIconImage()
-	default:
-		return locales.ProjectIconDefault()
-	}
-}
-
-func saveProjectIcon(st *State, hub *session.Hub, act Actions, cwd string, icon *gateway.ProjectIcon) {
-	nextIcons := session.WithProjectIcon(st.Prefs, cwd, icon)
-	st.Prefs.ProjectIcons = nextIcons
-	st.PrefsSig.Set(st.Prefs)
-	st.PrefsRev.Update(func(v uint64) uint64 { return v + 1 })
-	hub.Prefs.ProjectIcons = nextIcons
-	if act.OnSidebarPref != nil {
-		act.OnSidebarPref()
-	}
-	st.PatchPreferences(hub, map[string]any{"projectIcons": nextIcons})
-}
-
-func mimeForIconExt(path string) string {
-	switch strings.ToLower(filepath.Ext(path)) {
-	case ".png":
-		return "image/png"
-	case ".jpg", ".jpeg":
-		return "image/jpeg"
-	case ".webp":
-		return "image/webp"
-	case ".svg":
-		return "image/svg+xml"
-	default:
-		return ""
-	}
-}
-
-func viewProjects(st *State, hub *session.Hub, act Actions) {
+func viewProjects(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	empty := func() bool {
 		st.DataRev.Get()
 		st.PrefsRev.Get()
@@ -71,17 +28,12 @@ func viewProjects(st *State, hub *session.Hub, act Actions) {
 	ui.Show(empty, func() {
 		viewProjectsEmpty(act)
 	}, func() {
-		shared.ScrollPane("settings-scroll:projects", func() {
-			ui.Dynamic(func() {
-				st.DataRev.Get()
-				st.PrefsRev.Get()
-				cwd := strings.TrimSpace(st.ScopeCwd.Get())
-				if cwd == "" {
-					viewProjectDirectoryList(st, hub, act, shared.ProjectsList(hub, act))
-					return
-				}
-				viewProjectDetail(st, hub, act, cwd)
-			})
+		ui.DynamicOn(func() string { return strings.TrimSpace(st.ScopeCwd.Get()) }, func(cwd string) {
+			if cwd == "" {
+				viewProjectList(st, hub, act)
+				return
+			}
+			viewProjectDetail(ts, st, hub, act, cwd)
 		})
 	})
 }
@@ -106,355 +58,189 @@ func viewProjectsEmpty(act Actions) {
 	})
 }
 
-func viewProjectDirectoryList(st *State, hub *session.Hub, act Actions, items []session.ProjectItem) {
-	rows := make([]func(), 0, len(items))
-	for _, proj := range items {
-		p := proj
-		rows = append(rows, func() {
-			isPinned := session.IsPinnedProject(st.PrefsSig.Peek(), p.Cwd)
-			hovered := ui.NewSignal(false)
-			r := ui.Row().Key("proj-list:"+p.Cwd).Style(
-				s.Width(s.Fill),
-				s.Padding(theme.Space2, theme.Space4, theme.Space2, theme.Space4),
-				s.Gap(theme.Space2),
-				s.Align(s.Center),
-				s.Hover(s.Background(theme.HoverBg)),
-			).OnHover(hovered.Set)
-			r.Children(func() {
-				pick := ui.Row().Style(
-					s.Grow(1),
-					s.MinWidth(0),
-					s.Padding(theme.SpaceHalf, 0),
-					s.Gap(theme.Space3),
-					s.Align(s.Center),
-					s.Cursor(s.CursorPointer),
-				).OnClick(func() {
-					st.SelectScope(hub, p.Cwd)
-				})
-				pick.Children(func() {
-					theme.ProjectIcon(shared.ProjectIconSpec(st.Host, p.Cwd), false, theme.IconMD).Style(theme.TextIcon(theme.TextLG))
-					ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf)).Children(func() {
-						kit.CutTip(ui.Text(p.Name).Style(theme.Text(theme.TextLG), s.FontWeight(theme.WeightMedium), s.MaxLines(1)))
-						kit.MiddleText(p.Cwd, kit.PathTail(p.Cwd), func() s.Attr { return theme.TextNow(theme.TextSM) }, s.TextColor(s.Palette.TextMuted))
-					})
-				})
-				ui.Show(func() bool { return isPinned || hovered.Get() }, func() {
-					shared.ProjectPinButton("proj-list-pin:"+p.Cwd, p.Name, isPinned, func() {
-						shared.TogglePinnedProject(st.Host, hub, act, p.Cwd)
-					})
-				})
-				if act.DeleteProject != nil {
-					ui.Show(hovered.Get, func() {
-						delLbl := locales.ProjectDeleteFor(p.Name)
-						delBtn := kit.SquareButton(delLbl, theme.ControlMD).Key("proj-list-delete:" + p.Cwd).Style(s.Hover(s.Background(theme.DangerSolid))).OnClick(func() {
-							st.RequestDeleteProject(p.Cwd)
-						})
-						delBtn.Children(func() {
-							theme.DangerGlyphFor(delBtn, "trash", theme.IconLG)
-						})
-					})
-				}
-				theme.StaticIcon("chevron-right", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextSM))
-			})
-		})
-	}
-	shared.Group(locales.ProjectsPickPrompt(), nil, rows, locales.ProjectsEmpty())
-}
-
-func viewProjectDetail(st *State, hub *session.Hub, act Actions, cwd string) {
-	curIcon, hasIcon := session.ProjectIconFor(st.PrefsSig.Peek(), cwd)
-	var chooseBtn ui.Element
-
-	shared.Group(locales.ProjectAppearance(), nil, []func(){
-		func() {
-			shared.RowWithReset("row-proj-icon", locales.ProjectIcon(), projectIconDesc(curIcon, hasIcon),
-				func() bool { return hasIcon },
-				func() {
-					st.IconPopOpen.Set(false)
-					saveProjectIcon(st, hub, act, cwd, nil)
-				},
-				func() {
-					ui.Row().Style(
-						s.Width(theme.ControlMD),
-						s.Height(theme.ControlMD),
-						s.Radius(theme.RadiusSM),
-						s.Background(s.Palette.Background),
-						s.BorderWidth(1),
-						s.BorderColor(s.Palette.Border),
-						s.Justify(s.Center),
-						s.Align(s.Center),
-					).Children(func() {
-						theme.ProjectIcon(shared.ProjectIconSpec(st.Host, cwd), false, theme.IconLG)
-					})
-					chooseBtn = kit.SecondaryButton(locales.ProjectIconChoose()).Key("proj-icon-choose").OnClick(func() {
-						if curIcon.Kind == "emoji" {
-							st.IconPopTab.Set(1)
-						} else {
-							st.IconPopTab.Set(0)
-						}
-						st.IconPopOpen.Set(!st.IconPopOpen.Peek())
-					})
-					if act.PickImageFile != nil {
-						kit.SecondaryButton(locales.ProjectIconChooseFile()).Key("proj-icon-file").OnClick(func() {
-							st.IconPopOpen.Set(false)
-							go func() {
-								path, err := act.PickImageFile()
-								if err != nil || strings.TrimSpace(path) == "" {
-									return
-								}
-								mime := mimeForIconExt(path)
-								data, readErr := os.ReadFile(path)
-								hub.RunUI(func() {
-									if mime == "" || readErr != nil || len(data) == 0 || len(data) > maxProjectIconRawBytes {
-										st.Toast("settings-proj-icon", "error", locales.ProjectIconInvalidImage(), "")
-										return
-									}
-									dataURL := "data:" + mime + ";base64," + base64.StdEncoding.EncodeToString(data)
-									saveProjectIcon(st, hub, act, cwd, &gateway.ProjectIcon{
-										Kind:    "image",
-										DataURL: dataURL,
-									})
-								})
-							}()
-						})
-					}
-				},
-			)
-		},
-		func() {
-			pinSig := ui.NewSignal(session.IsPinnedProject(st.PrefsSig.Peek(), cwd))
-			shared.Row("row-proj-pin", locales.ProjectPin(), locales.ProjectPinDesc(), func() {
-				ui.Switch(pinSig, "").Key("proj-pin-switch").Label(locales.ProjectPin()).OnChange(func() {
-					shared.TogglePinnedProject(st.Host, hub, act, cwd)
-				})
-			})
-		},
-		func() {
-			shared.Row("row-proj-dir", locales.ProjectDirectory(), cwd, func() {
-				if act.CopyText != nil {
-					kit.SecondaryButton(locales.CommonCopy()).Key("proj-copy-cwd").OnClick(func() {
-						act.CopyText(cwd)
-						st.Toast("settings-copy", "success", locales.PathCopied(), "")
-					})
-				}
-			})
-		},
-	}, "")
-
-	ui.PopoverBase(chooseBtn, st.IconPopOpen, func(panel ui.Element) {
-		panel.Style(
-			theme.PopoverSurface(),
-			kit.PopoverMotion(ui.SideBottom),
-			s.Overflow(s.Clip),
-		)
-		viewIconPickerPopover(st, hub, act, cwd)
-	}, ui.Placement{Side: ui.SideBottom, Align: s.End, Offset: 6})
-
-	viewProjectPiOverrides(st, hub, act, true)
-	viewProjectInstructions(st, hub, cwd)
-	if act.DeleteProject != nil {
-		shared.Group(locales.ProjectDangerZone(), nil, []func(){
-			func() {
-				shared.Row("row-proj-delete", locales.ProjectDelete(), locales.ProjectDeleteDesc(), func() {
-					kit.DangerButton(locales.ProjectDeleteAction()).Key("proj-detail-delete").OnClick(func() {
-						st.RequestDeleteProject(cwd)
-					})
-				})
-			},
-		}, "")
-	}
-}
-
-func ViewProjectDeleteConfirm(st *State, hub *session.Hub, act Actions) {
-	kit.DangerConfirm(
-		st.DeleteConfirmOpen,
-		func() string {
-			return locales.ProjectDeleteConfirmTitle(session.ProjectName(st.PendingDeleteProject.Get()))
-		},
-		func() string {
-			cwd := st.PendingDeleteProject.Get()
-			name := session.ProjectName(cwd)
-			if hub != nil {
-				if n := hub.ProjectSessionCount(cwd); n > 0 {
-					return locales.ProjectDeleteConfirmSessions(strconv.Itoa(n), name)
-				}
-			}
-			return locales.ProjectDeleteConfirmEmpty(name)
-		},
-		locales.CommonCancel(), func() {
-			st.PendingDeleteProject.Set("")
-		},
-		locales.ProjectDeleteAction(),
-		func() {
-			cwd := st.PendingDeleteProject.Peek()
-			st.PendingDeleteProject.Set("")
-			if cwd != "" && act.DeleteProject != nil {
-				act.DeleteProject(cwd)
-			}
-		},
-	)
-}
-
-func viewIconPickerPopover(st *State, hub *session.Hub, act Actions, cwd string) {
-	ui.Column().Style(s.Width(316), s.Padding(theme.Space3), s.Gap(theme.Space2)).Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
-			ui.Segmented(st.IconPopTab, locales.ProjectIconTabGlyph(), locales.ProjectIconTabEmoji()).Key("proj-icon-tab")
-			ui.Spacer()
-			kit.SecondaryButton(locales.CommonResetDefault()).Key("proj-icon-reset").Style(s.Padding(theme.Space1, theme.Space2), theme.Text(theme.TextSM)).OnClick(func() {
-				st.IconPopOpen.Set(false)
-				saveProjectIcon(st, hub, act, cwd, nil)
-			})
-		})
+func viewProjectList(st *State, hub *session.Hub, act Actions) {
+	shared.ScrollPane("settings-scroll:projects", func() {
+		kit.SearchField(st.ProjectQuery, locales.SidebarSearchProjects(), "projects-search").Style(s.Width(s.Fill), s.NoShrink(true))
 		ui.Dynamic(func() {
+			st.DataRev.Get()
 			st.PrefsRev.Get()
-			tab := st.IconPopTab.Get()
-			cur, _ := session.ProjectIconFor(st.PrefsSig.Peek(), cwd)
-			activeColor := theme.ProjectIconColors[0]
-			if cur.Kind == "glyph" && cur.Color != "" {
-				activeColor = cur.Color
-			}
-			if tab == 0 {
-				ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-					for _, hex := range theme.ProjectIconColors {
-						colHex := hex
-						selected := strings.EqualFold(activeColor, colHex)
-						sw := ui.ButtonBase().Key("icon-color:"+colHex).Label(colHex).Style(
-							s.Width(20),
-							s.Height(20),
-							s.Radius(theme.RadiusLG),
-							s.Background(s.Hex(colHex)),
-							s.BorderWidth(func() float32 {
-								if selected {
-									return 2
-								}
-								return 0
-							}),
-							s.BorderColor(s.Palette.Text),
-							s.Cursor(s.CursorPointer),
-						).OnClick(func() {
-							glyph := theme.ProjectGlyphOrder[0]
-							if cur.Kind == "glyph" && cur.Glyph != "" {
-								glyph = cur.Glyph
-							}
-							saveProjectIcon(st, hub, act, cwd, &gateway.ProjectIcon{
-								Kind:  "glyph",
-								Glyph: glyph,
-								Color: colHex,
-							})
-						})
-						_ = sw
-					}
-				})
-				ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Wrap(true)).Children(func() {
-					for _, name := range theme.ProjectGlyphOrder {
-						gName := name
-						selected := cur.Kind == "glyph" && cur.Glyph == gName
-						cell := ui.ButtonBase().Key("icon-glyph:"+gName).Label(gName).Style(
-							s.Width(theme.ControlLG),
-							s.Height(theme.ControlLG),
-							s.Radius(theme.RadiusSM),
-							s.Justify(s.Center),
-							s.Align(s.Center),
-							s.Cursor(s.CursorPointer),
-							s.BorderWidth(1),
-							s.BorderColor(func() s.Color {
-								if selected {
-									return s.Palette.Accent
-								}
-								return s.Palette.Border
-							}),
-							s.Background(func() s.Color {
-								if selected {
-									return theme.SelectedBg
-								}
-								return s.Palette.Background
-							}),
-							s.Hover(s.Background(theme.HoverBg)),
-						).OnClick(func() {
-							saveProjectIcon(st, hub, act, cwd, &gateway.ProjectIcon{
-								Kind:  "glyph",
-								Glyph: gName,
-								Color: activeColor,
-							})
-						})
-						cell.Children(func() {
-							theme.ProjectGlyph(gName, theme.IconLG, s.Hex(activeColor))
-						})
-					}
-				})
-				return
-			}
-			ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Wrap(true)).Children(func() {
-				for _, emoji := range theme.ProjectIconEmojis {
-					em := emoji
-					selected := cur.Kind == "emoji" && cur.Emoji == em
-					cell := ui.ButtonBase().Key("icon-emoji:"+em).Label(em).Style(
-						s.Width(theme.ControlLG),
-						s.Height(theme.ControlLG),
-						s.Radius(theme.RadiusSM),
-						s.Justify(s.Center),
-						s.Align(s.Center),
-						s.Cursor(s.CursorPointer),
-						s.BorderWidth(1),
-						s.BorderColor(func() s.Color {
-							if selected {
-								return s.Palette.Accent
-							}
-							return s.Palette.Border
-						}),
-						s.Background(func() s.Color {
-							if selected {
-								return theme.SelectedBg
-							}
-							return s.Palette.Background
-						}),
-						s.Hover(s.Background(theme.HoverBg)),
-					).OnClick(func() {
-						saveProjectIcon(st, hub, act, cwd, &gateway.ProjectIcon{
-							Kind:  "emoji",
-							Emoji: em,
-						})
-					})
-					cell.Children(func() {
-						ui.Text(em).Style(theme.Text(theme.TextXL))
-					})
+			query := strings.ToLower(strings.TrimSpace(st.ProjectQuery.Get()))
+			var rows []func()
+			for _, p := range shared.ProjectsList(hub, act) {
+				if strings.Contains(strings.ToLower(p.Name), query) || strings.Contains(strings.ToLower(p.Cwd), query) {
+					rows = append(rows, func() { viewProjectListRow(st, hub, act, p) })
 				}
+			}
+			ui.Column().Key("row-projects").Style(s.Width(s.Fill)).Children(func() {
+				shared.GroupWithEmpty(locales.ProjectsCount(len(rows)), nil, rows, func() {
+					kit.EmptyState(kit.EmptyStateSpec{
+						Size:  kit.EmptyRow,
+						Kind:  kit.EmptyNoResults,
+						Title: locales.EmptyProjectNoMatchQuery(strings.TrimSpace(st.ProjectQuery.Peek())),
+					})
+				})
 			})
 		})
 	})
 }
 
-func viewProjectInstructions(st *State, hub *session.Hub, cwd string) {
-	rows := make([]func(), 0, len(st.ProjectInstructions))
-	for _, file := range st.ProjectInstructions {
-		f := file
-		sig, ok := st.InstructionDrafts[f.ID]
-		if !ok {
-			sig = ui.NewSignal(f.Content)
-			st.InstructionDrafts[f.ID] = sig
-		}
-		rows = append(rows, func() {
-			ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space3, theme.Space4), s.Gap(theme.Space2)).Children(func() {
-				ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-					ui.Text(f.Name).Style(theme.Text(theme.TextLG), s.FontWeight(theme.WeightMedium))
-					badge := locales.ProjectFileMissing()
-					badgeCol := s.Palette.TextMuted
-					if f.Exists {
-						badge = locales.ProjectFileActive()
-						badgeCol = s.Palette.Success
-					}
-					ui.Text(badge).Style(theme.Text(theme.TextSM), s.TextColor(badgeCol), s.FontWeight(theme.WeightMedium))
-					ui.Spacer()
-					kit.SecondaryButton(locales.CommonSave()).Key("proj-instr-save:" + f.ID).OnClick(func() {
-						st.SaveProjectInstruction(hub, cwd, f.ID, sig.Peek())
-					})
-				})
-				kit.TextArea(sig).
-					Placeholder(locales.ProjectInstructionsPlaceholder()).
-					Key("proj-instr:"+f.ID).
-					Style(s.Width(s.Fill), s.MinHeight(86))
+func viewProjectListRow(st *State, hub *session.Hub, act Actions, p session.ProjectItem) {
+	isPinned := session.IsPinnedProject(st.PrefsSig.Peek(), p.Cwd)
+	hovered := ui.NewSignal(false)
+	row := ui.Row().Style(
+		s.Width(s.Fill), s.Padding(0, theme.Space4, 0, 0), s.Gap(theme.Space2), s.Align(s.Center),
+		s.Hover(s.Background(theme.HoverBg)),
+	).OnHover(hovered.Set)
+	row.Children(func() {
+		pick := ui.ButtonBase().Key("proj-list:"+p.Cwd).Label(p.Name).Style(
+			s.Grow(1), s.MinWidth(0), s.Padding(theme.Space3, 0, theme.Space3, theme.Space4),
+			s.Gap(theme.Space3), s.Align(s.Center), s.Cursor(s.CursorPointer),
+		).OnClick(func() {
+			st.SelectScope(hub, p.Cwd)
+		})
+		pick.Children(func() {
+			theme.ProjectIcon(shared.ProjectIconSpec(st.Host, p.Cwd), false, theme.IconMD).Style(theme.TextIcon(theme.TextLG))
+			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf)).Children(func() {
+				kit.CutTip(ui.Text(p.Name).Style(theme.Text(theme.TextLG), s.FontWeight(theme.WeightMedium), s.MaxLines(1)))
+				kit.MiddleText(p.Cwd, kit.PathTail(p.Cwd), func() s.Attr { return theme.TextNow(theme.TextSM) }, s.TextColor(s.Palette.TextMuted))
+			})
+			ui.Text(locales.ProjectSessions(hub.ProjectSessionCount(p.Cwd))).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
+		})
+		ui.Show(func() bool { return isPinned || hovered.Get() }, func() {
+			shared.ProjectPinButton("proj-list-pin:"+p.Cwd, p.Name, isPinned, func() {
+				shared.TogglePinnedProject(st.Host, hub, act, p.Cwd)
 			})
 		})
+		if act.DeleteProject != nil {
+			ui.Show(hovered.Get, func() {
+				delBtn := kit.SquareButton(locales.ProjectDeleteFor(p.Name), theme.ControlMD).Key("proj-list-delete:" + p.Cwd).Style(s.Hover(s.Background(theme.DangerSolid))).OnClick(func() {
+					st.RequestDeleteProject(p.Cwd)
+				})
+				delBtn.Children(func() {
+					theme.DangerGlyphFor(delBtn, "trash", theme.IconLG)
+				})
+			})
+		}
+		theme.StaticIcon("chevron-right", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextSM))
+	})
+}
+
+func viewProjectDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, cwd string) {
+	ui.Column().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0)).Children(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space5, theme.Space7, 0, theme.Space7), s.Gap(theme.Space3), s.NoShrink(true)).Children(func() {
+			viewProjectHeader(st, hub, act, cwd)
+			ui.Dynamic(func() {
+				st.DataRev.Get()
+				runtime := locales.SettingsTabCore()
+				if n := projectOverrideCount(st.projectPi.Data); n > 0 && st.projectPi.scope == cwd {
+					runtime += " " + strconv.Itoa(n)
+				}
+				ui.Tabs(st.ProjectTab, locales.ProjectTabGeneral(), runtime, locales.ProjectInstructions()).Key("proj-tabs").Label(locales.ProjectSettings())
+			})
+		})
+		ui.DynamicOn(st.ProjectTab.Get, func(tab int) {
+			if tab == projectTabInstructions {
+				ui.Column().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0), shared.PanePadding(), s.Gap(theme.Space3)).Children(func() {
+					ui.Dynamic(func() {
+						st.DataRev.Get()
+						viewProjectInstructions(ts, st, hub, cwd)
+					})
+				})
+				return
+			}
+			shared.ScrollPane("settings-scroll:project-"+strconv.Itoa(tab), func() {
+				ui.Dynamic(func() {
+					st.DataRev.Get()
+					st.PrefsRev.Get()
+					if tab == projectTabRuntime {
+						viewProjectRuntime(ts, st, hub, cwd)
+						return
+					}
+					viewProjectGeneral(st, hub, act, cwd)
+				})
+			})
+		})
+	})
+}
+
+func viewProjectHeader(st *State, hub *session.Hub, act Actions, cwd string) {
+	ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space3), s.Align(s.Center)).Children(func() {
+		ui.Dynamic(func() {
+			st.PrefsRev.Get()
+			ui.Box().Style(
+				s.Width(theme.ControlXL+theme.Space3), s.Height(theme.ControlXL+theme.Space3), s.Radius(theme.RadiusMD),
+				s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Justify(s.Center), s.Align(s.Center), s.NoShrink(true),
+			).Children(func() {
+				theme.ProjectIcon(shared.ProjectIconSpec(st.Host, cwd), false, theme.IconLG)
+			})
+		})
+		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf)).Children(func() {
+			kit.CutTip(ui.Text(session.ProjectName(cwd)).Style(theme.Text(theme.TextXL), s.FontWeight(theme.WeightSemibold), s.MaxLines(1)))
+			full := cwd + " · " + locales.ProjectSessions(hub.ProjectSessionCount(cwd))
+			kit.MiddleText(full, kit.PathTail(cwd), func() s.Attr { return theme.TextNow(theme.TextSM) }, s.TextColor(s.Palette.TextMuted))
+		})
+		if act.OpenPath != nil {
+			kit.SecondaryButton(locales.ProjectOpenDirectory()).Key("proj-open-cwd").OnClick(func() { act.OpenPath(cwd) })
+		}
+		if act.CopyText != nil {
+			kit.SecondaryButton(locales.CommonCopyPath()).Key("proj-copy-cwd").OnClick(func() {
+				act.CopyText(cwd)
+				st.Toast("settings-copy", "success", locales.PathCopied(), "")
+			})
+		}
+	})
+}
+
+func viewProjectGeneral(st *State, hub *session.Hub, act Actions, cwd string) {
+	shared.Group(locales.ProjectAppearance(), nil, []func(){
+		func() { viewProjectIconRow(st, hub, act, cwd) },
+		func() {
+			shared.Row("row-proj-pin", locales.ProjectPin(), locales.ProjectPinDesc(), func() {
+				switchControl("proj-pin-switch", locales.ProjectPin(), session.IsPinnedProject(st.PrefsSig.Peek(), cwd), func(bool) {
+					shared.TogglePinnedProject(st.Host, hub, act, cwd)
+				})
+			})
+		},
+	}, "")
+	if act.DeleteProject == nil {
+		return
 	}
-	shared.Group(locales.ProjectInstructions(), nil, rows, "")
+	shared.Group(locales.ProjectDangerZone(), nil, []func(){
+		func() {
+			shared.Row("row-proj-delete", locales.ProjectDelete(), locales.ProjectDeleteDesc(hub.ProjectSessionCount(cwd)), func() {
+				kit.DangerButton(locales.ProjectDelete()).Key("proj-detail-delete").OnClick(func() {
+					st.RequestDeleteProject(cwd)
+				})
+			})
+		},
+	}, "")
+}
+
+func ViewProjectDeleteConfirm(st *State, hub *session.Hub, act Actions) {
+	ui.DynamicOn(st.PendingDeleteProject.Get, func(cwd string) {
+		count := 0
+		if hub != nil && cwd != "" {
+			count = hub.ProjectSessionCount(cwd)
+		}
+		body, action := locales.ProjectDeleteConfirmEmpty(cwd), locales.ProjectDelete()
+		if count > 0 {
+			body, action = locales.ProjectDeleteConfirmSessions(count, cwd), locales.ProjectDeleteConfirmAction(count)
+		}
+		kit.DangerConfirm(
+			st.DeleteConfirmOpen,
+			locales.ProjectDeleteConfirmTitle(session.ProjectName(cwd)),
+			body,
+			locales.CommonCancel(), nil,
+			action,
+			func() {
+				if cwd != "" && act.DeleteProject != nil {
+					act.DeleteProject(cwd)
+				}
+			},
+		)
+	})
+}
+
+func projectEntries() []shared.SettingEntry {
+	return []shared.SettingEntry{{RowKey: "row-projects", Title: locales.SettingsTabProjects, Keywords: []string{"project", "workspace", "项目", "目录"}}}
 }

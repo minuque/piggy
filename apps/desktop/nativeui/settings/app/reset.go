@@ -48,22 +48,21 @@ func resetNotifications(st *State, hub *session.Hub) {
 }
 
 func resetCore(st *State, hub *session.Hub) {
-	patch := map[string]any{
-		"compaction":         map[string]any{"enabled": nil},
+	st.PatchPiSettings(hub, map[string]any{
+		"compaction":         map[string]any{"enabled": nil, "reserveTokens": nil},
+		"steeringMode":       nil,
+		"followUpMode":       nil,
+		"hideThinkingBlock":  nil,
+		"cacheWarming":       nil,
+		"images":             map[string]any{"autoResize": nil, "blockImages": nil},
+		"transport":          nil,
+		"httpProxy":          nil,
+		"httpIdleTimeoutMs":  nil,
+		"retry":              map[string]any{"enabled": nil, "maxRetries": nil},
 		"shellPath":          nil,
 		"shellCommandPrefix": nil,
-	}
-	if st.Scope(hub) == "global" {
-		patch["transport"] = nil
-		patch["steeringMode"] = nil
-		patch["followUpMode"] = nil
-		patch["hideThinkingBlock"] = nil
-		patch["httpProxy"] = nil
-	} else {
-		patch["defaultProvider"] = nil
-		patch["defaultModel"] = nil
-		patch["defaultThinkingLevel"] = nil
-		patch["defaultTools"] = nil
-	}
-	st.PatchPiSettings(hub, patch)
+		"thinkingBudgets":    map[string]any{"minimal": nil, "low": nil, "medium": nil, "high": nil},
+		"codemode":           map[string]any{"mode": nil, "inlineBudget": nil},
+	})
+	st.SetSkillCommands(hub, true)
 }

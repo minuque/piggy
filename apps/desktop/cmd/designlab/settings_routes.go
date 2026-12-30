@@ -72,6 +72,9 @@ func (c *labClient) settingsGetFallbackLocked(route, rawPath string, out any) er
 		}
 		return roundTrip(data[u.Query().Get("path")+"|"+u.Query().Get("file")], out)
 	}
+	if v, ok := c.world.settings[route].(gateway.PiSettingsPayload); ok && parseErr == nil {
+		return roundTrip(labScopedPiSettings(v, u.Query().Get("scope")), out)
+	}
 	if v, ok := c.world.settings[route]; ok {
 		return roundTrip(v, out)
 	}
@@ -516,4 +519,14 @@ func mergeMap(dst, patch map[string]any) {
 		}
 		dst[k] = v
 	}
+}
+
+func labScopedPiSettings(v gateway.PiSettingsPayload, scope string) gateway.PiSettingsPayload {
+	if scope != labCwdOther {
+		return v
+	}
+	v.Compaction.Enabled = false
+	v.ProjectTools = []string{"-powershell", "+grep"}
+	v.Overridden = []string{"compaction.enabled", "defaultTools"}
+	return v
 }

@@ -107,6 +107,11 @@ func labSettings() map[string]any {
 	piSettings.Compaction.ReserveTokens = 16384
 	piSettings.Compaction.KeepRecentTokens = 20000
 	piSettings.Images.AutoResize = true
+	piSettings.CacheWarming = "idle"
+	piSettings.HTTPIdleTimeoutMs = 300000
+	piSettings.Retry.Enabled = true
+	piSettings.Retry.MaxRetries = 3
+	piSettings.Codemode.Mode = "on"
 	return map[string]any{
 		"/api/v1/platform/providers": gateway.ProviderListPayload{
 			Providers:          []gateway.ProviderItem{anthropic, openai, openrouter, google, deepseek, kimi, minimax, groq, mistral, customProv},
