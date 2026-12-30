@@ -54,6 +54,7 @@ func (w *Workbench) View() {
 		w.viewFrame(slotAnim)
 		sidebar.ViewCommandPalette(w.themeState, w.sidebar, w.hub, w.sidebarActions())
 		settings.View(w.themeState, w.settings, w.hub, w.settingsActions())
+		w.viewSessionPreview()
 		usage.View(w.themeState, w.usage, w.hub, func(id string) {
 			w.hub.SelectSession(id)
 			w.showChat()

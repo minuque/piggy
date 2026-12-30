@@ -15,7 +15,6 @@ import (
 type Actions struct {
 	HasPickDirectory    bool
 	PickAndCreate       func()
-	Reconnect           func()
 	OpenSettings        func()
 	OpenUsage           func()
 	OpenArchive         func(projectDir string)
@@ -158,23 +157,11 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 					case st.ConnectingSig.Get():
 						kit.Skeleton(kit.SkeletonList)
 					case st.ConnErrorSig.Get() != "":
-						var retry *kit.EmptyAction
-						if act.Reconnect != nil {
-							retry = &kit.EmptyAction{
-								Label:   locales.EmptyReconnect(),
-								Key:     "empty-reconnect",
-								Retry:   true,
-								Busy:    st.ConnectingSig.Get,
-								OnClick: act.Reconnect,
-							}
-						}
 						kit.EmptyState(kit.EmptyStateSpec{
-							Key:     "sidebar-empty-offline",
-							Size:    kit.EmptyCard,
-							Kind:    kit.EmptyFailed,
-							Icon:    "wifi-off",
-							Title:   locales.EmptySidebarOffline(),
-							Primary: retry,
+							Key:   "sidebar-empty-offline",
+							Size:  kit.EmptyRow,
+							Kind:  kit.EmptyFirstUse,
+							Title: locales.EmptySidebarOffline(),
 						})
 					case st.ScopeFilterCount.Get() > 0:
 						kit.EmptyState(kit.EmptyStateSpec{

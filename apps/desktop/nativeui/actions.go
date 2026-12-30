@@ -22,7 +22,6 @@ func (w *Workbench) sidebarActions() sidebar.Actions {
 	return sidebar.Actions{
 		HasPickDirectory:    w.pickDirectory != nil,
 		PickAndCreate:       w.pickAndAddWorkspace,
-		Reconnect:           w.hub.Reconnect,
 		OpenSettings:        func() { w.settings.OpenPage(w.hub) },
 		OpenUsage:           w.usage.OpenDialog,
 		OpenArchive:         func(projectDir string) { w.settings.OpenArchivePage(w.hub, projectDir) },
@@ -70,6 +69,7 @@ func (w *Workbench) settingsActions() settings.Actions {
 		CopyText:       func(text string) { mygo.Clipboard.WriteText(text) },
 		DeleteProject:  w.deleteProject,
 		DeleteSessions: w.deleteSessions,
+		PreviewSession: w.sessionPreview.Set,
 		OpenSession: func(id string) {
 			w.settings.Open.Set(false)
 			w.hub.SelectSession(id)

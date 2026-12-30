@@ -87,6 +87,7 @@ type State struct {
 	GitLoading      *ui.Signal[bool]
 	GitError        *ui.Signal[string]
 	GitRepo         *ui.Signal[bool]
+	GitUnreadable   *ui.Signal[bool]
 	GitBase         *ui.Signal[string]
 	GitCommit       *ui.Signal[string]
 	GitCommits      *ui.Signal[[]gateway.GitCommit]
@@ -126,6 +127,8 @@ type State struct {
 	dirNodes         map[string][]*FileTreeNode
 	gitIndex         *gitIndex
 	dirLoading       map[string]bool
+	dirFailures      map[string]bool
+	gitNotRepo       bool
 	gitSeq           uint64
 	commitSeq        uint64
 	searchSeq        uint64
@@ -220,6 +223,7 @@ func NewState() *State {
 		GitLoading:        ui.NewSignal(false),
 		GitError:          ui.NewSignal(""),
 		GitRepo:           ui.NewSignal(false),
+		GitUnreadable:     ui.NewSignal(false),
 		GitBase:           ui.NewSignal(""),
 		GitCommit:         ui.NewSignal(""),
 		GitCommits:        ui.NewSignalFunc([]gateway.GitCommit(nil), nil),
@@ -251,6 +255,7 @@ func NewState() *State {
 		gitFiles:          make(map[string]*gitFileEntry),
 		dirNodes:          make(map[string][]*FileTreeNode),
 		dirLoading:        make(map[string]bool),
+		dirFailures:       make(map[string]bool),
 	}
 	st.LoadPersisted()
 	return st
@@ -270,6 +275,8 @@ func (s *State) SyncWorkspace(hub *session.Hub, cwd string) {
 	s.GitDiff.Set(nil)
 	s.GitError.Set("")
 	s.GitRepo.Set(false)
+	s.GitUnreadable.Set(false)
+	s.gitNotRepo = false
 	s.GitCommits.Set(nil)
 	s.GitCommitsTotal.Set(0)
 	s.GitRefs.Set(nil)
@@ -286,6 +293,7 @@ func (s *State) SyncWorkspace(hub *session.Hub, cwd string) {
 	clear(s.gitFiles)
 	clear(s.dirNodes)
 	clear(s.dirLoading)
+	clear(s.dirFailures)
 	s.mu.Unlock()
 	s.GitFileCacheRev.Set(s.GitFileCacheRev.Peek() + 1)
 	s.FileTreeRev.Set(s.FileTreeRev.Peek() + 1)
@@ -306,7 +314,7 @@ func (s *State) ShowTab(hub *session.Hub, tab Tab) {
 	if s.Open.Peek() && s.ActiveTab.Peek() == tab {
 		return
 	}
-	if tab == TabGit && !s.GitRepo.Peek() {
+	if tab == TabGit && !s.GitAvailable() {
 		tab = TabFiles
 	}
 	s.ActiveTab.Set(tab)
@@ -377,6 +385,9 @@ func (s *State) RefreshGitSummary(hub *session.Hub) {
 			s.GitLoading.Set(false)
 			if err != nil {
 				s.GitError.Set(err.Error())
+				if !s.gitNotRepo {
+					s.GitUnreadable.Set(true)
+				}
 				return
 			}
 			s.GitError.Set("")
@@ -399,8 +410,15 @@ func (s *State) RefreshGitSummary(hub *session.Hub) {
 	}()
 }
 
+func (s *State) GitAvailable() bool {
+	repo, unreadable := s.GitRepo.Get(), s.GitUnreadable.Get()
+	return repo || unreadable
+}
+
 func (s *State) syncGitRepo(hub *session.Hub, repo bool) {
 	s.GitRepo.Set(repo)
+	s.GitUnreadable.Set(false)
+	s.gitNotRepo = !repo
 	if repo || s.ActiveTab.Peek() != TabGit {
 		return
 	}

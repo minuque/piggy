@@ -11,6 +11,7 @@ import (
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/egoist/mygo/ui/markdown"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/hairline"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
@@ -53,12 +54,11 @@ func ViewFileViewer(ts *theme.ThemeState, v *FileViewerState, opts FileViewerOpt
 			filePath := v.Path.Get()
 			display := v.DisplayPath.Get()
 			if filePath == "" && display == "" {
-				wf := theme.WireframeFiles
 				kit.EmptyState(kit.EmptyStateSpec{
 					Key:         prefix + "-files-empty",
 					Size:        kit.EmptyPage,
 					Kind:        kit.EmptyFirstUse,
-					Wireframe:   &wf,
+					Figure:      hairline.Riffle,
 					Title:       locales.WorkspaceFilesEmptyTitle(),
 					Description: locales.WorkspaceFilesEmptyDesc(),
 				})
@@ -252,7 +252,7 @@ func viewFileViewerErrorOrUnsupported(v *FileViewerState, opts FileViewerOptions
 				Key:         prefix + "-att-missing",
 				Size:        kit.EmptyPage,
 				Kind:        kit.EmptyFirstUse,
-				Icon:        "file-text",
+				Figure:      hairline.Riffle,
 				Title:       locales.WorkspaceAttachmentMissingTitle(),
 				Description: locales.WorkspaceAttachmentMissingDesc(),
 				Secondary:   closeAction,
@@ -260,7 +260,6 @@ func viewFileViewerErrorOrUnsupported(v *FileViewerState, opts FileViewerOptions
 			return true
 		}
 		if kit.ClassifyError(errText) == kit.ErrPermission {
-			wf := theme.WireframeLocked
 			var openDir *kit.EmptyAction
 			if opts.OpenPath != nil {
 				diskPath := activePath
@@ -288,7 +287,7 @@ func viewFileViewerErrorOrUnsupported(v *FileViewerState, opts FileViewerOptions
 				Key:         prefix + "-file-no-access",
 				Size:        kit.EmptyPage,
 				Kind:        kit.EmptyNoAccess,
-				Wireframe:   &wf,
+				Figure:      hairline.Padlock,
 				Title:       locales.EmptyFileNoAccessTitle(path.Base(filepath.ToSlash(activePath))),
 				Description: locales.EmptyFileNoAccessDesc(),
 				Primary:     openDir,
@@ -310,7 +309,7 @@ func viewFileViewerErrorOrUnsupported(v *FileViewerState, opts FileViewerOptions
 			Key:         prefix + "-file-failed",
 			Size:        kit.EmptyPage,
 			Kind:        kit.EmptyFailed,
-			Icon:        "circle-alert",
+			Figure:      hairline.Query,
 			Title:       locales.EmptyFileReadFailedTitle(),
 			Description: kit.FriendlyErrorDesc(errText, locales.EmptyFileReadFailedDesc()),
 			Detail:      errText,
@@ -362,7 +361,7 @@ func viewFileViewerErrorOrUnsupported(v *FileViewerState, opts FileViewerOptions
 			Key:         prefix + "-file-unsupported",
 			Size:        kit.EmptyPage,
 			Kind:        kit.EmptyFirstUse,
-			Icon:        "file-code",
+			Figure:      hairline.Riffle,
 			Title:       title,
 			Description: locales.EmptyFilePreviewUnsupportedDesc(),
 			Secondary:   openExt,
@@ -534,7 +533,7 @@ func viewFileNotePopover(ts *theme.ThemeState, v *FileViewerState, ed *editor.St
 				existing := opts.Comments.commentsAtLine(scope, line)
 				for _, cm := range existing {
 					item := cm
-					ui.Row().Key("file-lc:" + strconv.Itoa(item.id)).Style(
+					ui.Row().Key("file-lc:"+strconv.Itoa(item.id)).Style(
 						style.Width(style.Fill),
 						style.Gap(theme.Space2),
 						style.Padding(theme.Space1, theme.Space2),
@@ -549,7 +548,7 @@ func viewFileNotePopover(ts *theme.ThemeState, v *FileViewerState, ed *editor.St
 							style.MinWidth(0),
 							style.MaxLines(6),
 						)
-						theme.SmallIconButton("trash", locales.LineCommentDelete()).Key("file-lc-del:"+strconv.Itoa(item.id)).OnClick(func() {
+						theme.SmallIconButton("trash", locales.LineCommentDelete()).Key("file-lc-del:" + strconv.Itoa(item.id)).OnClick(func() {
 							opts.Comments.removeComment(item.id)
 							ed.GutterMarks = opts.Comments.fileGutterMarks(scope)
 							ed.Refresh()
