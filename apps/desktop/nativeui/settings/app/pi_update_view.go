@@ -5,6 +5,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
+	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
@@ -139,25 +140,33 @@ func piDeltaText(info PiUpdateInfo) string {
 }
 
 func viewPiCoreCard(ts *theme.ThemeState, st *State, act Actions) {
-	ui.Row().Key("row-pi-core").Style(
-		s.Width(s.Fill), s.Padding(theme.Space3, theme.Space4), s.Gap(theme.Space3), s.Align(s.Center),
-		s.Radius(theme.RadiusLG), s.Background(theme.SurfaceCard), s.BorderWidth(1), s.BorderColor(s.Palette.Border),
+	ui.Column().Style(
+		s.Width(s.Fill), s.Radius(theme.RadiusLG), s.Background(theme.SurfaceCard),
+		s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Overflow(s.Clip),
 	).Children(func() {
-		theme.VendorLogo("pi", theme.ControlXL).Tooltip(func() string {
-			root := act.PiUpdateState().Root
-			if root == "" {
-				return "—"
-			}
-			return root
+		row := ui.Row().Key("row-pi-core").Style(s.Width(s.Fill), s.Padding(theme.Space3, theme.Space4), s.Gap(theme.Space3), s.Align(s.Center))
+		shared.Revealable(row, "row-pi-core")
+		row.Children(func() {
+			viewPiCoreContent(ts, st, act)
 		})
-		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space1)).Children(func() {
-			kit.CutTip(ui.Text(locales.PiCoreTitle()).Style(theme.Text(theme.TextLG), s.FontWeight(theme.WeightMedium), s.MaxLines(1)))
-			ui.Dynamic(func() {
-				ui.Text(locales.PiCurrentVersion(piVersionText(act.PiUpdateState().CurrentVersion))).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
-			})
-		})
-		viewPiCoreTrigger(ts, st, act)
 	})
+}
+
+func viewPiCoreContent(ts *theme.ThemeState, st *State, act Actions) {
+	theme.VendorLogo("pi", theme.ControlXL).Tooltip(func() string {
+		root := act.PiUpdateState().Root
+		if root == "" {
+			return "—"
+		}
+		return root
+	})
+	ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space1)).Children(func() {
+		kit.CutTip(ui.Text(locales.PiCoreTitle()).Style(theme.Text(theme.TextLG), s.FontWeight(theme.WeightMedium), s.MaxLines(1)))
+		ui.Dynamic(func() {
+			ui.Text(locales.PiCurrentVersion(piVersionText(act.PiUpdateState().CurrentVersion))).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
+		})
+	})
+	viewPiCoreTrigger(ts, st, act)
 }
 
 func viewPiCoreTrigger(ts *theme.ThemeState, st *State, act Actions) {

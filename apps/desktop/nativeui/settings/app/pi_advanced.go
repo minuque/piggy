@@ -1,6 +1,8 @@
 package app
 
 import (
+	"slices"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
@@ -191,6 +193,11 @@ func viewPi(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 }
 
 func viewPiAdvanced(st *State, hub *session.Hub) {
+	ui.Watch(shared.Revealed, func(key, _ string) {
+		if slices.ContainsFunc(piAdvancedRows(st), func(r piRow) bool { return r.key == key }) {
+			st.PiAdvancedOpen.Set(true)
+		}
+	})
 	ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
 		parts := ui.CollapsibleBase(st.PiAdvancedOpen)
 		parts.Trigger.Key("pi-advanced").Label(locales.PiAdvanced()).Style(

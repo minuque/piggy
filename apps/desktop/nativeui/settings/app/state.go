@@ -44,7 +44,10 @@ type State struct {
 	instructionDrafts    map[string]*instructionDraft
 	globalPi             *piStore
 	projectPi            *piStore
+	projectStores        map[string]*piStore
 	skillQueue           serialQueue
+	skillWrites          writeGate
+	instructionWrites    writeGate
 }
 
 func NewState(host *shared.Host, prefs gateway.UserPreferences) *State {
@@ -67,6 +70,7 @@ func NewState(host *shared.Host, prefs gateway.UserPreferences) *State {
 		instructionDrafts:    map[string]*instructionDraft{},
 		globalPi:             newPiStore(globalScope),
 		projectPi:            newPiStore(""),
+		projectStores:        map[string]*piStore{},
 	}
 }
 
@@ -106,10 +110,20 @@ func (s *State) loadInstructions(cwd string, files []gateway.ProjectInstructionF
 	}
 }
 
+func (s *State) beginInstructionLoad() func(cwd string, files []gateway.ProjectInstructionFile) {
+	fresh := s.instructionWrites.mark()
+	return func(cwd string, files []gateway.ProjectInstructionFile) {
+		if fresh() {
+			s.loadInstructions(cwd, files)
+		}
+	}
+}
+
 func (s *State) SaveProjectInstruction(hub *session.Hub, cwd, id, content string) {
 	if hub.Client == nil || strings.TrimSpace(cwd) == "" {
 		return
 	}
+	s.instructionWrites.start()
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
@@ -120,6 +134,7 @@ func (s *State) SaveProjectInstruction(hub *session.Hub, cwd, id, content string
 			"content": content,
 		}, &resp)
 		hub.RunUI(func() {
+			s.instructionWrites.finish()
 			if err != nil {
 				s.Toast("settings-instr", "error", err.Error(), "")
 				return

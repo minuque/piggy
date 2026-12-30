@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"testing"
 	"time"
 
@@ -32,7 +33,7 @@ func TestSwitchSaveKeepsUnsavedTextDraft(t *testing.T) {
 	store := newPiStore(globalScope)
 	proxy := store.draft(fieldProxy)
 	proxy.Text.Set("http://127.0.0.1:7890")
-	store.apply(globalScope, gateway.PiSettingsPayload{HideThinkingBlock: true})
+	store.apply(gateway.PiSettingsPayload{HideThinkingBlock: true})
 	if proxy.Text.Peek() != "http://127.0.0.1:7890" {
 		t.Fatalf("开关保存的返回值不能覆盖没保存的草稿，得到 %q", proxy.Text.Peek())
 	}
@@ -51,11 +52,11 @@ func TestLateSaveResponseKeepsNewerDraft(t *testing.T) {
 	if !ok {
 		t.Fatal("在途时改成别的值应该再提交")
 	}
-	store.apply(globalScope, gateway.PiSettingsPayload{HTTPProxy: first})
+	store.apply(gateway.PiSettingsPayload{HTTPProxy: first})
 	if proxy.done(first, true) || proxy.Text.Peek() != second {
 		t.Fatalf("旧请求的返回覆盖了新草稿: %q", proxy.Text.Peek())
 	}
-	store.apply(globalScope, gateway.PiSettingsPayload{HTTPProxy: second})
+	store.apply(gateway.PiSettingsPayload{HTTPProxy: second})
 	if !proxy.done(second, true) || proxy.dirty() {
 		t.Fatal("新请求返回后应算已保存")
 	}
@@ -147,5 +148,50 @@ func TestTextSavesWhenFocusMovesInAppButNotOnWindowSwitch(t *testing.T) {
 	tt.Frame()
 	if !st.globalPi.draft(fieldShellPath).Saved.Peek() {
 		t.Fatal("保存成功要显示已保存")
+	}
+}
+
+func TestQueuedToolToggleBuildsOnPreviousResponse(t *testing.T) {
+	st := NewState(shared.NewHost(gateway.UserPreferences{}), gateway.UserPreferences{})
+	client := &piClient{bodies: make(chan map[string]any, 4), reply: gateway.PiSettingsPayload{ProjectTools: []string{"+grep"}}}
+	posted := make(chan func(), 4)
+	hub := &session.Hub{Client: client, Hooks: session.HubHooks{RunUI: func(fn func()) { posted <- fn }}}
+	alpha := st.projectStore("alpha")
+	st.patchPi(hub, alpha, toolPatch("grep", "on"), nil)
+	st.patchPi(hub, alpha, toolPatch("bash", "off"), nil)
+	st.projectPi = st.projectStore("beta")
+	st.projectPi.apply(gateway.PiSettingsPayload{ProjectTools: []string{"+find"}})
+	<-client.bodies
+	(<-posted)()
+	body := <-client.bodies
+	if body["scope"] != "alpha" || !slices.Equal(body["defaultTools"].([]string), []string{"+grep", "-bash"}) {
+		t.Fatalf("排队的工具请求要基于同一项目的最新结果: %v", body)
+	}
+	(<-posted)()
+}
+
+func TestSaveWithoutClientReleasesDraft(t *testing.T) {
+	st := NewState(shared.NewHost(gateway.UserPreferences{}), gateway.UserPreferences{})
+	d := st.globalPi.draft(fieldProxy)
+	d.Text.Set("http://a")
+	st.commitPiField(&session.Hub{}, st.globalPi, fieldProxy)
+	if _, ok := d.submit(); !ok {
+		t.Fatal("没发出去的保存要能用同一个值重试")
+	}
+}
+
+func TestStaleLoadDoesNotOverrideSave(t *testing.T) {
+	store := newPiStore(globalScope)
+	load := store.beginLoad()
+	store.writes.start()
+	store.apply(gateway.PiSettingsPayload{HTTPProxy: "http://new"})
+	store.writes.finish()
+	load(gateway.PiSettingsPayload{HTTPProxy: "http://old"})
+	if store.Data.HTTPProxy != "http://new" {
+		t.Fatalf("保存前发出的读取不能盖掉新值: %q", store.Data.HTTPProxy)
+	}
+	store.beginLoad()(gateway.PiSettingsPayload{HTTPProxy: "http://later"})
+	if store.Data.HTTPProxy != "http://later" {
+		t.Fatal("没有保存交叉时读取要生效")
 	}
 }

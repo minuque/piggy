@@ -72,7 +72,9 @@ func viewProjectList(st *State, hub *session.Hub, act Actions) {
 					rows = append(rows, func() { viewProjectListRow(st, hub, act, p) })
 				}
 			}
-			ui.Column().Key("row-projects").Style(s.Width(s.Fill)).Children(func() {
+			list := ui.Column().Key("row-projects").Style(s.Width(s.Fill), s.Radius(theme.RadiusLG))
+			shared.Revealable(list, "row-projects")
+			list.Children(func() {
 				shared.GroupWithEmpty(locales.ProjectsCount(len(rows)), nil, rows, func() {
 					kit.EmptyState(kit.EmptyStateSpec{
 						Size:  kit.EmptyRow,
@@ -181,10 +183,10 @@ func viewProjectHeader(st *State, hub *session.Hub, act Actions, cwd string) {
 			kit.MiddleText(full, kit.PathTail(cwd), func() s.Attr { return theme.TextNow(theme.TextSM) }, s.TextColor(s.Palette.TextMuted))
 		})
 		if act.OpenPath != nil {
-			kit.SecondaryButton(locales.ProjectOpenDirectory()).Key("proj-open-cwd").OnClick(func() { act.OpenPath(cwd) })
+			shared.IconLabelButton("folder-open", locales.ProjectOpenDirectory()).Key("proj-open-cwd").OnClick(func() { act.OpenPath(cwd) })
 		}
 		if act.CopyText != nil {
-			kit.SecondaryButton(locales.CommonCopyPath()).Key("proj-copy-cwd").OnClick(func() {
+			shared.IconLabelButton("copy", locales.CommonCopyPath()).Key("proj-copy-cwd").OnClick(func() {
 				act.CopyText(cwd)
 				st.Toast("settings-copy", "success", locales.PathCopied(), "")
 			})

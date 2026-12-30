@@ -46,3 +46,11 @@ func LabeledInput(label string, sig *ui.Signal[string], placeholder, key string,
 		inp.Key(key).Label(label).Disabled(disabled).Style(s.Width(s.Fill))
 	})
 }
+
+func IconLabelButton(icon, label string) ui.Element {
+	btn := kit.SecondaryButton("").Label(label)
+	return btn.Children(func() {
+		theme.StaticIcon(icon, theme.IconMD, s.Palette.Text).Style(theme.TextIcon(theme.TextMD))
+		ui.Text(label).Style(s.SingleLine(true))
+	})
+}

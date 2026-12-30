@@ -237,7 +237,7 @@ func ViewProjectsBack(host *Host, hub *session.Hub) bool {
 func ViewProjectsScopeActions(host *Host, act Actions) {
 	ui.Dynamic(func() {
 		if host.ScopeCwd.Get() == "" && act.PickDirectory != nil {
-			kit.SecondaryButton(locales.SidebarAddProject()).Key("projects-add-dir").OnClick(act.PickDirectory)
+			IconLabelButton("plus", locales.SidebarAddProject()).Key("projects-add-dir").OnClick(act.PickDirectory)
 		}
 	})
 }

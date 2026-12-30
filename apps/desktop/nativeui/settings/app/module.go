@@ -159,6 +159,8 @@ func CoreModule(host *shared.Host, st *State) shared.TabModule {
 			if hub.Client == nil {
 				return
 			}
+			apply := st.globalPi.beginLoad()
+			freshSkills := st.skillWrites.mark()
 			host.StartLoad(hub, quiet, func(ctx context.Context) (func(), error) {
 				var resp gateway.PiSettingsPayload
 				if err := hub.Client.DoJSON(ctx, http.MethodGet, "/api/v1/platform/pi-settings?scope="+globalScope, nil, &resp); err != nil {
@@ -169,9 +171,11 @@ func CoreModule(host *shared.Host, st *State) shared.TabModule {
 					return nil, err
 				}
 				return func() {
-					st.globalPi.apply(globalScope, resp)
-					st.SkillCommands = skills.EnableSkillCommands
-					hub.SetHideThinkingBlock(resp.HideThinkingBlock)
+					apply(resp)
+					if freshSkills() {
+						st.SkillCommands = skills.EnableSkillCommands
+					}
+					hub.SetHideThinkingBlock(st.globalPi.Data.HideThinkingBlock)
 					host.BumpData()
 				}, nil
 			})
@@ -186,6 +190,9 @@ func CoreModule(host *shared.Host, st *State) shared.TabModule {
 		},
 		ResetDefaults: func(hub *session.Hub) {
 			resetCore(st, hub)
+		},
+		OnClose: func(hub *session.Hub) {
+			st.flushPiDrafts(hub, st.globalPi)
 		},
 		Render: func(ts *theme.ThemeState, hub *session.Hub, act shared.Actions) {
 			viewPi(ts, st, hub, act)
@@ -222,12 +229,15 @@ func ProjectsModule(host *shared.Host, st *State) shared.TabModule {
 				st.ProjectFilter.Set(0)
 				st.ProjectFile.Set(0)
 			}
+			project := st.projectStore(scope)
+			applyGlobal, applyOwn := st.globalPi.beginLoad(), project.beginLoad()
+			applyInstructions := st.beginInstructionLoad()
 			host.StartLoad(hub, quiet, func(ctx context.Context) (func(), error) {
 				var global, own gateway.PiSettingsPayload
 				var instructions gateway.ProjectInstructionsPayload
 				for path, out := range map[string]any{
-					"/api/v1/platform/pi-settings?scope=" + globalScope:                &global,
-					"/api/v1/platform/pi-settings?scope=" + url.QueryEscape(scope):     &own,
+					"/api/v1/platform/pi-settings?scope=" + globalScope:                     &global,
+					"/api/v1/platform/pi-settings?scope=" + url.QueryEscape(scope):          &own,
 					"/api/v1/platform/project-instructions?scope=" + url.QueryEscape(scope): &instructions,
 				} {
 					if err := hub.Client.DoJSON(ctx, http.MethodGet, path, nil, out); err != nil {
@@ -235,9 +245,10 @@ func ProjectsModule(host *shared.Host, st *State) shared.TabModule {
 					}
 				}
 				return func() {
-					st.globalPi.apply(globalScope, global)
-					st.projectPi.apply(scope, own)
-					st.loadInstructions(scope, instructions.Files)
+					applyGlobal(global)
+					applyOwn(own)
+					st.projectPi = project
+					applyInstructions(scope, instructions.Files)
 					host.BumpData()
 				}, nil
 			})
@@ -249,6 +260,9 @@ func ProjectsModule(host *shared.Host, st *State) shared.TabModule {
 		OnReset: func(hub *session.Hub) {
 			st.IconPopOpen.Set(false)
 			st.PiPopOpen.Set(false)
+		},
+		OnClose: func(hub *session.Hub) {
+			st.flushPiDrafts(hub, st.projectPi)
 		},
 		Render: func(ts *theme.ThemeState, hub *session.Hub, act shared.Actions) {
 			viewProjects(ts, st, hub, act)

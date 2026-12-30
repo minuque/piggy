@@ -66,6 +66,16 @@ func setToolDelta(entries []string, name, state string) []string {
 	return out
 }
 
+func toolPatch(name, state string) patchBuilder {
+	return func(d gateway.PiSettingsPayload) map[string]any {
+		var next any
+		if entries := setToolDelta(d.ProjectTools, name, state); len(entries) > 0 {
+			next = entries
+		}
+		return map[string]any{"defaultTools": next}
+	}
+}
+
 func overriddenAny(d gateway.PiSettingsPayload, keys ...string) bool {
 	return slices.ContainsFunc(keys, func(k string) bool { return slices.Contains(d.Overridden, k) })
 }
@@ -82,7 +92,7 @@ type projectRow struct {
 func projectRows(st *State, hub *session.Hub) (newSession, shell []projectRow) {
 	global, own := st.globalPi.Data, st.projectPi.Data
 	follow := choice{"", locales.ProjectFollowGlobal()}
-	patch := func(body map[string]any) { st.patchPi(hub, st.projectPi, body, nil) }
+	patch := func(body map[string]any) { st.patchPi(hub, st.projectPi, fixedPatch(body), nil) }
 	orElse := func(v, fallback string) string {
 		if v == "" {
 			return fallback
@@ -212,12 +222,12 @@ func viewProjectRuntime(ts *theme.ThemeState, st *State, hub *session.Hub, cwd s
 		ui.Segmented(st.ProjectFilter, locales.ProjectFilterAll(), changed).Key("proj-filter").Label(locales.ProjectFilterAll())
 		ui.Spacer()
 		if count > 0 {
-			kit.SecondaryButton(locales.ProjectFollowAll()).Key("proj-follow-all").OnClick(func() {
-				st.patchPi(hub, st.projectPi, map[string]any{
+			kit.SmallGhostButton(locales.ProjectFollowAll()).Key("proj-follow-all").OnClick(func() {
+				st.patchPi(hub, st.projectPi, fixedPatch(map[string]any{
 					"defaultProvider": nil, "defaultModel": nil, "defaultThinkingLevel": nil,
 					"compaction": map[string]any{"enabled": nil}, "defaultTools": nil,
 					"shellPath": nil, "shellCommandPrefix": nil,
-				}, nil)
+				}), nil)
 			})
 		}
 	})
@@ -261,8 +271,8 @@ func viewProjectRow(st *State, hub *session.Hub, r projectRow) {
 		})
 		ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 			if overridden {
-				kit.SecondaryButton(locales.ProjectRestore()).Key("row-proj-" + r.key + "-reset").OnClick(func() {
-					st.patchPi(hub, st.projectPi, r.reset, nil)
+				kit.SmallGhostButton(locales.ProjectRestore()).Key("row-proj-" + r.key + "-reset").OnClick(func() {
+					st.patchPi(hub, st.projectPi, fixedPatch(r.reset), nil)
 				})
 			}
 			r.control()
@@ -304,11 +314,7 @@ func viewProjectTool(ts *theme.ThemeState, st *State, hub *session.Hub, name str
 		selected := ui.NewSignal(slices.Index(toolStates, state))
 		ui.Segmented(selected, locales.ProjectToolFollow(), locales.CommonEnabled(), locales.ProjectToolDisable()).
 			Key("proj-tool:" + name).Label(name).OnChange(func() {
-			var next any
-			if entries := setToolDelta(st.projectPi.Data.ProjectTools, name, toolStates[selected.Peek()]); len(entries) > 0 {
-				next = entries
-			}
-			st.patchPi(hub, st.projectPi, map[string]any{"defaultTools": next}, nil)
+			st.patchPi(hub, st.projectPi, toolPatch(name, toolStates[selected.Peek()]), nil)
 		})
 	})
 }

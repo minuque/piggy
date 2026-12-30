@@ -22,12 +22,8 @@ func (d *piDraft) dirty() bool {
 	return strings.TrimSpace(d.Text.Peek()) != strings.TrimSpace(d.base)
 }
 
-func (d *piDraft) load(server string, reset bool) {
-	if reset {
-		d.sent = nil
-		d.Saved.Set(false)
-		d.Text.Set(server)
-	} else if d.sent == nil && !d.dirty() {
+func (d *piDraft) load(server string) {
+	if d.sent == nil && !d.dirty() {
 		d.Text.Set(server)
 	}
 	d.base = server
