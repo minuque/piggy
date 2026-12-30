@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises"
+import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import {
   DefaultPackageManager,
@@ -136,6 +136,44 @@ export function setPromptEnabled(
 ): Promise<void> {
   const roots = promptRoots(agentDir, scope)
   return setResourceEnabled({ agentDir, scope, kind: "prompts", roots, filePath, enabled })
+}
+
+const PROMPT_NAME_LIMIT = 64
+const PROMPT_NAME_FORBIDDEN = /[\s<>:"/\\|?*\p{Cc}]/u
+const WINDOWS_DEVICE_NAME = /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i
+
+export function isValidPromptName(name: string): boolean {
+  return (
+    name.length > 0 &&
+    name.length <= PROMPT_NAME_LIMIT &&
+    !name.startsWith(".") &&
+    !name.endsWith(".") &&
+    !PROMPT_NAME_FORBIDDEN.test(name) &&
+    !WINDOWS_DEVICE_NAME.test(name)
+  )
+}
+
+export async function createPrompt(
+  agentDir: string,
+  scope: AgentConfigScope,
+  name: string,
+): Promise<string | undefined> {
+  const root = promptRoots(agentDir, scope)[0]!
+  const { prompts } = await listPrompts(agentDir, scope)
+
+  if (prompts.some((item) => item.name.toLowerCase() === name.toLowerCase())) return undefined
+  const filePath = join(root, `${name}.md`)
+
+  await mkdir(root, { recursive: true })
+
+  try {
+    await writeFile(filePath, "---\ndescription:\n---\n", { flag: "wx" })
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "EEXIST") return undefined
+    throw error
+  }
+
+  return filePath
 }
 
 export async function readPromptFile(path: string): Promise<PromptFileView> {

@@ -336,7 +336,7 @@ export class PiHostService implements SessionService {
     const live =
       key === undefined
         ? sessions.find((session) => !session.extensionsOutdated())
-        : sessions.find((session) => session.cwd === key)
+        : sessions.find((session) => session.cwd === key && !session.extensionsOutdated())
     const loader =
       live?.loader ??
       (key === undefined ? undefined : (await this.resources.peek(key))?.loader) ??

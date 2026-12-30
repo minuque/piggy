@@ -301,6 +301,7 @@ export interface PlatformHttpRoutes {
       configFile: string
     }
   }
+  "POST /api/v1/platform/extensions/reload": { response: { ok: true } }
   "PATCH /api/v1/platform/extensions/enabled": {
     body: { path: string; enabled: boolean }
     response: { ok: true }
@@ -323,6 +324,10 @@ export interface PlatformHttpRoutes {
     response: { ok: true }
   }
   "GET /api/v1/platform/prompt-settings": { query: { scope: string }; response: PromptScopeView }
+  "POST /api/v1/platform/prompt-settings": {
+    body: { scope: string; name: string }
+    response: { filePath: string }
+  }
   "GET /api/v1/platform/prompt-settings/file": {
     query: { scope: string; path: string }
     response: PromptFileView

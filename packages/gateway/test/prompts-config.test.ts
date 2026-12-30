@@ -86,6 +86,18 @@ describe("listPrompts", () => {
     )
   })
 
+  it("被本项目同名模板盖住的全局模板仍列在继承里，并记一条冲突", async () => {
+    const global = await writePrompt(agentDir, "review")
+    await writePrompt(join(workspace, ".pi"), "review")
+
+    const view = await listPrompts(agentDir, workspace)
+
+    expect(view.inherited.map((item) => item.filePath)).toEqual([global])
+    expect(view.diagnostics).toEqual([
+      expect.objectContaining({ kind: "collision", path: global, name: "review" }),
+    ])
+  })
+
   it("只认扫描结果里的路径", async () => {
     const file = await writePrompt(agentDir, "review")
 

@@ -516,3 +516,22 @@ describe("扩展配置路由", () => {
     expect(resetProject.overridden).toEqual([])
   })
 })
+
+describe("新建提示词路由", () => {
+  const create = (name: string) =>
+    call("POST", "/api/v1/platform/prompt-settings", { scope: "global", name })
+
+  it("只在当前作用域的提示词目录里建文件，重名为 409", async () => {
+    const response = await create("release")
+
+    expect(response.status).toBe(200)
+    expect((await response.json()).filePath).toBe(join(agentDir, "prompts", "release.md"))
+    expect((await create("release")).status).toBe(409)
+    expect((await create("Release")).status).toBe(409)
+  })
+
+  it("拒绝空名、路径穿越与系统保留名", async () => {
+    for (const name of ["", "  ", "..", "../auth", "a/b", "a\\b", "C:x", "a b", ".env", "nul"])
+      expect((await create(name)).status, name).toBe(400)
+  })
+})
