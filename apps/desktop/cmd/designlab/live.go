@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -51,8 +52,40 @@ type liveMessage struct {
 	Scale     int    `json:"scale,omitempty"`
 	Title     string `json:"title,omitempty"`
 	Animating bool   `json:"animating,omitempty"`
+	Cursor    string `json:"cursor,omitempty"`
 	PNG       string `json:"png,omitempty"`
 	Error     string `json:"error,omitempty"`
+}
+
+func cursorCSS(c style.CursorShape) string {
+	switch c {
+	case style.CursorPointer:
+		return "pointer"
+	case style.CursorText:
+		return "text"
+	case style.CursorMove:
+		return "move"
+	case style.CursorResizeEW:
+		return "ew-resize"
+	case style.CursorResizeNS:
+		return "ns-resize"
+	case style.CursorResizeNWSE:
+		return "nwse-resize"
+	case style.CursorResizeNESW:
+		return "nesw-resize"
+	case style.CursorResizeColumn:
+		return "col-resize"
+	case style.CursorResizeRow:
+		return "row-resize"
+	case style.CursorNotAllowed:
+		return "not-allowed"
+	case style.CursorGrab:
+		return "grab"
+	case style.CursorGrabbing:
+		return "grabbing"
+	default:
+		return "default"
+	}
 }
 
 type liveSession struct {
@@ -67,6 +100,8 @@ type liveSession struct {
 	lastOpen      *liveCommand
 	seq           int
 	animTicks     int
+	buttonsDown   int
+	lastMods      ui.Modifiers
 	needHiRes     bool
 	hiResDue      time.Time
 	enc           png.Encoder
@@ -161,8 +196,20 @@ func (ls *liveSession) emitFrame(reqID string, hiRes bool) {
 		Scale:     ls.curScale,
 		Title:     ls.title,
 		Animating: ls.tt.Animating(),
+		Cursor:    cursorCSS(ls.tt.Cursor()),
 		PNG:       base64.StdEncoding.EncodeToString(ls.buf.Bytes()),
 	})
+}
+
+func (ls *liveSession) syncMods(bits int) {
+	if ls.tt == nil {
+		return
+	}
+	mods := liveModifiers(bits)
+	if mods != ls.lastMods {
+		ls.lastMods = mods
+		ls.tt.HoldModifiers(mods)
+	}
 }
 
 func (ls *liveSession) scheduleHiRes() {
@@ -333,6 +380,8 @@ func (ls *liveSession) open(cmd liveCommand) error {
 	copyCmd := cmd
 	ls.lastOpen = &copyCmd
 	ls.animTicks = 0
+	ls.buttonsDown = 0
+	ls.lastMods = 0
 	ls.needHiRes = false
 	ls.emitFrame(cmd.RequestID, true)
 	return nil
@@ -378,7 +427,7 @@ func (ls *liveSession) handle(cmd liveCommand) {
 		if ls.tt == nil {
 			return
 		}
-		ls.tt.HoldModifiers(liveModifiers(cmd.Mods))
+		ls.syncMods(cmd.Mods)
 		ls.tt.MoveTo(ui.Point{X: cmd.X, Y: cmd.Y})
 		ls.animTicks = 0
 		ls.emitFrame(cmd.RequestID, false)
@@ -391,7 +440,8 @@ func (ls *liveSession) handle(cmd liveCommand) {
 		if clicks <= 0 {
 			clicks = 1
 		}
-		ls.tt.HoldModifiers(liveModifiers(cmd.Mods))
+		ls.buttonsDown++
+		ls.syncMods(cmd.Mods)
 		ls.tt.PressButton(ui.Point{X: cmd.X, Y: cmd.Y}, cmd.Button, clicks)
 		ls.animTicks = 0
 		ls.emitFrame(cmd.RequestID, false)
@@ -400,7 +450,10 @@ func (ls *liveSession) handle(cmd liveCommand) {
 		if ls.tt == nil {
 			return
 		}
-		ls.tt.HoldModifiers(liveModifiers(cmd.Mods))
+		if ls.buttonsDown > 0 {
+			ls.buttonsDown--
+		}
+		ls.syncMods(cmd.Mods)
 		ls.tt.ReleaseButton(ui.Point{X: cmd.X, Y: cmd.Y}, cmd.Button)
 		ls.animTicks = 0
 		ls.emitFrame(cmd.RequestID, false)
@@ -510,7 +563,7 @@ func runLiveLoop() error {
 				ls.scheduleHiRes()
 				continue
 			}
-			if ls.needHiRes && now.After(ls.hiResDue) {
+			if ls.needHiRes && ls.buttonsDown == 0 && now.After(ls.hiResDue) {
 				ls.needHiRes = false
 				ls.emitFrame("", true)
 			}

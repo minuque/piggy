@@ -27,6 +27,7 @@ class LiveWorker {
     this.child = null
     this.buffer = ""
     this.readyPromise = null
+    this.sendChain = Promise.resolve()
   }
 
   ensureStarted() {
@@ -90,12 +91,16 @@ class LiveWorker {
     return this.readyPromise
   }
 
-  async send(cmd) {
-    await this.ensureStarted()
-    if (!this.child || this.child.exitCode !== null || !this.child.stdin.writable) {
-      throw new Error(`${this.side} live 进程未就绪`)
-    }
-    this.child.stdin.write(`${JSON.stringify(cmd)}\n`)
+  send(cmd) {
+    const task = this.sendChain.then(async () => {
+      await this.ensureStarted()
+      if (!this.child || this.child.exitCode !== null || !this.child.stdin.writable) {
+        throw new Error(`${this.side} live 进程未就绪`)
+      }
+      this.child.stdin.write(`${JSON.stringify(cmd)}\n`)
+    })
+    this.sendChain = task.catch(() => {})
+    return task
   }
 
   close() {
