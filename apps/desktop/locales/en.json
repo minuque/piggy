@@ -1854,6 +1854,19 @@
   "providerParamValue": "Value",
   "providerRemoveParam": "Remove",
   "providerInvalidNumbers": "Check numeric fields (positive integers required)",
+  "providerThinkingUnset": "not set",
+  "providerInvalidSampling": "Sampling parameters need a unique name and a single value",
+  "providerParamsSaveFailed": "Couldn’t save {name}: {error}",
+  "@providerParamsSaveFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "providerIdLabel": "Provider ID",
   "providerDisplayName": "Display name",
   "providerDisplayNameOptional": "Defaults to Provider ID",

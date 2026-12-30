@@ -2,6 +2,7 @@ package providers
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -43,12 +44,12 @@ func TestLeavingCleanParamsIsImmediate(t *testing.T) {
 func TestParamsSaveMovesBaselineOnlyOnSuccess(t *testing.T) {
 	d := newModelParamsDraft("p", testModel())
 	d.ThinkingLevel.Set("high")
-	sent := d.snapshot()
-	d.finishSave(sent, errors.New("boom"))
+	level := d.startSave()
+	d.finishSave(level, errors.New("boom"))
 	if !d.dirty() {
 		t.Fatal("failed save must keep the draft dirty")
 	}
-	d.finishSave(sent, nil)
+	d.finishSave(d.startSave(), nil)
 	if d.dirty() {
 		t.Fatal("saved draft should be clean")
 	}
@@ -56,12 +57,12 @@ func TestParamsSaveMovesBaselineOnlyOnSuccess(t *testing.T) {
 
 func TestProbeSuccessFillsModels(t *testing.T) {
 	d := newCustomDraft(nil)
-	applyProbe(d, "sig", gateway.ProviderProbePayload{OK: true, Models: []string{"big", "text-embed", "small"}}, nil)
+	applyProbe(d, probeSignature(probeBody(d)), gateway.ProviderProbePayload{OK: true, Models: []string{"big", "text-embed", "small"}}, nil)
 	count, blocked := d.savableModels()
 	if d.Probe.found != 3 || d.Probe.failure != "" || count != 2 || blocked != "" {
 		t.Fatalf("found=%d failure=%q count=%d blocked=%q", d.Probe.found, d.Probe.failure, count, blocked)
 	}
-	applyProbe(d, "sig", gateway.ProviderProbePayload{OK: true, Models: []string{"small"}}, nil)
+	applyProbe(d, probeSignature(probeBody(d)), gateway.ProviderProbePayload{OK: true, Models: []string{"small"}}, nil)
 	if len(d.Models) != 1 || d.Models[0].ID.Peek() != "small" {
 		t.Fatalf("stale fetched models kept: %d", len(d.Models))
 	}
@@ -69,7 +70,7 @@ func TestProbeSuccessFillsModels(t *testing.T) {
 
 func TestProbeKeepsExistingModelsWhenEditing(t *testing.T) {
 	d := newCustomDraft(&gateway.ProviderItem{ID: "x", Models: []gateway.ProviderModelItem{{ID: "old"}}})
-	applyProbe(d, "sig", gateway.ProviderProbePayload{OK: true, Models: []string{"old", "new"}}, nil)
+	applyProbe(d, probeSignature(probeBody(d)), gateway.ProviderProbePayload{OK: true, Models: []string{"old", "new"}}, nil)
 	if count, _ := d.savableModels(); count != 1 || len(d.Models) != 2 {
 		t.Fatalf("count=%d models=%d", count, len(d.Models))
 	}
@@ -86,7 +87,7 @@ func TestProbeFailureReportsReasonAndKeepsModels(t *testing.T) {
 		d := newCustomDraft(nil)
 		d.Models = append(d.Models, newCustomModel("manual"))
 		d.Probing = true
-		applyProbe(d, "sig", tc.res, tc.err)
+		applyProbe(d, probeSignature(probeBody(d)), tc.res, tc.err)
 		if d.Probing || d.Probe.failure == "" || len(d.Models) != 1 {
 			t.Fatalf("probing=%v failure=%q models=%d", d.Probing, d.Probe.failure, len(d.Models))
 		}
@@ -155,5 +156,101 @@ func TestSearchHitAsksBeforeDroppingDirtyParams(t *testing.T) {
 	routeReveal(st, &session.Hub{}, rowBaseURL)
 	if !st.UI.DiscardConfirm.Peek() || st.UI.ParamsDraft == nil || st.UI.SelectedID.Peek() != "cloud" {
 		t.Fatal("dirty params dropped without asking")
+	}
+}
+
+func TestProbeKeepsFetchedModelsTheUserTouched(t *testing.T) {
+	d := newCustomDraft(nil)
+	applyProbe(d, probeSignature(probeBody(d)), gateway.ProviderProbePayload{OK: true, Models: []string{" a ", "b", "c"}}, nil)
+	d.Models[0].ID.Set("renamed")
+	d.Models[1].MaxTokens.Set("10")
+	applyProbe(d, probeSignature(probeBody(d)), gateway.ProviderProbePayload{OK: true, Models: []string{"z"}}, nil)
+	var ids []string
+	for _, m := range d.Models {
+		ids = append(ids, m.ID.Peek())
+	}
+	if strings.Join(ids, ",") != "renamed,b,z" {
+		t.Fatalf("models = %v", ids)
+	}
+}
+
+func TestStaleProbeResultIsDropped(t *testing.T) {
+	d := newCustomDraft(nil)
+	d.BaseURL.Set("https://a.test")
+	sent := probeSignature(probeBody(d))
+	d.BaseURL.Set("https://b.test")
+	d.Probing = true
+	applyProbe(d, sent, gateway.ProviderProbePayload{OK: true, Models: []string{"a"}}, nil)
+	if d.Probing || d.Probe != nil || len(d.Models) != 0 {
+		t.Fatal("result for the old address was applied")
+	}
+}
+
+func TestLeavingWhileSavingOnlyAsksAboutNewerEdits(t *testing.T) {
+	p := newUIState()
+	p.ParamsDraft = newModelParamsDraft("p", testModel())
+	p.ParamsDraft.MaxTokens.Set("100")
+	p.ParamsDraft.startSave()
+	if p.ParamsDraft.dirty() {
+		t.Fatal("what is being saved is not a lost change")
+	}
+	p.ParamsDraft.MaxTokens.Set("200")
+	if !p.ParamsDraft.dirty() {
+		t.Fatal("an edit made while saving must be kept")
+	}
+}
+
+func TestLateResetLeavesOtherModelsPageAlone(t *testing.T) {
+	p := newUIState()
+	old := newModelParamsDraft("p", testModel())
+	p.ParamsDraft = newModelParamsDraft("p", gateway.ProviderModelItem{ID: "m2"})
+	p.ParamsModelID.Set("m2")
+	p.finishReset(old)
+	if p.ParamsDraft == nil || p.ParamsModelID.Peek() != "m2" {
+		t.Fatal("closed the wrong page")
+	}
+}
+
+func TestParamsDraftGoesWithItsModel(t *testing.T) {
+	p := newUIState()
+	p.ParamsDraft = newModelParamsDraft("p", testModel())
+	p.ParamsModelID.Set("m1")
+	p.pendingLeave = func() { t.Fatal("stale leave ran") }
+	p.DiscardConfirm.Set(true)
+	p.pruneParams([]gateway.ProviderItem{{ID: "p", Models: []gateway.ProviderModelItem{testModel()}}})
+	if p.ParamsDraft != nil || p.ParamsModelID.Peek() != "" || p.DiscardConfirm.Peek() || p.pendingLeave != nil {
+		t.Fatal("disconnected provider kept its draft")
+	}
+}
+
+func TestUnsetThinkingIsNotSubmittedUntilPicked(t *testing.T) {
+	d := newModelParamsDraft("p", testModel())
+	d.MaxTokens.Set("100")
+	patch, problem := buildModelParamsPatch(d, true)
+	if _, sent := patch["thinkingLevel"]; problem != "" || sent {
+		t.Fatalf("patch = %v %q", patch, problem)
+	}
+	d.ThinkingLevel.Set("off")
+	if patch, _ = buildModelParamsPatch(d, true); patch["thinkingLevel"] != "off" {
+		t.Fatalf("patch = %v", patch)
+	}
+}
+
+func TestUnsavableParamsAreRejected(t *testing.T) {
+	for _, row := range [][2]string{{"k", ""}, {"", "1"}, {"k", "[1]"}} {
+		d := newModelParamsDraft("p", testModel())
+		d.Sampling = []*KVRow{{Key: ui.NewSignal(row[0]), Value: ui.NewSignal(row[1])}}
+		if _, problem := buildModelParamsPatch(d, true); problem == "" {
+			t.Errorf("row %q accepted", row)
+		}
+	}
+	d := newCustomDraft(nil)
+	d.ID.Set("x")
+	d.BaseURL.Set("https://x.test")
+	m := newCustomModel("a")
+	m.ContextWindow.Set("128k")
+	d.Models = append(d.Models, m)
+	if _, _, problem := buildCustomProviderPayload(d); problem == "" {
+		t.Fatal("invalid context window silently dropped")
 	}
 }

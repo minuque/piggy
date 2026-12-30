@@ -70,8 +70,20 @@ func probeFailure(res gateway.ProviderProbePayload) string {
 	return locales.ProviderFetchNetwork()
 }
 
+func (m *CustomModelDraft) edited() bool {
+	for _, field := range []*ui.Signal[string]{m.Name, m.ContextWindow, m.MaxTokens, m.CostInput, m.CostOutput} {
+		if strings.TrimSpace(field.Peek()) != "" {
+			return true
+		}
+	}
+	return strings.TrimSpace(m.ID.Peek()) != m.fetchedID || m.Include.Peek() != m.fetchedInclude || m.Reasoning.Peek() || m.Image.Peek()
+}
+
 func applyProbe(d *CustomProviderDraft, signature string, res gateway.ProviderProbePayload, err error) {
 	d.Probing = false
+	if signature != probeSignature(probeBody(d)) {
+		return
+	}
 	switch {
 	case err != nil:
 		d.Probe = &probeOutcome{signature: signature, failure: locales.ProviderFetchGateway()}
@@ -82,20 +94,23 @@ func applyProbe(d *CustomProviderDraft, signature string, res gateway.ProviderPr
 	}
 	d.Probe = &probeOutcome{signature: signature, found: len(res.Models)}
 	d.Models = slices.DeleteFunc(d.Models, func(m *CustomModelDraft) bool {
-		return m.Fetched && !slices.Contains(res.Models, m.ID.Peek())
+		return m.Fetched && !m.edited() && !slices.ContainsFunc(res.Models, func(id string) bool { return strings.TrimSpace(id) == m.fetchedID })
 	})
 	known := map[string]bool{}
 	for _, m := range d.Models {
 		known[strings.TrimSpace(m.ID.Peek())] = true
 	}
 	for _, id := range res.Models {
-		if known[id] {
+		id = strings.TrimSpace(id)
+		if id == "" || known[id] {
 			continue
 		}
+		known[id] = true
 		m := newCustomModel(id)
-		m.Fetched = true
+		m.Fetched, m.fetchedID = true, id
 		lower := strings.ToLower(id)
 		m.Include.Set(d.EditID == "" && !strings.Contains(lower, "embed") && !strings.Contains(lower, "rerank"))
+		m.fetchedInclude = m.Include.Peek()
 		d.Models = append(d.Models, m)
 	}
 }

@@ -99,6 +99,8 @@ type CustomModelDraft struct {
 	CostOutput     *ui.Signal[string]
 	Include        *ui.Signal[bool]
 	Fetched        bool
+	fetchedID      string
+	fetchedInclude bool
 	Open           *ui.Signal[bool]
 	SamplingParams map[string]any
 }
@@ -132,6 +134,8 @@ type ModelParamsDraft struct {
 	KeepRecent    *ui.Signal[string]
 	Sampling      []*KVRow
 	Baseline      string
+	sent          string
+	savedThinking string
 	Saving        bool
 }
 

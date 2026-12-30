@@ -388,6 +388,16 @@ func buildCustomProviderPayload(d *CustomProviderDraft) (string, map[string]any,
 			continue
 		}
 		seen[mid] = true
+		for _, number := range []string{m.ContextWindow.Peek(), m.MaxTokens.Peek()} {
+			if _, ok := parsePositiveInt(number); !ok && strings.TrimSpace(number) != "" {
+				return "", nil, locales.ProviderInvalidNumbers()
+			}
+		}
+		for _, price := range []string{m.CostInput.Peek(), m.CostOutput.Peek()} {
+			if _, ok := parseNonNegativeFloat(price); !ok {
+				return "", nil, locales.ProviderInvalidNumbers()
+			}
+		}
 		input := []string{"text"}
 		if m.Image.Peek() {
 			input = []string{"text", "image"}

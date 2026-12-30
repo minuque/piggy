@@ -1,24 +1,35 @@
 import type { ProviderProbeInput, ProviderProbeResult } from "@piggy/protocol"
 
 const PROBE_TIMEOUT_MS = 15_000
+const PROBE_MAX_BYTES = 8 * 1024 * 1024
+const AUTH_HEADERS = new Set(["authorization", "x-api-key", "x-goog-api-key", "api-key"])
 
 type ProbeRequest = {
   url: URL
-  headers: Record<string, string>
+  headers: Headers
 }
 
-export async function probeModels(input: ProviderProbeInput): Promise<ProviderProbeResult> {
+export type ProbeLimits = { timeoutMs?: number; maxBytes?: number }
+
+export function hasAuthHeader(headers: ProviderProbeInput["headers"]): boolean {
+  return Object.keys(headers ?? {}).some((name) => AUTH_HEADERS.has(name.trim().toLowerCase()))
+}
+
+export async function probeModels(
+  input: ProviderProbeInput,
+  limits: ProbeLimits = {},
+): Promise<ProviderProbeResult> {
   if (!PROBE_APIS.has(input.api)) return { ok: false, reason: "unsupported" }
 
-  const request = probeRequest(input)
-
-  if (!request) return { ok: false, reason: "invalid_url" }
-
   try {
+    const request = probeRequest(input)
+
+    if (!request) return { ok: false, reason: "invalid_url" }
+
     const response = await fetch(request.url, {
       headers: request.headers,
       redirect: "error",
-      signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
+      signal: AbortSignal.timeout(limits.timeoutMs ?? PROBE_TIMEOUT_MS),
     })
 
     if (!response.ok) {
@@ -27,7 +38,11 @@ export async function probeModels(input: ProviderProbeInput): Promise<ProviderPr
       return { ok: false, reason, status: response.status }
     }
 
-    const models = modelIdsOf(await response.json())
+    const text = await readLimited(response, limits.maxBytes ?? PROBE_MAX_BYTES)
+
+    if (text === undefined) return { ok: false, reason: "bad_response" }
+
+    const models = modelIdsOf(JSON.parse(text), input.api === "google-generative-ai")
     return models ? { ok: true, models } : { ok: false, reason: "bad_response" }
   } catch (error) {
     const name = error instanceof Error ? error.name : ""
@@ -36,6 +51,21 @@ export async function probeModels(input: ProviderProbeInput): Promise<ProviderPr
     if (name === "SyntaxError") return { ok: false, reason: "bad_response" }
     return { ok: false, reason: "network" }
   }
+}
+
+async function readLimited(response: Response, maxBytes: number): Promise<string | undefined> {
+  if (!response.body) return ""
+  const chunks: Uint8Array[] = []
+  let size = 0
+
+  for await (const chunk of response.body) {
+    size += chunk.byteLength
+
+    if (size > maxBytes) return undefined
+    chunks.push(chunk)
+  }
+
+  return Buffer.concat(chunks).toString("utf-8")
 }
 
 const PROBE_APIS = new Set([
@@ -47,14 +77,10 @@ const PROBE_APIS = new Set([
 ])
 
 function probeRequest(input: ProviderProbeInput): ProbeRequest | undefined {
-  const base = input.baseUrl.trim().replace(/\/+$/, "")
-  const anthropic = input.api === "anthropic-messages"
-  const versioned = /\/v1$/.test(base)
-  const needsVersion = anthropic || (input.api === "mistral-conversations" && !versioned)
   let url: URL
 
   try {
-    url = new URL(`${base}${needsVersion && !versioned ? "/v1" : ""}/models`)
+    url = new URL(input.baseUrl.trim())
   } catch {
     return undefined
   }
@@ -63,29 +89,40 @@ function probeRequest(input: ProviderProbeInput): ProbeRequest | undefined {
     return undefined
   }
 
-  const headers: Record<string, string> = { accept: "application/json" }
+  const anthropic = input.api === "anthropic-messages"
+  const google = input.api === "google-generative-ai"
+  const path = url.pathname.replace(/\/+$/, "")
+  const needsVersion =
+    (anthropic || input.api === "mistral-conversations") && !/\/v1$/.test(path)
+  url.pathname = `${path}${needsVersion ? "/v1" : ""}/models`
+
+  const headers = new Headers({ accept: "application/json" })
   const key = input.apiKey?.trim()
 
   if (anthropic) {
-    headers["anthropic-version"] = "2023-06-01"
+    headers.set("anthropic-version", "2023-06-01")
     url.searchParams.set("limit", "1000")
   }
 
-  if (input.api === "google-generative-ai") url.searchParams.set("pageSize", "1000")
+  if (google) url.searchParams.set("pageSize", "1000")
 
   if (key) {
-    if (input.api === "google-generative-ai") headers["x-goog-api-key"] = key
-    else if (anthropic) headers["x-api-key"] = key
+    if (google) headers.set("x-goog-api-key", key)
+    else if (anthropic) headers.set("x-api-key", key)
 
-    if (input.authHeader || (!anthropic && input.api !== "google-generative-ai")) {
-      headers.authorization = `Bearer ${key}`
-    }
+    if (input.authHeader || (!anthropic && !google)) headers.set("authorization", `Bearer ${key}`)
   }
 
-  return { url, headers: { ...headers, ...input.headers } }
+  if (hasAuthHeader(input.headers)) {
+    for (const name of AUTH_HEADERS) headers.delete(name)
+  }
+
+  for (const [name, value] of Object.entries(input.headers ?? {})) headers.set(name, value)
+
+  return { url, headers }
 }
 
-function modelIdsOf(payload: unknown): string[] | undefined {
+function modelIdsOf(payload: unknown, google: boolean): string[] | undefined {
   const record = (payload ?? {}) as { data?: unknown; models?: unknown }
   const list = Array.isArray(record.data)
     ? record.data
@@ -97,8 +134,8 @@ function modelIdsOf(payload: unknown): string[] | undefined {
 
   const ids = list.flatMap((item: unknown) => {
     const { id, name } = (item ?? {}) as { id?: unknown; name?: unknown }
-    const value = typeof id === "string" ? id : typeof name === "string" ? name : ""
-    const trimmed = value.replace(/^models\//, "").trim()
+    const value = (typeof id === "string" ? id : typeof name === "string" ? name : "").trim()
+    const trimmed = google ? value.replace(/^models\//, "") : value
     return trimmed ? [trimmed] : []
   })
 

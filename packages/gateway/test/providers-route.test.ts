@@ -1,4 +1,5 @@
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
+import { createServer, type IncomingHttpHeaders } from "node:http"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterEach, describe, expect, it } from "vitest"
@@ -175,5 +176,58 @@ describe("provider routes", () => {
     })
 
     expect(missing.status).toBe(404)
+  })
+})
+
+describe("POST /providers/probe-models", () => {
+  async function probe(body: unknown) {
+    const seen: IncomingHttpHeaders[] = []
+    const upstream = createServer((req, res) => {
+      seen.push(req.headers)
+      res.end(JSON.stringify({ data: [{ id: "m" }] }))
+    })
+    await new Promise<void>((resolve) => upstream.listen(0, "127.0.0.1", resolve))
+    const saved = `http://127.0.0.1:${(upstream.address() as { port: number }).port}/v1`
+    const { base, auth } = await start({
+      ...fakeRuntime(),
+      getProvider: () => ({ ...provider, baseUrl: saved }),
+      getAuth: async () => ({ auth: { apiKey: "sk-saved" } }),
+    })
+    const response = await fetch(`${base}/api/v1/platform/providers/probe-models`, {
+      method: "POST",
+      headers: { authorization: auth, "content-type": "application/json" },
+      body: JSON.stringify(typeof body === "function" ? body(saved) : body),
+    })
+    const result = { status: response.status, seen }
+    upstream.close()
+    return result
+  }
+
+  const input = { providerId: "anthropic", api: "openai-completions" }
+
+  it("地址和已存的一致才带上已存 Key", async () => {
+    const same = await probe((saved: string) => ({ ...input, baseUrl: `${saved}/` }))
+    expect(same.seen[0]?.authorization).toBe("Bearer sk-saved")
+  })
+
+  it("改了地址不发已存 Key", async () => {
+    const moved = await probe((saved: string) => ({ ...input, baseUrl: `${saved}/other` }))
+    expect(moved.seen[0]?.authorization).toBeUndefined()
+  })
+
+  it("自己给了鉴权头时不注入已存 Key", async () => {
+    const own = await probe((saved: string) => ({
+      ...input,
+      baseUrl: saved,
+      headers: { "X-API-KEY": "mine" },
+    }))
+    expect(own.seen[0]?.authorization).toBeUndefined()
+    expect(own.seen[0]?.["x-api-key"]).toBe("mine")
+  })
+
+  it("缺字段或请求头类型不对时拒绝", async () => {
+    expect((await probe({ api: "openai-completions" })).status).toBe(400)
+    await gateway?.stop()
+    expect((await probe({ ...input, baseUrl: "http://x.test", headers: { a: 1 } })).status).toBe(400)
   })
 })

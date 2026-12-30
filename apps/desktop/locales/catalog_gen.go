@@ -14914,6 +14914,42 @@ func (msgs Messages) ProviderInvalidNumbers() string {
 	return Catalog.Format(msgs.locale, "providerInvalidNumbers", nil)
 }
 
+// ProviderThinkingUnset says "not set"
+// in the language the app shows.
+func ProviderThinkingUnset() string {
+	return Catalog.Say("providerThinkingUnset", nil)
+}
+
+// ProviderThinkingUnset says "not set"
+// in the language of msgs.
+func (msgs Messages) ProviderThinkingUnset() string {
+	return Catalog.Format(msgs.locale, "providerThinkingUnset", nil)
+}
+
+// ProviderInvalidSampling says "Sampling parameters need a unique name and a single value"
+// in the language the app shows.
+func ProviderInvalidSampling() string {
+	return Catalog.Say("providerInvalidSampling", nil)
+}
+
+// ProviderInvalidSampling says "Sampling parameters need a unique name and a single value"
+// in the language of msgs.
+func (msgs Messages) ProviderInvalidSampling() string {
+	return Catalog.Format(msgs.locale, "providerInvalidSampling", nil)
+}
+
+// ProviderParamsSaveFailed says "Couldn’t save {name}: {error}"
+// in the language the app shows.
+func ProviderParamsSaveFailed(name string, error string) string {
+	return Catalog.Say("providerParamsSaveFailed", map[string]any{"name": name, "error": error})
+}
+
+// ProviderParamsSaveFailed says "Couldn’t save {name}: {error}"
+// in the language of msgs.
+func (msgs Messages) ProviderParamsSaveFailed(name string, error string) string {
+	return Catalog.Format(msgs.locale, "providerParamsSaveFailed", map[string]any{"name": name, "error": error})
+}
+
 // ProviderIdLabel says "Provider ID"
 // in the language the app shows.
 func ProviderIdLabel() string {

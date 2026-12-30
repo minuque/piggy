@@ -16,7 +16,7 @@ import type {
 
 import { toModelMetadata } from "./model-metadata.js"
 import { ModelsConfigError, ProviderConfigStore } from "./models-config.js"
-import { probeModels } from "./model-probe.js"
+import { hasAuthHeader, probeModels } from "./model-probe.js"
 import { patchModelCompactionOverride, PI_SETTINGS_DEFAULTS } from "../extensions/index.js"
 import {
   applyRequestConfig,
@@ -195,7 +195,7 @@ export class ProviderService {
   }
 
   private async savedKey(input: ProviderProbeInput): Promise<string | undefined> {
-    if (!input.providerId) return undefined
+    if (!input.providerId || hasAuthHeader(input.headers)) return undefined
     const runtime = await this.runtime()
     const trim = (url: string | undefined) => url?.trim().replace(/\/+$/, "")
 

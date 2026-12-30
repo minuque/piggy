@@ -1317,6 +1317,19 @@
   "providerParamValue": "参数值",
   "providerRemoveParam": "移除",
   "providerInvalidNumbers": "请检查数字项（需为有效整数）",
+  "providerThinkingUnset": "没设过",
+  "providerInvalidSampling": "采样参数要同时填名称和单个值，名称不能重复",
+  "providerParamsSaveFailed": "保存 {name} 的参数失败：{error}",
+  "@providerParamsSaveFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "providerIdLabel": "供应商 ID",
   "providerDisplayName": "显示名称",
   "providerDisplayNameOptional": "留空则显示供应商 ID",

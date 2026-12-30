@@ -45,9 +45,7 @@ func Module(host *shared.Host, st *State) shared.TabModule {
 					return nil, err
 				}
 				return func() {
-					st.Providers = resp.Providers
-					st.DefaultModel = resp.DefaultModel
-					st.CompactionDefaults = resp.CompactionDefaults
+					st.applyProviders(resp)
 					st.UI.SyncSelection(resp.Providers)
 					host.BumpData()
 				}, nil
