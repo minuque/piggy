@@ -6,6 +6,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/hairline"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
@@ -225,14 +226,21 @@ func viewTopBar(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	})
 }
 
-func viewBody(ts *theme.ThemeState, st *State, hub *session.Hub, onSelectSession func(string)) {
-	dataStamp := func() string {
+func viewOnData(st *State, view func(data *gateway.UsageSummaryResponse)) {
+	ui.DynamicOn(func() string {
 		d := st.Data.Get()
 		if d == nil {
 			return ""
 		}
 		return d.Stamp + "|" + d.Range
-	}
+	}, func(string) {
+		if data := st.Data.Peek(); data != nil {
+			view(data)
+		}
+	})
+}
+
+func viewBody(ts *theme.ThemeState, st *State, hub *session.Hub, onSelectSession func(string)) {
 	ui.ScrollView().Style(s.Grow(1), s.Width(s.Fill)).Children(func() {
 		ui.Column().Style(
 			s.Width(s.Fill),
@@ -242,14 +250,7 @@ func viewBody(ts *theme.ThemeState, st *State, hub *session.Hub, onSelectSession
 			viewQuotasSection(st, hub)
 			ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space3)).Children(func() {
 				viewKpiCards(st)
-				ui.DynamicOn(dataStamp, func(stamp string) {
-					if stamp == "" {
-						return
-					}
-					data := st.Data.Peek()
-					if data == nil {
-						return
-					}
+				viewOnData(st, func(data *gateway.UsageSummaryResponse) {
 					if len(data.UnpricedModels) > 0 {
 						firstUnpriced := data.UnpricedModels[0]
 						ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
@@ -263,25 +264,18 @@ func viewBody(ts *theme.ThemeState, st *State, hub *session.Hub, onSelectSession
 								})
 						})
 					}
-					ui.Box().Style(
-						s.Width(s.Fill),
-						s.Columns(s.Repeat(4, s.Fr(1))),
-						s.Gap(theme.Space3),
-						s.Align(s.Stretch),
-					).Children(func() {
-						viewTrendCard(ts, st, data)
-						viewHeatmapCard(st, data)
-					})
+				})
+				ui.Box().Style(
+					s.Width(s.Fill),
+					s.Columns(s.Repeat(4, s.Fr(1))),
+					s.Gap(theme.Space3),
+					s.Align(s.Stretch),
+				).Children(func() {
+					viewTrendCard(ts, st)
+					viewHeatmapCard(st)
 				})
 			})
-			ui.DynamicOn(dataStamp, func(stamp string) {
-				if stamp == "" {
-					return
-				}
-				if data := st.Data.Peek(); data != nil {
-					viewBreakdownSection(st, hub, data, onSelectSession)
-				}
-			})
+			viewBreakdownSection(st, hub, onSelectSession)
 		})
 	})
 }

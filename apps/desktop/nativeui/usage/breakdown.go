@@ -20,7 +20,7 @@ const (
 	colCostW   = float32(96)
 )
 
-func viewBreakdownSection(st *State, hub *session.Hub, data *gateway.UsageSummaryResponse, onSelectSession func(string)) {
+func viewBreakdownSection(st *State, hub *session.Hub, onSelectSession func(string)) {
 	ui.Column().Style(
 		s.Width(s.Fill),
 		s.Radius(theme.RadiusLG),
@@ -49,21 +49,23 @@ func viewBreakdownSection(st *State, hub *session.Hub, data *gateway.UsageSummar
 			viewTableHeader(tab)
 		})
 		ui.Divider()
-		ui.Dynamic(func() {
-			tab := st.BreakdownTab.Get()
-			q := strings.ToLower(strings.TrimSpace(st.TableQuery.Get()))
-			cur := st.Currency.Get()
-			rate := st.CnyRate.Get()
-			switch tab {
-			case 1:
-				viewGroupTable(hub, "project", filterGroupRows("project", data.ByProject, q), data.CostMode, data.Totals.TotalTokens, cur, rate, q != "")
-			case 2:
-				viewGroupTable(hub, "provider", filterGroupRows("provider", data.ByProvider, q), data.CostMode, data.Totals.TotalTokens, cur, rate, q != "")
-			case 3:
-				viewSessionsTable(st, hub, filterSessionRows(data.TopSessions, q), data.CostMode, data.Totals.TotalTokens, cur, rate, q != "", onSelectSession)
-			default:
-				viewGroupTable(hub, "model", filterGroupRows("model", data.ByModel, q), data.CostMode, data.Totals.TotalTokens, cur, rate, q != "")
-			}
+		viewOnData(st, func(data *gateway.UsageSummaryResponse) {
+			ui.Dynamic(func() {
+				tab := st.BreakdownTab.Get()
+				q := strings.ToLower(strings.TrimSpace(st.TableQuery.Get()))
+				cur := st.Currency.Get()
+				rate := st.CnyRate.Get()
+				switch tab {
+				case 1:
+					viewGroupTable(hub, "project", filterGroupRows("project", data.ByProject, q), data.CostMode, data.Totals.TotalTokens, cur, rate, q != "")
+				case 2:
+					viewGroupTable(hub, "provider", filterGroupRows("provider", data.ByProvider, q), data.CostMode, data.Totals.TotalTokens, cur, rate, q != "")
+				case 3:
+					viewSessionsTable(st, hub, filterSessionRows(data.TopSessions, q), data.CostMode, data.Totals.TotalTokens, cur, rate, q != "", onSelectSession)
+				default:
+					viewGroupTable(hub, "model", filterGroupRows("model", data.ByModel, q), data.CostMode, data.Totals.TotalTokens, cur, rate, q != "")
+				}
+			})
 		})
 	})
 }

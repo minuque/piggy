@@ -179,7 +179,7 @@ func buildMonthCalendar(days []gateway.UsageHeatDay, monthKey string) monthSumma
 	return sum
 }
 
-func viewHeatmapCard(st *State, data *gateway.UsageSummaryResponse) {
+func viewHeatmapCard(st *State) {
 	ui.Column().Style(
 		s.Width(s.Fill),
 		s.MinWidth(0),
@@ -198,31 +198,33 @@ func viewHeatmapCard(st *State, data *gateway.UsageSummaryResponse) {
 			}, theme.ControlSM, theme.TextXS)
 		})
 
-		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(theme.Space2)).Children(func() {
-			if data.Totals.StreakDays > 0 {
-				kit.Tag(locales.UsageHeatmapStreak(formatCount(data.Totals.StreakDays)), theme.AccentInk, theme.AccentSubtle)
-			}
-			ui.Spacer()
+		viewOnData(st, func(data *gateway.UsageSummaryResponse) {
+			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(theme.Space2)).Children(func() {
+				if data.Totals.StreakDays > 0 {
+					kit.Tag(locales.UsageHeatmapStreak(formatCount(data.Totals.StreakDays)), theme.AccentInk, theme.AccentSubtle)
+				}
+				ui.Spacer()
+				ui.Dynamic(func() {
+					if st.HeatmapMode.Get() == 1 {
+						viewMonthStepper(st, data)
+						return
+					}
+					kit.NumberText(kit.NumberPushed, func() string {
+						return locales.UsageHeatmapActiveDays(formatCount(data.Totals.ActiveDays))
+					}).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.NoWrap(true))
+				})
+			})
+
 			ui.Dynamic(func() {
-				if st.HeatmapMode.Get() == 1 {
-					viewMonthStepper(st, data)
+				mode := st.HeatmapMode.Get()
+				cur := st.Currency.Get()
+				rate := st.CnyRate.Get()
+				if mode == 1 {
+					viewHeatmapMonthly(st, data, cur, rate)
 					return
 				}
-				kit.NumberText(kit.NumberPushed, func() string {
-					return locales.UsageHeatmapActiveDays(formatCount(data.Totals.ActiveDays))
-				}).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.NoWrap(true))
+				viewHeatmapWeeks(st, data, cur, rate)
 			})
-		})
-
-		ui.Dynamic(func() {
-			mode := st.HeatmapMode.Get()
-			cur := st.Currency.Get()
-			rate := st.CnyRate.Get()
-			if mode == 1 {
-				viewHeatmapMonthly(st, data, cur, rate)
-				return
-			}
-			viewHeatmapWeeks(st, data, cur, rate)
 		})
 	})
 }

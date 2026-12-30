@@ -60,7 +60,7 @@ func buildTrendSeries(buckets []gateway.UsageBucket, metric int, currency string
 	return list, func(v float64) string { return formatMoney(int64(v), currency, cnyRate) }
 }
 
-func viewTrendCard(ts *theme.ThemeState, st *State, data *gateway.UsageSummaryResponse) {
+func viewTrendCard(ts *theme.ThemeState, st *State) {
 	ui.Column().Style(
 		s.ColumnSpan(3),
 		s.Width(s.Fill),
@@ -75,12 +75,14 @@ func viewTrendCard(ts *theme.ThemeState, st *State, data *gateway.UsageSummaryRe
 		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(theme.Space2)).Children(func() {
 			ui.Text(locales.UsageTrendTitle()).Style(theme.Text(theme.TextLG), s.FontWeight(theme.WeightSemibold))
 			ui.Spacer()
-			ui.DynamicOn(st.ChartMetric.Get, func(metric int) {
-				series, _ := buildTrendSeries(data.Series, metric, st.Currency.Peek(), st.CnyRate.Peek())
-				ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-					for _, item := range series {
-						viewLegendDot(item.color, item.label)
-					}
+			viewOnData(st, func(data *gateway.UsageSummaryResponse) {
+				ui.DynamicOn(st.ChartMetric.Get, func(metric int) {
+					series, _ := buildTrendSeries(data.Series, metric, st.Currency.Peek(), st.CnyRate.Peek())
+					ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
+						for _, item := range series {
+							viewLegendDot(item.color, item.label)
+						}
+					})
 				})
 			})
 			viewOptions(st.ChartKind, "usage-chart-kind", []segOption{
@@ -93,15 +95,17 @@ func viewTrendCard(ts *theme.ThemeState, st *State, data *gateway.UsageSummaryRe
 			}, theme.ControlMD, theme.TextSM)
 		})
 
-		ui.DynamicOn(func() trendPlotKey {
-			return trendPlotKey{
-				kind:     st.ChartKind.Get(),
-				metric:   st.ChartMetric.Get(),
-				currency: st.Currency.Get(),
-				cnyRate:  st.CnyRate.Get(),
-			}
-		}, func(k trendPlotKey) {
-			viewTrendPlot(ts, st, data, k.kind, k.metric, k.currency, k.cnyRate)
+		viewOnData(st, func(data *gateway.UsageSummaryResponse) {
+			ui.DynamicOn(func() trendPlotKey {
+				return trendPlotKey{
+					kind:     st.ChartKind.Get(),
+					metric:   st.ChartMetric.Get(),
+					currency: st.Currency.Get(),
+					cnyRate:  st.CnyRate.Get(),
+				}
+			}, func(k trendPlotKey) {
+				viewTrendPlot(ts, st, data, k.kind, k.metric, k.currency, k.cnyRate)
+			})
 		})
 	})
 }
