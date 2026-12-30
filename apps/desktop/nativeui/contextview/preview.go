@@ -192,39 +192,9 @@ func viewPreviewSplit(st *State, listOpen *ui.Signal[bool], rail, main func()) {
 func viewPreviewTopBar(ts *theme.ThemeState, st *State, filter *ui.Signal[string], order *ui.Signal[int], onRefresh func()) {
 	size := func(px float32) func() float32 { return func() float32 { return ts.FontPx(px) } }
 	kit.DialogHeader("context-preview-close", func() { st.Preview.Set("") }, func() {
-		ui.Row().Style(
-			s.Grow(1),
-			s.MinWidth(160),
-			s.MaxWidth(420),
-			s.Padding(theme.Space1, theme.Space3),
-			s.Gap(theme.Space2),
-			s.Radius(theme.RadiusSM),
-			s.Background(theme.SurfaceCard),
-			s.BorderWidth(1),
-			s.BorderColor(s.Palette.Border),
-			s.Align(s.Center),
-		).Children(func() {
-			theme.StaticIcon("search", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
-			kit.TextInput(filter).
-				Placeholder(locales.ContextPreviewSearchPlaceholder()).
-				Key("context-preview-search").
-				Label(locales.ContextPreviewSearchLabel()).
-				Style(
-					s.Grow(1),
-					s.MinWidth(0),
-					s.BorderWidth(0),
-					s.BorderColor(s.Transparent),
-					s.Background(s.Transparent),
-					s.Padding(theme.SpaceHalf, 0),
-					s.FontSize(size(theme.TextMD)),
-				)
-			ui.Show(func() bool { return strings.TrimSpace(filter.Get()) != "" }, func() {
-				clearBtn := ui.ButtonBase().Key("context-preview-search-clear").Label(locales.CommonClearSearch()).
-					Style(s.Width(20), s.Height(20), s.Radius(theme.RadiusLG), s.Justify(s.Center), s.Align(s.Center), s.Hover(s.Background(theme.HoverBg)))
-				clearBtn.Children(func() { theme.MutedGlyphFor(clearBtn, "x", theme.IconLG) })
-				clearBtn.OnClick(func() { filter.Set("") })
-			})
-		})
+		kit.SearchField(filter, locales.ContextPreviewSearchPlaceholder(), "context-preview-search").
+			Label(locales.ContextPreviewSearchLabel()).
+			Style(s.Width(ctxPreviewListW - theme.Space4 - theme.ScrollTrack))
 		ui.Show(func() bool { return order.Get() == previewChanges }, func() {
 			ui.Text(func() string { return previewReasons(st.UsageSig.Get()) }).
 				Style(s.FontSize(size(theme.TextMD)), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))

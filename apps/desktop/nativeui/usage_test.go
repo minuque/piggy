@@ -87,10 +87,6 @@ func TestUsageOpensWithoutAnyRecords(t *testing.T) {
 	wb, tt := newUsageWorkbench(t, &usageClient{})
 	wb.usage.OpenDialog()
 	waitUsage(t, tt, "用量空状态", func() bool { return tt.HasText(locales.UsageEmptyTitle()) })
-	if err := tt.Click(locales.UsagePricingTitle()); err != nil {
-		t.Fatal(err)
-	}
-	waitUsage(t, tt, "定价空状态", func() bool { return tt.HasText(locales.UsagePricingEmpty()) })
 }
 
 func TestUsageViewPersistsAcrossRestarts(t *testing.T) {

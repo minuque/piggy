@@ -1,6 +1,6 @@
 export type UsageRange = "today" | "7d" | "30d" | "90d" | "all"
 export type UsageCostMode = "dual" | "actual" | "calculate"
-export type UsageCostSource = "actual" | "subscription_equiv" | "local_free" | "unpriced"
+export type UsageCostSource = "actual" | "subscription_equiv" | "local_free"
 export type UsageOutcome = "answered" | "failed" | "canceled"
 export type UsageCurrency = "USD" | "CNY"
 
@@ -14,14 +14,6 @@ export interface UsageProviderSignal {
   timestamp: number
 }
 
-export interface UsageModelPriceOverride {
-  input: number
-  output: number
-  cacheRead?: number
-  cacheWrite?: number
-  free?: boolean
-}
-
 export interface UsageBalanceConfig {
   url: string
   path: string
@@ -33,9 +25,7 @@ export interface UsageBalanceConfig {
 export interface UsageSettingsView {
   currency: UsageCurrency
   cnyRate: number
-  models: Record<string, UsageModelPriceOverride>
   balanceConfigs: Record<string, UsageBalanceConfig>
-  modelsDevUpdatedAt?: number
 }
 
 export interface UsageQuotaWindow {
@@ -94,7 +84,6 @@ export interface UsageTotals {
   cacheKnownReadTokens: number
   billedMicroUsd: number
   equivMicroUsd: number
-  unpricedRequests: number
   medianTps?: number
 }
 
@@ -175,8 +164,6 @@ export interface UsageSummaryResponse {
   costMode: UsageCostMode
   currency: UsageCurrency
   cnyRate: number
-  priceOverrides: Record<string, UsageModelPriceOverride>
-  modelsDevUpdatedAt?: number
   totals: UsageTotals
   series: UsageBucket[]
   heatmap: UsageHeatDay[]
@@ -186,5 +173,4 @@ export interface UsageSummaryResponse {
   topSessions: UsageSessionRow[]
   projects: UsageFilterOption[]
   providers: UsageFilterOption[]
-  unpricedModels: string[]
 }

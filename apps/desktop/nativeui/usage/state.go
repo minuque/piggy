@@ -18,7 +18,6 @@ const quotasCooldownMs = 60_000
 
 type State struct {
 	Open             *ui.Signal[bool]
-	PricingOpen      *ui.Signal[bool]
 	Range            *ui.Signal[string]
 	Project          *ui.Signal[string]
 	Provider         *ui.Signal[string]
@@ -38,9 +37,6 @@ type State struct {
 	QuotaRefreshing  *ui.Signal[map[string]bool]
 	QuotaShowLeft    *ui.Signal[bool]
 	QuotaErrExpanded *ui.Signal[bool]
-	PricingBusy      *ui.Signal[bool]
-	PricingError     *ui.Signal[string]
-	SelectedPriceKey *ui.Signal[string]
 	SelectedBucket   *ui.Signal[int]
 	HoveredHeat      *ui.Signal[int]
 	reqSeq           int
@@ -57,7 +53,6 @@ type State struct {
 func NewState() *State {
 	return &State{
 		Open:             ui.NewSignal(false),
-		PricingOpen:      ui.NewSignal(false),
 		Range:            ui.NewSignal("30d"),
 		Project:          ui.NewSignal(""),
 		Provider:         ui.NewSignal(""),
@@ -77,9 +72,6 @@ func NewState() *State {
 		QuotaRefreshing:  ui.NewSignalFunc(map[string]bool{}, maps.Equal[map[string]bool]),
 		QuotaShowLeft:    ui.NewSignal(false),
 		QuotaErrExpanded: ui.NewSignal(false),
-		PricingBusy:      ui.NewSignal(false),
-		PricingError:     ui.NewSignal(""),
-		SelectedPriceKey: ui.NewSignal(""),
 		SelectedBucket:   ui.NewSignal(-1),
 		HoveredHeat:      ui.NewSignal(-1),
 	}
@@ -90,7 +82,6 @@ func (st *State) OpenDialog() {
 }
 
 func (st *State) CloseDialog() {
-	st.PricingOpen.Set(false)
 	st.Open.Set(false)
 }
 
@@ -100,14 +91,6 @@ func (st *State) Toggle() {
 		return
 	}
 	st.OpenDialog()
-}
-
-func (st *State) OpenPricingDialog(modelKey string) {
-	if modelKey != "" {
-		st.SelectedPriceKey.Set(modelKey)
-	}
-	st.PricingError.Set("")
-	st.PricingOpen.Set(true)
 }
 
 func (st *State) HasActiveFilter() bool {
@@ -322,74 +305,6 @@ func (st *State) SetCurrency(hub *session.Hub, cur string) {
 			}
 			if resp.CnyRate > 0 {
 				st.CnyRate.Set(resp.CnyRate)
-			}
-		})
-	}()
-}
-
-func (st *State) SaveModelPrice(hub *session.Hub, modelKey string, price *gateway.UsageModelPriceOverride, onDone func(bool)) {
-	if hub == nil || hub.Client == nil || modelKey == "" {
-		if onDone != nil {
-			onDone(false)
-		}
-		return
-	}
-	st.PricingBusy.Set(true)
-	st.PricingError.Set("")
-	client := hub.Client
-	body := map[string]any{
-		"modelKey": modelKey,
-		"price":    price,
-	}
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-		defer cancel()
-		err := client.DoJSON(ctx, http.MethodPut, "/api/v1/platform/usage/pricing", body, nil)
-		hub.RunUI(func() {
-			st.PricingBusy.Set(false)
-			if err != nil {
-				st.PricingError.Set(err.Error())
-				if onDone != nil {
-					onDone(false)
-				}
-				return
-			}
-			st.PricingError.Set("")
-			st.Load(hub)
-			if onDone != nil {
-				onDone(true)
-			}
-		})
-	}()
-}
-
-func (st *State) RefreshPricingCatalog(hub *session.Hub, onDone func(bool)) {
-	if hub == nil || hub.Client == nil {
-		if onDone != nil {
-			onDone(false)
-		}
-		return
-	}
-	st.PricingBusy.Set(true)
-	st.PricingError.Set("")
-	client := hub.Client
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-		defer cancel()
-		err := client.DoJSON(ctx, http.MethodPost, "/api/v1/platform/usage/pricing/refresh", nil, nil)
-		hub.RunUI(func() {
-			st.PricingBusy.Set(false)
-			if err != nil {
-				st.PricingError.Set(err.Error())
-				if onDone != nil {
-					onDone(false)
-				}
-				return
-			}
-			st.PricingError.Set("")
-			st.Load(hub)
-			if onDone != nil {
-				onDone(true)
 			}
 		})
 	}()

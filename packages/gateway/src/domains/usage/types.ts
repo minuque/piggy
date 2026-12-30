@@ -1,9 +1,4 @@
-import type {
-  UsageCostSource,
-  UsageCurrency,
-  UsageModelPriceOverride,
-  UsageOutcome,
-} from "@piggy/protocol"
+import type { UsageCostSource, UsageCurrency, UsageOutcome } from "@piggy/protocol"
 
 export interface ScannedFileRow {
   path: string
@@ -84,7 +79,6 @@ export interface ModelPrice {
   output: number
   cacheRead: number
   cacheWrite: number
-  free?: boolean
   tiers?: PriceTier[]
 }
 
@@ -93,7 +87,6 @@ export type AuthKind = "oauth" | "api_key" | "local"
 export interface ModelRate {
   authKind: AuthKind
   free: boolean
-  fixed: boolean
   price?: ModelPrice
 }
 
@@ -101,12 +94,8 @@ export interface PricingCatalog {
   stamp: string
   currency: UsageCurrency
   cnyRate: number
-  overrides: Record<string, UsageModelPriceOverride>
-  modelsDevUpdatedAt?: number
   authKinds: Map<string, AuthKind>
-  overridePrices: Map<string, ModelPrice>
   modelsJsonPrices: Map<string, ModelPrice>
-  modelsDevPrices: Map<string, ModelPrice>
   builtinPrices: Map<string, ModelPrice>
 }
 

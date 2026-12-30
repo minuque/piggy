@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"maps"
 	"net/http"
 	"net/url"
 	"slices"
@@ -13,20 +12,11 @@ import (
 
 func (c *labClient) ensureUsageSettingsLocked() *gateway.UsageSettingsView {
 	if c.usageSettings == nil {
-		updated := time.Now().Add(-3 * time.Hour).UnixMilli()
 		c.usageSettings = &gateway.UsageSettingsView{
-			Currency: "USD",
-			CnyRate:  7.25,
-			Models: map[string]gateway.UsageModelPriceOverride{
-				"openai/gpt-5.2":     {Input: 3.5, Output: 14, CacheRead: 0.35},
-				"local/ollama-embed": {Free: true},
-			},
-			BalanceConfigs:     map[string]gateway.UsageBalanceConfig{},
-			ModelsDevUpdatedAt: &updated,
+			Currency:       "USD",
+			CnyRate:        7.25,
+			BalanceConfigs: map[string]gateway.UsageBalanceConfig{},
 		}
-	}
-	if c.usageSettings.Models == nil {
-		c.usageSettings.Models = map[string]gateway.UsageModelPriceOverride{}
 	}
 	if c.usageSettings.BalanceConfigs == nil {
 		c.usageSettings.BalanceConfigs = map[string]gateway.UsageBalanceConfig{}
@@ -167,36 +157,6 @@ func (c *labClient) usageRoute(method, route, rawPath string, body any, out any)
 			return true, nil
 		}
 		return true, roundTrip(settings, out)
-	case "/api/v1/platform/usage/pricing":
-		if method != http.MethodPut {
-			return true, nil
-		}
-		settings := c.ensureUsageSettingsLocked()
-		var payload struct {
-			ModelKey string                           `json:"modelKey"`
-			Price    *gateway.UsageModelPriceOverride `json:"price"`
-		}
-		if err := roundTrip(body, &payload); err != nil {
-			return true, err
-		}
-		if payload.ModelKey != "" {
-			if payload.Price == nil {
-				delete(settings.Models, payload.ModelKey)
-			} else {
-				settings.Models[payload.ModelKey] = *payload.Price
-			}
-			c.usageRev++
-		}
-		return true, nil
-	case "/api/v1/platform/usage/pricing/refresh":
-		if method != http.MethodPost {
-			return true, nil
-		}
-		settings := c.ensureUsageSettingsLocked()
-		now := time.Now().UnixMilli()
-		settings.ModelsDevUpdatedAt = &now
-		c.usageRev++
-		return true, nil
 	default:
 		return false, nil
 	}
@@ -216,16 +176,13 @@ func (c *labClient) usageSummary(rawPath string) gateway.UsageSummaryResponse {
 	if costMode == "" {
 		costMode = "dual"
 	}
-	overrides := maps.Clone(settings.Models)
 	resp := gateway.UsageSummaryResponse{
-		Stamp:              fmt.Sprintf("designlab-v%d", c.usageRev+1),
-		Range:              rangeKey,
-		BucketUnit:         "day",
-		CostMode:           costMode,
-		Currency:           settings.Currency,
-		CnyRate:            settings.CnyRate,
-		PriceOverrides:     overrides,
-		ModelsDevUpdatedAt: settings.ModelsDevUpdatedAt,
+		Stamp:      fmt.Sprintf("designlab-v%d", c.usageRev+1),
+		Range:      rangeKey,
+		BucketUnit: "day",
+		CostMode:   costMode,
+		Currency:   settings.Currency,
+		CnyRate:    settings.CnyRate,
 		Projects: []gateway.UsageFilterOption{
 			{Value: labCwdMain, Label: "piggy"},
 			{Value: labCwdOther, Label: "piggy-mygo"},
@@ -509,11 +466,6 @@ func (c *labClient) usageSummary(rawPath string) gateway.UsageSummaryResponse {
 		resp.TopSessions = slices.DeleteFunc(resp.TopSessions, func(r gateway.UsageSessionRow) bool {
 			return r.PrimaryProvider != provider
 		})
-	}
-	if provider == "" || provider == "local" {
-		if _, priced := settings.Models["local/qwen3-coder"]; !priced {
-			resp.UnpricedModels = []string{"local/qwen3-coder"}
-		}
 	}
 	return resp
 }

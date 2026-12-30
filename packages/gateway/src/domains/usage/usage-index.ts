@@ -9,7 +9,6 @@ export const COST_SOURCES = [
   "actual",
   "subscription_equiv",
   "local_free",
-  "unpriced",
 ] as const satisfies UsageCostSource[]
 
 const MIN_TPS_TOKENS = 100

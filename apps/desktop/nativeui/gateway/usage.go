@@ -21,7 +21,6 @@ type UsageTotals struct {
 	CacheKnownReadTokens   int64 `json:"cacheKnownReadTokens"`
 	BilledMicroUsd         int64 `json:"billedMicroUsd"`
 	EquivMicroUsd          int64 `json:"equivMicroUsd"`
-	UnpricedRequests       int   `json:"unpricedRequests"`
 	MedianTps              *int  `json:"medianTps,omitempty"`
 }
 
@@ -95,14 +94,6 @@ type UsageFilterOption struct {
 	Label string `json:"label"`
 }
 
-type UsageModelPriceOverride struct {
-	Input      float64 `json:"input"`
-	Output     float64 `json:"output"`
-	CacheRead  float64 `json:"cacheRead,omitempty"`
-	CacheWrite float64 `json:"cacheWrite,omitempty"`
-	Free       bool    `json:"free,omitempty"`
-}
-
 type UsageBalanceConfig struct {
 	URL          string `json:"url"`
 	Path         string `json:"path"`
@@ -112,11 +103,9 @@ type UsageBalanceConfig struct {
 }
 
 type UsageSettingsView struct {
-	Currency           string                             `json:"currency"`
-	CnyRate            float64                            `json:"cnyRate"`
-	Models             map[string]UsageModelPriceOverride `json:"models"`
-	BalanceConfigs     map[string]UsageBalanceConfig      `json:"balanceConfigs"`
-	ModelsDevUpdatedAt *int64                             `json:"modelsDevUpdatedAt,omitempty"`
+	Currency       string                        `json:"currency"`
+	CnyRate        float64                       `json:"cnyRate"`
+	BalanceConfigs map[string]UsageBalanceConfig `json:"balanceConfigs"`
 }
 
 type UsageQuotaWindow struct {
@@ -155,24 +144,21 @@ type UsageQuotasResponse struct {
 }
 
 type UsageSummaryResponse struct {
-	Stamp              string                             `json:"stamp"`
-	Range              string                             `json:"range"`
-	BucketUnit         string                             `json:"bucketUnit"`
-	CostMode           string                             `json:"costMode"`
-	Currency           string                             `json:"currency"`
-	CnyRate            float64                            `json:"cnyRate"`
-	PriceOverrides     map[string]UsageModelPriceOverride `json:"priceOverrides,omitempty"`
-	ModelsDevUpdatedAt *int64                             `json:"modelsDevUpdatedAt,omitempty"`
-	Totals             UsageTotals                        `json:"totals"`
-	Series             []UsageBucket                      `json:"series"`
-	Heatmap            []UsageHeatDay                     `json:"heatmap"`
-	ByModel            []UsageGroupRow                    `json:"byModel"`
-	ByProject          []UsageGroupRow                    `json:"byProject"`
-	ByProvider         []UsageGroupRow                    `json:"byProvider"`
-	TopSessions        []UsageSessionRow                  `json:"topSessions"`
-	Projects           []UsageFilterOption                `json:"projects"`
-	Providers          []UsageFilterOption                `json:"providers"`
-	UnpricedModels     []string                           `json:"unpricedModels"`
+	Stamp       string              `json:"stamp"`
+	Range       string              `json:"range"`
+	BucketUnit  string              `json:"bucketUnit"`
+	CostMode    string              `json:"costMode"`
+	Currency    string              `json:"currency"`
+	CnyRate     float64             `json:"cnyRate"`
+	Totals      UsageTotals         `json:"totals"`
+	Series      []UsageBucket       `json:"series"`
+	Heatmap     []UsageHeatDay      `json:"heatmap"`
+	ByModel     []UsageGroupRow     `json:"byModel"`
+	ByProject   []UsageGroupRow     `json:"byProject"`
+	ByProvider  []UsageGroupRow     `json:"byProvider"`
+	TopSessions []UsageSessionRow   `json:"topSessions"`
+	Projects    []UsageFilterOption `json:"projects"`
+	Providers   []UsageFilterOption `json:"providers"`
 }
 
 type UserUsageView struct {

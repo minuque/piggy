@@ -1,4 +1,4 @@
-import type { UsageBalanceConfig, UsageCurrency, UsageModelPriceOverride } from "@piggy/protocol"
+import type { UsageBalanceConfig, UsageCurrency } from "@piggy/protocol"
 import { piggyHomeFile, writeJsonAtomic } from "../../infra/piggy-file.js"
 import { FileMemo } from "./file-memo.js"
 
@@ -8,7 +8,6 @@ export const DEFAULT_CNY_RATE = 7.25
 export interface UsagePricingData {
   currency: UsageCurrency
   cnyRate: number
-  models: Record<string, UsageModelPriceOverride>
   balanceConfigs: Record<string, UsageBalanceConfig>
 }
 
@@ -31,7 +30,6 @@ function emptyPricingData(): UsagePricingData {
   return {
     currency: DEFAULT_USAGE_CURRENCY,
     cnyRate: DEFAULT_CNY_RATE,
-    models: {},
     balanceConfigs: {},
   }
 }
@@ -54,47 +52,6 @@ export function validateCnyRate(raw: unknown): number {
     throw new UsageValidationError("cnyRate must be a positive finite number")
   }
   return raw
-}
-
-function nonNegativeFinite(raw: unknown, field: string): number {
-  if (typeof raw !== "number" || !Number.isFinite(raw) || raw < 0) {
-    throw new UsageValidationError(`${field} must be a non-negative finite number`)
-  }
-  return raw
-}
-
-export function validatePriceOverride(raw: unknown): UsageModelPriceOverride {
-  if (!isRecord(raw)) throw new UsageValidationError("price must be an object")
-  if (raw.free !== undefined && typeof raw.free !== "boolean") {
-    throw new UsageValidationError("price.free must be a boolean")
-  }
-
-  const free = raw.free === true
-
-  if (free) {
-    const input = raw.input === undefined ? 0 : nonNegativeFinite(raw.input, "price.input")
-    const output = raw.output === undefined ? 0 : nonNegativeFinite(raw.output, "price.output")
-    const result: UsageModelPriceOverride = { input, output, free: true }
-    if (raw.cacheRead !== undefined) {
-      result.cacheRead = nonNegativeFinite(raw.cacheRead, "price.cacheRead")
-    }
-    if (raw.cacheWrite !== undefined) {
-      result.cacheWrite = nonNegativeFinite(raw.cacheWrite, "price.cacheWrite")
-    }
-    return result
-  }
-
-  const input = nonNegativeFinite(raw.input, "price.input")
-  const output = nonNegativeFinite(raw.output, "price.output")
-  const result: UsageModelPriceOverride = { input, output }
-  if (raw.cacheRead !== undefined) {
-    result.cacheRead = nonNegativeFinite(raw.cacheRead, "price.cacheRead")
-  }
-  if (raw.cacheWrite !== undefined) {
-    result.cacheWrite = nonNegativeFinite(raw.cacheWrite, "price.cacheWrite")
-  }
-  if (raw.free === false) result.free = false
-  return result
 }
 
 export function validateBalanceConfig(raw: unknown): UsageBalanceConfig {
@@ -158,15 +115,6 @@ function parsePersistedData(raw: unknown): UsagePricingData {
     if (raw.cnyRate !== undefined) cnyRate = validateCnyRate(raw.cnyRate)
   } catch {}
 
-  const models: Record<string, UsageModelPriceOverride> = {}
-  if (isRecord(raw.models)) {
-    for (const [key, value] of Object.entries(raw.models)) {
-      try {
-        models[normalizePricingKey(key)] = validatePriceOverride(value)
-      } catch {}
-    }
-  }
-
   const balanceConfigs: Record<string, UsageBalanceConfig> = {}
   if (isRecord(raw.balanceConfigs)) {
     for (const [key, value] of Object.entries(raw.balanceConfigs)) {
@@ -176,7 +124,7 @@ function parsePersistedData(raw: unknown): UsagePricingData {
     }
   }
 
-  return { currency, cnyRate, models, balanceConfigs }
+  return { currency, cnyRate, balanceConfigs }
 }
 
 function parsePricingFile(text: string | undefined): UsagePricingData {
@@ -202,32 +150,12 @@ export class PricingStore {
     return this.file.read(this.path).stamp
   }
 
-  async setModelPrice(modelKey: string, price: unknown): Promise<UsagePricingData> {
-    const key = normalizePricingKey(modelKey, "modelKey")
-    const current = this.read()
-    const nextModels = { ...current.models }
-
-    if (price === null) {
-      delete nextModels[key]
-    } else {
-      nextModels[key] = validatePriceOverride(price)
-    }
-
-    const next: UsagePricingData = {
-      ...current,
-      models: nextModels,
-    }
-    await writeJsonAtomic(this.path, next)
-    return next
-  }
-
   async patchSettings(patch: unknown): Promise<UsagePricingData> {
     if (!isRecord(patch)) throw new UsageValidationError("body must be an object")
     const current = this.read()
     const next: UsagePricingData = {
       currency: patch.currency === undefined ? current.currency : validateCurrency(patch.currency),
       cnyRate: patch.cnyRate === undefined ? current.cnyRate : validateCnyRate(patch.cnyRate),
-      models: { ...current.models },
       balanceConfigs: { ...current.balanceConfigs },
     }
 

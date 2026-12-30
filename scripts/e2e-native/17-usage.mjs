@@ -156,7 +156,7 @@ export async function runUsageScenario(binPath) {
       })
       mgr.appendMessage({
         role: "assistant",
-        content: [{ type: "text", text: "未计价模型回复" }],
+        content: [{ type: "text", text: "无价格模型回复" }],
         api: "faux",
         provider: "custom-relay",
         model: "mystery-model",
@@ -211,16 +211,6 @@ export async function runUsageScenario(binPath) {
         await app.waitForText("剩余 8%")
         await app.clickText("已用")
 
-        await app.waitForKey("usage-open-pricing")
-        await app.pressKey("usage-open-pricing")
-        await app.waitForKey("usage-pricing-dialog")
-        await app.waitForText("custom-relay/mystery-model")
-        await app.pressKey("usage-price-free")
-        await app.pressKey("usage-pricing-save")
-        await app.pressKey("usage-pricing-close")
-        await app.waitForNoKey("usage-pricing-dialog")
-        await app.waitForNoKey("usage-open-pricing")
-
         await app.clickText("柱状")
         await app.clickText("折线")
 
@@ -252,7 +242,10 @@ export async function runUsageScenario(binPath) {
         const data = await res.json()
         assert.equal(data.totals.requests, 4)
         assert.equal(data.totals.totalTokens, 7000)
-        assert.equal(data.unpricedModels.length, 0)
+        assert.equal(
+          data.byModel.find((row) => row.label === "mystery-model").costSource,
+          "local_free",
+        )
         assert.deepEqual(
           data.byProject.map((row) => row.totalTokens).sort((a, b) => a - b),
           [1800, 5200],

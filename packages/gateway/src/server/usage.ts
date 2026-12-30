@@ -1,5 +1,5 @@
 import type { UsageService } from "../domains/usage/index.js"
-import { HttpError, type HttpDeps, type HttpRouteTable } from "./router.js"
+import type { HttpDeps, HttpRouteTable } from "./router.js"
 
 export type UsageRequestDeps = HttpDeps & {
   usage: UsageService
@@ -25,16 +25,6 @@ export const usageRoutes = {
 
   "GET /api/v1/platform/usage/settings": async ({ deps }) => deps.usage.getSettings(),
 
-  "PUT /api/v1/platform/usage/pricing": async (ctx) => {
-    const payload = await ctx.json()
-    const modelKey = typeof payload.modelKey === "string" ? payload.modelKey : ""
-    if (!modelKey.trim()) throw new HttpError(400, "INVALID_REQUEST", "modelKey is required")
-    if (!("price" in payload)) throw new HttpError(400, "INVALID_REQUEST", "price is required")
-    return ctx.deps.usage.setModelPrice(modelKey, payload.price)
-  },
-
   "PATCH /api/v1/platform/usage/settings": async (ctx) =>
     ctx.deps.usage.patchSettings(await ctx.json()),
-
-  "POST /api/v1/platform/usage/pricing/refresh": async ({ deps }) => deps.usage.refreshPricing(),
 } satisfies HttpRouteTable<UsageRequestDeps>

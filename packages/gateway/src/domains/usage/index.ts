@@ -15,14 +15,7 @@ export {
   usagePricingFile,
   UsageValidationError,
 } from "./pricing-store.js"
-export {
-  BUILTIN_FALLBACK_PRICES,
-  loadModelsDevCache,
-  MODELS_DEV_URL,
-  modelsDevCacheFile,
-  parseModelsDevPayload,
-  refreshModelsDevCatalog,
-} from "./models-dev.js"
+export { BUILTIN_FALLBACK_PRICES } from "./fallback-prices.js"
 export { evalBalanceExpr } from "./balance-expr.js"
 export {
   BALANCE_QUOTA_TTL_MS,

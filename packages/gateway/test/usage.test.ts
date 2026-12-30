@@ -363,7 +363,7 @@ describe("UsageService", () => {
     expect(summary.totals.billedMicroUsd).toBe(21_000)
   })
 
-  it("applies dual-track billing for oauth, api key, local_free, unpriced and models.json overrides", async () => {
+  it("applies dual-track billing for oauth, api key, local_free, unknown models and models.json overrides", async () => {
     const { sessionDir, agentDir } = await setup()
     const t = dayTimestamp(0, 12, 0)
 
@@ -442,7 +442,7 @@ describe("UsageService", () => {
         },
         {
           type: "message",
-          id: "e-unpriced",
+          id: "e-unknown",
           message: {
             role: "assistant",
             provider: "mystery",
@@ -458,8 +458,8 @@ describe("UsageService", () => {
     const summary = await svc.query({ range: "7d" })
     expect(summary.totals.equivMicroUsd).toBe(4_040_000)
     expect(summary.totals.billedMicroUsd).toBe(8_000_000)
-    expect(summary.totals.unpricedRequests).toBe(1)
-    expect(summary.unpricedModels).toEqual(["mystery/unknown-llm"])
+    const unknownRow = summary.byProvider.find((row) => row.key === "mystery")
+    expect(unknownRow).toMatchObject({ costSource: "local_free", billedMicroUsd: 0 })
 
     const localRow = summary.byProvider.find((row) => row.key === "ollama")
     expect(localRow?.costSource).toBe("local_free")

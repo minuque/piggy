@@ -41,6 +41,8 @@ const (
 	paletteRowHeight = 50
 	paletteRows      = 7
 
+	paletteWidth = 560
+
 	paletteListHeight = paletteRowHeight*paletteRows + theme.SpaceHalf*(paletteRows-1) + theme.Space1*2
 )
 
@@ -51,7 +53,7 @@ func CommandPalette(s *PaletteState, opts PaletteOptions, items func() []Palette
 		}
 	})
 	Dialog(s.Open, DialogMedium, func(panel ui.Element) {
-		panel.Key("command-palette").Label(opts.Label).Style(style.Height(style.Auto), style.Background(theme.SurfaceCard))
+		panel.Key("command-palette").Label(opts.Label).Style(style.Width(paletteWidth), style.Height(style.Auto), style.Background(theme.SurfaceCard))
 		viewPalette(s, opts, items, choose)
 	})
 }

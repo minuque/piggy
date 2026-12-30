@@ -130,9 +130,14 @@ it("reprices only what a price change affects", async () => {
     )
 
   const original = await costs()
-  await service.setModelPrice("openai/gpt-5", { input: 100, output: 0 })
+  const modelsJson = join(root, "agent", "models.json")
+  const cost = { input: 100, output: 0, cacheRead: 0, cacheWrite: 0 }
+  writeFileSync(
+    modelsJson,
+    JSON.stringify({ providers: { openai: { models: [{ id: "gpt-5", cost }] } } }),
+  )
   expect(await costs()).toEqual({ ...original, "gpt-5": 200_000 })
-  await service.setModelPrice("openai/gpt-5", null)
+  rmSync(modelsJson)
   expect(await costs()).toEqual(original)
   service.close()
 
@@ -171,18 +176,44 @@ it("lets other work run during a scan and recovers after being closed midway", a
   expect(second.stamp.split("|").slice(0, 2)).toEqual(first.stamp.split("|").slice(0, 2))
 })
 
-it("remembers a rewritten price file even when its size is unchanged", async () => {
+it("remembers a rewritten settings file even when its size is unchanged", async () => {
   const { root, open } = await setup()
   const service = open()
-  await service.setModelPrice("openai/gpt-5", { input: 1, output: 1 })
+  await service.patchSettings({ cnyRate: 1 })
   const path = join(root, "home", "usage-pricing.json")
-  expect(service.getSettings().models["openai/gpt-5"]?.input).toBe(1)
+  expect(service.getSettings().cnyRate).toBe(1)
 
   for (const next of [2, 3, 4, 5, 6, 7, 8, 9]) {
-    const raw = readFileSync(path, "utf8").replace(/"input": \d/, `"input": ${next}`)
+    const raw = readFileSync(path, "utf8").replace(/"cnyRate": \d/, `"cnyRate": ${next}`)
     writeFileSync(path, raw)
-    expect(service.getSettings().models["openai/gpt-5"]?.input).toBe(next)
+    expect(service.getSettings().cnyRate).toBe(next)
   }
+})
+
+it("turns rows an older version left unpriced into free ones without rescanning", async () => {
+  const { root, sessionDir, open } = await setup()
+  writeFileSync(join(sessionDir, "a.jsonl"), lines([header("a"), reply("a1", 0, "no-such-model")]))
+  const first = open()
+  await first.query({ range: "all" })
+  first.close()
+
+  const db = new DatabaseSync(join(root, "home", "usage.sqlite"))
+  db.exec(
+    "UPDATE usage_events SET cost_source = 'unpriced', billed_micro_usd = NULL, equiv_micro_usd = NULL",
+  )
+  const saved = db.prepare("SELECT value FROM usage_meta WHERE key = 'pricing_rates'").get()
+  const older = String(saved?.value)
+    .replaceAll("v3|", "v2|")
+    .replaceAll('\\"free\\":false', '\\"free\\":false,\\"fixed\\":false')
+  db.prepare("UPDATE usage_meta SET value = ? WHERE key = 'pricing_rates'").run(older)
+  db.prepare("UPDATE usage_meta SET value = ? WHERE key = 'pricing_stamp'").run(
+    JSON.parse(older).stamp,
+  )
+  db.close()
+
+  const { totals, byModel } = await open().query({ range: "all" })
+  expect(totals).toMatchObject({ requests: 1, billedMicroUsd: 0 })
+  expect(byModel[0]?.costSource).toBe("local_free")
 })
 
 it("无项目会话的用量合成一项，不按各自的目录拆成很多项目", async () => {

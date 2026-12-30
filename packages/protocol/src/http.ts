@@ -54,7 +54,6 @@ import type { UserPreferences, UserPreferencesPatch } from "./preferences.js"
 import type {
   UsageBalanceConfig,
   UsageCurrency,
-  UsageModelPriceOverride,
   UsageQuotasResponse,
   UsageSettingsView,
   UsageSummaryResponse,
@@ -451,10 +450,6 @@ export interface PlatformHttpRoutes {
   "GET /api/v1/platform/usage/settings": {
     response: UsageSettingsView
   }
-  "PUT /api/v1/platform/usage/pricing": {
-    body: { modelKey: string; price: UsageModelPriceOverride | null }
-    response: UsageSettingsView
-  }
   "PATCH /api/v1/platform/usage/settings": {
     body: {
       currency?: UsageCurrency
@@ -462,9 +457,6 @@ export interface PlatformHttpRoutes {
       balanceConfigs?: Record<string, UsageBalanceConfig | null>
     }
     response: UsageSettingsView
-  }
-  "POST /api/v1/platform/usage/pricing/refresh": {
-    response: { ok: true; updatedAt: number; modelCount: number }
   }
 }
 

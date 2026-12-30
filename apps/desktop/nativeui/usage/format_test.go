@@ -222,21 +222,6 @@ func TestLowQuotaWarning(t *testing.T) {
 	}
 }
 
-func TestParseRateInput(t *testing.T) {
-	if v, ok := parseRateInput(""); !ok || v != 0 {
-		t.Fatalf("empty got (%v, %v)", v, ok)
-	}
-	if v, ok := parseRateInput("3.75"); !ok || v != 3.75 {
-		t.Fatalf("3.75 got (%v, %v)", v, ok)
-	}
-	if _, ok := parseRateInput("-1"); ok {
-		t.Fatalf("negative should fail")
-	}
-	if _, ok := parseRateInput("abc"); ok {
-		t.Fatalf("non-numeric should fail")
-	}
-}
-
 func containsAll(s string, subs ...string) bool {
 	for _, sub := range subs {
 		found := false

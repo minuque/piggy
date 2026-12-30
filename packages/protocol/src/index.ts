@@ -557,7 +557,6 @@ export {
   type UsageFilterOption,
   type UsageGroupRow,
   type UsageHeatDay,
-  type UsageModelPriceOverride,
   type UsageOutcome,
   type UsageProviderQuota,
   type UsageProviderSignal,

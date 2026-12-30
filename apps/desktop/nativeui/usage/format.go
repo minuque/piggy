@@ -159,13 +159,6 @@ func formatBalance(b *gateway.UsageBalanceView) string {
 	return body
 }
 
-func formatPriceRate(v float64) string {
-	if v == 0 {
-		return "0"
-	}
-	return strconv.FormatFloat(v, 'f', -1, 64)
-}
-
 func formatInt64Comma(n int64) string {
 	if n < 0 {
 		return "-" + formatInt64Comma(-n)
@@ -394,8 +387,6 @@ func sourceChip(source string) (label string, fg, bg s.Color, ok bool) {
 		return locales.UsageSourceEquiv(), theme.Cyan, theme.CyanSubtle, true
 	case "local_free", "free", "local":
 		return locales.UsageSourceFree(), s.Palette.TextMuted, theme.RaisedTrack, true
-	case "unpriced":
-		return locales.UsageSourceUnpriced(), s.Palette.Warning, theme.WarningSubtle, true
 	case "mixed":
 		return locales.UsageSourceMixed(), s.Palette.TextMuted, theme.RaisedTrack, true
 	default:

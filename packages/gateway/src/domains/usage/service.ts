@@ -9,7 +9,6 @@ import { scratchDir } from "../../infra/piggy-file.js"
 import { aggregateUsage, parseUsageCostMode, parseUsageRange } from "./aggregate.js"
 import { usageDbFile } from "./db.js"
 import { UsageLedger } from "./ledger.js"
-import { loadModelsDevCache, modelsDevCacheFile, refreshModelsDevCatalog } from "./models-dev.js"
 import { PricingStore, usagePricingFile } from "./pricing-store.js"
 import { ensureBuiltinPricesLoaded, loadPricingCatalog } from "./pricing.js"
 import { QuotaService, usageQuotasCacheFile } from "./quotas.js"
@@ -25,7 +24,6 @@ export interface UsageServiceOptions {
   agentDir?: string | undefined
   dbPath?: string | undefined
   pricingPath?: string | undefined
-  modelsDevCachePath?: string | undefined
   quotasCachePath?: string | undefined
   fetchImpl?: typeof fetch | undefined
   now?: (() => number) | undefined
@@ -34,7 +32,6 @@ export interface UsageServiceOptions {
 export class UsageService {
   readonly pricing: PricingStore
   readonly quotas: QuotaService
-  readonly modelsDevCachePath: string
   private readonly dbPath: string
   private ledger: UsageLedger | undefined
   private idleTimer: NodeJS.Timeout | undefined
@@ -57,8 +54,6 @@ export class UsageService {
     this.pricing = new PricingStore(
       options.pricingPath ?? usagePricingFile(options.sessionDir, options.piggyHome),
     )
-    this.modelsDevCachePath =
-      options.modelsDevCachePath ?? modelsDevCacheFile(options.sessionDir, options.piggyHome)
     this.quotas = new QuotaService({
       agentDir: this.agentDir,
       sessionDir: options.sessionDir,
@@ -90,32 +85,17 @@ export class UsageService {
 
   getSettings(): UsageSettingsView {
     const data = this.pricing.read()
-    const cache = loadModelsDevCache(this.modelsDevCachePath)
     return {
       currency: data.currency,
       cnyRate: data.cnyRate,
-      models: data.models,
       balanceConfigs: data.balanceConfigs,
-      ...(cache ? { modelsDevUpdatedAt: cache.updatedAt } : {}),
     }
-  }
-
-  async setModelPrice(modelKey: string, price: unknown): Promise<UsageSettingsView> {
-    await this.pricing.setModelPrice(modelKey, price)
-    this.summaryCache.clear()
-    return this.getSettings()
   }
 
   async patchSettings(patch: unknown): Promise<UsageSettingsView> {
     await this.pricing.patchSettings(patch)
     this.summaryCache.clear()
     return this.getSettings()
-  }
-
-  async refreshPricing(): Promise<{ ok: true; updatedAt: number; modelCount: number }> {
-    const res = await refreshModelsDevCatalog(this.modelsDevCachePath, this.fetchImpl, this.nowFn())
-    this.summaryCache.clear()
-    return res
   }
 
   getQuotas(options?: {
@@ -152,7 +132,6 @@ export class UsageService {
     ))
     const catalog = loadPricingCatalog(this.agentDir, {
       pricingStore: this.pricing,
-      modelsDevCachePath: this.modelsDevCachePath,
     })
 
     try {
@@ -185,8 +164,6 @@ export class UsageService {
         costMode,
         currency: catalog.currency,
         cnyRate: catalog.cnyRate,
-        priceOverrides: catalog.overrides,
-        modelsDevUpdatedAt: catalog.modelsDevUpdatedAt,
         project: options.project,
         provider: options.provider,
         now,

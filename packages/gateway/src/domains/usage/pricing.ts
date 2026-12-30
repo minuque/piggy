@@ -1,11 +1,11 @@
 import { join } from "node:path"
 import { FileMemo } from "./file-memo.js"
-import { BUILTIN_FALLBACK_PRICES, loadModelsDevCache, modelsDevFileStamp } from "./models-dev.js"
+import { BUILTIN_FALLBACK_PRICES } from "./fallback-prices.js"
 import { DEFAULT_CNY_RATE, DEFAULT_USAGE_CURRENCY, type PricingStore } from "./pricing-store.js"
 import type { AuthKind, ComputedCost, ModelPrice, ModelRate, PricingCatalog } from "./types.js"
 
 const LOCAL_PROVIDERS = new Set(["ollama", "lmstudio", "local", "llama.cpp"])
-const PRICING_LOGIC_VERSION = "v2"
+const PRICING_LOGIC_VERSION = "v3"
 
 let cachedFallbackPrices: Map<string, ModelPrice> | undefined
 let cachedBuiltinPrices: Map<string, ModelPrice> | undefined
@@ -253,7 +253,6 @@ function loadModelsJsonPrices(
 
 export interface LoadPricingCatalogOptions {
   pricingStore?: PricingStore | undefined
-  modelsDevCachePath?: string | undefined
 }
 
 let cachedCatalogKey: string | undefined
@@ -266,57 +265,30 @@ export function loadPricingCatalog(
   const authEntry = authFile.read(join(agentDir, "auth.json"))
   const modelsEntry = modelsFile.read(join(agentDir, "models.json"))
   const pricingStamp = options.pricingStore ? options.pricingStore.fileStamp() : "missing"
-  const modelsDevStamp = options.modelsDevCachePath
-    ? modelsDevFileStamp(options.modelsDevCachePath)
-    : "missing"
   const stamp = [
     PRICING_LOGIC_VERSION,
     cachedBuiltinPrices ? "full" : "fallback",
     authEntry.stamp,
     modelsEntry.stamp,
     pricingStamp,
-    modelsDevStamp,
   ].join("|")
 
-  const cacheKey = `${agentDir}\0${options.pricingStore?.path ?? ""}\0${options.modelsDevCachePath ?? ""}\0${stamp}`
+  const cacheKey = `${agentDir}\0${options.pricingStore?.path ?? ""}\0${stamp}`
   if (cachedCatalogKey === cacheKey && cachedCatalogValue) {
     return cachedCatalogValue
   }
 
   const authKinds = loadAuthKinds(authEntry.value)
   const builtins = builtinPrices()
-  const modelsDevCache = options.modelsDevCachePath
-    ? loadModelsDevCache(options.modelsDevCachePath)
-    : undefined
-  const modelsDevPrices = new Map<string, ModelPrice>(
-    modelsDevCache ? Object.entries(modelsDevCache.models) : [],
-  )
-  const baseLookup = new Map<string, ModelPrice>([...builtins, ...modelsDevPrices])
-  const modelsJsonPrices = loadModelsJsonPrices(modelsEntry.value, baseLookup)
+  const modelsJsonPrices = loadModelsJsonPrices(modelsEntry.value, builtins)
   const settings = options.pricingStore?.read()
-  const overrides = settings?.models ?? {}
-  const overridePrices = new Map<string, ModelPrice>()
-
-  for (const [rawKey, override] of Object.entries(overrides)) {
-    overridePrices.set(rawKey.toLowerCase(), {
-      input: override.input,
-      output: override.output,
-      cacheRead: override.cacheRead ?? 0,
-      cacheWrite: override.cacheWrite ?? 0,
-      ...(override.free === true ? { free: true } : {}),
-    })
-  }
 
   const catalog: PricingCatalog = {
     stamp,
     currency: settings?.currency ?? DEFAULT_USAGE_CURRENCY,
     cnyRate: settings?.cnyRate ?? DEFAULT_CNY_RATE,
-    overrides,
-    ...(modelsDevCache ? { modelsDevUpdatedAt: modelsDevCache.updatedAt } : {}),
     authKinds,
-    overridePrices,
     modelsJsonPrices,
-    modelsDevPrices,
     builtinPrices: builtins,
   }
   cachedCatalogKey = cacheKey
@@ -387,30 +359,12 @@ function calculatePriceUsd(input: CostInput, price: ModelPrice): number {
   )
 }
 
-function classifyPricedCost(
-  microUsd: number,
-  totalTokens: number,
-  authKind: AuthKind,
-): ComputedCost {
+function classifyPricedCost(microUsd: number, authKind: AuthKind): ComputedCost {
   if (authKind === "oauth") {
-    if (microUsd > 0) {
-      return { costSource: "subscription_equiv", billedMicroUsd: null, equivMicroUsd: microUsd }
-    }
-    if (totalTokens > 0) {
-      return { costSource: "unpriced", billedMicroUsd: null, equivMicroUsd: null }
-    }
-    return { costSource: "subscription_equiv", billedMicroUsd: null, equivMicroUsd: 0 }
+    return { costSource: "subscription_equiv", billedMicroUsd: null, equivMicroUsd: microUsd }
   }
 
-  if (microUsd > 0) {
-    return { costSource: "actual", billedMicroUsd: microUsd, equivMicroUsd: 0 }
-  }
-
-  if (totalTokens > 0) {
-    return { costSource: "unpriced", billedMicroUsd: null, equivMicroUsd: null }
-  }
-
-  return { costSource: "actual", billedMicroUsd: 0, equivMicroUsd: 0 }
+  return { costSource: "actual", billedMicroUsd: microUsd, equivMicroUsd: 0 }
 }
 
 const rates = new WeakMap<PricingCatalog, Map<string, ModelRate>>()
@@ -438,29 +392,26 @@ function resolveRate(provider: string, model: string, catalog: PricingCatalog): 
   const providerKey = provider.trim().toLowerCase()
   const authKind = catalog.authKinds.get(providerKey) ?? "api_key"
   const candidates = buildPriceCandidates(provider, model)
-  const override = findInMap(catalog.overridePrices, candidates)
-
-  if (override) return { authKind, free: override.free === true, fixed: true, price: override }
   const price =
-    findInMap(catalog.modelsJsonPrices, candidates) ??
-    findInMap(catalog.modelsDevPrices, candidates) ??
-    findInMap(catalog.builtinPrices, candidates)
+    findInMap(catalog.modelsJsonPrices, candidates) ?? findInMap(catalog.builtinPrices, candidates)
   return {
     authKind,
     free: LOCAL_PROVIDERS.has(providerKey) || isFreeModelName(model),
-    fixed: false,
     ...(price ? { price } : {}),
   }
 }
 
 export function computeEventCost(input: CostInput, catalog: PricingCatalog): ComputedCost {
-  const { authKind, free, fixed, price } = modelRate(input.provider, input.model, catalog)
-  if (free) return { costSource: "local_free", billedMicroUsd: 0, equivMicroUsd: 0 }
-
+  const { authKind, free, price } = modelRate(input.provider, input.model, catalog)
   const { rawCostUsd } = input
-  const reported = !fixed && rawCostUsd !== null && Number.isFinite(rawCostUsd) && rawCostUsd > 0
+  const reported = rawCostUsd !== null && Number.isFinite(rawCostUsd) && rawCostUsd > 0
   const usd = reported ? rawCostUsd : price ? calculatePriceUsd(input, price) : 0
   const microUsd = usd > 0 ? Math.round(usd * 1_000_000) : 0
   const totalTokens = input.inputTokens + input.outputTokens + input.cacheRead + input.cacheWrite
-  return classifyPricedCost(microUsd, totalTokens, authKind)
+
+  if (free || (microUsd === 0 && totalTokens > 0)) {
+    return { costSource: "local_free", billedMicroUsd: 0, equivMicroUsd: 0 }
+  }
+
+  return classifyPricedCost(microUsd, authKind)
 }

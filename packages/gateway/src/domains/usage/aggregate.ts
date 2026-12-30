@@ -4,7 +4,6 @@ import type {
   UsageCurrency,
   UsageFilterOption,
   UsageHeatDay,
-  UsageModelPriceOverride,
   UsageRange,
   UsageSummaryResponse,
   UsageTotals,
@@ -18,7 +17,7 @@ import {
   localDateKey,
 } from "./date-keys.js"
 import type { ScannedFileRow } from "./types.js"
-import { canonicalProjectKey, COST_SOURCES, type UsageIndex } from "./usage-index.js"
+import { canonicalProjectKey, type UsageIndex } from "./usage-index.js"
 import {
   Groups,
   median,
@@ -36,7 +35,6 @@ const HEATMAP_DAYS = 84
 const TOP_SESSIONS_LIMIT = 50
 const MAX_DAILY_SPAN = 90
 const UNKNOWN_PROJECT = "unknown"
-const UNPRICED = COST_SOURCES.indexOf("unpriced")
 const VALID_RANGES = new Set<UsageRange>(["today", "7d", "30d", "90d", "all"])
 const VALID_COST_MODES = new Set<UsageCostMode>(["dual", "actual", "calculate"])
 
@@ -236,8 +234,6 @@ export function aggregateUsage(input: {
   costMode: UsageCostMode
   currency?: UsageCurrency | undefined
   cnyRate?: number | undefined
-  priceOverrides?: Record<string, UsageModelPriceOverride> | undefined
-  modelsDevUpdatedAt?: number | undefined
   project?: string | undefined
   provider?: string | undefined
   now?: Date | undefined
@@ -395,7 +391,6 @@ export function aggregateUsage(input: {
   const { sums } = overall
   const medianTps = median(overall.tps)
   const modelRows = byModel.rows()
-  const unpriced = byModel.all.filter(({ tally }) => tally.costs.counts[UNPRICED]! > 0)
   const totals: UsageTotals = {
     requests: sums.requests,
     answered: outcomes[0]!,
@@ -417,7 +412,6 @@ export function aggregateUsage(input: {
     cacheKnownReadTokens: sums.cacheKnownRead,
     billedMicroUsd: sums.billed,
     equivMicroUsd: sums.equiv,
-    unpricedRequests: overall.costs.counts[UNPRICED]!,
     ...(medianTps !== undefined ? { medianTps } : {}),
   }
   const projects: UsageFilterOption[] = [...displays.values()]
@@ -435,10 +429,6 @@ export function aggregateUsage(input: {
     costMode,
     currency: input.currency ?? "USD",
     cnyRate: input.cnyRate ?? 7.25,
-    priceOverrides: input.priceOverrides ?? {},
-    ...(input.modelsDevUpdatedAt !== undefined
-      ? { modelsDevUpdatedAt: input.modelsDevUpdatedAt }
-      : {}),
     totals,
     heatmap: buildHeatmap(days, today),
     byModel: modelRows,
@@ -457,6 +447,5 @@ export function aggregateUsage(input: {
     providers: [...providers]
       .sort((a, b) => a.localeCompare(b))
       .map((provider) => ({ value: provider, label: provider })),
-    unpricedModels: unpriced.map(({ key }) => key).sort((a, b) => a.localeCompare(b)),
   }
 }

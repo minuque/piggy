@@ -1,8 +1,6 @@
 package usage
 
 import (
-	"strings"
-
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
@@ -142,8 +140,6 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, onSelectSession fun
 			})
 		})
 	})
-
-	viewPricingDialog(ts, st, hub)
 }
 
 func viewTopBar(ts *theme.ThemeState, st *State, hub *session.Hub) {
@@ -201,10 +197,6 @@ func viewTopBar(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			locales.UsageCurrencyUsd(),
 			locales.UsageCurrencyCny(),
 		}, theme.ControlLG, theme.TextSM)
-		pricingBtn := theme.IconButton("scale", locales.UsagePricingTitle()).Key("usage-pricing-btn").OnClick(func() {
-			st.OpenPricingDialog("")
-		})
-		theme.ShortcutTooltip(ts, pricingBtn, locales.UsagePricingTitle, nil)
 		refreshBtn := ui.Button("").Key("usage-refresh").Label(locales.CommonRefresh()).Tooltip(locales.CommonRefresh()).Disabled(st.Loading.Get).Style(
 			s.Padding(theme.IconButtonPad),
 			s.Background(s.Transparent),
@@ -246,21 +238,6 @@ func viewBody(ts *theme.ThemeState, st *State, hub *session.Hub, onSelectSession
 			viewQuotasSection(st, hub)
 			ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space3)).Children(func() {
 				viewKpiCards(st)
-				viewOnData(st, func(data *gateway.UsageSummaryResponse) {
-					if len(data.UnpricedModels) > 0 {
-						firstUnpriced := data.UnpricedModels[0]
-						ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-							theme.StaticIcon("circle-alert", theme.IconMD, s.Palette.Warning).Style(theme.TextIcon(theme.TextXS))
-							ui.Text(locales.UsageUnpricedNotice(strings.Join(data.UnpricedModels, ", "))).
-								Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.Warning), s.MaxLines(1), s.Grow(1), s.MinWidth(0))
-							kit.SmallButton(kit.ButtonSecondary, locales.UsageOpenPricing()).
-								Key("usage-open-pricing").
-								OnClick(func() {
-									st.OpenPricingDialog(firstUnpriced)
-								})
-						})
-					}
-				})
 				ui.Box().Style(
 					s.Width(s.Fill),
 					s.Columns(s.Repeat(4, s.Fr(1))),
@@ -302,9 +279,6 @@ func viewKpiCards(st *State) {
 				_, secondary := displayCost(d.CostMode, d.Totals.BilledMicroUsd, d.Totals.EquivMicroUsd)
 				if secondary > 0 {
 					kit.Tag(locales.UsageKpiCostEquiv(formatMoney(secondary, st.Currency.Get(), st.CnyRate.Get())), theme.Cyan, theme.CyanSubtle)
-				}
-				if d.Totals.UnpricedRequests > 0 {
-					kit.Tag(locales.UsageKpiUnpriced(formatCount(d.Totals.UnpricedRequests)), s.Palette.Warning, theme.WarningSubtle)
 				}
 			})
 		})

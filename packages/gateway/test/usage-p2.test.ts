@@ -10,16 +10,12 @@ import {
   computeEventCost,
   evalBalanceExpr,
   isFreeModelName,
-  loadModelsDevCache,
   loadPricingCatalog,
   parseAnthropicHeaders,
   parseAnthropicStreamEvent,
   parseCodexHeaders,
   parseMagpieQuotas,
-  parseModelsDevPayload,
   parseRetryAfterMs,
-  PricingStore,
-  refreshModelsDevCatalog,
   stripSafeModelSuffixes,
   UsageService,
   UsageValidationError,
@@ -50,10 +46,6 @@ async function setup() {
   return { root, sessionDir, agentDir }
 }
 
-function jsonl(entries: readonly Record<string, unknown>[]): string {
-  return `${entries.map((entry) => JSON.stringify(entry)).join("\n")}\n`
-}
-
 function mockJsonResponse(body: unknown, status = 200, headers: Record<string, string> = {}) {
   return new Response(JSON.stringify(body), {
     status,
@@ -80,7 +72,7 @@ async function startMockServer(
   return `http://127.0.0.1:${address.port}`
 }
 
-describe("Usage P2-1 pricing intelligence", () => {
+describe("Usage P2-1 pricing lookup", () => {
   it("strips only safe suffixes and builds relay prefix candidates", () => {
     expect(stripSafeModelSuffixes("claude-sonnet-4-5-20250929-high")).toBe("claude-sonnet-4-5")
     expect(stripSafeModelSuffixes("claude-opus-4-2025-05-14[1m]")).toBe("claude-opus-4")
@@ -103,14 +95,13 @@ describe("Usage P2-1 pricing intelligence", () => {
     expect(inferred).toContain("deepseek/deepseek-v3")
   })
 
-  it("recognizes :free and -free models as local_free unless overridden", async () => {
-    const { sessionDir, agentDir } = await setup()
-    const pricingStore = new PricingStore(join(sessionDir, "usage-pricing.json"))
+  it("recognizes :free and -free models as local_free", async () => {
+    const { agentDir } = await setup()
     expect(isFreeModelName("deepseek-v4.1-flash-free")).toBe(true)
     expect(isFreeModelName("muse-ember-1.1:free")).toBe(true)
     expect(isFreeModelName("gpt-5")).toBe(false)
 
-    const catalog = loadPricingCatalog(agentDir, { pricingStore })
+    const catalog = loadPricingCatalog(agentDir)
     const freeRes = computeEventCost(
       {
         provider: "openrouter",
@@ -140,43 +131,21 @@ describe("Usage P2-1 pricing intelligence", () => {
       catalog,
     )
     expect(dashFree).toEqual({ costSource: "local_free", billedMicroUsd: 0, equivMicroUsd: 0 })
-
-    await pricingStore.setModelPrice("magpie/deepseek-v4.1-flash-free", {
-      input: 1,
-      output: 2,
-      free: false,
-    })
-    const overridden = loadPricingCatalog(agentDir, { pricingStore })
-    const paidRes = computeEventCost(
-      {
-        provider: "magpie",
-        model: "deepseek-v4.1-flash-free",
-        inputTokens: 1_000_000,
-        outputTokens: 500_000,
-        cacheRead: 0,
-        cacheWrite: 0,
-        cacheWrite1h: 0,
-        rawCostUsd: null,
-      },
-      overridden,
-    )
-    expect(paidRes).toEqual({ costSource: "actual", billedMicroUsd: 2_000_000, equivMicroUsd: 0 })
   })
 
   it("prevents loose prefix matching for flash-lite and codex variants", async () => {
-    const { sessionDir, agentDir } = await setup()
-    const cachePath = join(sessionDir, "models-dev-cache.json")
+    const { agentDir } = await setup()
+    const cost = { input: 1, output: 2, cacheRead: 0, cacheWrite: 0 }
     writeFileSync(
-      cachePath,
+      join(agentDir, "models.json"),
       JSON.stringify({
-        updatedAt: Date.now(),
-        models: {
-          "google/gemini-9-flash": { input: 0.5, output: 1, cacheRead: 0, cacheWrite: 0 },
-          "openai/gpt-9": { input: 2, output: 4, cacheRead: 0, cacheWrite: 0 },
+        providers: {
+          google: { models: [{ id: "gemini-9-flash", cost }] },
+          openai: { models: [{ id: "gpt-9", cost }] },
         },
       }),
     )
-    const catalog = loadPricingCatalog(agentDir, { modelsDevCachePath: cachePath })
+    const catalog = loadPricingCatalog(agentDir)
 
     const liteRes = computeEventCost(
       {
@@ -191,7 +160,7 @@ describe("Usage P2-1 pricing intelligence", () => {
       },
       catalog,
     )
-    expect(liteRes.costSource).toBe("unpriced")
+    expect(liteRes.costSource).toBe("local_free")
 
     const codexRes = computeEventCost(
       {
@@ -206,135 +175,35 @@ describe("Usage P2-1 pricing intelligence", () => {
       },
       catalog,
     )
-    expect(codexRes.costSource).toBe("unpriced")
+    expect(codexRes.costSource).toBe("local_free")
   })
 
   it("applies cost.tiers when prompt tokens exceed inputTokensAbove", async () => {
-    const { sessionDir, agentDir } = await setup()
-    const cachePath = join(sessionDir, "models-dev-cache.json")
-    const parsed = parseModelsDevPayload({
-      anthropic: {
-        models: {
-          "claude-custom-tier": {
-            cost: {
-              input: 3,
-              output: 15,
-              cache_read: 0.3,
-              cache_write: 3.75,
-              tiers: [
-                {
-                  inputTokensAbove: 200_000,
-                  input: 6,
-                  output: 22.5,
-                  cache_read: 0.6,
-                  cache_write: 7.5,
-                },
-              ],
-            },
-          },
+    const { agentDir } = await setup()
+    const catalog = loadPricingCatalog(agentDir)
+    const billed = (inputTokens: number) =>
+      computeEventCost(
+        {
+          provider: "anthropic",
+          model: "claude-sonnet-4-5",
+          inputTokens,
+          outputTokens: 10_000,
+          cacheRead: 100_000,
+          cacheWrite: 0,
+          cacheWrite1h: 0,
+          rawCostUsd: null,
         },
-      },
-    })
-    writeFileSync(cachePath, JSON.stringify({ updatedAt: Date.now(), models: parsed }))
-    const catalog = loadPricingCatalog(agentDir, { modelsDevCachePath: cachePath })
+        catalog,
+      ).billedMicroUsd
 
-    const low = computeEventCost(
-      {
-        provider: "anthropic",
-        model: "claude-custom-tier",
-        inputTokens: 100_000,
-        outputTokens: 10_000,
-        cacheRead: 100_000,
-        cacheWrite: 0,
-        cacheWrite1h: 0,
-        rawCostUsd: null,
-      },
-      catalog,
-    )
-    expect(low.billedMicroUsd).toBe(480_000)
-
-    const high = computeEventCost(
-      {
-        provider: "anthropic",
-        model: "claude-custom-tier",
-        inputTokens: 150_000,
-        outputTokens: 10_000,
-        cacheRead: 100_000,
-        cacheWrite: 0,
-        cacheWrite1h: 0,
-        rawCostUsd: null,
-      },
-      catalog,
-    )
-    expect(high.billedMicroUsd).toBe(1_185_000)
+    expect(billed(100_000)).toBe(480_000)
+    expect(billed(150_000)).toBe(1_185_000)
   })
 
-  it("enforces pricing priority, triggers repricing on override changes, and persists models.dev cache", async () => {
+  it("rejects invalid currency settings", async () => {
     const { sessionDir, agentDir } = await setup()
-    const ts = Date.now()
-    writeFileSync(
-      join(sessionDir, "s1.jsonl"),
-      jsonl([
-        { type: "session", id: "s1", cwd: "/proj/p2", timestamp: ts },
-        {
-          type: "message",
-          id: "m1",
-          message: {
-            role: "assistant",
-            provider: "magpie",
-            model: "custom/mystery-model",
-            timestamp: ts,
-            usage: { input: 1_000_000, output: 1_000_000, cacheRead: 0, cacheWrite: 0 },
-          },
-        },
-      ]),
-    )
-
-    let shouldFail = false
-    const mockFetch: typeof fetch = async () => {
-      if (shouldFail) return mockJsonResponse({ error: "boom" }, 500)
-      return mockJsonResponse({
-        custom: {
-          models: {
-            "mystery-model": {
-              cost: { input: 2, output: 3, cache_read: 0.2, cache_write: 0 },
-            },
-          },
-        },
-      })
-    }
-
-    const svc = new UsageService({ sessionDir, agentDir, fetchImpl: mockFetch, now: () => ts })
+    const svc = new UsageService({ sessionDir, agentDir })
     services.push(svc)
-
-    const initial = await svc.query({ range: "7d" })
-    expect(initial.totals.unpricedRequests).toBe(1)
-
-    const refreshed = await svc.refreshPricing()
-    expect(refreshed).toEqual({ ok: true, updatedAt: ts, modelCount: 1 })
-    const afterModelsDev = await svc.query({ range: "7d" })
-    expect(afterModelsDev.totals.unpricedRequests).toBe(0)
-    expect(afterModelsDev.totals.billedMicroUsd).toBe(5_000_000)
-    expect(afterModelsDev.modelsDevUpdatedAt).toBe(ts)
-
-    shouldFail = true
-    await expect(
-      refreshModelsDevCatalog(svc.modelsDevCachePath, mockFetch, ts + 1000),
-    ).rejects.toThrow()
-    expect(loadModelsDevCache(svc.modelsDevCachePath)?.updatedAt).toBe(ts)
-
-    await svc.setModelPrice("magpie/custom/mystery-model", { input: 10, output: 20 })
-    const afterOverride = await svc.query({ range: "7d" })
-    expect(afterOverride.totals.billedMicroUsd).toBe(30_000_000)
-
-    await svc.setModelPrice("magpie/custom/mystery-model", { input: 0, output: 0, free: true })
-    const afterFree = await svc.query({ range: "7d" })
-    expect(afterFree.totals.billedMicroUsd).toBe(0)
-    expect(afterFree.byModel[0]?.costSource).toBe("local_free")
-
-    await svc.setModelPrice("magpie/custom/mystery-model", null)
-    const afterDelete = await svc.query({ range: "7d" })
-    expect(afterDelete.totals.billedMicroUsd).toBe(5_000_000)
 
     await expect(svc.patchSettings({ cnyRate: -1 })).rejects.toThrow(UsageValidationError)
     await expect(svc.patchSettings({ currency: "EUR" })).rejects.toThrow(UsageValidationError)
@@ -689,18 +558,6 @@ describe("Usage P2-2 quotas, passive capture, and balance probing", () => {
     expect(settings.currency).toBe("CNY")
     expect(settings.cnyRate).toBe(7.3)
 
-    const putPricing = await fetch(`${base}/api/v1/platform/usage/pricing`, {
-      method: "PUT",
-      headers: authHeaders,
-      body: JSON.stringify({
-        modelKey: "Magpie/Foo",
-        price: { input: 1, output: 2, free: true },
-      }),
-    })
-    expect(putPricing.status).toBe(200)
-    const updatedSettings = (await putPricing.json()) as UsageSettingsView
-    expect(updatedSettings.models["magpie/foo"]?.free).toBe(true)
-
     const summaryRes = await fetch(`${base}/api/v1/platform/usage?range=7d`, {
       headers: authHeaders,
     })
@@ -708,7 +565,6 @@ describe("Usage P2-2 quotas, passive capture, and balance probing", () => {
     const summary = (await summaryRes.json()) as UsageSummaryResponse
     expect(summary.currency).toBe("CNY")
     expect(summary.cnyRate).toBe(7.3)
-    expect(summary.priceOverrides["magpie/foo"]?.free).toBe(true)
 
     const quotasRes = await fetch(`${base}/api/v1/platform/usage/quotas?refresh=1`, {
       headers: authHeaders,
