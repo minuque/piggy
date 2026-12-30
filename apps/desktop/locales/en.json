@@ -649,6 +649,46 @@
     }
   },
   "ageYears": "{count}y",
+  "archiveAgeMinutes": "{count}m ago",
+  "@archiveAgeMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "archiveAgeHours": "{count}h ago",
+  "@archiveAgeHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "archiveAgeDays": "{count}d ago",
+  "@archiveAgeDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "archiveAgeWeeks": "{count}w ago",
+  "@archiveAgeWeeks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "archiveAgeYears": "{count}y ago",
+  "@archiveAgeYears": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "@ageYears": {
     "placeholders": {
       "count": {
@@ -712,7 +752,7 @@
   "lineCommentDelete": "Delete comment",
   "sideChatNew": "New side chat",
   "sideChatInheritedContext": "Inherited context from “{title}”",
-  "keybindingToggleSideChat": "Toggle side chat",
+  "keybindingToggleSideChat": "Show or hide side chat",
   "errForkSession": "Cannot fork the session: {error}",
   "errNavigateTree": "Cannot switch branches: {error}",
   "errLoadTree": "Cannot read the session tree: {error}",
@@ -1177,7 +1217,7 @@
   "settingsSaved": "Saved",
   "settingsSavePiFailed": "Cannot save Pi settings: {error}",
   "settingsWrote": "Saved to {file}",
-  "mcpProbeAll": "Probe all connections",
+  "mcpProbeAll": "Reconnect all",
   "mcpProbeResult": "{status} ({count, plural, one {# tool} other {# tools}})",
   "@mcpProbeResult": {
     "placeholders": {
@@ -1234,6 +1274,9 @@
   "settingsTabGeneral": "General",
   "settingsTabAppearance": "Appearance",
   "settingsTabKeybindings": "Shortcuts",
+  "settingsNavApp": "App",
+  "settingsNavAgent": "Agent",
+  "settingsNavWorkspace": "Workspace",
   "settingsTabModels": "Models",
   "settingsTabCore": "Core",
   "settingsTabMcp": "MCP",
@@ -1389,6 +1432,13 @@
   },
   "archiveClearSelection": "Clear selection",
   "archiveNoMatch": "No matching archived sessions",
+  "archiveColumnSession": "Session",
+  "archiveColumnProject": "Project",
+  "archiveColumnArchived": "Archived",
+  "archiveColumnSize": "Size",
+  "archivePreview": "Preview",
+  "archivePreviewEmpty": "No messages to preview",
+  "archivePreviewEarlier": "Load earlier messages",
   "archiveRestored": "{count, plural, one {# session} other {# sessions}} restored",
   "@archiveRestored": {
     "placeholders": {
@@ -1799,10 +1849,11 @@
   "mcpNoMatch": "No servers match “{query}”",
   "mcpAdd": "Add server",
   "mcpAddTitle": "Add MCP server",
-  "mcpProbe": "Probe",
-  "mcpReprobe": "Re-probe",
-  "mcpProbing": "Probing…",
-  "mcpProbeDone": "Probe completed",
+  "mcpReprobe": "Reconnect",
+  "mcpCopyError": "Copy error",
+  "mcpRailFailed": "Failed",
+  "mcpProbing": "Connecting…",
+  "mcpProbeDone": "Reconnected",
   "mcpGroupOwn": "Configured",
   "mcpGroupInherited": "Inherited from global",
   "mcpGroupInvalid": "Invalid entries",
@@ -1816,35 +1867,43 @@
       }
     }
   },
-  "mcpStatusNeedsAuth": "Needs OAuth",
+  "mcpStatusNeedsAuth": "Needs sign-in",
   "mcpStatusFailed": "Connection failed",
+  "mcpErrorCommandNotFound": "{command} not found, the server did not start",
+  "mcpErrorCommandDenied": "No permission to run {command}",
+  "mcpErrorRefused": "The server refused the connection",
+  "mcpErrorHostNotFound": "Server address not found",
+  "mcpErrorTimeout": "Connection timed out",
+  "mcpErrorUnreachable": "Cannot reach the server",
   "mcpStatusDisabled": "Disabled",
-  "mcpStatusNotProbed": "Not probed",
-  "mcpTabTools": "Tools & exposure",
+  "mcpStatusNotProbed": "Not connected",
+  "mcpTabTools": "Tools",
   "mcpTabConfig": "Connection",
   "mcpAuthPrompt": "This HTTP MCP server requires OAuth authorization before listing tools.",
   "mcpAuthorize": "Authorize",
   "mcpLogout": "Sign out",
   "mcpLoggedOut": "Signed out of {name}",
-  "mcpExposureTitle": "Default exposure",
+  "mcpExposureTitle": "How the model sees these tools",
   "mcpExposureCodemode": "Code mode",
   "mcpExposureCodemodeDesc": "Call via code tools to save context",
   "mcpExposureDeferred": "Deferred",
   "mcpExposureDeferredDesc": "Expose names first, load schema on demand",
   "mcpExposureDirect": "Direct",
-  "mcpExposureDirectDesc": "Inject full schemas into context",
+  "mcpExposureDirectDesc": "All in context, always ready",
   "mcpExposureHidden": "Hidden",
-  "mcpExposureHiddenDesc": "Stay connected without exposing to models",
-  "mcpToolsTitle": "Discovered tools",
+  "mcpExposureHiddenDesc": "Connected, but the model can’t see them",
+  "mcpToolsTitle": "Tools",
   "mcpToolsSearch": "Filter tools…",
   "mcpToolsEmpty": "No tools discovered yet. Probe this server to fetch tools.",
   "mcpToolsNeedAuth": "Complete OAuth authorization to discover tools.",
-  "mcpToolFollowServer": "Follow server",
+  "mcpToolFollowServer": "Follow above",
   "mcpToolReadOnly": "Read-only",
   "mcpToolDestructive": "Destructive",
   "mcpModeJson": "Paste JSON",
   "mcpModeForm": "Form",
-  "mcpJsonHint": "Paste a mcpServers snippet or single server config JSON:",
+  "mcpJsonHint": "Paste an mcpServers snippet or one server; several can be imported at once",
+  "mcpPasteClipboard": "Paste from clipboard",
+  "mcpImport": "Import",
   "mcpJsonInvalid": "Invalid JSON: {error}",
   "mcpImportedCount": "Saved {count} MCP server(s)",
   "@mcpImportedCount": {
@@ -1864,10 +1923,11 @@
   "mcpDelete": "Delete server",
   "mcpRemoveOverride": "Remove override",
   "mcpToolsFilterAll": "All",
-  "mcpToolsFilterOverridden": "Overridden {count}",
-  "mcpDangerTitle": "Account and danger zone",
+  "mcpToolsFilterOverridden": "Custom {count}",
+  "mcpDangerTitle": "Danger zone",
+  "mcpAccountDangerTitle": "Account and danger zone",
   "mcpLogoutDesc": "Clears the saved OAuth credentials; the next connection asks to authorize again",
-  "mcpDeleteDesc": "Removes this server and its tool overrides from the current scope",
+  "mcpDeleteDesc": "Its tool settings are removed too",
   "mcpRemoveOverrideDesc": "Removes this project override and inherits the global config again",
   "providerThinkingCurrent": "Current",
   "providerSamplingEmpty": "No custom sampling parameters; the model defaults apply",
@@ -1875,9 +1935,14 @@
   "mcpDeleteTitle": "Delete {name}?",
   "mcpDeleteBody": "This removes {name} from {file}.",
   "mcpDeleted": "Removed MCP server {name}",
-  "mcpInheritedInfo": "Defined in global mcp.json and inherited by this project. Create a project override to customize its switch or exposure here.",
   "mcpCreateOverride": "Override in project",
   "mcpEditGlobal": "Edit in global",
+  "mcpInheritedBadge": "From global",
+  "mcpSourceTitle": "Configured in",
+  "mcpSourceGlobal": "Global mcp.json",
+  "mcpSourceGlobalDesc": "Changes apply to every project",
+  "mcpSourceProject": "Adjust for this project only",
+  "mcpSourceProjectDesc": "Toggle it here, or change how its tools are seen",
   "mcpOverrideCreated": "Created project override for {name}",
   "mcpInvalidHint": "piggy preserves malformed entries so your edits are never lost. Open mcp.json to fix the syntax or schema.",
   "keybindingGroupNavigation": "Navigation",
@@ -1889,8 +1954,8 @@
   "keybindingNewSession": "New session",
   "keybindingToggleSidebar": "Show or hide the sidebar",
   "keybindingToggleSettings": "Open or close settings",
-  "keybindingViewFiles": "Show files",
-  "keybindingViewGit": "Show Git",
+  "keybindingViewFiles": "Show or hide files",
+  "keybindingViewGit": "Show or hide Git",
   "keybindingToggleTerminal": "Show or hide the terminal",
   "keybindingToggleDaily": "Show or hide daily notes",
   "keybindingToggleBrowser": "Show or hide the browser",
@@ -1900,7 +1965,7 @@
   "keybindingInterrupt": "Stop the response",
   "keybindingModelNext": "Next model",
   "keybindingModelPrevious": "Previous model",
-  "keybindingModelCycleDesc": "Models in pi enabledModels, or your favorite models",
+  "keybindingModelCycleDesc": "Your switchable models, or your favorites if none are set",
   "keybindingThinkingCycle": "Next thinking level",
   "keybindingThinkingCycleDesc": "Works in the input",
   "keybindingSearchPlaceholder": "Search shortcuts",
@@ -2194,9 +2259,9 @@
   "emptySessionTitle": "No messages yet",
   "emptySessionDesc": "Type a message below and press Enter to send, or type / for commands.",
   "emptyHistoryFailedTitle": "Cannot load session history",
-  "emptyHistoryFailedDesc": "The connection to the local gateway dropped. Nothing was lost.",
+  "emptyHistoryFailedDesc": "The session file could not be read. The file itself was not changed.",
   "emptySidebarFiltered": "No active sessions in selected projects",
-  "emptySidebarOffline": "Not connected to local gateway",
+  "emptySidebarOffline": "Not connected",
   "emptyGatewayOfflineDesc": "Disconnected from the local gateway. Your sessions and drafts are safe locally and will sync when back.",
   "emptyProjectNoMatchQuery": "No projects match “{query}”",
   "emptyPaletteHint": "Try a shorter word or check the spelling.",
@@ -2206,10 +2271,11 @@
   "emptyModelNoEnabled": "No enabled models yet",
   "emptyWorkspaceNoFolderDesc": "Pick a local folder for this session to browse files and inspect Git changes.",
   "emptyDirEmpty": "Folder is empty",
+  "emptyDirFailed": "Couldn’t read this folder",
   "emptyFileFilterNoMatch": "No files match “{query}”",
   "emptyContentSearchNoMatch": "No content matches “{query}”",
   "emptyFileReadFailedTitle": "Cannot read this file",
-  "emptyFileReadFailedDesc": "The file may have moved or the local gateway did not respond. Nothing on disk was lost.",
+  "emptyFileReadFailedDesc": "The file could not be read; it may have moved. Nothing on disk was changed.",
   "emptyFileNoAccessTitle": "No permission to read {name}",
   "emptyFileNoAccessDesc": "Your system account cannot open this file. Check file permissions or view it externally.",
   "emptyFilePreviewUnsupportedDesc": "Binary or oversized files cannot be previewed inline. Open it in an external editor.",
@@ -2227,10 +2293,10 @@
   "emptyContextSearchNoMatch": "No context items match “{query}”",
   "emptyContextSearchNoMatchDesc": "Check the search term or search across all categories.",
   "emptyContextFailedTitle": "Cannot load context details",
-  "emptyContextFailedDesc": "Could not fetch the request snapshot from the local gateway. Your session is unaffected.",
+  "emptyContextFailedDesc": "The request snapshot could not be read. Your session is unchanged.",
   "emptySettingsNavNoMatch": "No settings match “{query}”",
   "emptySettingsLoadFailedTitle": "Cannot load {tab} settings",
-  "emptySettingsLoadFailedDesc": "Could not reach the local gateway. Your saved settings are intact.",
+  "emptySettingsLoadFailedDesc": "Settings could not be read. Your saved settings are unchanged.",
   "emptyProvidersTitle": "No providers configured",
   "emptyProvidersDesc": "Connect a built-in or custom model provider to pick models and start chatting.",
   "emptyHeadersNone": "No custom headers added",
@@ -2238,12 +2304,11 @@
   "emptyMcpDesc": "Add an MCP server in this scope to connect external tools and data sources.",
   "emptyMcpToolsNotProbed": "Tools not fetched yet",
   "emptyMcpToolsZero": "No tools provided by this server",
-  "emptyMcpProbeFailed": "Cannot connect to this MCP server",
-  "emptyMcpProbeNow": "Probe now",
+  "emptyMcpProbeNow": "Connect now",
   "emptyMcpToolsNoMatch": "No tools match “{query}”",
-  "emptyMcpToolsNoOverridden": "No overridden tools",
+  "emptyMcpToolsNoOverridden": "No tools with custom settings",
   "emptyMcpAuthTitle": "{name} requires authorization",
-  "emptyMcpAuthDesc": "Complete OAuth sign-in to fetch and manage tools from this server.",
+  "emptyMcpAuthDesc": "Sign in to read and manage its tools",
   "emptyMcpViewConfig": "View connection config",
   "emptyExtNoMatchQuery": "No extensions match “{query}”",
   "emptyExtNoMatchDesc": "Search by extension name, tool name, or slash command.",

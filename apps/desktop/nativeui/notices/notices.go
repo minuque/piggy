@@ -129,7 +129,7 @@ func Connection(connError *ui.Signal[string], hub *session.Hub) kit.NoticeSource
 			Tone:        kit.NoticeDanger,
 			Icon:        "circle-alert",
 			Message:     display,
-			ActionLabel: locales.CommonRetry(),
+			ActionLabel: locales.EmptyReconnect(),
 			ActionKey:   "banner-retry",
 			OnAction:    hub.Reconnect,
 		}, true

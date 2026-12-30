@@ -1,13 +1,12 @@
 package kit
 
 import (
-	"math"
 	"strings"
-	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/hairline"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
@@ -19,12 +18,6 @@ type NoResultsSpec struct {
 	OnClear     func()
 	Secondary   *EmptyAction
 }
-
-const (
-	noResultsTile  = 64
-	noResultsIcon  = 30
-	noResultsSweep = 5
-)
 
 func NoResults(spec NoResultsSpec) {
 	c := ui.Current()
@@ -43,7 +36,7 @@ func NoResults(spec NoResultsSpec) {
 		col.Key(spec.Key)
 	}
 	col.Children(func() {
-		noResultsTileView()
+		Figure(FigureSpec{Name: hairline.Loupe, Width: FigureMD})
 		ui.Text(spec.Title).Role(ui.RoleStatus).Style(
 			theme.Text(theme.TextXL),
 			s.FontWeight(theme.WeightSemibold),
@@ -78,32 +71,5 @@ func NoResults(spec NoResultsSpec) {
 				}
 			}
 		})
-	})
-}
-
-func noResultsTileView() {
-	sweep := ui.Keyframes([]ui.Keyframe{
-		{At: 0, Value: 0},
-		{At: 1400 * time.Millisecond, Value: 1, Ease: ui.EaseInOut},
-	}, ui.KeyframeOptions{Repeat: ui.RepeatForever, Delay: 300 * time.Millisecond, RepeatDelay: 1600 * time.Millisecond})
-	ui.Box().Role(ui.RoleNone).Style(
-		s.Width(noResultsTile),
-		s.Height(noResultsTile),
-		s.Radius(theme.Radius2XL),
-		s.Background(theme.SurfaceCard),
-		s.BorderWidth(1),
-		s.BorderColor(theme.BorderSubtle),
-		s.Justify(s.Center),
-		s.Align(s.Center),
-		s.NoShrink(true),
-	).Children(func() {
-		theme.DuotoneIcon("search", noResultsIcon, s.Palette.TextMuted).Style(
-			s.X(func() float32 {
-				return noResultsSweep * float32(math.Sin(2*math.Pi*float64(sweep.Get())))
-			}),
-			s.Y(func() float32 {
-				return noResultsSweep * 0.6 * float32(math.Cos(2*math.Pi*float64(sweep.Get()))-1)
-			}),
-		)
 	})
 }

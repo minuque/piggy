@@ -2,6 +2,7 @@ package mcp
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	s "github.com/egoist/mygo/style"
@@ -10,6 +11,7 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
+	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
@@ -66,9 +68,13 @@ func viewMcpDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 
 	ui.Dynamic(func() {
 		mui.LoginRev.Get()
-		loginActive := mui.Login.Phase != "idle" && mui.Login.ServerName == srv.Name
-		if loginActive {
+		switch {
+		case mui.Login.Phase != "idle" && mui.Login.ServerName == srv.Name:
 			viewMcpLoginPanel(ts, st, hub, act, mui.Login)
+		case status.Kind == "needs-auth":
+			viewMcpAuthBanner(st, hub, act, srv.Name)
+		case status.Kind == "failed":
+			viewMcpFailure(ts, st, hub, act, srv.Name, probe.Error)
 		}
 	})
 
@@ -185,49 +191,51 @@ func viewMcpToolsTab(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 		ui.Text(locales.McpExposureTitle()).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium), s.TextColor(s.Palette.TextMuted))
 		exposure := ui.NewSignal(srv.Exposure)
 		ui.RadioGroup(func() {
-			for _, o := range opts {
-				on := func() bool { return exposure.Get() == o.Value }
-				card := ui.RadioBase(exposure, o.Value).Key("mcp-exp-opt:"+srv.Name+":"+o.Value).Label(o.Title).Style(
-					s.Width(0),
-					s.Grow(1),
-					s.Padding(theme.Space2, theme.Space3),
-					s.Radius(theme.RadiusMD),
-					s.Align(s.Start),
-					s.Cursor(s.CursorPointer),
-					s.Background(theme.SurfaceCard),
-					s.BorderWidth(1),
-					s.BorderColor(s.Palette.Border),
-					s.Hover(s.Background(theme.HoverBg)),
-					s.Checked(s.Background(theme.SelectedBg), s.BorderColor(theme.Line(theme.AccentInk))),
-				)
-				card.OnChange(func() {
-					patchMcp(st, hub, scope, map[string]any{"name": srv.Name, "exposure": exposure.Peek()}, "")
-				})
-				card.Children(func() {
-					ui.Column().Style(s.Width(s.Fill), s.MinWidth(0), s.Gap(theme.Space1)).Children(func() {
-						ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
+			for pair := range slices.Chunk(opts, 2) {
+				ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Stretch)).Children(func() {
+					for _, o := range pair {
+						on := func() bool { return exposure.Get() == o.Value }
+						card := ui.RadioBase(exposure, o.Value).Key("mcp-exp-opt:"+srv.Name+":"+o.Value).Label(o.Title).Style(
+							s.Width(0),
+							s.Grow(1),
+							s.Padding(theme.Space2, theme.Space3),
+							s.Gap(theme.Space3),
+							s.Align(s.Center),
+							s.Radius(theme.RadiusMD),
+							s.Cursor(s.CursorPointer),
+							s.Background(theme.SurfaceCard),
+							s.BorderWidth(1),
+							s.BorderColor(s.Palette.Border),
+							s.Hover(s.Background(theme.HoverBg)),
+							s.Checked(s.Background(theme.SelectedBg), s.BorderColor(theme.Line(theme.AccentInk))),
+						)
+						card.OnChange(func() {
+							patchMcp(st, hub, scope, map[string]any{"name": srv.Name, "exposure": exposure.Peek()}, "")
+						})
+						card.Children(func() {
 							theme.StaticIcon(o.Icon, theme.IconMD, func() s.Color {
 								if on() {
 									return theme.AccentInk
 								}
 								return s.Palette.TextMuted
 							}()).Style(theme.TextIcon(theme.TextMD))
-							kit.CutTip(ui.Text(o.Title).Style(s.Grow(1), s.MinWidth(0), theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium), s.SingleLine(true), s.TextColor(func() s.Color {
-								if on() {
-									return s.Palette.Text
-								}
-								return s.Palette.TextMuted
-							})))
+							ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf)).Children(func() {
+								ui.Text(o.Title).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium))
+								ui.Text(o.Desc).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
+							})
 							ui.Show(on, func() {
-								theme.StaticIcon("circle-check", theme.IconMD, theme.AccentInk).Style(theme.TextIcon(theme.TextMD))
+								theme.StaticIcon("check", theme.IconMD, theme.AccentInk).Style(theme.TextIcon(theme.TextMD))
 							})
 						})
-						ui.Text(o.Desc).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.MaxLines(2))
-					})
+					}
 				})
 			}
-		}).Label(locales.McpExposureTitle()).Style(s.Direction(s.Horizontal), s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Stretch))
+		}).Label(locales.McpExposureTitle()).Style(s.Width(s.Fill), s.Gap(theme.Space2))
 	})
+
+	if len(probe.Tools) == 0 && (status.Kind == "needs-auth" || status.Kind == "failed") {
+		return
+	}
 
 	overridden := 0
 	for _, t := range probe.Tools {
@@ -268,44 +276,25 @@ func viewMcpToolsTab(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 		).Children(func() {
 			if len(probe.Tools) == 0 {
 				ui.Dynamic(func() {
-					switch {
-					case status.Kind == "needs-auth":
-						wf := theme.WireframeLocked
+					if status.Kind == "not-probed" && mui.Probing.Get() {
+						kit.Skeleton(kit.SkeletonCompactCard)
+						return
+					}
+					title := locales.EmptyMcpToolsNotProbed()
+					btnLabel := locales.EmptyMcpProbeNow()
+					if status.Kind == "connected" {
+						title = locales.EmptyMcpToolsZero()
+						btnLabel = locales.McpReprobe()
+					}
+					ui.Box().Style(s.Width(s.Fill), s.Padding(theme.Space2)).Children(func() {
 						kit.EmptyState(kit.EmptyStateSpec{
-							Key:         "mcp-auth-empty:" + srv.Name,
-							Size:        kit.EmptyPage,
-							Kind:        kit.EmptyNoAccess,
-							Wireframe:   &wf,
-							CompactPage: true,
-							Title:       locales.EmptyMcpAuthTitle(srv.Name),
-							Description: locales.EmptyMcpAuthDesc(),
+							Size:  kit.EmptyCard,
+							Kind:  kit.EmptyFirstUse,
+							Icon:  "wrench",
+							Title: title,
 							Primary: &kit.EmptyAction{
-								Label: locales.McpAuthorize(),
-								Key:   "mcp-auth-btn:" + srv.Name,
-								OnClick: func() {
-									startMcpLogin(st, hub, act, srv.Name)
-								},
-							},
-							Secondary: &kit.EmptyAction{
-								Label:   locales.EmptyMcpViewConfig(),
-								Key:     "mcp-auth-config:" + srv.Name,
-								OnClick: func() { mui.SubTab.Set(1) },
-							},
-						})
-					case status.Kind == "failed":
-						kit.EmptyState(kit.EmptyStateSpec{
-							Key:         "mcp-failed-empty:" + srv.Name,
-							Size:        kit.EmptyPage,
-							Kind:        kit.EmptyFailed,
-							Icon:        "circle-alert",
-							CompactPage: true,
-							Title:       locales.EmptyMcpProbeFailed(),
-							Description: kit.FriendlyErrorDesc(probe.Error, locales.McpStatusFailed()),
-							Detail:      probe.Error,
-							DetailLabel: locales.EmptyDetails(),
-							Primary: &kit.EmptyAction{
-								Label: locales.CommonRetry(),
-								Key:   "mcp-retry:" + srv.Name,
+								Label: btnLabel,
+								Key:   "mcp-probe-empty:" + srv.Name,
 								Retry: true,
 								Busy:  mui.Probing.Get,
 								OnClick: func() {
@@ -313,33 +302,7 @@ func viewMcpToolsTab(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 								},
 							},
 						})
-					case status.Kind == "not-probed" && mui.Probing.Get():
-						kit.Skeleton(kit.SkeletonCompactCard)
-					default:
-						title := locales.EmptyMcpToolsNotProbed()
-						btnLabel := locales.EmptyMcpProbeNow()
-						if status.Kind == "connected" {
-							title = locales.EmptyMcpToolsZero()
-							btnLabel = locales.McpReprobe()
-						}
-						ui.Box().Style(s.Width(s.Fill), s.Padding(theme.Space2)).Children(func() {
-							kit.EmptyState(kit.EmptyStateSpec{
-								Size:  kit.EmptyCard,
-								Kind:  kit.EmptyFirstUse,
-								Icon:  "wrench",
-								Title: title,
-								Primary: &kit.EmptyAction{
-									Label: btnLabel,
-									Key:   "mcp-probe-empty:" + srv.Name,
-									Retry: true,
-									Busy:  mui.Probing.Get,
-									OnClick: func() {
-										probeMcpScope(st, hub, true)
-									},
-								},
-							})
-						})
-					}
+					})
 				})
 				return
 			}
@@ -433,7 +396,7 @@ func viewMcpToolsTab(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 							curLabel = selectLabels[0]
 						}
 						sel := ui.NewSignal(curLabel)
-						selStyle := []s.Attr{s.Width(124), s.NoShrink(true)}
+						selStyle := []s.Attr{s.Width(shared.ControlWidthSmall), s.Height(theme.ControlLG), s.NoShrink(true)}
 						if curExp != "" {
 							selStyle = append(selStyle, s.TextColor(theme.AccentInk))
 						}

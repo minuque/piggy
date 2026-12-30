@@ -145,10 +145,11 @@ func AppearanceModule(host *shared.Host, st *State) shared.TabModule {
 func KeybindingsModule(host *shared.Host, st *State) shared.TabModule {
 	st.Host = host
 	return shared.TabModule{
-		Key:    "keybindings",
-		Icon:   "keyboard",
-		Label:  locales.SettingsTabKeybindings,
-		Layout: shared.PaneFull,
+		Key:     "keybindings",
+		Icon:    "keyboard",
+		Label:   locales.SettingsTabKeybindings,
+		Entries: keybindingEntries,
+		Layout:  shared.PaneFull,
 		Load: func(hub *session.Hub, scope string, quiet bool) {
 			if hub.Client == nil {
 				return

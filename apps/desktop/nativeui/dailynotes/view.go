@@ -7,6 +7,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/richtext"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/hairline"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
@@ -119,11 +120,11 @@ func Body(ts *theme.ThemeState, s *State, frame Frame) {
 						viewEditor(ts, s, n)
 					case LoadFailed:
 						kit.EmptyState(kit.EmptyStateSpec{
-							Key:   "daily-load-failed",
-							Size:  kit.EmptyPage,
-							Kind:  kit.EmptyFailed,
-							Icon:  "file-text",
-							Title: locales.DailyLoadFailed(),
+							Key:    "daily-load-failed",
+							Size:   kit.EmptyPage,
+							Kind:   kit.EmptyFailed,
+							Figure: hairline.Query,
+							Title:  locales.DailyLoadFailed(),
 							Primary: &kit.EmptyAction{
 								Label: locales.CommonRetry(), Key: "daily-load-retry", Retry: true,
 								Busy:    func() bool { return n.load.Get() == Loading },

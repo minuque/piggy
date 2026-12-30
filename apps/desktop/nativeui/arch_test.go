@@ -19,6 +19,7 @@ const nativeUIPkgPrefix = "github.com/minuque/piggy/apps/desktop/nativeui"
 var nativeUILayers = map[string]int{
 	"gateway":             1,
 	"theme":               1,
+	"hairline":            1,
 	"kit":                 2,
 	"session":             2,
 	"sessiontree":         3,
@@ -329,6 +330,55 @@ func TestEmptyStateIconsAreVendored(t *testing.T) {
 				if name := strings.Trim(value.Value, `"`); vendored[name] == nil {
 					t.Errorf("%s: 空状态图标 %q 不在双色图标集里，画空状态时应用会崩溃；用 scripts/sync-kubai-icons.mjs --duotone %s 补上", path, name, name)
 				}
+			}
+			return true
+		})
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("walk nativeui: %v", err)
+	}
+}
+
+func TestEmptyPagesUseFigures(t *testing.T) {
+	fset := token.NewFileSet()
+	err := filepath.WalkDir(".", func(path string, d os.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		if d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+			return nil
+		}
+		file, err := parser.ParseFile(fset, path, nil, 0)
+		if err != nil {
+			return err
+		}
+		ast.Inspect(file, func(n ast.Node) bool {
+			lit, ok := n.(*ast.CompositeLit)
+			if !ok || !isEmptyStateSpec(lit.Type) {
+				return true
+			}
+			page := true
+			icon := false
+			for _, elt := range lit.Elts {
+				kv, ok := elt.(*ast.KeyValueExpr)
+				if !ok {
+					continue
+				}
+				key, _ := kv.Key.(*ast.Ident)
+				if key == nil {
+					continue
+				}
+				switch key.Name {
+				case "Size":
+					sel, ok := kv.Value.(*ast.SelectorExpr)
+					page = ok && sel.Sel.Name == "EmptyPage"
+				case "Icon":
+					icon = true
+				}
+			}
+			if page && icon {
+				t.Errorf("%s:%d: 整页空状态用 Figure（nativeui/hairline 里的图形），不要写 Icon", path, fset.Position(lit.Pos()).Line)
 			}
 			return true
 		})

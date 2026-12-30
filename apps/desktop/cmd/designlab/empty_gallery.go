@@ -6,51 +6,49 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/hairline"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
 func emptyFirstFrames() []labFrame {
-	wfChat := theme.WireframeChat
-	wfFiles := theme.WireframeFiles
-	wfBrowser := theme.WireframeBrowser
 	return []labFrame{
-		{title: "Page · 线框 · 主区大画布", height: 320, half: true, view: func() {
+		{title: "Page · 主区大画布", height: 320, half: true, view: func() {
 			kit.EmptyState(kit.EmptyStateSpec{
 				Size:        kit.EmptyPage,
 				Kind:        kit.EmptyFirstUse,
-				Wireframe:   &wfChat,
+				Figure:      hairline.Router,
 				Title:       locales.EmptyNoSessionTitle(),
 				Description: locales.EmptyNoSessionDesc(),
 				Primary:     &kit.EmptyAction{Label: locales.CreateSession(), OnClick: func() {}},
 				Secondary:   &kit.EmptyAction{Label: locales.EmptyOpenFolder(), OnClick: func() {}},
 			})
 		}},
-		{title: "Page · 双色图标 · 工具面板", height: 320, half: true, view: func() {
+		{title: "Page · 工具面板", height: 320, half: true, view: func() {
 			kit.EmptyState(kit.EmptyStateSpec{
 				Size:        kit.EmptyPage,
 				Kind:        kit.EmptyFirstUse,
-				Icon:        "terminal",
+				Figure:      hairline.Terminal,
 				Title:       locales.TerminalEmpty(),
 				Description: locales.EmptyTerminalDesc(),
 				Primary:     &kit.EmptyAction{Label: locales.TerminalNew(), OnClick: func() {}},
 			})
 		}},
-		{title: "Page · 线框 · 空目录 / 工作区", height: 320, half: true, view: func() {
+		{title: "Page · 空目录 / 工作区", height: 320, half: true, view: func() {
 			kit.EmptyState(kit.EmptyStateSpec{
 				Size:        kit.EmptyPage,
 				Kind:        kit.EmptyFirstUse,
-				Wireframe:   &wfFiles,
+				Figure:      hairline.Riffle,
 				Title:       locales.WorkspaceFilesEmptyTitle(),
 				Description: locales.WorkspaceFilesEmptyDesc(),
 				Primary:     &kit.EmptyAction{Label: locales.EmptyOpenFolder(), OnClick: func() {}},
 			})
 		}},
-		{title: "Page · 线框 · 内置浏览器空页", height: 320, half: true, view: func() {
+		{title: "Page · 内置浏览器空页", height: 320, half: true, view: func() {
 			kit.EmptyState(kit.EmptyStateSpec{
 				Size:        kit.EmptyPage,
 				Kind:        kit.EmptyFirstUse,
-				Wireframe:   &wfBrowser,
+				Figure:      hairline.Laptop,
 				Title:       locales.BrowserEmpty(),
 				Description: locales.EmptyBrowserDesc(),
 				Primary:     &kit.EmptyAction{Label: locales.BrowserNew(), OnClick: func() {}},
@@ -81,6 +79,23 @@ func emptyFirstFrames() []labFrame {
 			})
 		}},
 	}
+}
+
+func emptyFigureFrames() []labFrame {
+	names := []hairline.Name{
+		hairline.Branches, hairline.Drawer, hairline.Hub, hairline.Laptop, hairline.Lockers,
+		hairline.Loupe, hairline.Padlock, hairline.Phosphor, hairline.Plot, hairline.Plug,
+		hairline.Query, hairline.Riffle, hairline.Router, hairline.Terminal,
+	}
+	frames := make([]labFrame, 0, len(names))
+	for _, name := range names {
+		frames = append(frames, labFrame{title: string(name), height: 220, half: true, view: func() {
+			ui.Column().Style(s.Width(s.Fill), s.Grow(1), s.Justify(s.Center), s.Align(s.Center)).Children(func() {
+				kit.Figure(kit.FigureSpec{Name: name, Width: kit.FigureMD})
+			})
+		}})
+	}
+	return frames
 }
 
 func emptyNoneFrames() []labFrame {
@@ -120,7 +135,7 @@ func emptyDoneFrames() []labFrame {
 			kit.EmptyState(kit.EmptyStateSpec{
 				Size:        kit.EmptyPage,
 				Kind:        kit.EmptyAllDone,
-				Icon:        "git-compare",
+				Figure:      hairline.Branches,
 				Title:       locales.WorkspaceDiffEmpty(),
 				Description: locales.EmptyGitCleanDesc(),
 			})
@@ -160,7 +175,7 @@ func emptyFailedFrames(retrying, showSkeleton *ui.Signal[bool]) []labFrame {
 				kit.EmptyState(kit.EmptyStateSpec{
 					Size:        kit.EmptyPage,
 					Kind:        kit.EmptyFailed,
-					Icon:        "circle-alert",
+					Figure:      hairline.Query,
 					Title:       locales.EmptyHistoryFailedTitle(),
 					Description: locales.EmptyHistoryFailedDesc(),
 					Detail:      "dial tcp 127.0.0.1:4242: connectex: No connection could be made",
@@ -210,9 +225,8 @@ func emptyFailedFrames(retrying, showSkeleton *ui.Signal[bool]) []labFrame {
 }
 
 func emptyAccessFrames(authSent *ui.Signal[bool]) []labFrame {
-	wfLock := theme.WireframeLocked
 	return []labFrame{
-		{title: "Page · 带锁线框 · MCP 服务待 OAuth 授权", height: 330, half: true, view: func() {
+		{title: "Page · MCP 服务待 OAuth 授权", height: 330, half: true, view: func() {
 			ui.Dynamic(func() {
 				sent := authSent.Get()
 				label := locales.McpAuthorize()
@@ -224,7 +238,7 @@ func emptyAccessFrames(authSent *ui.Signal[bool]) []labFrame {
 				kit.EmptyState(kit.EmptyStateSpec{
 					Size:        kit.EmptyPage,
 					Kind:        kit.EmptyNoAccess,
-					Wireframe:   &wfLock,
+					Figure:      hairline.Padlock,
 					Title:       locales.EmptyMcpAuthTitle("linear-mcp"),
 					Description: desc,
 					Primary: &kit.EmptyAction{
@@ -240,11 +254,11 @@ func emptyAccessFrames(authSent *ui.Signal[bool]) []labFrame {
 				})
 			})
 		}},
-		{title: "Page · 带锁线框 · 系统文件无读取权限", height: 330, half: true, view: func() {
+		{title: "Page · 系统文件无读取权限", height: 330, half: true, view: func() {
 			kit.EmptyState(kit.EmptyStateSpec{
 				Size:        kit.EmptyPage,
 				Kind:        kit.EmptyNoAccess,
-				Wireframe:   &wfLock,
+				Figure:      hairline.Padlock,
 				Title:       locales.EmptyFileNoAccessTitle(".env.production"),
 				Description: locales.EmptyFileNoAccessDesc(),
 				Primary:     &kit.EmptyAction{Label: locales.ExtOpenLocation(), OnClick: func() {}},

@@ -2,6 +2,7 @@ package providers
 
 import (
 	"fmt"
+	"github.com/minuque/piggy/apps/desktop/nativeui/hairline"
 	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
 	"strings"
 
@@ -40,7 +41,7 @@ func viewProviders(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 						Key:         "providers-empty",
 						Size:        kit.EmptyPage,
 						Kind:        kit.EmptyFirstUse,
-						Icon:        "cpu",
+						Figure:      hairline.Plug,
 						Title:       locales.EmptyProvidersTitle(),
 						Description: locales.EmptyProvidersDesc(),
 						Primary: &kit.EmptyAction{

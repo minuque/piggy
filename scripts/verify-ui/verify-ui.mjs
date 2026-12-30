@@ -71,6 +71,7 @@ export const LAB_SHELL_PAGES = new Set([
   "empty-done",
   "empty-failed",
   "empty-access",
+  "empty-figure",
   "empty-skeleton",
   "token-color",
   "token-text",

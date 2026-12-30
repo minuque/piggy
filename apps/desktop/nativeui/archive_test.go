@@ -211,3 +211,25 @@ func TestArchiveUndoSkipsSessionsDeletedMeanwhile(t *testing.T) {
 		t.Fatal("undo must not archive a session that no longer exists")
 	}
 }
+
+func TestArchiveTitleClickPreviewsWithoutSelecting(t *testing.T) {
+	wb, tt, _ := openArchivePage(t, 3)
+	if err := tt.Hover("归档会话0号"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Advance(time.Second)
+	clickText(t, tt, locales.ArchivePreview())
+	if got := wb.sessionPreview.Peek(); got != "a0" {
+		t.Fatalf("title click must preview the session, preview = %q", got)
+	}
+	if _, ok := tt.Find(locales.SidebarRestoreShort()); ok {
+		t.Fatal("title click must not select the row")
+	}
+	if wb.hub.ActiveSessionID == "a0" || !wb.settings.Open.Peek() {
+		t.Fatal("preview must not open the session or leave settings")
+	}
+}
+
+func (c *archivePageClient) TranscriptPage(context.Context, string, string, string) (*gateway.TranscriptPageResponse, error) {
+	return &gateway.TranscriptPageResponse{}, nil
+}

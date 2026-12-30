@@ -8,6 +8,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/hairline"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -133,7 +134,8 @@ func viewBody(ts *theme.ThemeState, st *State, sessionID, cwd func() string) {
 					Key:         "terminal-empty",
 					Size:        kit.EmptyPage,
 					Kind:        kit.EmptyFirstUse,
-					Icon:        "terminal",
+					Figure:      hairline.Terminal,
+					Plate:       theme.TerminalBg,
 					Title:       locales.TerminalEmpty(),
 					Description: locales.EmptyTerminalDesc(),
 					Primary: &kit.EmptyAction{
