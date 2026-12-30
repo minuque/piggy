@@ -351,6 +351,7 @@ type DiagnosticItem struct {
 }
 
 type SkillScopePayload struct {
+	Roots               []string         `json:"roots"`
 	Skills              []SkillItem      `json:"skills"`
 	Inherited           []SkillItem      `json:"inherited"`
 	Diagnostics         []DiagnosticItem `json:"diagnostics"`
@@ -369,7 +370,12 @@ type PromptFilePayload struct {
 	Raw string `json:"raw"`
 }
 
+type PromptCreatePayload struct {
+	FilePath string `json:"filePath"`
+}
+
 type PromptScopePayload struct {
+	Roots       []string             `json:"roots"`
 	Prompts     []PromptTemplateItem `json:"prompts"`
 	Inherited   []PromptTemplateItem `json:"inherited"`
 	Diagnostics []DiagnosticItem     `json:"diagnostics"`

@@ -1,7 +1,6 @@
 package extensions
 
 import (
-	"strconv"
 	"strings"
 
 	s "github.com/egoist/mygo/style"
@@ -9,11 +8,11 @@ import (
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
+	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
 type extOverviewState struct {
-	Mode             *ui.Signal[int]
 	ActiveStep       *ui.Signal[int]
 	SelectedNode     *ui.Signal[string]
 	ArchShowSource   *ui.Signal[bool]
@@ -28,7 +27,6 @@ type extOverviewState struct {
 
 func newExtOverviewState() *extOverviewState {
 	return &extOverviewState{
-		Mode:             ui.NewSignal(0),
 		ActiveStep:       ui.NewSignal(0),
 		SelectedNode:     ui.NewSignal(""),
 		ArchShowSource:   ui.NewSignal(false),
@@ -43,7 +41,6 @@ func newExtOverviewState() *extOverviewState {
 }
 
 func (ov *extOverviewState) reset() {
-	ov.Mode.Set(0)
 	ov.ActiveStep.Set(0)
 	ov.SelectedNode.Set("")
 	ov.ArchShowSource.Set(false)
@@ -81,93 +78,79 @@ func overviewToneColors(tone string) (fg, bg, border s.Color) {
 	}
 }
 
-func viewExtOverview(ts *theme.ThemeState, eui *ExtensionsUIState, item gateway.ExtensionItem, detail *gateway.ExtensionDetailPayload) {
+func viewExtOverview(ts *theme.ThemeState, eui *ExtensionsUIState, item gateway.ExtensionItem, detail *gateway.ExtensionDetailPayload, failed bool) {
 	if eui.OverviewUI == nil {
 		eui.OverviewUI = newExtOverviewState()
 	}
 	ov := eui.OverviewUI
 	spec := detail.Overview
-	if spec == nil {
-		body := readmeBody(item, detail.Readme)
-		if strings.TrimSpace(body) == "" {
-			kit.EmptyState(kit.EmptyStateSpec{
-				Key:         "ext-no-readme",
-				Size:        kit.EmptyPage,
-				Kind:        kit.EmptyFirstUse,
-				Icon:        "file-text",
-				Title:       locales.ExtNoReadme(),
-				Description: locales.EmptyExtReadmeDesc(),
+	body := readmeBody(item, detail.Readme)
+	var arch *gateway.ExtensionOverviewArchitecture
+	if spec != nil {
+		body = cleanReadmeForOverview(item, detail.Readme)
+		if spec.Architecture != nil && strings.TrimSpace(spec.Architecture.Mermaid) != "" {
+			arch = spec.Architecture
+		}
+	}
+	hasDocs := strings.TrimSpace(body) != "" || arch != nil
+
+	ui.Column().Key("ext-overview:"+item.Path).Style(s.Width(s.Fill), s.Gap(theme.Space5), s.NoShrink(true)).Children(func() {
+		if spec != nil && hasExtDemo(spec.Interactive) {
+			viewExtSection(locales.ExtOverviewTryIt(), func() {
+				viewExtOverviewInteractive(ov, item.Path, spec.Interactive)
 			})
+		}
+		viewExtCapabilities(ts, detail)
+		if !hasDocs {
+			if !failed && spec == nil && len(detail.Tools) == 0 && len(detail.Commands) == 0 {
+				kit.EmptyState(kit.EmptyStateSpec{
+					Key:         "ext-no-readme",
+					Size:        kit.EmptyPage,
+					Kind:        kit.EmptyFirstUse,
+					Icon:        "file-text",
+					Title:       locales.ExtNoReadme(),
+					Description: locales.EmptyExtReadmeDesc(),
+				})
+			}
 			return
 		}
-		opts := eui.readmeOptions(ts, ui.Current().Theme())
-		ui.ScrollView().Key("ext-readme-scroll:"+item.Path).Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
-			ui.Column().Style(s.Width(s.Fill), s.Padding(0, theme.Space7, theme.Space5, 0)).Children(func() {
-				viewExtMarkdownWithDetails(item.Path, body, eui, opts)
-			})
-		})
-		return
-	}
-
-	hasInteractive := spec.Interactive != nil && (len(spec.Interactive.Nodes) > 0 || len(spec.Interactive.Steps) > 0 || spec.Interactive.Sandbox != nil)
-	hasArch := spec.Architecture != nil && strings.TrimSpace(spec.Architecture.Mermaid) != ""
-	cleanedReadme := cleanReadmeForOverview(item, detail.Readme)
-	opts := eui.readmeOptions(ts, ui.Current().Theme())
-
-	ui.ScrollView().Key("ext-overview-scroll:"+item.Path).Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
-		ui.Column().Style(s.Width(s.Fill), s.Padding(0, theme.Space7, theme.Space6, 0), s.Gap(theme.Space4)).Children(func() {
-			if strings.TrimSpace(spec.Summary) != "" || (hasInteractive && hasArch) {
-				ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space3), s.Align(s.Center), s.Wrap(true)).Children(func() {
-					if strings.TrimSpace(spec.Summary) != "" {
-						ui.Text(spec.Summary).Style(
-							theme.Text(theme.TextMD),
-							s.TextColor(s.Palette.TextMuted),
-							s.Grow(1),
-							s.MinWidth(220),
-						)
-					} else {
-						ui.Spacer()
-					}
-					if hasInteractive && hasArch {
-						seg := ui.Segmented(ov.Mode, locales.ExtOverviewInteractive(), locales.ExtOverviewArchitecture())
-						seg.Key("ext-overview-mode:"+item.Path).
-							Label(locales.ExtTabReadme()).
-							Style(s.Height(theme.ControlSM), s.Padding(theme.SpaceHalf), s.Radius(theme.RadiusSM), theme.Text(theme.TextSM))
-						for i := range 2 {
-							seg.Choice(i).Style(s.Padding(0, theme.Space2), s.Radius(theme.RadiusXS))
-						}
-					}
-				})
+		viewExtSection(locales.ExtTabReadme(), func() {
+			if strings.TrimSpace(body) != "" {
+				viewExtMarkdownWithDetails(item.Path, body, eui, eui.readmeOptions(ts, ui.Current().Theme()))
 			}
-
-			switch {
-			case hasInteractive && hasArch:
-				ui.DynamicOn(ov.Mode.Get, func(mode int) {
-					ui.Box().Key("ext-ov-mode:"+item.Path+":"+strconv.Itoa(mode)).Style(s.Width(s.Fill), kit.ViewSwitchMotion()).Children(func() {
-						if mode == 1 {
-							viewExtOverviewArch(ts, ov, item.Path, spec.Architecture)
-							return
-						}
-						viewExtOverviewInteractive(ov, item.Path, spec.Interactive)
+			if arch != nil {
+				open := ov.collapsibleSignal("architecture")
+				trigger := ui.ButtonBase().Key("ext-arch:"+item.Path).Label(locales.ExtOverviewArchitecture()).Style(
+					s.Width(s.Fill),
+					s.Padding(theme.Space2, 0),
+					s.Gap(theme.Space2),
+					s.Align(s.Center),
+					s.Justify(s.Start),
+					s.Background(s.Transparent),
+					s.Cursor(s.CursorPointer),
+				).OnClick(func() { open.Set(!open.Peek()) })
+				trigger.Children(func() {
+					shared.ExpandChevron(trigger, open.Get, theme.IconMD)
+					ui.Text(locales.ExtOverviewArchitecture()).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium))
+				})
+				ui.Show(open.Get, func() {
+					ui.Column().Style(s.Width(s.Fill), shared.ExpandPanelMotion()).Children(func() {
+						viewExtOverviewArch(ts, ov, item.Path, arch)
 					})
 				})
-			case hasInteractive:
-				viewExtOverviewInteractive(ov, item.Path, spec.Interactive)
-			case hasArch:
-				viewExtOverviewArch(ts, ov, item.Path, spec.Architecture)
-			}
-
-			if len(spec.Highlights) > 0 {
-				viewExtOverviewHighlights(spec.Highlights)
-			}
-
-			if strings.TrimSpace(cleanedReadme) != "" {
-				ui.Divider()
-				ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
-					viewExtMarkdownWithDetails(item.Path, cleanedReadme, eui, opts)
-				})
 			}
 		})
+	})
+}
+
+func hasExtDemo(inter *gateway.ExtensionOverviewInteractive) bool {
+	return inter != nil && (len(inter.Nodes) > 0 || len(inter.Steps) > 0 || inter.Sandbox != nil)
+}
+
+func viewExtSection(title string, content func()) {
+	ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.NoShrink(true)).Children(func() {
+		ui.Text(title).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium), s.TextColor(s.Palette.TextMuted))
+		content()
 	})
 }
 
@@ -180,40 +163,6 @@ func viewExtOverviewInteractive(ov *extOverviewState, extPath string, inter *gat
 		return
 	}
 	viewExtOverviewWalkthrough(ov, extPath, inter)
-}
-
-func viewExtOverviewHighlights(items []gateway.ExtensionOverviewHighlight) {
-	ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space3), s.Wrap(true)).Children(func() {
-		for i, h := range items {
-			fg, bg, _ := overviewToneColors("accent")
-			ui.Column().Key("ext-hl:"+h.Title+":"+strconv.Itoa(i)).Style(
-				s.Grow(1),
-				s.Basis(180),
-				s.MinWidth(180),
-				s.Padding(theme.Space3, theme.Space4),
-				s.Gap(theme.Space1),
-				s.Radius(theme.RadiusLG),
-				s.Background(theme.SurfaceCard),
-				s.BorderWidth(1),
-				s.BorderColor(theme.BorderSubtle),
-			).Children(func() {
-				if strings.TrimSpace(h.Kicker) != "" {
-					ui.Row().Style(s.Align(s.Center)).Children(func() {
-						kit.Tag(h.Kicker, fg, bg)
-					})
-				}
-				ui.Text(h.Title).Style(
-					theme.Text(theme.TextMD),
-					s.FontWeight(theme.WeightSemibold),
-					s.TextColor(s.Palette.Text),
-				)
-				ui.Text(h.Description).Style(
-					theme.Text(theme.TextSM),
-					s.TextColor(s.Palette.TextMuted),
-				)
-			})
-		}
-	})
 }
 
 func viewOverviewStepPills(ov *extOverviewState, extPath string, steps []gateway.ExtensionOverviewStep, trailing func(), onSelect func(idx int)) {

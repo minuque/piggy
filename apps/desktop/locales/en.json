@@ -1255,28 +1255,28 @@
   "extBuiltin": "Built-in extensions",
   "extLocal": "Local and workspace extensions",
   "extInherited": "Inherited extensions",
-  "skillCommands": "Skill commands",
-  "skillSlashCommands": "Enable skill slash commands",
-  "skillSlashCommandsDesc": "Type /skill:<name> in the input to run a skill",
-  "skillsCount": "Skills ({count})",
-  "@skillsCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "skillsEmpty": "No skills available",
+  "skillsSearch": "Search skills",
   "skillManualOnly": "Manual only",
-  "promptsCount": "Prompts ({count})",
-  "@promptsCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "promptsEmpty": "No prompts available",
+  "promptsSearch": "Search prompts",
+  "promptNew": "New prompt",
+  "promptNamePlaceholder": "Name, run it with /name",
+  "promptCreate": "Create",
+  "promptNameEmpty": "Enter a name",
+  "promptNameTooLong": "Use {count} characters or fewer",
+  "@promptNameTooLong": { "placeholders": { "count": { "type": "int" } } },
+  "promptNameInvalid": "No spaces, slashes or similar symbols, and no leading or trailing dot",
+  "promptNameExists": "A prompt with this name already exists",
+  "resourceGroupProject": "This project",
+  "resourceGroupInherited": "Inherited from global",
+  "resourceCollisionWins": "Name clash, this one wins",
+  "resourceCollisionUnused": "Name clash, not used",
+  "resourceCovered": "Overridden by this project",
+  "resourceEnabled": "Enabled",
+  "resourceDisabled": "Disabled",
+  "resourceNoMatch": "Nothing matches “{query}”",
+  "@resourceNoMatch": { "placeholders": { "query": { "type": "String" } } },
   "fontSystemDefault": "System default",
   "fontFollowUI": "Same as interface font",
   "appearanceThemeLayout": "Theme and layout",
@@ -1620,23 +1620,6 @@
   "extInheritedBadge": "Inherited",
   "extManageGlobal": "Manage in Global",
   "extPiDisabledBadge": "Disabled in Pi",
-  "skillsInheritedCount": "Inherited skills ({count})",
-  "@skillsInheritedCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "promptsInheritedCount": "Inherited prompts ({count})",
-  "@promptsInheritedCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "diagnosticsTitle": "Diagnostics",
   "piShellPath": "Shell path",
   "piShellPathDesc": "Executable used for shell tool calls; leave empty for system default",
   "piShellPrefix": "Command prefix",
@@ -1942,10 +1925,7 @@
   "extSearch": "Search extensions, tools or commands…",
   "extOpenLocation": "Open location",
   "extConfigurable": "Configurable",
-  "extStatusLoaded": "Loaded",
-  "extStatusDisabled": "Disabled",
   "extStatusError": "Load failed",
-  "extStatusUnloaded": "Not loaded",
   "extScopeGlobal": "Global",
   "extScopeProject": "Project",
   "extTabConfig": "Configuration",
@@ -1969,15 +1949,37 @@
   "extBackToList": "Extensions",
   "extEmptyLocal": "No local extensions in this scope yet",
   "extGroupPiggy": "Piggy Extensions",
-  "extGroupPi": "Pi Extensions",
-  "extCoreBadge": "Core",
+  "extGroupPi": "From Pi",
+  "extGroupBuiltin": "Built-in",
+  "extAlwaysOnDesc": "Core features need these, so they can't be turned off",
+  "extAlwaysOnCount": "{count} total",
+  "@extAlwaysOnCount": { "placeholders": { "count": { "type": "int" } } },
+  "extNameSeparator": ", ",
+  "extReload": "Reload",
+  "extOpenFile": "Open file",
+  "extCopyError": "Copy error",
+  "extLoadFailedTitle": "Failed to load, this extension is unavailable",
+  "extTools": "Tools",
+  "extCommands": "Commands",
+  "extBuiltinAutoRename": "Auto-rename Sessions",
+  "extBuiltinModelTools": "Model tools",
+  "extBuiltinBoard": "Session board",
+  "extBuiltinGenui": "Interface",
+  "extBuiltinPromptSuggestion": "Next Message Suggestions",
+  "extBuiltinTurnSummary": "Turn Summary",
+  "extBuiltinTerminal": "Terminal tools",
+  "extBuiltinSubagent": "Subagents",
+  "extBuiltinAgentToAgent": "Agent to agent",
+  "extBuiltinDispatcher": "Piggy",
+  "extBuiltinDailyNotes": "Daily notes",
+  "extCoreBadge": "Always on",
   "extCoreHint": "A core extension that piggy needs; it cannot be turned off.",
   "extSourceBuiltin": "Built in",
   "extSourcePiggy": "Installed in Piggy",
   "extSourcePi": "Installed in Pi",
   "extEmptyPiggy": "No Piggy extensions",
   "extEmptyPi": "No Pi extensions",
-  "extTuiDisabled": "TUI disabled",
+  "extTuiDisabled": "Disabled in Pi",
   "extDiagCount": "{count, plural, one {# diagnostic} other {# diagnostics}}",
   "@extDiagCount": { "placeholders": { "count": { "type": "int" } } },
   "extCmdCount": "{count, plural, one {# command} other {# commands}}",
@@ -2256,7 +2258,6 @@
   "emptyExtReadmeDesc": "This extension does not include a README file.",
   "emptyDetailFailedTitle": "Cannot load details",
   "emptyDetailFailedDesc": "Could not read local files or extension metadata. Nothing was lost.",
-  "emptyDrawerFailedTitle": "Cannot load extension capabilities",
   "emptyKeybindingNoMatchDesc": "Search by action name or shortcut such as Ctrl+K.",
   "emptyFontsNoMatchQuery": "No fonts match “{query}”. Press Enter to use it anyway",
   "emptyProjectsDesc": "Add a local folder to manage its icon, Pi overrides, and instruction files.",

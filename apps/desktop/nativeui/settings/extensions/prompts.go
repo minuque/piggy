@@ -14,6 +14,35 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
+func promptResource(item gateway.PromptTemplateItem) resourceRow {
+	return resourceRow{
+		Name:        item.Name,
+		Description: item.Description,
+		FilePath:    item.FilePath,
+		Hint:        strings.TrimSpace(item.ArgumentHint),
+		Enabled:     item.Enabled,
+	}
+}
+
+func promptResources(view gateway.PromptScopePayload) ([]resourceRow, []resourceRow) {
+	own := make([]resourceRow, 0, len(view.Prompts))
+	for _, item := range view.Prompts {
+		own = append(own, promptResource(item))
+	}
+	inherited := make([]resourceRow, 0, len(view.Inherited))
+	for _, item := range view.Inherited {
+		inherited = append(inherited, promptResource(item))
+	}
+	return resourceRows(own, inherited, view.Diagnostics)
+}
+
+func findPrompt(view gateway.PromptScopePayload, path string) (resourceRow, bool) {
+	own, inherited := promptResources(view)
+	return findResource(own, inherited, path)
+}
+
+var promptKind = resourceKind{prefix: "pr", icon: "file-code", namePrefix: "/", patch: "/api/v1/platform/prompt-settings/enabled"}
+
 func promptDrillOpen(st *State) bool {
 	pui := st.PromptsUI
 	if pui == nil {
@@ -24,7 +53,7 @@ func promptDrillOpen(st *State) bool {
 	if sel == "" {
 		return false
 	}
-	_, _, ok := findPromptItem(st.Prompts, sel)
+	_, ok := findPrompt(st.Prompts, sel)
 	return ok
 }
 
@@ -34,156 +63,50 @@ func viewPrompts(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions)
 		shared.DrillPage("prompt-detail-page", 1, true, func() {
 			ui.Dynamic(func() {
 				st.DataRev.Get()
-				sel := pui.SelectedPath.Get()
-				if item, _, ok := findPromptItem(st.Prompts, sel); ok {
-					viewPromptDetail(ts, st, hub, act, item)
+				if row, ok := findPrompt(st.Prompts, pui.SelectedPath.Get()); ok {
+					viewPromptDetail(ts, st, hub, act, row)
 				}
 			})
 		})
 	}, func() {
 		shared.DrillPage("prompt-list-page", -1, pui.listEnter, func() {
-			viewPromptsList(ts, st, hub)
+			viewPromptsList(ts, st, hub, act)
 		})
 	})
+	viewNewPromptDialog(st, hub)
 }
 
-func viewPromptsTopActions(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
-	pui := st.PromptsUI
+func viewPromptsList(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	ui.Dynamic(func() {
 		st.DataRev.Get()
-		sel := pui.SelectedPath.Get()
-		if sel == "" {
-			return
-		}
-		item, own, ok := findPromptItem(st.Prompts, sel)
-		if !ok {
-			return
-		}
-		ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-			if act.OpenPath != nil {
-				target := filepath.Dir(item.FilePath)
-				kit.SecondaryButton(locales.ExtOpenLocation()).Key("prompt-open-loc:" + item.FilePath).OnClick(func() {
-					act.OpenPath(target)
-				})
-			}
-			if own {
-				en := ui.NewSignal(item.Enabled)
-				ui.Switch(en, "").
-					Key("prompt-detail-en:" + item.FilePath).
-					Label("/" + item.Name).
-					OnChange(func() {
-						patchScoped(st, hub, "/api/v1/platform/prompt-settings/enabled", map[string]any{
-							"scope":    st.Scope(hub),
-							"filePath": item.FilePath,
-							"enabled":  en.Peek(),
-						})
-					})
-			}
+		kind := promptKind
+		kind.empty = locales.PromptsEmpty()
+		own, inherited := promptResources(st.Prompts)
+		viewResourceList(ts, st, hub, resourceList{
+			kind:    kind,
+			query:   st.PromptsUI.Query,
+			own:     own,
+			inherit: inherited,
+			open:    func(path string) { openPromptDetail(st, hub, path) },
+		}, locales.PromptsSearch(), func() {
+			openDirButton(act, "prompt-open-dir", firstRoot(st.Prompts.Roots))
+			toolbarButton(kit.PrimaryButton(""), "prompt-new", "plus", locales.PromptNew(), s.Palette.AccentText, st.PromptsUI.openNew)
 		})
 	})
 }
 
-func viewPromptsList(ts *theme.ThemeState, st *State, hub *session.Hub) {
-	shared.ScrollPane("prompts-list-scroll", func() {
-		viewDiagnosticsGroup(st.Prompts.Diagnostics)
-
-		prompts := make([]func(), 0, len(st.Prompts.Prompts))
-		for _, prompt := range st.Prompts.Prompts {
-			item := prompt
-			prompts = append(prompts, func() {
-				viewPromptRow(ts, st, hub, item, true)
-			})
-		}
-		shared.GroupWithEmpty(locales.PromptsCount(len(st.Prompts.Prompts)), nil, prompts, func() {
-			var act *kit.EmptyAction
-			if len(st.Prompts.Inherited) > 0 {
-				act = &kit.EmptyAction{
-					Label:   locales.ExtManageGlobal(),
-					Key:     "pr-empty-global",
-					OnClick: func() { st.SelectScope(hub, "") },
-				}
-			}
-			kit.EmptyState(kit.EmptyStateSpec{
-				Size:    kit.EmptyRow,
-				Kind:    kit.EmptyFirstUse,
-				Title:   locales.PromptsEmpty(),
-				Primary: act,
-			})
-		})
-
-		if len(st.Prompts.Inherited) > 0 {
-			inh := make([]func(), 0, len(st.Prompts.Inherited))
-			for _, prompt := range st.Prompts.Inherited {
-				item := prompt
-				inh = append(inh, func() {
-					viewPromptRow(ts, st, hub, item, false)
-				})
-			}
-			shared.Group(locales.PromptsInheritedCount(len(st.Prompts.Inherited)), func() {
-				kit.SecondaryButton(locales.ExtManageGlobal()).Key("pr-go-global").OnClick(func() {
-					st.SelectScope(hub, "")
-				})
-			}, inh, "")
+func viewPromptsTopActions(st *State, hub *session.Hub) {
+	ui.Dynamic(func() {
+		st.DataRev.Get()
+		row, ok := findPrompt(st.Prompts, st.PromptsUI.SelectedPath.Get())
+		if ok && row.Own && row.Status != resourceBroken {
+			resourceSwitch(st, hub, promptKind, row, "prompt-detail-en:"+row.FilePath)
 		}
 	})
 }
 
-func viewPromptRow(ts *theme.ThemeState, st *State, hub *session.Hub, item gateway.PromptTemplateItem, own bool) {
-	ui.Row().Key("pr:"+item.FilePath).Style(
-		s.Width(s.Fill),
-		s.Padding(theme.Space3, theme.Space4),
-		s.Gap(theme.Space3),
-		s.Align(s.Center),
-		s.Hover(s.Background(theme.HoverBg)),
-	).Children(func() {
-		head := ui.Row().Key("pr-head:"+item.FilePath).Label("/"+item.Name).Role(ui.RoleListItem).Focusable().Style(
-			s.Grow(1),
-			s.MinWidth(0),
-			s.Gap(theme.Space3),
-			s.Align(s.Center),
-			s.Cursor(s.CursorPointer),
-		).OnClick(func() {
-			openPromptDetail(st, hub, item)
-		})
-		head.Children(func() {
-			shared.IconBox("file-code")
-			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space1)).Children(func() {
-				ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center), s.Wrap(true)).Children(func() {
-					kit.CutTip(ui.Text("/"+item.Name).Style(theme.Text(theme.TextLG), s.FontWeight(theme.WeightMedium), s.MaxLines(1)))
-					if strings.TrimSpace(item.ArgumentHint) != "" {
-						kit.Tag(item.ArgumentHint, s.Palette.TextMuted, s.Palette.SurfaceHover, s.Font(ts.MonoFont))
-					}
-				})
-				if strings.TrimSpace(item.Description) != "" {
-					ui.Text(item.Description).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.MaxLines(2))
-				}
-			})
-		})
-		if own {
-			en := ui.NewSignal(item.Enabled)
-			ui.Switch(en, "").
-				Key("pr-en:" + item.FilePath).
-				Label("/" + item.Name).
-				OnChange(func() {
-					patchScoped(st, hub, "/api/v1/platform/prompt-settings/enabled", map[string]any{
-						"scope":    st.Scope(hub),
-						"filePath": item.FilePath,
-						"enabled":  en.Peek(),
-					})
-				})
-			return
-		}
-		label, col := locales.CommonDisabled(), s.Palette.TextMuted
-		if item.Enabled {
-			label, col = locales.CommonEnabled(), s.Palette.Success
-		}
-		ui.Text(label).Style(theme.Text(theme.TextSM), s.TextColor(col))
-	})
-}
-
-func viewPromptDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, item gateway.PromptTemplateItem) {
+func viewPromptDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, item resourceRow) {
 	pui := st.PromptsUI
-	_, own, _ := findPromptItem(st.Prompts, item.FilePath)
 	ui.Column().Key("prompt-detail:"+item.FilePath).Style(
 		s.Width(s.Fill),
 		s.Grow(1),
@@ -191,18 +114,7 @@ func viewPromptDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Act
 		shared.PanePadding(),
 		s.Gap(theme.Space3),
 	).Children(func() {
-		ui.Dynamic(func() {
-			pui.DetailRev.Get()
-			shared.ViewDocHeader(ts, "file-code", "/"+item.Name, item.Description, item.FilePath, func() {
-				if !own {
-					shared.DocInheritedChip()
-				}
-				if strings.TrimSpace(item.ArgumentHint) != "" {
-					kit.Tag(item.ArgumentHint, s.Palette.TextMuted, s.Palette.SurfaceHover, s.Font(ts.MonoFont))
-				}
-				shared.DocStateChip(item.Enabled)
-			})
-		})
+		viewDetailMeta(ts, "prompt-open-loc", item.Description, item.FilePath, filepath.Dir(item.FilePath), act.OpenPath)
 		ui.Dynamic(func() {
 			pui.DetailRev.Get()
 			if pui.DetailLoading.Get() {
@@ -222,7 +134,7 @@ func viewPromptDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Act
 						Label:   locales.CommonRetry(),
 						Retry:   true,
 						Busy:    pui.DetailLoading.Get,
-						OnClick: func() { openPromptDetail(st, hub, item) },
+						OnClick: func() { openPromptDetail(st, hub, item.FilePath) },
 					},
 				})
 				return

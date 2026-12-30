@@ -33,6 +33,10 @@ func (c *labClient) settingsRoute(method, route, rawPath string, body any, out a
 		return true, c.handleSkillConfigLocked(body)
 	case route == "/api/v1/platform/prompt-settings/enabled" && method == http.MethodPatch:
 		return true, c.handlePromptEnabledLocked(body)
+	case route == "/api/v1/platform/extensions/reload" && method == http.MethodPost:
+		return true, nil
+	case route == "/api/v1/platform/prompt-settings" && method == http.MethodPost:
+		return true, c.handlePromptCreateLocked(body, out)
 	case route == "/api/v1/platform/mcp/probe" && method == http.MethodPost:
 		return true, roundTrip(c.mcpProbePayloadLocked(), out)
 	case route == "/api/v1/platform/mcp/server":
@@ -516,4 +520,19 @@ func mergeMap(dst, patch map[string]any) {
 		}
 		dst[k] = v
 	}
+}
+
+func (c *labClient) handlePromptCreateLocked(body any, out any) error {
+	const route = "/api/v1/platform/prompt-settings"
+	var req struct {
+		Name string `json:"name"`
+	}
+	if err := roundTrip(body, &req); err != nil {
+		return err
+	}
+	payload, _ := c.world.settings[route].(gateway.PromptScopePayload)
+	path := filepath.Join(`C:\Users\lab\.pi\prompts`, req.Name+".md")
+	payload.Prompts = append(slices.Clone(payload.Prompts), gateway.PromptTemplateItem{Name: req.Name, FilePath: path, Enabled: true})
+	c.world.settings[route] = payload
+	return roundTrip(gateway.PromptCreatePayload{FilePath: path}, out)
 }

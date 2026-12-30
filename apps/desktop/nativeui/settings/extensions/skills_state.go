@@ -15,6 +15,7 @@ import (
 )
 
 type SkillsUIState struct {
+	Query         *ui.Signal[string]
 	SelectedPath  *ui.Signal[string]
 	listEnter     bool
 	DetailLoading *ui.Signal[bool]
@@ -37,6 +38,7 @@ type SkillsUIState struct {
 
 func newSkillsUIState() *SkillsUIState {
 	return &SkillsUIState{
+		Query:         ui.NewSignal(""),
 		SelectedPath:  ui.NewSignal(""),
 		DetailLoading: ui.NewSignal(false),
 		DetailError:   ui.NewSignal(""),
@@ -73,26 +75,12 @@ func (s *SkillsUIState) clearDetail(animateList bool) {
 	s.FileRev.Update(func(v uint64) uint64 { return v + 1 })
 }
 
-func findSkillItem(view gateway.SkillScopePayload, filePath string) (gateway.SkillItem, bool, bool) {
-	for _, item := range view.Skills {
-		if item.FilePath == filePath {
-			return item, true, true
-		}
-	}
-	for _, item := range view.Inherited {
-		if item.FilePath == filePath {
-			return item, true, false
-		}
-	}
-	return gateway.SkillItem{}, false, false
-}
-
-func openSkillDetail(st *State, hub *session.Hub, item gateway.SkillItem) {
+func openSkillDetail(st *State, hub *session.Hub, path string) {
 	sui := st.SkillsUI
 	if sui == nil {
 		return
 	}
-	sui.SelectedPath.Set(item.FilePath)
+	sui.SelectedPath.Set(path)
 	sui.DetailLoading.Set(true)
 	sui.DetailError.Set("")
 	sui.Detail = nil
@@ -113,7 +101,7 @@ func openSkillDetail(st *State, hub *session.Hub, item gateway.SkillItem) {
 		sui.DetailLoading.Set(false)
 		return
 	}
-	q := url.Values{"scope": {st.Scope(hub)}, "path": {item.FilePath}}
+	q := url.Values{"scope": {st.Scope(hub)}, "path": {path}}
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
 		defer cancel()
@@ -121,7 +109,7 @@ func openSkillDetail(st *State, hub *session.Hub, item gateway.SkillItem) {
 		err := hub.Client.DoJSON(ctx, http.MethodGet, "/api/v1/platform/skill-settings/file?"+q.Encode(), nil, &resp)
 		hub.RunUI(func() {
 			sui.mu.Lock()
-			stale := seq != sui.detailSeq || sui.SelectedPath.Peek() != item.FilePath
+			stale := seq != sui.detailSeq || sui.SelectedPath.Peek() != path
 			sui.mu.Unlock()
 			if stale {
 				return
@@ -138,7 +126,7 @@ func openSkillDetail(st *State, hub *session.Hub, item gateway.SkillItem) {
 	}()
 }
 
-func selectSkillFile(st *State, hub *session.Hub, item gateway.SkillItem, file string) {
+func selectSkillFile(st *State, hub *session.Hub, path, file string) {
 	sui := st.SkillsUI
 	if sui == nil {
 		return
@@ -164,7 +152,7 @@ func selectSkillFile(st *State, hub *session.Hub, item gateway.SkillItem, file s
 		sui.FileLoading.Set(false)
 		return
 	}
-	q := url.Values{"scope": {st.Scope(hub)}, "path": {item.FilePath}, "file": {file}}
+	q := url.Values{"scope": {st.Scope(hub)}, "path": {path}, "file": {file}}
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
 		defer cancel()
@@ -172,7 +160,7 @@ func selectSkillFile(st *State, hub *session.Hub, item gateway.SkillItem, file s
 		err := hub.Client.DoJSON(ctx, http.MethodGet, "/api/v1/platform/skill-settings/asset?"+q.Encode(), nil, &resp)
 		hub.RunUI(func() {
 			sui.mu.Lock()
-			stale := seq != sui.fileSeq || sui.SelectedPath.Peek() != item.FilePath || sui.SelectedFile.Peek() != file
+			stale := seq != sui.fileSeq || sui.SelectedPath.Peek() != path || sui.SelectedFile.Peek() != file
 			sui.mu.Unlock()
 			if stale {
 				return
@@ -190,6 +178,6 @@ func selectSkillFile(st *State, hub *session.Hub, item gateway.SkillItem, file s
 	}()
 }
 
-func skillMainFileLabel(item gateway.SkillItem) string {
-	return filepath.Base(item.FilePath)
+func skillMainFileLabel(path string) string {
+	return filepath.Base(path)
 }

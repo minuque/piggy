@@ -6,8 +6,11 @@ import (
 	"net/url"
 
 	"github.com/egoist/mygo/i18n"
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
@@ -48,6 +51,7 @@ func ExtensionsModule(host *shared.Host, st *State) shared.TabModule {
 		ScopeAllLabel: globalScope,
 		Layout:        shared.PaneFull,
 		PaneKey:       "settings-extensions-pane",
+		Entries:       func() []shared.SettingEntry { return extensionEntries() },
 		HeaderTitle: func(ts *theme.ThemeState, hub *session.Hub, act shared.Actions) bool {
 			if st.ExtensionsUI == nil {
 				return false
@@ -61,8 +65,14 @@ func ExtensionsModule(host *shared.Host, st *State) shared.TabModule {
 			if !ok {
 				return false
 			}
-			shared.ViewDetailTitle(ts, locales.ExtBackToList(), "ext-back", extDisplayTitle(item), func() {
-				st.ExtensionsUI.backToList()
+			ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center), s.MinWidth(0)).Children(func() {
+				shared.ViewDetailTitle(ts, locales.ExtBackToList(), "ext-back", extDisplayTitle(item), func() {
+					st.ExtensionsUI.backToList()
+				})
+				if item.Core {
+					kit.Tag(locales.ExtCoreBadge(), s.Palette.TextMuted, s.Palette.SurfaceHover).Tooltip(locales.ExtCoreHint())
+				}
+				extStateChips(item)
 			})
 			return true
 		},
@@ -85,7 +95,6 @@ func ExtensionsModule(host *shared.Host, st *State) shared.TabModule {
 				}
 				return func() {
 					st.Extensions = resp
-					refreshExtensionDrawers(st, hub)
 					host.BumpData()
 				}, nil
 			})
@@ -113,6 +122,9 @@ func SkillsModule(host *shared.Host, st *State) shared.TabModule {
 		ScopeAllLabel: globalScope,
 		Layout:        shared.PaneFull,
 		PaneKey:       "settings-skills-pane",
+		Entries: func() []shared.SettingEntry {
+			return []shared.SettingEntry{{RowKey: "skill-open-dir", Title: locales.EmptyOpenFolder, Group: locales.SettingsTabSkills, Keywords: []string{"skill", "folder", "技能", "目录"}}}
+		},
 		HeaderTitle: func(ts *theme.ThemeState, hub *session.Hub, act shared.Actions) bool {
 			if st.SkillsUI == nil {
 				return false
@@ -122,18 +134,25 @@ func SkillsModule(host *shared.Host, st *State) shared.TabModule {
 				return false
 			}
 			st.DataRev.Get()
-			item, _, ok := findSkillItem(st.Skills, sel)
+			row, ok := findSkill(st.Skills, sel)
 			if !ok {
 				return false
 			}
-			shared.ViewDetailTitle(ts, locales.SettingsTabSkills(), "skill-back", item.Name, func() {
-				st.SkillsUI.backToList()
+			ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center), s.MinWidth(0)).Children(func() {
+				shared.ViewDetailTitle(ts, locales.SettingsTabSkills(), "skill-back", skillKind.namePrefix+row.Name, func() {
+					st.SkillsUI.backToList()
+				})
+				if !row.Own {
+					kit.Tag(locales.ExtInheritedBadge(), s.Palette.TextMuted, s.Palette.SurfaceHover)
+					kit.Tag(enabledText(row.Enabled), s.Palette.TextMuted, s.Palette.SurfaceHover)
+				}
+				resourceTags(ts, row)
 			})
 			return true
 		},
 		HeaderSuffix: shared.ScopeHeaderSuffix(host, globalScope),
 		HeaderActions: func(ts *theme.ThemeState, hub *session.Hub, act shared.Actions) {
-			viewSkillsTopActions(ts, st, hub, act)
+			viewSkillsTopActions(st, hub)
 		},
 		Load: func(hub *session.Hub, scope string, quiet bool) {
 			if hub.Client == nil {
@@ -173,6 +192,9 @@ func PromptsModule(host *shared.Host, st *State) shared.TabModule {
 		ScopeAllLabel: globalScope,
 		Layout:        shared.PaneFull,
 		PaneKey:       "settings-prompts-pane",
+		Entries: func() []shared.SettingEntry {
+			return []shared.SettingEntry{{RowKey: "prompt-new", Title: locales.PromptNew, Group: locales.SettingsTabPrompts, Keywords: []string{"prompt", "new", "command", "提示词", "新建", "命令"}}}
+		},
 		HeaderTitle: func(ts *theme.ThemeState, hub *session.Hub, act shared.Actions) bool {
 			if st.PromptsUI == nil {
 				return false
@@ -182,18 +204,25 @@ func PromptsModule(host *shared.Host, st *State) shared.TabModule {
 				return false
 			}
 			st.DataRev.Get()
-			item, _, ok := findPromptItem(st.Prompts, sel)
+			row, ok := findPrompt(st.Prompts, sel)
 			if !ok {
 				return false
 			}
-			shared.ViewDetailTitle(ts, locales.SettingsTabPrompts(), "prompt-back", "/"+item.Name, func() {
-				st.PromptsUI.backToList()
+			ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center), s.MinWidth(0)).Children(func() {
+				shared.ViewDetailTitle(ts, locales.SettingsTabPrompts(), "prompt-back", promptKind.namePrefix+row.Name, func() {
+					st.PromptsUI.backToList()
+				})
+				if !row.Own {
+					kit.Tag(locales.ExtInheritedBadge(), s.Palette.TextMuted, s.Palette.SurfaceHover)
+					kit.Tag(enabledText(row.Enabled), s.Palette.TextMuted, s.Palette.SurfaceHover)
+				}
+				resourceTags(ts, row)
 			})
 			return true
 		},
 		HeaderSuffix: shared.ScopeHeaderSuffix(host, globalScope),
 		HeaderActions: func(ts *theme.ThemeState, hub *session.Hub, act shared.Actions) {
-			viewPromptsTopActions(ts, st, hub, act)
+			viewPromptsTopActions(st, hub)
 		},
 		Load: func(hub *session.Hub, scope string, quiet bool) {
 			if hub.Client == nil {
@@ -219,5 +248,24 @@ func PromptsModule(host *shared.Host, st *State) shared.TabModule {
 		Render: func(ts *theme.ThemeState, hub *session.Hub, act shared.Actions) {
 			viewPrompts(ts, st, hub, act)
 		},
+	}
+}
+
+func extensionEntries() []shared.SettingEntry {
+	entry := func(name string, title func() string, keywords ...string) shared.SettingEntry {
+		return shared.SettingEntry{RowKey: "ext:" + name, Title: title, Group: locales.ExtGroupBuiltin, Keywords: append(keywords, name)}
+	}
+	return []shared.SettingEntry{
+		entry("auto-rename", locales.ExtBuiltinAutoRename, "session name", "会话命名"),
+		entry("model-tools", locales.ExtBuiltinModelTools, "image", "classify", "生图"),
+		entry("board", locales.ExtBuiltinBoard, "excalidraw", "画板"),
+		entry("genui", locales.ExtBuiltinGenui, "genui", "card", "卡片", "表单"),
+		entry("prompt-suggestion", locales.ExtBuiltinPromptSuggestion, "suggestion", "建议"),
+		entry("turn-summary", locales.ExtBuiltinTurnSummary, "summary", "总结"),
+		entry("terminal", locales.ExtBuiltinTerminal, "shell", "终端"),
+		entry("subagent", locales.ExtBuiltinSubagent, "agent", "子代理"),
+		entry("agent-to-agent", locales.ExtBuiltinAgentToAgent, "a2a", "跨会话"),
+		entry("dispatcher", locales.ExtBuiltinDispatcher, "dispatch", "调度"),
+		entry("daily-notes", locales.ExtBuiltinDailyNotes, "daily", "笔记"),
 	}
 }
