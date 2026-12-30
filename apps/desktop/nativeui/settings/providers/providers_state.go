@@ -97,6 +97,8 @@ type CustomModelDraft struct {
 	Image          *ui.Signal[bool]
 	CostInput      *ui.Signal[string]
 	CostOutput     *ui.Signal[string]
+	Include        *ui.Signal[bool]
+	Fetched        bool
 	Open           *ui.Signal[bool]
 	SamplingParams map[string]any
 }
@@ -116,6 +118,8 @@ type CustomProviderDraft struct {
 	Models         []*CustomModelDraft
 	Saving         bool
 	ErrorText      string
+	Probing        bool
+	Probe          *probeOutcome
 }
 
 type ModelParamsDraft struct {
@@ -126,8 +130,8 @@ type ModelParamsDraft struct {
 	ContextWindow *ui.Signal[string]
 	ReserveTokens *ui.Signal[string]
 	KeepRecent    *ui.Signal[string]
-	AdvancedOpen  *ui.Signal[bool]
 	Sampling      []*KVRow
+	Baseline      string
 	Saving        bool
 }
 
@@ -142,7 +146,9 @@ type UIState struct {
 	EditingID        *ui.Signal[string]
 	EditingKey       *ui.Signal[bool]
 	APIKeyDraft      *ui.Signal[string]
-	ExpandedModelID  *ui.Signal[string]
+	ParamsModelID    *ui.Signal[string]
+	DiscardConfirm   *ui.Signal[bool]
+	pendingLeave     func()
 	LogoutConfirm    *ui.Signal[bool]
 	DeleteConfirm    *ui.Signal[bool]
 	LoginRev         *ui.Signal[uint64]
@@ -169,7 +175,8 @@ func newUIState() *UIState {
 		EditingID:       ui.NewSignal(""),
 		EditingKey:      ui.NewSignal(false),
 		APIKeyDraft:     ui.NewSignal(""),
-		ExpandedModelID: ui.NewSignal(""),
+		ParamsModelID:   ui.NewSignal(""),
+		DiscardConfirm:  ui.NewSignal(false),
 		LogoutConfirm:   ui.NewSignal(false),
 		DeleteConfirm:   ui.NewSignal(false),
 		LoginRev:        ui.NewSignal(uint64(0)),
@@ -362,20 +369,18 @@ func formatModelCost(c *gateway.ModelCostView) string {
 	return fmt.Sprintf("$%g/$%g", c.Input, c.Output)
 }
 
-func providerSourceLabel(src *string) string {
-	if src == nil {
-		return ""
-	}
-	switch *src {
-	case "stored", "runtime":
-		return locales.ProviderSourceApp()
-	case "environment":
-		return locales.ProviderSourceEnv()
-	case "models_json_key", "models_json_command":
-		return locales.ProviderSourceModelsJson()
-	default:
-		return ""
-	}
+var providerKeyPages = map[string]string{
+	"anthropic":  "https://console.anthropic.com/settings/keys",
+	"deepseek":   "https://platform.deepseek.com/api_keys",
+	"google":     "https://aistudio.google.com/apikey",
+	"groq":       "https://console.groq.com/keys",
+	"mistral":    "https://console.mistral.ai/api-keys",
+	"openai":     "https://platform.openai.com/api-keys",
+	"openrouter": "https://openrouter.ai/settings/keys",
+}
+
+func usesEnvironmentKey(prov gateway.ProviderItem) bool {
+	return prov.Status.Configured && prov.Status.Source != nil && *prov.Status.Source == "environment"
 }
 
 func effectiveAuthMethod(p *UIState, prov gateway.ProviderItem) string {

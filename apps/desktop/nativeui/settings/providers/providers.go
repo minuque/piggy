@@ -24,11 +24,12 @@ func viewProviders(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 				creating := pui.Creating.Get()
 				editID := pui.EditingID.Get()
 				selID := pui.SelectedID.Get()
+				paramsID := pui.ParamsModelID.Get()
 				if creating {
 					if pui.CustomDraft == nil || pui.CustomDraft.EditID != "" {
 						pui.CustomDraft = newCustomDraft(nil)
 					}
-					viewProviderScroll(func() { viewCustomProviderForm(st, hub) })
+					viewProviderScroll(func() { viewCustomProviderForm(ts, st, hub) })
 					return
 				}
 				sel := findProviderByID(st.Providers, selID)
@@ -44,14 +45,9 @@ func viewProviders(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 						Title:       locales.EmptyProvidersTitle(),
 						Description: locales.EmptyProvidersDesc(),
 						Primary: &kit.EmptyAction{
-							Label: locales.ProviderAdd(),
-							Key:   "providers-empty-add",
-							OnClick: func() {
-								resetProviderLogin(st, hub)
-								pui.EditingID.Set("")
-								pui.CustomDraft = newCustomDraft(nil)
-								pui.Creating.Set(true)
-							},
+							Label:   locales.ProviderAdd(),
+							Key:     "providers-empty-add",
+							OnClick: func() { startCreating(st, hub) },
 						},
 					})
 					return
@@ -60,8 +56,14 @@ func viewProviders(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 					if pui.CustomDraft == nil || pui.CustomDraft.EditID != sel.ID {
 						pui.CustomDraft = newCustomDraft(sel)
 					}
-					viewProviderScroll(func() { viewCustomProviderForm(st, hub) })
+					viewProviderScroll(func() { viewCustomProviderForm(ts, st, hub) })
 					return
+				}
+				for _, m := range sel.Models {
+					if m.ID == paramsID && sel.Status.Configured {
+						viewProviderScroll(func() { viewModelParamsPage(ts, st, hub, *sel, m) })
+						return
+					}
 				}
 				viewProviderDetail(ts, st, hub, act, *sel)
 			})
@@ -125,6 +127,8 @@ func viewDefaultModelPicker(st *State, hub *session.Hub, act Actions) {
 		Trigger: []s.Attr{
 			s.Padding(theme.Space1, theme.Space2),
 			s.Radius(theme.RadiusSM),
+			s.BorderWidth(1),
+			s.BorderColor(s.Palette.Border),
 			s.Hover(s.Background(theme.HoverBg)),
 			s.Background(func() s.Color {
 				if pui.DefaultMenuOpen.Get() {
@@ -133,8 +137,8 @@ func viewDefaultModelPicker(st *State, hub *session.Hub, act Actions) {
 				return s.Transparent
 			}),
 		},
-		TitleSize:   theme.TextXL,
-		TitleWeight: theme.WeightSemibold,
+		TitleSize:   theme.TextMD,
+		TitleWeight: theme.WeightMedium,
 	})
 }
 
@@ -199,12 +203,7 @@ func viewProviderRail(st *State, hub *session.Hub) {
 					}
 					return theme.SurfaceCard
 				}),
-			).OnClick(func() {
-				resetProviderLogin(st, hub)
-				pui.EditingID.Set("")
-				pui.CustomDraft = newCustomDraft(nil)
-				pui.Creating.Set(true)
-			})
+			).OnClick(func() { startCreating(st, hub) })
 			addBtn.Children(func() {
 				theme.StaticIcon("plus", theme.IconMD, theme.AccentInk).Style(theme.TextIcon(theme.TextMD))
 				ui.Text(locales.ProviderAdd()).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium), s.TextColor(s.Palette.Text))
@@ -231,7 +230,10 @@ func viewProviderRailRow(st *State, hub *session.Hub, prov gateway.ProviderItem)
 			return s.Transparent
 		}),
 	).OnClick(func() {
-		if pui.SelectedID.Peek() != prov.ID || pui.Creating.Peek() || pui.EditingID.Peek() != "" {
+		if pui.SelectedID.Peek() == prov.ID && !pui.Creating.Peek() && pui.EditingID.Peek() == "" && pui.ParamsModelID.Peek() == "" {
+			return
+		}
+		pui.leaveParams(func() {
 			resetProviderLogin(st, hub)
 			pui.Creating.Set(false)
 			pui.EditingID.Set("")
@@ -239,10 +241,8 @@ func viewProviderRailRow(st *State, hub *session.Hub, prov gateway.ProviderItem)
 			pui.APIKeyDraft.Set("")
 			pui.ModelSearch.Set("")
 			pui.ModelFilter.Set(0)
-			pui.ExpandedModelID.Set("")
-			pui.ParamsDraft = nil
 			pui.SelectedID.Set(prov.ID)
-		}
+		})
 	})
 	btn.Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
@@ -285,8 +285,26 @@ func viewProviderRailRow(st *State, hub *session.Hub, prov gateway.ProviderItem)
 	})
 }
 
+func startCreating(st *State, hub *session.Hub) {
+	pui := st.UI
+	pui.leaveParams(func() {
+		resetProviderLogin(st, hub)
+		pui.EditingID.Set("")
+		pui.CustomDraft = newCustomDraft(nil)
+		pui.Creating.Set(true)
+	})
+}
+
 func ViewConfirms(st *State, hub *session.Hub) {
 	pui := st.UI
+	kit.DangerConfirm(
+		pui.DiscardConfirm,
+		locales.ProviderDiscardTitle,
+		locales.ProviderDiscardBody(),
+		locales.ProviderDiscardKeep(), nil,
+		locales.ProviderDiscard(),
+		pui.discardParams,
+	)
 	kit.DangerConfirm(
 		pui.LogoutConfirm,
 		func() string {

@@ -4,6 +4,8 @@ import (
 	"context"
 	"net/http"
 
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
@@ -19,10 +21,18 @@ func Module(host *shared.Host, st *State) shared.TabModule {
 		Label:   locales.SettingsTabModels,
 		Layout:  shared.PaneSplit,
 		PaneKey: "settings-providers-pane",
+		HeaderTitle: func(ts *theme.ThemeState, hub *session.Hub, act shared.Actions) bool {
+			if !st.UI.Creating.Get() {
+				return false
+			}
+			ui.Text(locales.ProviderAdd()).Style(theme.Text(theme.TextXL), s.FontWeight(theme.WeightSemibold))
+			return true
+		},
 		HeaderSuffix: func(ts *theme.ThemeState, hub *session.Hub, act shared.Actions) {
-			shared.HeaderSlash(ts)
+			ui.Text(locales.ProviderDefault()).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted), s.Padding(0, theme.Space2, 0, theme.Space4), s.NoShrink(true))
 			viewDefaultModelPicker(st, hub, act)
 		},
+		Entries: providerEntries,
 		Load: func(hub *session.Hub, scope string, quiet bool) {
 			if hub.Client == nil {
 				return
@@ -54,5 +64,13 @@ func Module(host *shared.Host, st *State) shared.TabModule {
 		Render: func(ts *theme.ThemeState, hub *session.Hub, act shared.Actions) {
 			viewProviders(ts, st, hub, act)
 		},
+	}
+}
+
+func providerEntries() []shared.SettingEntry {
+	return []shared.SettingEntry{
+		{RowKey: "models-default", Title: locales.DefaultModelTitle, Keywords: []string{"default model", "默认模型", "thinking", "思考强度"}},
+		{RowKey: "models-api-key", Title: locales.ProviderApiKey, Keywords: []string{"api key", "密钥", "token", "登录", "sign in", "Anthropic", "OpenAI", "Google", "OpenRouter", "DeepSeek", "Kimi", "MiniMax", "Groq", "Mistral"}},
+		{RowKey: "models-base-url", Title: locales.ProviderBaseUrl, Keywords: []string{"base url", "endpoint", "接口地址", "代理", "proxy", "中转"}},
 	}
 }

@@ -453,13 +453,14 @@ func saveModelParams(st *State, hub *session.Hub, reasoning bool) {
 	d.Saving = true
 	st.UI.bumpParams()
 	pid, mid := d.ProviderID, d.ModelID
+	sent := d.snapshot()
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
 		path := fmt.Sprintf("/api/v1/platform/providers/%s/models/%s/params", url.PathEscape(pid), url.PathEscape(mid))
 		err := hub.Client.DoJSON(ctx, http.MethodPut, path, patch, nil)
 		hub.RunUI(func() {
-			d.Saving = false
+			d.finishSave(sent, err)
 			if err != nil {
 				st.Toast("settings-model-params", "error", err.Error(), "")
 				st.UI.bumpParams()
@@ -470,6 +471,13 @@ func saveModelParams(st *State, hub *session.Hub, reasoning bool) {
 			reloadProvidersQuiet(st, hub, pid)
 		})
 	}()
+}
+
+func (d *ModelParamsDraft) finishSave(sent string, err error) {
+	d.Saving = false
+	if err == nil {
+		d.Baseline = sent
+	}
 }
 
 func resetModelParams(st *State, hub *session.Hub, pid, mid string) {
@@ -503,8 +511,7 @@ func resetModelParams(st *State, hub *session.Hub, pid, mid string) {
 				st.UI.bumpParams()
 				return
 			}
-			st.UI.ExpandedModelID.Set("")
-			st.UI.ParamsDraft = nil
+			st.UI.closeParams()
 			st.Toast("settings-model-params", "success", locales.SettingsSaved(), "")
 			st.UI.bumpParams()
 			reloadProvidersQuiet(st, hub, pid)

@@ -1649,12 +1649,95 @@
   "providerGroupCustom": "Custom",
   "providerAdd": "Add provider",
   "providerNew": "New provider",
+  "providerDiscardTitle": "Discard unsaved changes?",
+  "providerDiscardBody": "You changed this model’s parameters without saving.",
+  "providerDiscardKeep": "Keep editing",
+  "providerDiscard": "Discard",
+  "providerBack": "Back to {name}",
+  "@providerBack": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "providerLength": "Length",
+  "providerContext": "Context",
+  "providerCompaction": "Context compaction",
+  "providerLevelOff": "Off",
+  "providerLevelMinimal": "Minimal",
+  "providerLevelLow": "Low",
+  "providerLevelMedium": "Medium",
+  "providerLevelHigh": "High",
+  "providerLevelXHigh": "X-High",
+  "providerLevelMax": "Max",
+  "providerContextMeta": "{value} context",
+  "@providerContextMeta": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "providerModelsTotal": "{count} models",
+  "@providerModelsTotal": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "providerUsingEnv": "Using environment variable",
+  "providerUseOwnKey": "Use my own key",
+  "providerPasteKey": "Paste API key",
+  "providerGetKey": "Get a key",
+  "providerFetchModels": "Fetch models",
+  "providerFetching": "Fetching…",
+  "providerFetchOk": "Connected, found {count}",
+  "@providerFetchOk": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "providerFetchAuth": "Key rejected (HTTP {status})",
+  "@providerFetchAuth": {
+    "placeholders": {
+      "status": {
+        "type": "int"
+      }
+    }
+  },
+  "providerFetchHttp": "Server returned HTTP {status}",
+  "@providerFetchHttp": {
+    "placeholders": {
+      "status": {
+        "type": "int"
+      }
+    }
+  },
+  "providerFetchTimeout": "Connection timed out",
+  "providerFetchNetwork": "Can’t reach this address",
+  "providerFetchInvalidUrl": "Invalid address",
+  "providerFetchUnsupported": "This API type has no model list; add models manually",
+  "providerFetchBadResponse": "The response isn’t a model list",
+  "providerFetchGateway": "Request failed, try again",
+  "providerSaveModels": "Save {count} models",
+  "@providerSaveModels": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "providerNoModelsToSave": "Fetch or add a model first",
+  "providerAllModelsOff": "Turn on at least one model",
+  "providerModelIdMissing": "Enter a model ID to save",
   "providerStatusConnected": "Connected",
   "providerStatusDisconnected": "Not connected",
   "providerStatusAuthorizing": "Authorizing",
-  "providerSourceApp": "Stored in app",
   "providerSourceEnv": "Environment",
-  "providerSourceModelsJson": "models.json",
   "providerConnection": "Connection",
   "providerAuthMethod": "Auth method",
   "providerSourceLabel": "Credential source",
@@ -1711,9 +1794,8 @@
   "providerMaxTokensPlaceholder": "Model default",
   "providerContextWindow": "Context window",
   "providerContextWindowPlaceholder": "Model default",
-  "providerAdvancedParams": "Advanced parameters",
-  "providerCompactionReserve": "Compaction reserve tokens",
-  "providerCompactionKeepRecent": "Compaction keep recent tokens",
+  "providerCompactionReserve": "Reserve",
+  "providerCompactionKeepRecent": "Keep recent",
   "providerCompactionDefault": "Default {value}",
   "@providerCompactionDefault": {
     "placeholders": {
@@ -1728,14 +1810,13 @@
   "providerParamValue": "Value",
   "providerRemoveParam": "Remove",
   "providerInvalidNumbers": "Check numeric fields (positive integers required)",
-  "providerBasicInfo": "Basic info",
   "providerIdLabel": "Provider ID",
   "providerDisplayName": "Display name",
   "providerDisplayNameOptional": "Defaults to Provider ID",
   "providerBaseUrl": "Base URL",
   "providerApiType": "API type",
   "providerKeySet": "Saved, leave empty to keep",
-  "providerAdvanced": "Advanced",
+  "providerAdvanced": "Advanced settings",
   "providerThinkingFormat": "Thinking format",
   "providerThinkingFormatAuto": "Auto (by Base URL)",
   "providerAuthHeader": "Authorization header",
@@ -1743,7 +1824,7 @@
   "providerAddHeader": "Add header",
   "providerHeaderKey": "Header name",
   "providerHeaderValue": "Value",
-  "providerAddModel": "Add model",
+  "providerAddModel": "Add manually",
   "providerNewModel": "New model",
   "providerModelId": "Model ID",
   "providerModelDisplayNameOptional": "Defaults to Model ID",
@@ -1794,12 +1875,9 @@
       }
     }
   },
-  "providerCapReasoning": "Reasoning",
-  "providerCapImage": "Image",
   "providerParamsCustomized": "Customized",
   "providerParamsReset": "Reset defaults",
-  "providerPreviewModels": "Included models preview",
-  "providerPreviewModelsHint": "Connect credentials above to enable, favorite, or tune these models",
+  "providerPreviewModels": "Available once connected",
   "providerSearchDefaultModel": "Search enabled models or providers…",
   "mcpSearch": "Search MCP servers…",
   "mcpNoMatch": "No servers match “{query}”",
@@ -1875,7 +1953,6 @@
   "mcpLogoutDesc": "Clears the saved OAuth credentials; the next connection asks to authorize again",
   "mcpDeleteDesc": "Removes this server and its tool overrides from the current scope",
   "mcpRemoveOverrideDesc": "Removes this project override and inherits the global config again",
-  "providerThinkingCurrent": "Current",
   "providerSamplingEmpty": "No custom sampling parameters; the model defaults apply",
   "providerTokensUnit": "tokens",
   "mcpDeleteTitle": "Delete {name}?",

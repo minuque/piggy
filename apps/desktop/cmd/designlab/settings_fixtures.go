@@ -68,6 +68,7 @@ func labSettings() map[string]any {
 		ReserveTokens:    intPtr(24576),
 		KeepRecentTokens: intPtr(32000),
 	}
+	anthropic.Status.Label = "ANTHROPIC_API_KEY"
 	openai := providerItem("openai", "OpenAI", true, &storedSrc, &openaiHint, true, true, labModels[2])
 	openrouter := gateway.ProviderItem{
 		ID:           "openrouter",
