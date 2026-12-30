@@ -19,6 +19,7 @@ const nativeUIPkgPrefix = "github.com/minuque/piggy/apps/desktop/nativeui"
 var nativeUILayers = map[string]int{
 	"gateway":             1,
 	"theme":               1,
+	"hairline":            1,
 	"kit":                 2,
 	"session":             2,
 	"sessiontree":         3,
