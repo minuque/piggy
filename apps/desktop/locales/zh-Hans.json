@@ -1268,14 +1268,6 @@
   "providerLevelHigh": "高",
   "providerLevelXHigh": "很高",
   "providerLevelMax": "最高",
-  "providerContextMeta": "{value} 上下文",
-  "@providerContextMeta": {
-    "placeholders": {
-      "value": {
-        "type": "String"
-      }
-    }
-  },
   "providerModelsTotal": "{count} 个模型",
   "@providerModelsTotal": {
     "placeholders": {
@@ -1535,13 +1527,12 @@
   "keybindingToggleBrowser": "显示或隐藏浏览器",
   "keybindingSessionPrevious": "上一个进行中的会话",
   "keybindingSessionNext": "下一个进行中的会话",
-  "keybindingSessionCycleDesc": "先切正在运行的会话，再切等你回答的会话",
   "keybindingInterrupt": "中断回复",
   "keybindingModelNext": "下一个模型",
   "keybindingModelPrevious": "上一个模型",
-  "keybindingModelCycleDesc": "在可切换的模型里切换，没有配置时用收藏的模型",
   "keybindingThinkingCycle": "切换思考档位",
-  "keybindingThinkingCycleDesc": "在输入框里生效",
+  "keybindingClear": "清除",
+  "keybindingUnset": "录制快捷键",
   "keybindingSearchPlaceholder": "搜索快捷键",
   "keybindingNoMatch": "没有匹配“{query}”的快捷键",
   "keybindingConflict": "与“{action}”冲突",

@@ -17,7 +17,6 @@ import (
 type keybindingSpec struct {
 	id    string
 	label func() string
-	desc  func() string
 	words []string
 }
 
@@ -28,31 +27,31 @@ type keybindingGroup struct {
 
 var keybindingGroups = []keybindingGroup{
 	{locales.KeybindingGroupNavigation, []keybindingSpec{
-		{"piggy.search", locales.KeybindingSearch, nil, []string{"search", "搜索", "查找"}},
-		{"piggy.sidebar.toggle", locales.KeybindingToggleSidebar, nil, []string{"sidebar", "侧栏", "侧边栏"}},
-		{"piggy.settings.toggle", locales.KeybindingToggleSettings, nil, []string{"settings", "设置", "偏好"}},
-		{"piggy.usage.toggle", locales.KeybindingToggleUsage, nil, []string{"usage", "用量", "统计"}},
-		{"piggy.view.files", locales.KeybindingViewFiles, nil, []string{"files", "文件"}},
-		{"piggy.view.git", locales.KeybindingViewGit, nil, []string{"git", "版本"}},
-		{"piggy.terminal.toggle", locales.KeybindingToggleTerminal, nil, []string{"terminal", "终端", "命令行"}},
-		{"piggy.browser.toggle", locales.KeybindingToggleBrowser, nil, []string{"browser", "浏览器"}},
-		{"piggy.board.toggle", locales.KeybindingToggleBoard, nil, []string{"board", "画板"}},
-		{"piggy.sidechat.toggle", locales.KeybindingToggleSideChat, nil, []string{"side chat", "侧聊"}},
-		{"piggy.daily.toggle", locales.KeybindingToggleDaily, nil, []string{"daily notes", "每日笔记"}},
+		{"piggy.search", locales.KeybindingSearch, []string{"search", "搜索", "查找"}},
+		{"piggy.sidebar.toggle", locales.KeybindingToggleSidebar, []string{"sidebar", "侧栏", "侧边栏"}},
+		{"piggy.settings.toggle", locales.KeybindingToggleSettings, []string{"settings", "设置", "偏好"}},
+		{"piggy.usage.toggle", locales.KeybindingToggleUsage, []string{"usage", "用量", "统计"}},
+		{"piggy.view.files", locales.KeybindingViewFiles, []string{"files", "文件"}},
+		{"piggy.view.git", locales.KeybindingViewGit, []string{"git", "版本"}},
+		{"piggy.terminal.toggle", locales.KeybindingToggleTerminal, []string{"terminal", "终端", "命令行"}},
+		{"piggy.browser.toggle", locales.KeybindingToggleBrowser, []string{"browser", "浏览器"}},
+		{"piggy.board.toggle", locales.KeybindingToggleBoard, []string{"board", "画板"}},
+		{"piggy.sidechat.toggle", locales.KeybindingToggleSideChat, []string{"side chat", "侧聊"}},
+		{"piggy.daily.toggle", locales.KeybindingToggleDaily, []string{"daily notes", "每日笔记"}},
 	}},
 	{locales.KeybindingGroupSessions, []keybindingSpec{
-		{"piggy.session.new", locales.KeybindingNewSession, nil, []string{"new session", "新建会话"}},
-		{"piggy.session.previousActive", locales.KeybindingSessionPrevious, locales.KeybindingSessionCycleDesc, []string{"previous session", "上一个会话"}},
-		{"piggy.session.nextActive", locales.KeybindingSessionNext, locales.KeybindingSessionCycleDesc, []string{"next session", "下一个会话"}},
-		{"piggy.interrupt", locales.KeybindingInterrupt, nil, []string{"stop", "interrupt", "停止", "中断"}},
+		{"piggy.session.new", locales.KeybindingNewSession, []string{"new session", "新建会话"}},
+		{"piggy.session.previousActive", locales.KeybindingSessionPrevious, []string{"previous session", "上一个会话"}},
+		{"piggy.session.nextActive", locales.KeybindingSessionNext, []string{"next session", "下一个会话"}},
+		{"piggy.interrupt", locales.KeybindingInterrupt, []string{"stop", "interrupt", "停止", "中断"}},
 	}},
 	{locales.KeybindingGroupModel, []keybindingSpec{
-		{"piggy.model.next", locales.KeybindingModelNext, locales.KeybindingModelCycleDesc, []string{"next model", "切换模型"}},
-		{"piggy.model.previous", locales.KeybindingModelPrevious, locales.KeybindingModelCycleDesc, []string{"previous model", "切换模型"}},
-		{"piggy.thinking.cycle", locales.KeybindingThinkingCycle, locales.KeybindingThinkingCycleDesc, []string{"thinking", "思考强度"}},
+		{"piggy.model.next", locales.KeybindingModelNext, []string{"next model", "切换模型"}},
+		{"piggy.model.previous", locales.KeybindingModelPrevious, []string{"previous model", "切换模型"}},
+		{"piggy.thinking.cycle", locales.KeybindingThinkingCycle, []string{"thinking", "思考强度"}},
 	}},
 	{locales.KeybindingGroupComposer, []keybindingSpec{
-		{"piggy.composer.stash", locales.KeybindingComposerStash, nil, []string{"stash", "composer", "暂存", "输入框"}},
+		{"piggy.composer.stash", locales.KeybindingComposerStash, []string{"stash", "composer", "暂存", "输入框"}},
 	}},
 }
 
@@ -233,7 +232,11 @@ func keybindingRow(spec keybindingSpec, b gateway.Keybinding, all []gateway.Keyb
 	for _, other := range keyUsers(all, b.Key, b.ID) {
 		conflicts = append(conflicts, locales.KeybindingConflict(keybindingLabel(other)))
 	}
-	row := ui.Row().Key(keybindingRowKey(b.ID)).Style(s.Width(s.Fill), s.MinHeight(theme.Space10), s.Padding(theme.Space1, theme.Space4), s.Gap(theme.Space4), s.Align(s.Center))
+	hovered := ui.NewSignal(false)
+	row := ui.Row().Key(keybindingRowKey(b.ID)).Style(
+		s.Width(s.Fill), s.MinHeight(theme.Space10), s.Padding(theme.Space1, theme.Space4), s.Gap(theme.Space4), s.Align(s.Center),
+		s.Hover(s.Background(theme.HoverBg)),
+	).OnHover(hovered.Set)
 	shared.Revealable(row, keybindingRowKey(b.ID))
 	row.Children(func() {
 		ui.Column().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
@@ -245,26 +248,58 @@ func keybindingRow(spec keybindingSpec, b gateway.Keybinding, all []gateway.Keyb
 					reset.OnClick(func() { resetKey(b.ID) })
 				}
 			})
-			if spec.desc != nil {
-				ui.Text(spec.desc()).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.MaxLines(2))
-			}
 			for _, c := range slices.Compact(conflicts) {
 				kit.CutTip(ui.Text(c).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.Danger), s.MaxLines(1)))
 			}
 		})
-		ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-			parsed := parseBinding(b.Key)
-			val := ui.NewSignal(parsed)
-			ui.ShortcutRecorder(val).Label(spec.label()).Style(s.Width(shared.ControlWidthSmall))
-			ui.Watch(val.Get, func(next, _ ui.KeyShortcut) {
-				if next == parsed {
+		keybindingControl(spec, b, hovered, apply)
+	})
+}
+
+func keybindingControl(spec keybindingSpec, b gateway.Keybinding, hovered *ui.Signal[bool], apply func(id, key string, added bool)) {
+	parsed := parseBinding(b.Key)
+	val := ui.NewSignal(parsed)
+	recording := ui.NewSignal(false)
+	ui.Watch(val.Get, func(next, _ ui.KeyShortcut) {
+		if next == parsed {
+			return
+		}
+		if next.IsZero() {
+			apply(b.ID, "", false)
+			return
+		}
+		apply(b.ID, kit.FormatKeybinding(next), true)
+	})
+	ui.Row().Style(s.Gap(theme.Space1), s.Align(s.Center), s.NoShrink(true)).Children(func() {
+		ui.Show(recording.Get, func() {
+			rec := ui.ShortcutRecorder(val).Label(spec.label()).OnRecording(recording.Set)
+			rec.Style(s.Width(shared.ControlWidthSmall))
+			ui.Current().Post(rec.Record)
+		}, func() {
+			if !parsed.IsZero() {
+				ui.Show(hovered.Get, func() {
+					clearBtn := ui.ButtonBase().Key("kb-clear:"+b.ID).Label(locales.KeybindingClear()).Style(
+						s.Height(theme.ControlMD), s.Padding(0, theme.Space2), s.Radius(theme.RadiusSM), s.Gap(theme.Space1), s.Align(s.Center),
+						s.Cursor(s.CursorPointer), s.Hover(s.Background(theme.HoverBg)),
+					).OnClick(func() { val.Set(ui.KeyShortcut{}) })
+					clearBtn.Children(func() {
+						theme.StaticIcon("x", theme.IconSM, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextSM))
+						ui.Text(locales.KeybindingClear()).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
+					})
+				})
+			}
+			keys := ui.ButtonBase().Key("kb-record:"+b.ID).Label(spec.label()).Style(
+				s.MinHeight(theme.ControlMD), s.Padding(0, theme.Space1), s.Margin(0, -theme.Space1, 0, 0), s.Radius(theme.RadiusSM),
+				s.Gap(theme.Space1), s.Align(s.Center), s.Cursor(s.CursorPointer),
+			).Value(func() string { return parsed.String() }).OnClick(func() { recording.Set(true) })
+			keys.Children(func() {
+				if parsed.IsZero() {
+					ui.Text(locales.KeybindingUnset()).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
 					return
 				}
-				if next.IsZero() {
-					apply(b.ID, "", false)
-					return
+				for _, part := range kit.ShortcutParts(parsed) {
+					kit.OutlineKeyCap(part)
 				}
-				apply(b.ID, kit.FormatKeybinding(next), true)
 			})
 		})
 	})

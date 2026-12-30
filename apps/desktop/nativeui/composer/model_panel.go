@@ -43,7 +43,6 @@ type ModelPickerSpec struct {
 	Trigger      []s.Attr
 	TitleSize    float32
 	TitleWeight  s.Weight
-	Chevron      bool
 }
 
 func viewModelPicker(ts *theme.ThemeState, st *State, hub *session.Hub, openProviders func(), quotaWarning func(provider string) (string, bool), hideEffort func() bool) {
@@ -138,9 +137,6 @@ func ModelPicker(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerSpec) {
 					Style(s.FontSize(func() float32 { return ts.FontPx(sp.TitleSize) }), s.TextColor(s.Palette.TextMuted), s.MaxLines(1)).
 					ContentTransition(ui.ContentTransition{Numeric: true})
 			})
-			if sp.Chevron {
-				theme.StaticIcon("chevron-down", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(sp.TitleSize))
-			}
 		})
 	})
 	btn.OnClick(func() {

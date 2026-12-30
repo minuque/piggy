@@ -29,12 +29,19 @@ func viewProjects(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions
 	ui.Show(empty, func() {
 		viewProjectsEmpty(act)
 	}, func() {
-		ui.DynamicOn(func() string { return strings.TrimSpace(st.ScopeCwd.Get()) }, func(cwd string) {
-			if cwd == "" {
-				viewProjectList(st, hub, act)
-				return
-			}
-			viewProjectDetail(ts, st, hub, act, cwd)
+		scope := func() string { return strings.TrimSpace(st.ScopeCwd.Get()) }
+		animate := false
+		ui.Show(func() bool { return scope() != "" }, func() {
+			animate = true
+			shared.DrillPage("project-detail-page", 1, true, func() {
+				ui.DynamicOn(scope, func(cwd string) {
+					if cwd != "" {
+						viewProjectDetail(ts, st, hub, act, cwd)
+					}
+				})
+			})
+		}, func() {
+			shared.DrillPage("project-list-page", -1, animate, func() { viewProjectList(st, hub, act) })
 		})
 	})
 }

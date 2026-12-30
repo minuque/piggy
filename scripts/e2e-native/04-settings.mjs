@@ -55,6 +55,18 @@ export async function runSettingsScenario(binPath) {
         await app.waitForText("侧栏布局")
         await app.waitForText("字体与字号")
 
+        await app.pressKey("stab:keybindings")
+        await app.pressKey("kb-record:piggy.session.new")
+        await app.waitForNoKey("kb-record:piggy.session.new")
+        await app.key("Ctrl+Alt+J")
+        await app.waitForKey("kb-reset:piggy.session.new")
+        await app.hoverText("新建会话")
+        await app.waitForKey("kb-clear:piggy.session.new")
+        await app.pressKey("kb-clear:piggy.session.new")
+        await app.waitForNoKey("kb-clear:piggy.session.new")
+        await app.pressKey("kb-reset:piggy.session.new")
+        await app.waitForNoKey("kb-reset:piggy.session.new")
+
         await app.pressKey("stab:models")
         await app.waitForText("E2e Faux")
         await app.waitForKey("provider-rail")

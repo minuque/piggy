@@ -168,26 +168,41 @@ func viewProviderModelsPreview(ts *theme.ThemeState, prov gateway.ProviderItem) 
 	})
 }
 
-func modelMeta(model gateway.ProviderModelItem) string {
-	var parts []string
-	if model.Reasoning {
-		parts = append(parts, locales.ProviderReasoning())
-	}
-	if slices.Contains(model.Input, "image") {
-		parts = append(parts, locales.ProviderImageInput())
-	}
-	if cw := formatModelContext(model.ContextWindow); cw != "" {
-		parts = append(parts, locales.ProviderContextMeta(cw))
-	}
-	return strings.Join(parts, " · ")
-}
-
 func viewModelMeta(ts *theme.ThemeState, model gateway.ProviderModelItem, title string) {
-	if meta := modelMeta(model); meta != "" {
-		kit.CutTip(ui.Text(meta).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true)))
-	} else if title != model.ID {
-		kit.CutTip(ui.Text(model.ID).Style(s.Font(ts.MonoFont), theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true)))
+	cw := formatModelContext(model.ContextWindow)
+	hasImg := slices.Contains(model.Input, "image")
+	if cw == "" && !model.Reasoning && !hasImg {
+		if title != model.ID {
+			kit.CutTip(ui.Text(model.ID).Style(s.Font(ts.MonoFont), theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true)))
+		}
+		return
 	}
+	ui.Row().Style(s.Gap(theme.Space1), s.Align(s.Center)).Children(func() {
+		capIcon := func(icon, label string) {
+			ui.Box().Label(label).Tooltip(label).Style(
+				s.Width(20), s.Height(18), s.Radius(theme.RadiusXS), s.Justify(s.Center), s.Align(s.Center), s.NoShrink(true), s.Background(s.Palette.SurfaceHover),
+			).Children(func() {
+				theme.StaticIcon(icon, theme.IconMD, s.Palette.TextMuted)
+			})
+		}
+		if model.Reasoning {
+			capIcon("brain", locales.ProviderReasoning())
+		}
+		if hasImg {
+			capIcon("eye", locales.ProviderImageInput())
+		}
+		if cw != "" {
+			ui.Text(cw).Style(
+				s.Font(ts.MonoFont),
+				theme.Text(theme.TextXS),
+				s.TextColor(s.Palette.TextMuted),
+				s.Background(s.Palette.SurfaceHover),
+				s.Padding(theme.SpaceHalf, theme.Space1),
+				s.Radius(theme.RadiusXS),
+				s.NoShrink(true),
+			)
+		}
+	})
 }
 
 func viewProviderModelRow(ts *theme.ThemeState, st *State, hub *session.Hub, prov gateway.ProviderItem, model gateway.ProviderModelItem) {

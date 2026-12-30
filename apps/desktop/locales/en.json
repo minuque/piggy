@@ -1753,14 +1753,6 @@
   "providerLevelHigh": "High",
   "providerLevelXHigh": "X-High",
   "providerLevelMax": "Max",
-  "providerContextMeta": "{value} context",
-  "@providerContextMeta": {
-    "placeholders": {
-      "value": {
-        "type": "String"
-      }
-    }
-  },
   "providerModelsTotal": "{count} models",
   "@providerModelsTotal": {
     "placeholders": {
@@ -2089,13 +2081,12 @@
   "keybindingToggleBrowser": "Show or hide the browser",
   "keybindingSessionPrevious": "Previous active session",
   "keybindingSessionNext": "Next active session",
-  "keybindingSessionCycleDesc": "Running sessions first, then sessions waiting for your answer",
   "keybindingInterrupt": "Stop the response",
   "keybindingModelNext": "Next model",
   "keybindingModelPrevious": "Previous model",
-  "keybindingModelCycleDesc": "Your switchable models, or your favorites if none are set",
   "keybindingThinkingCycle": "Next thinking level",
-  "keybindingThinkingCycleDesc": "Works in the input",
+  "keybindingClear": "Clear",
+  "keybindingUnset": "Record shortcut",
   "keybindingSearchPlaceholder": "Search shortcuts",
   "keybindingNoMatch": "No shortcuts match “{query}”",
   "keybindingConflict": "Also used by “{action}”",

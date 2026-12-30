@@ -47,6 +47,22 @@ func KeybindingText(s string) string {
 	return s
 }
 
+var shortcutKeyLabels = map[ui.Key]string{ui.KeyUp: "↑", ui.KeyDown: "↓", ui.KeyLeft: "←", ui.KeyRight: "→", ui.KeyEscape: "Esc"}
+
+func ShortcutParts(k ui.KeyShortcut) []string {
+	var parts []string
+	for _, mod := range []ui.Modifiers{ui.Ctrl, ui.Alt, ui.Shift, ui.Super} {
+		if k.Mods&mod != 0 {
+			parts = append(parts, strings.TrimSuffix(strings.TrimSuffix(ui.ShortcutText(mod, ui.KeyA), "A"), "+"))
+		}
+	}
+	label, ok := shortcutKeyLabels[k.Key]
+	if !ok {
+		label = ui.ShortcutText(0, k.Key)
+	}
+	return append(parts, label)
+}
+
 func KeybindingHint(keyFor func(id string) string, id string) func() string {
 	return func() string { return KeybindingText(keyFor(id)) }
 }

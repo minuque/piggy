@@ -29,7 +29,7 @@ func Module(host *shared.Host, st *State) shared.TabModule {
 			return true
 		},
 		HeaderSuffix: func(ts *theme.ThemeState, hub *session.Hub, act shared.Actions) {
-			ui.Text(locales.ProviderDefault()).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted), s.Padding(0, theme.Space2, 0, theme.Space4), s.NoShrink(true))
+			shared.HeaderSlash()
 			picker := ui.Row().Style(s.Radius(theme.RadiusSM), s.NoShrink(true))
 			picker.Children(func() { viewDefaultModelPicker(st, hub, act) })
 			shared.Revealable(picker, rowDefaultModel)

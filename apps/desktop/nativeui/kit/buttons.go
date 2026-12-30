@@ -85,6 +85,10 @@ func AccentKeyCap(label string) ui.Element {
 	return keyCap(label, s.Palette.AccentText).Style(s.BorderColor(s.Palette.AccentText.Alpha(0.3)))
 }
 
+func OutlineKeyCap(label string) ui.Element {
+	return keyCap(label, s.Palette.Text).Style(s.MinWidth(theme.Space6), s.MinHeight(theme.Space6), s.Padding(0, theme.Space2), s.Background(theme.FieldBg), s.BorderColor(s.Palette.Border))
+}
+
 func keyCap(label string, color s.Color) ui.Element {
 	return ui.Box().Label(label).Style(
 		s.MinWidth(theme.Space5),

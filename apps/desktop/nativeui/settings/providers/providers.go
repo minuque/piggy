@@ -16,60 +16,92 @@ import (
 )
 
 func viewProviders(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
-	pui := st.UI
 	ui.Watch(shared.Revealed, func(key, _ string) { routeReveal(st, hub, key) })
 	ui.Row().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Gap(theme.Space3), s.Align(s.Stretch)).Children(func() {
 		viewProviderRail(st, hub)
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill)).Children(func() {
-			ui.Dynamic(func() {
-				st.DataRev.Get()
-				creating := pui.Creating.Get()
-				editID := pui.EditingID.Get()
-				selID := pui.SelectedID.Get()
-				paramsID := pui.ParamsModelID.Get()
-				if creating {
-					if pui.CustomDraft == nil || pui.CustomDraft.EditID != "" {
-						pui.CustomDraft = newCustomDraft(nil)
-					}
-					viewProviderScroll(func() { viewCustomProviderForm(ts, st, hub) })
-					return
-				}
-				sel := findProviderByID(st.Providers, selID)
-				if sel == nil && len(st.Providers) > 0 {
-					sel = &st.Providers[0]
-				}
-				if sel == nil {
-					kit.EmptyState(kit.EmptyStateSpec{
-						Key:         "providers-empty",
-						Size:        kit.EmptyPage,
-						Kind:        kit.EmptyFirstUse,
-						Figure:      hairline.Plug,
-						Title:       locales.EmptyProvidersTitle(),
-						Description: locales.EmptyProvidersDesc(),
-						Primary: &kit.EmptyAction{
-							Label:   locales.ProviderAdd(),
-							Key:     "providers-empty-add",
-							OnClick: func() { startCreating(st, hub) },
-						},
+			animate := false
+			ui.Show(func() bool {
+				_, _, ok := paramsTarget(st)
+				return ok
+			}, func() {
+				animate = true
+				shared.DrillPage("provider-params-page", 1, true, func() {
+					ui.Dynamic(func() {
+						if prov, model, ok := paramsTarget(st); ok {
+							viewProviderScroll(func() { viewModelParamsPage(ts, st, hub, prov, model) })
+						}
 					})
-					return
-				}
-				if sel.Kind == "custom" && editID == sel.ID {
-					if pui.CustomDraft == nil || pui.CustomDraft.EditID != sel.ID {
-						pui.CustomDraft = newCustomDraft(sel)
-					}
-					viewProviderScroll(func() { viewCustomProviderForm(ts, st, hub) })
-					return
-				}
-				for _, m := range sel.Models {
-					if m.ID == paramsID && sel.Status.Configured {
-						viewProviderScroll(func() { viewModelParamsPage(ts, st, hub, *sel, m) })
-						return
-					}
-				}
-				viewProviderDetail(ts, st, hub, act, *sel)
+				})
+			}, func() {
+				shared.DrillPage("provider-main-page", -1, animate, func() { viewProviderMain(ts, st, hub, act) })
 			})
 		})
+	})
+}
+
+func paramsTarget(st *State) (gateway.ProviderItem, gateway.ProviderModelItem, bool) {
+	pui := st.UI
+	st.DataRev.Get()
+	paramsID := pui.ParamsModelID.Get()
+	editID := pui.EditingID.Get()
+	sel := findProviderByID(st.Providers, pui.SelectedID.Get())
+	if sel == nil && len(st.Providers) > 0 {
+		sel = &st.Providers[0]
+	}
+	if pui.Creating.Get() || paramsID == "" || sel == nil || !sel.Status.Configured || sel.Kind == "custom" && editID == sel.ID {
+		return gateway.ProviderItem{}, gateway.ProviderModelItem{}, false
+	}
+	for _, m := range sel.Models {
+		if m.ID == paramsID {
+			return *sel, m, true
+		}
+	}
+	return gateway.ProviderItem{}, gateway.ProviderModelItem{}, false
+}
+
+func viewProviderMain(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
+	pui := st.UI
+	ui.Dynamic(func() {
+		st.DataRev.Get()
+		creating := pui.Creating.Get()
+		editID := pui.EditingID.Get()
+		selID := pui.SelectedID.Get()
+		if creating {
+			if pui.CustomDraft == nil || pui.CustomDraft.EditID != "" {
+				pui.CustomDraft = newCustomDraft(nil)
+			}
+			viewProviderScroll(func() { viewCustomProviderForm(ts, st, hub) })
+			return
+		}
+		sel := findProviderByID(st.Providers, selID)
+		if sel == nil && len(st.Providers) > 0 {
+			sel = &st.Providers[0]
+		}
+		if sel == nil {
+			kit.EmptyState(kit.EmptyStateSpec{
+				Key:         "providers-empty",
+				Size:        kit.EmptyPage,
+				Kind:        kit.EmptyFirstUse,
+				Figure:      hairline.Plug,
+				Title:       locales.EmptyProvidersTitle(),
+				Description: locales.EmptyProvidersDesc(),
+				Primary: &kit.EmptyAction{
+					Label:   locales.ProviderAdd(),
+					Key:     "providers-empty-add",
+					OnClick: func() { startCreating(st, hub) },
+				},
+			})
+			return
+		}
+		if sel.Kind == "custom" && editID == sel.ID {
+			if pui.CustomDraft == nil || pui.CustomDraft.EditID != sel.ID {
+				pui.CustomDraft = newCustomDraft(sel)
+			}
+			viewProviderScroll(func() { viewCustomProviderForm(ts, st, hub) })
+			return
+		}
+		viewProviderDetail(ts, st, hub, act, *sel)
 	})
 }
 
@@ -129,8 +161,6 @@ func viewDefaultModelPicker(st *State, hub *session.Hub, act Actions) {
 		Trigger: []s.Attr{
 			s.Padding(theme.Space1, theme.Space2),
 			s.Radius(theme.RadiusSM),
-			s.BorderWidth(1),
-			s.BorderColor(s.Palette.Border),
 			s.Hover(s.Background(theme.HoverBg)),
 			s.Background(func() s.Color {
 				if pui.DefaultMenuOpen.Get() {
@@ -139,9 +169,8 @@ func viewDefaultModelPicker(st *State, hub *session.Hub, act Actions) {
 				return s.Transparent
 			}),
 		},
-		TitleSize:   theme.TextMD,
-		TitleWeight: theme.WeightMedium,
-		Chevron:     true,
+		TitleSize:   theme.TextXL,
+		TitleWeight: theme.WeightSemibold,
 	})
 }
 

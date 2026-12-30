@@ -14674,18 +14674,6 @@ func (msgs Messages) ProviderLevelMax() string {
 	return Catalog.Format(msgs.locale, "providerLevelMax", nil)
 }
 
-// ProviderContextMeta says "{value} context"
-// in the language the app shows.
-func ProviderContextMeta(value string) string {
-	return Catalog.Say("providerContextMeta", map[string]any{"value": value})
-}
-
-// ProviderContextMeta says "{value} context"
-// in the language of msgs.
-func (msgs Messages) ProviderContextMeta(value string) string {
-	return Catalog.Format(msgs.locale, "providerContextMeta", map[string]any{"value": value})
-}
-
 // ProviderModelsTotal says "{count} models"
 // in the language the app shows.
 func ProviderModelsTotal(count int) string {
@@ -17254,18 +17242,6 @@ func (msgs Messages) KeybindingSessionNext() string {
 	return Catalog.Format(msgs.locale, "keybindingSessionNext", nil)
 }
 
-// KeybindingSessionCycleDesc says "Running sessions first, then sessions waiting for your answer"
-// in the language the app shows.
-func KeybindingSessionCycleDesc() string {
-	return Catalog.Say("keybindingSessionCycleDesc", nil)
-}
-
-// KeybindingSessionCycleDesc says "Running sessions first, then sessions waiting for your answer"
-// in the language of msgs.
-func (msgs Messages) KeybindingSessionCycleDesc() string {
-	return Catalog.Format(msgs.locale, "keybindingSessionCycleDesc", nil)
-}
-
 // KeybindingInterrupt says "Stop the response"
 // in the language the app shows.
 func KeybindingInterrupt() string {
@@ -17302,18 +17278,6 @@ func (msgs Messages) KeybindingModelPrevious() string {
 	return Catalog.Format(msgs.locale, "keybindingModelPrevious", nil)
 }
 
-// KeybindingModelCycleDesc says "Your switchable models, or your favorites if none are set"
-// in the language the app shows.
-func KeybindingModelCycleDesc() string {
-	return Catalog.Say("keybindingModelCycleDesc", nil)
-}
-
-// KeybindingModelCycleDesc says "Your switchable models, or your favorites if none are set"
-// in the language of msgs.
-func (msgs Messages) KeybindingModelCycleDesc() string {
-	return Catalog.Format(msgs.locale, "keybindingModelCycleDesc", nil)
-}
-
 // KeybindingThinkingCycle says "Next thinking level"
 // in the language the app shows.
 func KeybindingThinkingCycle() string {
@@ -17326,16 +17290,28 @@ func (msgs Messages) KeybindingThinkingCycle() string {
 	return Catalog.Format(msgs.locale, "keybindingThinkingCycle", nil)
 }
 
-// KeybindingThinkingCycleDesc says "Works in the input"
+// KeybindingClear says "Clear"
 // in the language the app shows.
-func KeybindingThinkingCycleDesc() string {
-	return Catalog.Say("keybindingThinkingCycleDesc", nil)
+func KeybindingClear() string {
+	return Catalog.Say("keybindingClear", nil)
 }
 
-// KeybindingThinkingCycleDesc says "Works in the input"
+// KeybindingClear says "Clear"
 // in the language of msgs.
-func (msgs Messages) KeybindingThinkingCycleDesc() string {
-	return Catalog.Format(msgs.locale, "keybindingThinkingCycleDesc", nil)
+func (msgs Messages) KeybindingClear() string {
+	return Catalog.Format(msgs.locale, "keybindingClear", nil)
+}
+
+// KeybindingUnset says "Record shortcut"
+// in the language the app shows.
+func KeybindingUnset() string {
+	return Catalog.Say("keybindingUnset", nil)
+}
+
+// KeybindingUnset says "Record shortcut"
+// in the language of msgs.
+func (msgs Messages) KeybindingUnset() string {
+	return Catalog.Format(msgs.locale, "keybindingUnset", nil)
 }
 
 // KeybindingSearchPlaceholder says "Search shortcuts"
