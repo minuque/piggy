@@ -85,7 +85,6 @@ func (w *Workbench) keyActions() map[string]keyAction {
 			w.toggleDock(dockSideChat)
 			return true
 		}},
-		"piggy.daily.toggle":           {run: act(w.daily.Toggle)},
 		"piggy.session.previousActive": {run: act(func() { w.hub.StepActiveSession(-1) })},
 		"piggy.session.nextActive":     {run: act(func() { w.hub.StepActiveSession(1) })},
 		"piggy.interrupt": {run: func() bool {

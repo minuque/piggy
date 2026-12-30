@@ -1,7 +1,5 @@
 import type { A2aCall, A2aCallResult } from "./a2a.js"
 import type { BoardCall, BoardCallResult } from "./board.js"
-import type { DailyCall, DailyCallResult } from "./daily.js"
-import type { DispatcherCall, DispatcherCallResult } from "./dispatcher.js"
 import type { HostErrorCode } from "./host.js"
 import type { ModelToolsCall, ModelToolsCallResult } from "./model-tools.js"
 import type { SubagentCall, SubagentCallResult } from "./subagent.js"
@@ -37,8 +35,6 @@ export type GatewayCall =
   | { op: "context.handoff"; sessionId: string; summary: string }
   | SubagentCall
   | A2aCall
-  | DispatcherCall
-  | DailyCall
   | ModelToolsCall
   | BoardCall
 
@@ -48,8 +44,6 @@ export type GatewayCallResult =
   | { op: "context.handoff"; summary: string; tokensBefore?: number }
   | SubagentCallResult
   | A2aCallResult
-  | DispatcherCallResult
-  | DailyCallResult
   | ModelToolsCallResult
   | BoardCallResult
 

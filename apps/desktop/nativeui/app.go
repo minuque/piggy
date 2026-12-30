@@ -12,7 +12,6 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/changelog"
 	"github.com/minuque/piggy/apps/desktop/nativeui/composer"
 	"github.com/minuque/piggy/apps/desktop/nativeui/contextview"
-	"github.com/minuque/piggy/apps/desktop/nativeui/dailynotes"
 	"github.com/minuque/piggy/apps/desktop/nativeui/header"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/notices"
@@ -50,7 +49,6 @@ type WorkbenchOptions struct {
 	PiUpdater      PiUpdaterPort
 	Notifications  bool
 	Splash         bool
-	BetaEntries    bool
 	ProcessUsage   ProcessUsageFunc
 }
 
@@ -97,7 +95,6 @@ type Workbench struct {
 	terminal    *terminalpanel.State
 	browser     *browserpanel.State
 	boardPanel  *boardpanel.State
-	daily       *dailynotes.State
 	side        *sideChatState
 
 	connError          *ui.Signal[string]
@@ -191,16 +188,6 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 	w.settings = settings.NewState(session.DefaultPreferences())
 	w.contextView.OnOpenUsage = w.usage.OpenDialog
 	w.hub = session.NewHub(opts.Client, opts.DefaultCwd, w.buildHubHooks(opts))
-	w.daily = dailynotes.NewState(w.hub, dailynotes.Actions{
-		RunUI: w.runUI,
-		OpenSession: func(id string) {
-			w.hub.SelectSession(id)
-			w.showChat()
-		},
-		OpenExternal: opts.OpenExternal,
-	})
-	w.sidebar.DailyOpen = w.daily.Open.Get
-	w.sidebar.BetaEntries = opts.BetaEntries
 	w.transcript = transcript.NewState(w.hub, opts.OpenExternal)
 	w.composer.Images = w.transcript.Images
 	w.transcript.OnOpenFile = func(p string, line int) { w.workspace.OpenFilePreview(w.hub, p, line, 0) }
@@ -268,7 +255,6 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		}
 	}
 	w.transcript.OnOpenSession = w.hub.SelectSession
-	w.transcript.OnOpenDaily = w.daily.Show
 	w.transcript.OnOpenBoard = w.openBoard
 	w.transcript.OnEditMermaid = w.editMermaid
 	w.transcript.FindSubagent = func(subject session.SubagentSubject) string {
@@ -278,10 +264,6 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 	w.transcript.FindPeer = func(subject session.PeerSubject) string {
 		w.sidebar.SessionsRev.Get()
 		return w.hub.PeerSession(subject)
-	}
-	w.transcript.FindDispatch = func(subject session.DispatchSubject) string {
-		w.sidebar.SessionsRev.Get()
-		return w.hub.DispatchSession(subject)
 	}
 	w.transcript.HasSessions = func() bool { return w.sidebar.RootCountSig.Get() > 0 }
 	w.transcript.CanAnnotate = func() bool { return !w.composer.DisabledSig.Peek() && !w.composer.Answering() }
@@ -365,7 +347,6 @@ func (w *Workbench) SelectSession(id string) {
 }
 
 func (w *Workbench) Close() {
-	w.daily.FlushSync()
 	if w.terminal != nil {
 		w.terminal.CloseAll()
 	}
@@ -377,14 +358,12 @@ func (w *Workbench) Close() {
 
 func (w *Workbench) DetachClient() {
 	if w.win == nil || w.win.IsDestroyed() {
-		w.daily.FlushSync()
 		w.AttachClient(nil)
 		return
 	}
 	w.boardPanel.FlushSync()
 	done := make(chan struct{})
 	w.win.Update(func() {
-		w.daily.FlushSync()
 		w.AttachClient(nil)
 		close(done)
 	})

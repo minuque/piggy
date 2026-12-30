@@ -10,7 +10,7 @@ import (
 
 func TestConnectionLostOffersExactlyOneReconnect(t *testing.T) {
 	t.Setenv("PIGGY_HOME", t.TempDir())
-	wb := NewWorkbench(WorkbenchOptions{BetaEntries: true})
+	wb := NewWorkbench(WorkbenchOptions{})
 	wb.splash.Finish(false)
 	tt := ui.NewTester(wb.View, 1280, 800)
 	defer tt.Close()
@@ -36,8 +36,9 @@ func TestConnectionLostOffersExactlyOneReconnect(t *testing.T) {
 	if !tt.HasText(locales.EmptySidebarOffline()) {
 		t.Fatalf("没有会话时侧栏要说未连接: %v", tt.Texts())
 	}
-	wb.daily.Open.Set(true)
+	wb.openDock(dockBoard)
+	wb.dock.full.Set(true)
 	if n := buttons(); n != 1 {
-		t.Fatalf("对话被每日笔记盖住时重连入口 %d 个，应为 1: %v", n, tt.Texts())
+		t.Fatalf("对话被全屏面板盖住时重连入口 %d 个，应为 1: %v", n, tt.Texts())
 	}
 }

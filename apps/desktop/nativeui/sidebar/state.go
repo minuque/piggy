@@ -48,8 +48,6 @@ type State struct {
 	Unfolded          []string
 	ChildrenOf        func(sessionID string) []Child
 	CurrentChild      func() string
-	DailyOpen         func() bool
-	BetaEntries       bool
 	Workspaces        []string
 	ExpandedFolders   map[string]bool
 	ScopeFilter       map[string]bool
@@ -87,8 +85,6 @@ type State struct {
 	ConnectingSig     *ui.Signal[bool]
 	ConnErrorSig      *ui.Signal[string]
 	SessionsRev       *ui.Signal[uint64]
-	DispatcherSig     *ui.Signal[DispatcherEntry]
-	DailySig          *ui.Signal[session.DailyBadge]
 	Rows              []RowItem
 	FirstID           string
 	listScroll        *ui.ScrollState
@@ -122,8 +118,6 @@ func NewState() *State {
 		CollapsedRev:      ui.NewSignal(uint64(0)),
 		FoldedRev:         ui.NewSignal(uint64(0)),
 		ScopeMenuOpen:     ui.NewSignal(false),
-		DispatcherSig:     ui.NewSignal(DispatcherEntry{}),
-		DailySig:          ui.NewSignal(session.DailyBadge{}),
 		ScopeSearchQuery:  ui.NewSignal(""),
 		IconsRev:          ui.NewSignal(uint64(0)),
 		Palette:           kit.NewPaletteState(),
@@ -518,8 +512,6 @@ func (s *State) SyncStatus(hub *session.Hub) {
 	s.ModeSig.Set(hub.Prefs.SidebarMode)
 	s.WorkingEnabledSig.Set(hub.Prefs.SidebarWorkingShelf)
 	s.ActiveID.Set(hub.ActiveSessionID)
-	s.DispatcherSig.Set(dispatcherEntry(hub))
-	s.DailySig.Set(hub.Daily)
 	s.SyncSelection(hub)
 }
 
@@ -528,9 +520,6 @@ func (s *State) SyncSelection(hub *session.Hub) {
 }
 
 func (s *State) selectionKey(hub *session.Hub) string {
-	if s.dailyOpen() {
-		return ""
-	}
 	if s.CurrentChild != nil {
 		if k := s.CurrentChild(); k != "" {
 			if slices.ContainsFunc(s.Rows, func(r RowItem) bool { return r.Kind == "child" && r.Key() == k }) {

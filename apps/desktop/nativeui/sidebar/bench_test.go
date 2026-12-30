@@ -30,23 +30,8 @@ func benchHub(b *testing.B, sessions int) (*State, *session.Hub) {
 			})
 		}
 	}
-	dispatches := make([]gateway.DispatchRecord, 0, sessions/20)
-	for i := range sessions / 20 {
-		status := gateway.DispatchRunning
-		if i%2 == 0 {
-			status = gateway.DispatchWaiting
-		}
-		dispatches = append(dispatches, gateway.DispatchRecord{
-			ID:             fmt.Sprintf("task-%d", i),
-			Title:          "task",
-			Status:         status,
-			ChildSessionID: fmt.Sprintf("session-%06d", i*20),
-			ProjectCwd:     fmt.Sprintf(`C:\work\project-%02d`, i%40),
-			UpdatedAt:      int64(i),
-		})
-	}
 	hub := session.NewHub(nil, "", session.HubHooks{})
-	hub.ApplyServerSnapshot(gateway.ServerSnapshot{Sessions: metas, Dispatches: dispatches})
+	hub.ApplyServerSnapshot(gateway.ServerSnapshot{Sessions: metas})
 	hub.ActiveSessionID = "session-000000"
 	st := NewState()
 	st.Rebuild(hub)

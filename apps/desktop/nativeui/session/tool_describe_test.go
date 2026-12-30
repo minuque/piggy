@@ -18,21 +18,6 @@ func TestDescribeToolReadsInputAndSubject(t *testing.T) {
 		{tool: "a2a_answer", input: `{}`, details: `{"sessionId":"s1","title":"后端","count":2}`, target: "后端"},
 		{tool: "a2a_list", input: `{}`, details: `{"count":3}`, target: "3 个"},
 		{tool: "a2a_inbox", input: `{"inbox":"replies"}`, details: `{"inbox":"replies"}`, target: "仅收回信"},
-
-		{tool: "daily_read", input: `{}`, details: `{"date":"2026-03-04","exists":true,"comments":2}`, target: "2026-03-04"},
-		{tool: "daily_list", input: `{}`, details: `{"query":"缓存","count":1}`, verb: "已搜索每日笔记", target: "缓存 · 1 篇"},
-		{tool: "daily_edit", input: `{"date":"2026-03-04","mode":"append","text":"- [ ] 甲\n- [ ] 乙"}`, target: "2026-03-04 · - [ ] 甲"},
-		{tool: "daily_edit", input: `{}`, details: `{"date":"2026-03-04","status":"human_editing_paragraph"}`, verb: "每日笔记未修改", target: "2026-03-04 · 你正在编辑这一段"},
-		{tool: "daily_edit", input: `{}`, details: `{"date":"2026-03-04","status":"rev_mismatch"}`, verb: "每日笔记未修改", target: "2026-03-04 · 笔记已有新改动"},
-		{tool: "daily_comment_resolve", input: `{"comment":"c1"}`, details: `{"date":"2026-03-04","quote":"这句"}`, target: "2026-03-04 · 这句"},
-
-		{tool: "dispatch_task", input: `{"title":"登录页","prompt":"重写"}`, target: "登录页"},
-		{tool: "dispatch_task", input: `{}`, details: `{"title":"登录页","status":"blocked"}`, verb: "任务未派发", target: "登录页 · 目录被占用"},
-		{tool: "dispatch_list", input: `{}`, details: `{"count":0}`, target: "0 个任务"},
-		{tool: "dispatch_ack", input: `{"tasks":["a","b"]}`, details: `{"count":2}`, target: "2 个任务"},
-		{tool: "dispatch_cleanup", input: `{"task":"t"}`, details: `{"taskId":"t","title":"登录页"}`, target: "登录页"},
-		{tool: "dispatch_handoff_worktree", input: `{"session":"s","branch":"fix/a"}`, details: `{"sessionId":"n"}`, target: "fix/a"},
-
 		{tool: "model_list", input: `{"type":"image","query":"gemini"}`, target: "生图模型 · gemini"},
 		{tool: "model_list", input: `{}`, details: `{"type":"classifier","count":3}`, target: "分类模型 · 3 个模型"},
 		{tool: "generate_images", input: `{"provider":"p","model":"painter","prompt":"灯塔"}`, target: "painter"},
@@ -72,7 +57,6 @@ func TestDescribeToolReadsInputAndSubject(t *testing.T) {
 		}
 	}
 	for _, of := range []func(*ToolCallEntry) bool{
-		func(e *ToolCallEntry) bool { _, ok := DailyOf(e); return ok },
 		func(e *ToolCallEntry) bool { _, ok := ModelToolOf(e); return ok },
 	} {
 		if of(&ToolCallEntry{ToolName: "read"}) {

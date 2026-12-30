@@ -11,7 +11,7 @@ import (
 
 func (s *State) RevealSession(hub *session.Hub, id string) bool {
 	sess, ok := hub.SessionByID(id)
-	if !ok || sess.Dispatcher || s.IsPinned(id) {
+	if !ok || s.IsPinned(id) {
 		return false
 	}
 	if _, archived := hub.Archives[id]; archived {

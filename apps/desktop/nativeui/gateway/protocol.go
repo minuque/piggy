@@ -55,8 +55,6 @@ type SessionMetadata struct {
 	Ephemeral  bool   `json:"ephemeral,omitempty"`
 	ProjectCwd string `json:"projectCwd,omitempty"`
 
-	Dispatcher   bool   `json:"dispatcher,omitempty"`
-	DispatchedBy string `json:"dispatchedBy,omitempty"`
 
 	SideChat            bool   `json:"sideChat,omitempty"`
 	SideChatParentID    string `json:"sideChatParentId,omitempty"`
@@ -259,7 +257,6 @@ type ServerSnapshot struct {
 	ScopedModels    bool                    `json:"scopedModels"`
 	WorkspaceGit    map[string]WorkspaceGit `json:"workspaceGit"`
 	RunningSessions map[string]int64        `json:"runningSessions,omitempty"`
-	Dispatches      []DispatchRecord        `json:"dispatches,omitempty"`
 }
 
 type Keybinding struct {
@@ -422,8 +419,6 @@ type CommandResult struct {
 	Restored   *RestoredDraft    `json:"restored,omitempty"`
 	Tree       *SessionTreeView  `json:"tree,omitempty"`
 	EditorText string            `json:"editorText,omitempty"`
-	Dispatcher *SessionMetadata  `json:"dispatcher,omitempty"`
-	Records    []DispatchRecord  `json:"records,omitempty"`
 	Handoff    *WorktreeHandoff  `json:"handoff,omitempty"`
 	Metadata   *SessionMetadata  `json:"metadata,omitempty"`
 }

@@ -85,7 +85,7 @@ var scenarios = []scenario{
 			{
 				key:   "full",
 				label: "完整数据",
-				desc:  "覆盖消息/回复引用/Shell/工具/流式/队列/提问/生成式界面/重试/压缩/上下文/外部跟随/扩展待重载/后台任务/子代理/Piggy 调度/每日笔记/会话画板/用量统计/模型工具/出错；设置页含 Pi Core 更新。",
+				desc:  "覆盖消息/回复引用/Shell/工具/流式/队列/提问/生成式界面/重试/压缩/上下文/外部跟随/扩展待重载/后台任务/子代理/会话画板/用量统计/模型工具/出错；设置页含 Pi Core 更新。",
 				setup: setupFullWorld,
 				start: startFull,
 			},
@@ -428,7 +428,6 @@ func newLabWorkbench(sc scenario) (*nativeui.Workbench, *labRuntime) {
 		},
 	}
 	opts.Splash = sc.splash
-	opts.BetaEntries = true
 	var rt *labRuntime
 	if sc.setup != nil {
 		sc.setup(&opts)

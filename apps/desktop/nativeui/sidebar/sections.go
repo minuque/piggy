@@ -92,7 +92,7 @@ func awaitingAnswer(hub *session.Hub, sess gateway.SessionMetadata) bool {
 	if sess.AwaitingAnswer {
 		return true
 	}
-	untracked := hub.PeekBucket(sess.ID) == nil && len(hub.ExtDialogs) == 0 && !hub.IsDispatcher(sess.ID)
+	untracked := hub.PeekBucket(sess.ID) == nil && len(hub.ExtDialogs) == 0
 	return !untracked && hub.IsSessionAwaitingAnswer(sess.ID)
 }
 
@@ -262,8 +262,6 @@ func (s *State) Rebuild(hub *session.Hub) {
 	s.RowsSig.Set(nextRows)
 	s.WorkingSig.Set(workingRows)
 	s.SettledSig.Set(settled)
-	s.DispatcherSig.Set(dispatcherEntry(hub))
-	s.DailySig.Set(hub.Daily)
 	s.RootCountSig.Set(len(hub.Sessions))
 	s.ActiveID.Set(hub.ActiveSessionID)
 	s.SyncSelection(hub)

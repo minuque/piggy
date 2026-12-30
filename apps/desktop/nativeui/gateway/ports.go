@@ -89,14 +89,6 @@ type SessionPort interface {
 	RespondGenui(ctx context.Context, sessionID, toolCallID string, outcome GenuiOutcome, attachmentBatch string) (*SessionSnapshot, error)
 	RespondExtensionUI(ctx context.Context, sessionID string, resp ExtensionUIResponse) error
 	StopTask(ctx context.Context, sessionID, taskID string) (*SessionSnapshot, error)
-}
-
-type DispatchPort interface {
-	OpenDispatcher(ctx context.Context) (*SessionMetadata, error)
-	RefreshDispatches(ctx context.Context) ([]DispatchRecord, error)
-	AckDispatches(ctx context.Context, taskIDs []string) ([]DispatchRecord, error)
-	MergeDispatch(ctx context.Context, taskID string) ([]DispatchRecord, error)
-	CleanupDispatch(ctx context.Context, taskID string, force bool) ([]DispatchRecord, error)
 	SetSessionAccess(ctx context.Context, sessionID, access string) (*SessionSnapshot, error)
 	HandoffWorktree(ctx context.Context, sessionID string) (*WorktreeHandoff, error)
 }
@@ -110,7 +102,6 @@ type GatewayClient interface {
 	ContextPort
 	WorkspacePort
 	SessionPort
-	DispatchPort
 }
 
 var _ GatewayClient = (*WSGatewayClient)(nil)

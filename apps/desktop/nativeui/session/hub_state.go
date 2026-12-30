@@ -11,11 +11,7 @@ type ConnectionState struct {
 type CatalogState struct {
 	Sessions           []gateway.SessionMetadata
 	Subagents          []gateway.SessionMetadata
-	Dispatcher         *gateway.SessionMetadata
 	SideChats          []gateway.SessionMetadata
-	Dispatches         []gateway.DispatchRecord
-	dispatchBusy       map[string]bool
-	dispatchRefreshing bool
 	Drafts             map[string]gateway.SessionMetadata
 	Finished           map[string]string
 	runningSince       map[string]int64

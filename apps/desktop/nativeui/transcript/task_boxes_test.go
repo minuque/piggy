@@ -40,18 +40,6 @@ func TestCollectLaunchedTasksDeduplicatesRepeatedCalls(t *testing.T) {
 				Details:  json.RawMessage(`{"subject":{"count":1}}`),
 			}},
 			{Kind: "tool", Tool: &session.ToolCallEntry{
-				CallID:   "c4",
-				ToolName: "dispatch_task",
-				Input:    json.RawMessage(`{"title":"upgrade deps","prompt":"bump patch"}`),
-				Details:  json.RawMessage(`{"subject":{"taskId":"dp-1","sessionId":"s-dp-1","title":"upgrade deps","status":"running"}}`),
-			}},
-			{Kind: "tool", Tool: &session.ToolCallEntry{
-				CallID:   "c5",
-				ToolName: "dispatch_task",
-				Input:    json.RawMessage(`{"title":"blocked job"}`),
-				Details:  json.RawMessage(`{"subject":{"title":"blocked job","status":"blocked"}}`),
-			}},
-			{Kind: "tool", Tool: &session.ToolCallEntry{
 				CallID:   "c6",
 				ToolName: "terminal_open",
 				Input:    json.RawMessage(`{"command":"pnpm dev","title":"web"}`),
@@ -66,12 +54,9 @@ func TestCollectLaunchedTasksDeduplicatesRepeatedCalls(t *testing.T) {
 		},
 	}
 
-	subs, disps, terms := collectLaunchedTasks(hub, row)
+	subs, terms := collectLaunchedTasks(hub, row)
 	if len(subs) != 1 || subs[0].subagent.SessionID != "sub-1" || subs[0].prompt != "check IME" {
 		t.Fatalf("expected 1 deduped subagent keeping spawn prompt, got %+v", subs)
-	}
-	if len(disps) != 1 || disps[0].dedupKey != "dp-1" {
-		t.Fatalf("expected 1 dispatch (blocked excluded), got %+v", disps)
 	}
 	if len(terms) != 1 || terms[0].dedupKey != "term-1" || terms[0].command != "pnpm dev" {
 		t.Fatalf("expected 1 deduped terminal keeping open command, got %+v", terms)
@@ -98,7 +83,6 @@ func TestStopButtonOnlyShownForSupportedRunningTypes(t *testing.T) {
 		{"subagent running", session.WorkItem{Kind: session.WorkSubagent, Key: "s1", Title: "sub", Status: session.WorkRunning, CanStop: true}, true},
 		{"terminal running", session.WorkItem{Kind: session.WorkTerminal, Key: "t1", TerminalID: "term-1", Title: "term", Status: session.WorkRunning, CanStop: true}, true},
 		{"bash task running", session.WorkItem{Kind: session.WorkBashTask, Key: "b1", TaskID: "task-1", Title: "bash", Status: session.WorkRunning, CanStop: true}, true},
-		{"dispatch running", session.DispatchWorkItem(hub, session.DispatchSubject{TaskID: "d1", Title: "disp", Status: gateway.DispatchRunning}, "disp", "", 0), false},
 		{"subagent done", session.WorkItem{Kind: session.WorkSubagent, Key: "s2", Title: "done-sub", Status: session.WorkDone, CanStop: true}, false},
 	}
 
@@ -192,7 +176,7 @@ func TestTerminalMergeUpdatesStatusExitCodeAndPorts(t *testing.T) {
 			}},
 		},
 	}
-	_, _, terms := collectLaunchedTasks(nil, row)
+	_, terms := collectLaunchedTasks(nil, row)
 	if len(terms) != 1 {
 		t.Fatalf("expected 1 terminal, got %+v", terms)
 	}
@@ -324,7 +308,7 @@ func TestTaskRefsMergeAcrossNameAndSessionID(t *testing.T) {
 			}},
 		},
 	}
-	subs, _, _ := collectLaunchedTasks(hub, row)
+	subs, _ := collectLaunchedTasks(hub, row)
 	if len(subs) != 1 || subs[0].prompt != "完整任务说明" || subs[0].subagent.State != "failed" || subs[0].subagent.SessionID != "sub-1" {
 		t.Fatalf("expected one merged subagent ref, got %+v", subs)
 	}

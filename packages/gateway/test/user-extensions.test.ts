@@ -170,8 +170,6 @@ else console.log(${JSON.stringify(join(root, "npm-global"))})
         ["terminal", "builtin", false, false],
         ["subagent", "builtin", false, false],
         ["agent-to-agent", "builtin", false, false],
-        ["dispatcher", "builtin", false, false],
-        ["daily-notes", "builtin", false, false],
         ["folder-ext", "piggy", true, false],
         ["single", "piggy", true, false],
       ],
@@ -204,7 +202,7 @@ else console.log(${JSON.stringify(join(root, "npm-global"))})
       )
     const on = async (allowlist: ExtensionAllowlist) =>
       (await betas(allowlist)).filter(({ view }) => view.enabled).map(({ view }) => view.name)
-    const all = ["terminal", "subagent", "agent-to-agent", "dispatcher", "daily-notes"]
+    const all = ["terminal", "subagent", "agent-to-agent"]
 
     expect((await betas(release)).map(({ view }) => view.name)).toEqual(all)
     expect(await on(release)).toEqual([])

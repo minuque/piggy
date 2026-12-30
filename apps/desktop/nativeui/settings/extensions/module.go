@@ -270,7 +270,5 @@ func extensionEntries() []shared.SettingEntry {
 		entry("terminal", locales.ExtBuiltinTerminal, "shell", "终端"),
 		entry("subagent", locales.ExtBuiltinSubagent, "agent", "子代理"),
 		entry("agent-to-agent", locales.ExtBuiltinAgentToAgent, "a2a", "跨会话"),
-		entry("dispatcher", locales.ExtBuiltinDispatcher, "dispatch", "调度"),
-		entry("daily-notes", locales.ExtBuiltinDailyNotes, "daily", "笔记"),
 	}
 }

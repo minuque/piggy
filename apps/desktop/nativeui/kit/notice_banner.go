@@ -38,17 +38,6 @@ func noticeToneColor(tone NoticeTone) s.Color {
 	}
 }
 
-func DockNoticeSlot(ts *theme.ThemeState, body func()) {
-	ui.Row().Style(
-		s.Width(s.Fill),
-		s.Justify(s.Center),
-		s.Padding(0, 24-theme.ScrollTrack, theme.Space2, 24-theme.ScrollTrack),
-		DockRevealMotion(),
-	).Children(func() {
-		ui.Column().Style(s.MaxWidth(ts.ChatWidthLength), s.Width(s.Fill)).Children(body)
-	})
-}
-
 func TrayNoticeRow(n DockNotice) {
 	color := noticeToneColor(n.Tone)
 	ui.Row().Style(

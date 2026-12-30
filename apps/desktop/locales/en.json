@@ -1029,74 +1029,6 @@
       }
     }
   },
-  "dailyTitle": "Daily notes",
-  "dailyTodoOpen": "{count, plural, one {# open todo} other {# open todos}}",
-  "@dailyTodoOpen": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "dailyCommentOpen": "{count, plural, one {# open comment} other {# open comments}}",
-  "@dailyCommentOpen": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "dailyToday": "Today",
-  "dailyPrevious": "Previous day",
-  "dailyNext": "Next day",
-  "dailyHistory": "Earlier notes",
-  "dailySearch": "Search notes",
-  "dailySearchEmpty": "No matching notes",
-  "dailyHistoryEmpty": "No notes yet",
-  "dailyPlaceholder": "Write something",
-  "dailySaving": "Saving",
-  "dailySaveFailed": "Not saved",
-  "dailyConflict": "Edited elsewhere too. Both versions were kept.",
-  "dailyLoadFailed": "Couldn't open this note",
-  "dailyDispatch": "Send to Piggy",
-  "dailyLink": "Link",
-  "dailyLinkPlaceholder": "Paste or type a URL",
-  "dailyLinkInvalid": "This is not a usable URL",
-  "dailyComments": "Comments",
-  "dailyCommentsEmpty": "No open comments",
-  "dailyCommentDispatch": "Have Piggy handle it",
-  "dailyCommentSent": "Sent to Piggy",
-  "dailyCommentResolve": "Mark as resolved",
-  "dailyCommentResolved": "Comment resolved",
-  "dailyCommentRemoved": "Comment deleted",
-  "dailyDispatchMessage": "From my daily note of {date}:\n\n{excerpt}",
-  "@dailyDispatchMessage": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      },
-      "excerpt": {
-        "type": "String"
-      }
-    }
-  },
-  "dailyCommentMessage": "Please handle this comment on my daily note of {date}.\n\n{quote}\n\nComment: {body}\n\nComment id: {id}. Call daily_comment_resolve when it is done.",
-  "@dailyCommentMessage": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      },
-      "quote": {
-        "type": "String"
-      },
-      "body": {
-        "type": "String"
-      },
-      "id": {
-        "type": "String"
-      }
-    }
-  },
   "boardTitle": "Board",
   "boardOpen": "Open board",
   "boardElements": "{count, plural, one {# board element} other {# board elements}}",
@@ -1180,44 +1112,6 @@
     }
   },
   "keybindingToggleBoard": "Show or hide the board",
-  "dailyOpenNote": "Open daily note",
-  "dailyCount": "{count, plural, one {# note} other {# notes}}",
-  "@dailyCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "dailyYouAreEditing": "You are editing this paragraph",
-  "dailyNoteChanged": "The note has changed",
-  "errDailyComment": "Couldn't save the comment: {error}",
-  "@errDailyComment": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
-  "errDailyDispatch": "Couldn't send to Piggy: {error}",
-  "@errDailyDispatch": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
-  "toolDailyRead": "Read daily note",
-  "toolDailyReading": "Reading daily note",
-  "toolDailyListed": "Listed daily notes",
-  "toolDailyListing": "Listing daily notes",
-  "toolDailySearched": "Searched daily notes",
-  "toolDailySearching": "Searching daily notes",
-  "toolDailyEdited": "Edited daily note",
-  "toolDailyEditing": "Editing daily note",
-  "toolDailyNotEdited": "Daily note not edited",
-  "toolDailyResolved": "Resolved comment",
-  "toolDailyResolving": "Resolving comment",
   "toolModelListed": "Listed models",
   "toolModelListing": "Listing models",
   "toolImagesGenerated": "Generated images",
@@ -1244,175 +1138,8 @@
       }
     }
   },
-  "dispatcherTitle": "Piggy",
-  "dispatcherBack": "Back to Piggy",
-  "dispatcherAttention": "{count, plural, one {# task needs attention} other {# tasks need attention}}",
-  "@dispatcherAttention": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "dispatchInbox": "Tasks needing attention",
-  "dispatchWaitingCount": "{count} waiting",
-  "@dispatchWaitingCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "dispatchFailedCount": "{count} failed",
-  "@dispatchFailedCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "dispatchDoneCount": "{count} to wrap up",
-  "@dispatchDoneCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "dispatchRunningCount": "{count} running",
-  "@dispatchRunningCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "dispatchWaiting": "Waiting for your answer",
-  "dispatchFailed": "Failed",
-  "dispatchDone": "Finished",
-  "dispatchStopped": "Stopped",
-  "dispatchQuestionCut": "The question was cut off by a gateway restart",
-  "dispatchTurnCut": "Cut off by a gateway restart",
-  "dispatchRunning": "Running",
-  "dispatchFiles": "{count, plural, one {# file} other {# files}}",
-  "@dispatchFiles": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "dispatchNewFiles": "{count, plural, one {# new file} other {# new files}}",
-  "@dispatchNewFiles": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "dispatchUncommitted": "Changes are not committed yet. Commit them to merge.",
-  "workspaceScratch": "Temporary folder",
-  "workspaceReadonly": "Read-only",
-  "workspaceShared": "Shared folder",
-  "workspaceSerialized": "Exclusive folder",
-  "workspaceWorktree": "Worktree",
-  "dispatchAnswer": "Answer",
-  "dispatchOpen": "Open",
-  "dispatchMerge": "Merge",
-  "dispatchCleanup": "Clean up",
-  "dispatchAck": "Dismiss",
-  "dispatchAckAll": "Dismiss all",
-  "dispatchCommit": "Ask to commit",
-  "dispatchCommitMessage": "Review the uncommitted changes in this worktree and commit the ones that belong to the task, with a clear message, so they can be merged.",
-  "dispatchCommitSent": "Asked “{title}” to commit",
-  "@dispatchCommitSent": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
-  "dispatchMerged": "Merged “{title}”",
-  "@dispatchMerged": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
-  "dispatchCleanupTitle": "Clean up the worktree of “{title}”?",
-  "@dispatchCleanupTitle": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
-  "dispatchCleanupMessage": "Some changes are not merged yet. They cannot be recovered after cleanup.",
-  "errDispatcherOpen": "Couldn't open Piggy: {error}",
-  "@errDispatcherOpen": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
-  "errDispatchRefresh": "Couldn't refresh the tasks: {error}",
-  "@errDispatchRefresh": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
-  "errDispatchAck": "Couldn't dismiss the task: {error}",
-  "@errDispatchAck": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
-  "errDispatchMerge": "Couldn't merge: {error}",
-  "@errDispatchMerge": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
-  "errDispatchCleanup": "Couldn't clean up: {error}",
-  "@errDispatchCleanup": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
-  "errDispatchCommit": "Couldn't ask the task to commit: {error}",
-  "@errDispatchCommit": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
-  "reasonMainDirty": "the main workspace has uncommitted changes; commit or clear them first",
   "reasonWorktreeDirty": "the worktree has uncommitted changes; commit them first",
   "reasonWorktreeUnmerged": "the worktree has commits that are not merged yet",
-  "reasonDetached": "the main workspace is not on a branch; switch to one first",
-  "reasonMerging": "another merge is under way in the main workspace",
-  "reasonNothingToMerge": "there are no commits to merge",
-  "reasonConflicts": "conflicts in {files}; the merge was undone",
-  "@reasonConflicts": {
-    "placeholders": {
-      "files": {
-        "type": "String"
-      }
-    }
-  },
-  "reasonMergeStuck": "the merge failed and was not undone; check the main workspace",
-  "reasonMergeFailed": "Git could not merge, and the main workspace is unchanged",
   "reasonWorktreeFailed": "Git could not create the worktree",
   "reasonStillRunning": "it is still running; wait for it or stop it first",
   "reasonFolderOpen": "a session is still using this folder",
@@ -1421,7 +1148,6 @@
   "reasonNotGit": "this folder is not a Git repository",
   "reasonNoCommits": "the repository has no commits yet",
   "reasonNoFolder": "the folder does not exist",
-  "reasonTaskGone": "the task no longer exists",
   "reasonSessionGone": "the session no longer exists",
   "reasonInWorktree": "it already works in a worktree",
   "reasonNoWorktree": "there is nothing to merge or clean up",
@@ -1452,51 +1178,6 @@
   "@errSessionWorktree": {
     "placeholders": {
       "error": {
-        "type": "String"
-      }
-    }
-  },
-  "toolDispatchTask": "Dispatched task",
-  "toolDispatchTasking": "Dispatching task",
-  "toolDispatchBlocked": "Task not dispatched",
-  "toolDispatchListed": "Checked tasks",
-  "toolDispatchListing": "Checking tasks",
-  "toolDispatchMoved": "Moved to worktree",
-  "toolDispatchMoving": "Moving to worktree",
-  "toolDispatchCleaned": "Cleaned up task workspace",
-  "toolDispatchCleaning": "Cleaning up task workspace",
-  "toolDispatchAcked": "Dismissed tasks",
-  "toolDispatchAcking": "Dismissing tasks",
-  "dispatchCount": "{count, plural, one {# task} other {# tasks}}",
-  "@dispatchCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "dispatchFolderBusy": "Folder in use",
-  "dispatchOpenSession": "Open task session",
-  "dispatchReportDone": "Task finished: {title}",
-  "@dispatchReportDone": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
-  "dispatchReportFailed": "Task failed: {title}",
-  "@dispatchReportFailed": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
-  "dispatchReportStopped": "Task stopped: {title}",
-  "@dispatchReportStopped": {
-    "placeholders": {
-      "title": {
         "type": "String"
       }
     }
@@ -2525,7 +2206,6 @@
   "keybindingViewFiles": "Show or hide files",
   "keybindingViewGit": "Show or hide Git",
   "keybindingToggleTerminal": "Show or hide the terminal",
-  "keybindingToggleDaily": "Show or hide daily notes",
   "keybindingToggleBrowser": "Show or hide the browser",
   "keybindingSessionPrevious": "Previous active session",
   "keybindingSessionNext": "Next active session",
@@ -2623,8 +2303,6 @@
   "extBuiltinTerminal": "Terminal tools",
   "extBuiltinSubagent": "Subagents",
   "extBuiltinAgentToAgent": "Agent to agent",
-  "extBuiltinDispatcher": "Piggy",
-  "extBuiltinDailyNotes": "Daily notes",
   "extCoreBadge": "Always on",
   "extCoreHint": "A core extension that piggy needs; it cannot be turned off.",
   "extSourceBuiltin": "Built in",
@@ -3221,11 +2899,8 @@
   "usageQuotaUnavailableCount": "{count} unavailable",
   "usageBalanceLabel": "Balance",
   "taskKindSubagent": "Subagent",
-  "taskKindDispatch": "Dispatched",
   "taskKindTerminal": "Terminal",
   "taskKindBash": "Background command",
-  "taskWaiting": "Needs attention",
-  "taskGoConfirm": "Review",
   "taskOpenSession": "Open session",
   "taskSectionActivity": "Activity",
   "taskGenerating": "Generating",

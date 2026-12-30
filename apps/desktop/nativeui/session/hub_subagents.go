@@ -77,8 +77,6 @@ func (h *Hub) ParentOf(id string) (gateway.SessionMetadata, bool) {
 	switch {
 	case ok && s.Subagent && s.ParentSessionID != "":
 		return h.SessionByID(s.ParentSessionID)
-	case ok && s.DispatchedBy != "" && h.IsDispatcher(s.DispatchedBy):
-		return *h.Dispatcher, true
 	}
 	return gateway.SessionMetadata{}, false
 }

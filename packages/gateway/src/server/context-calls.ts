@@ -12,7 +12,6 @@ export interface ContextSession {
 
 export function contextCalls(
   liveSession: (sessionId: string) => ContextSession | undefined,
-  complete: (sessionId: string, summary: string) => string = (_sessionId, summary) => summary,
 ): GatewayHandlers {
   const open = (sessionId: string) => {
     const session = liveSession(sessionId)
@@ -42,7 +41,7 @@ export function contextCalls(
       const tokensBefore = session.contextTokens()
       return {
         op: "context.handoff",
-        summary: complete(call.sessionId, summary),
+        summary,
         ...(tokensBefore === undefined ? {} : { tokensBefore }),
       }
     },

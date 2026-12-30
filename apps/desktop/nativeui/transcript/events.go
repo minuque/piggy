@@ -461,7 +461,7 @@ func viewExtensionRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 			viewPiggyCard(ts, st, hub, slot.ID, row.ExtCard)
 			return
 		}
-		if (row.Subagent != nil && row.Subagent.Kind == "report") || row.Dispatch != nil {
+		if row.Subagent != nil && row.Subagent.Kind == "report" {
 			viewReportPreviewLine(ts, st, hub, slot.ID, row)
 			return
 		}
@@ -475,13 +475,6 @@ func viewExtensionRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 		}
 		if row.Peer != nil {
 			n.icon = "message-square"
-		}
-		if row.Dispatch != nil {
-			n.icon = "clipboard-check"
-			if row.EventLevel == "error" {
-				n.icon = "circle-alert"
-				n.tone = style.Palette.Danger
-			}
 		}
 		if row.EventBody != "" || len(row.Images) > 0 {
 			n.panel = func() {
@@ -499,9 +492,6 @@ func viewExtensionRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 					}
 					if row.Peer != nil {
 						viewOpenPeer(st, row.ID, *row.Peer)
-					}
-					if row.Dispatch != nil {
-						viewOpenDispatch(st, row.ID, *row.Dispatch)
 					}
 				})
 			}

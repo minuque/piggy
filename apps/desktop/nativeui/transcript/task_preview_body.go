@@ -1,7 +1,6 @@
 package transcript
 
 import (
-	"cmp"
 	"strings"
 
 	"github.com/egoist/mygo/style"
@@ -23,8 +22,6 @@ func workStatusTone(status session.WorkItemStatus) (fg, bg style.Color) {
 		return style.Palette.Success, theme.SuccessSubtle
 	case session.WorkFailed:
 		return style.Palette.Danger, theme.DangerSubtle
-	case session.WorkWaiting:
-		return style.Palette.Warning, theme.WarningSubtle
 	default:
 		return style.Palette.TextMuted, style.Palette.SurfaceHover
 	}
@@ -32,7 +29,7 @@ func workStatusTone(status session.WorkItemStatus) (fg, bg style.Color) {
 
 func previewDuration(st *State, item session.WorkItem) string {
 	var nowMs int64
-	if item.Status == session.WorkRunning || item.Status == session.WorkWaiting {
+	if item.Status == session.WorkRunning {
 		nowMs = st.ClockSig.Get()
 	}
 	return workDurationText(item, nowMs)
@@ -297,8 +294,6 @@ func viewPreviewAgentBody(ts *theme.ThemeState, st *State, item session.WorkItem
 			if strings.TrimSpace(item.Error) != "" {
 				viewPreviewStatusBox(ts, item.Status, item.Error)
 			}
-		case session.WorkWaiting:
-			viewPreviewStatusBox(ts, item.Status, cmp.Or(strings.TrimSpace(item.Detail), locales.DispatchWaiting()))
 		}
 		if len(item.Steps) > 0 {
 			viewPreviewSection(locales.TaskSectionActivity(), func() { viewPreviewActivity(ts, item) })

@@ -363,7 +363,7 @@ func dialogParts() []labPart {
 func paletteParts() []labPart {
 	st := kit.NewPaletteState()
 	picked := ui.NewSignal("")
-	names := []string{"新建会话", "全局搜索", "打开工作区", "查看变更", "切换终端", "打开浏览器", "偏好设置", "用量统计", "每日笔记"}
+	names := []string{"新建会话", "全局搜索", "打开工作区", "查看变更", "切换终端", "打开浏览器", "偏好设置", "用量统计"}
 	return []labPart{{"搜索与选择（kit.CommandPalette）", func() {
 		row(func() {
 			kit.PrimaryButton("打开命令面板").Key("open-palette").OnClick(func() { st.Open.Set(true) })

@@ -39,75 +39,12 @@ func previewWork(hub *session.Hub, it session.WorkItem, trigger ui.Element) {
 	hub.Hooks.PreviewWork(it)
 }
 
-func viewWaitingWorkRow(hub *session.Hub, it session.WorkItem) {
-	ui.Row().Key("work-waiting:"+it.Key).Style(
-		s.Width(s.Fill),
-		s.MinHeight(theme.ControlXL),
-		s.Padding(0, theme.Space3, 0, theme.Space4),
-		s.Gap(theme.Space2),
-		s.Align(s.Center),
-	).Children(func() {
-		var open ui.Element
-		open = ui.ButtonBase().Key("work-waiting-open:"+it.Key).Label(locales.TaskWaiting()+" "+it.Title+" "+it.Detail).Style(
-			s.Grow(1),
-			s.MinWidth(0),
-			s.MinHeight(theme.ControlXL),
-			s.Gap(theme.Space2),
-			s.Align(s.Center),
-			s.Justify(s.Start),
-			s.Cursor(s.CursorPointer),
-		).OnClick(func() { previewWork(hub, it, open) })
-		open.Children(func() {
-			theme.StaticIcon("message-circle-question", theme.IconMD, s.Palette.Warning).Style(theme.TextIcon(theme.TextMD))
-			ui.Text(locales.TaskWaiting()).Style(
-				theme.Text(theme.TextMD),
-				styleStrongWeight(),
-				s.TextColor(s.Palette.Text),
-				s.NoShrink(true),
-			)
-			kit.CutTip(ui.Text(it.Title).Style(
-				theme.Text(theme.TextMD),
-				s.TextColor(s.Palette.Text),
-				s.SingleLine(true),
-				s.MaxWidth(subagentNameMaxWidth),
-				s.NoShrink(true),
-			))
-			kit.CutTip(ui.Text(session.PlainLine(it.Detail)).Style(
-				theme.Text(theme.TextMD),
-				s.TextColor(s.Palette.TextMuted),
-				s.SingleLine(true),
-				s.Grow(1),
-				s.MinWidth(0),
-			))
-		})
-		if it.SessionID != "" {
-			ui.ButtonBase().
-				Key("work-waiting-confirm:"+it.Key).
-				Label(locales.TaskGoConfirm()+" "+it.Title).
-				Style(
-					s.Padding(theme.SpaceHalf, theme.Space2),
-					s.Radius(theme.RadiusSM),
-					s.TextColor(s.Palette.TextMuted),
-					s.Cursor(s.CursorPointer),
-					s.NoShrink(true),
-					s.Hover(s.TextColor(s.Palette.Text)),
-				).
-				OnClick(func() { hub.SelectSession(it.SessionID) }).
-				Children(func() {
-					ui.Text(locales.TaskGoConfirm()).Style(theme.Text(theme.TextSM))
-				})
-		}
-	})
-}
-
 func workBarIcon(it session.WorkItem) {
 	switch {
 	case it.Kind == session.WorkTerminal || it.Kind == session.WorkBashTask:
 		theme.StaticIcon("square-terminal", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
 	case it.Model != nil && (it.Model.Provider != "" || it.Model.ID != ""):
 		theme.ModelLogo(it.Model.Provider, it.Model.ID, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
-	case it.Kind == session.WorkDispatch:
-		theme.StaticIcon("clipboard-check", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
 	default:
 		theme.StaticIcon("bot", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
 	}
@@ -147,13 +84,6 @@ func viewNonSubagentWorkRow(hub *session.Hub, it session.WorkItem) {
 				s.MaxWidth(subagentNameMaxWidth),
 				s.NoShrink(true),
 			))
-			if item.Kind == session.WorkDispatch {
-				ui.Text(locales.TaskKindDispatch()).Style(
-					theme.Text(theme.TextSM),
-					s.TextColor(s.Palette.TextMuted),
-					s.NoShrink(true),
-				)
-			}
 			if item.Detail != "" {
 				kit.CutTip(ui.Text(item.Detail).Style(
 					theme.Text(theme.TextMD),

@@ -89,7 +89,6 @@ type TimelineRow struct {
 	ExtCard      *gateway.PiggyUICard
 	Subagent     *SubagentSubject
 	Peer         *PeerSubject
-	Dispatch     *DispatchSubject
 	ModelSwitch  *ModelSwitchEvent
 	Genui        *GenuiCard
 	ImageSlots   []*ImageSlot

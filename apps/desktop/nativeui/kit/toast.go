@@ -214,15 +214,12 @@ func (o *toastOrigins) inWindow(id string) bool {
 	return true
 }
 
-func noticeAnchorStyles(pos *ui.Signal[string], fallback string, topInset func() float32) []s.Attr {
+func noticeAnchorStyles(pos *ui.Signal[string], fallback string) []s.Attr {
 	return []s.Attr{
 		s.Position(s.Absolute),
 		s.Top(func() s.Length {
 			if noticeIsBottom(noticePosValue(pos, fallback)) {
 				return s.Auto
-			}
-			if topInset != nil {
-				return s.Px(noticeTop + topInset())
 			}
 			return s.Px(noticeTop)
 		}),
@@ -241,10 +238,10 @@ func noticeAnchorStyles(pos *ui.Signal[string], fallback string, topInset func()
 	}
 }
 
-func ToastViewport(ts *theme.ThemeState, pos *ui.Signal[string], topInset, lead func() float32) {
+func ToastViewport(ts *theme.ThemeState, pos *ui.Signal[string], lead func() float32) {
 	origins := toastOrigins{live: map[string]int{}}
 	ui.ToastViewportBase(func(v ui.Element) {
-		v.PassThrough(true).Style(noticeAnchorStyles(pos, "top-center", topInset)...)
+		v.PassThrough(true).Style(noticeAnchorStyles(pos, "top-center")...)
 	}, func(t ui.ToastParts) {
 		toastRowStyle(t.Root, noticeIsBottom(noticePosPeek(pos, "top-center")))
 		inset := centerLead(pos, "top-center", lead, origins.inWindow(t.ID))
@@ -311,10 +308,10 @@ func placeNotices(items []ui.Toast, heights map[string]float32, expanded bool) (
 	return places, y - theme.Space2
 }
 
-func NoticeStack(ts *theme.ThemeState, items *ui.Signal[[]ui.Toast], pos *ui.Signal[string], topInset, lead func() float32, closeLabel func() string, dismiss func(string)) {
+func NoticeStack(ts *theme.ThemeState, items *ui.Signal[[]ui.Toast], pos *ui.Signal[string], lead func() float32, closeLabel func() string, dismiss func(string)) {
 	ui.Show(func() bool { return len(items.Get()) > 0 }, func() {
 		inset := centerLead(pos, "top-right", lead, false)
-		ui.Column().Key("notice-stack").Style(noticeAnchorStyles(pos, "top-right", topInset)...).Style(
+		ui.Column().Key("notice-stack").Style(noticeAnchorStyles(pos, "top-right")...).Style(
 			s.PaddingLeft(inset),
 		).PassThrough(true).Children(func() {
 			hovered := ui.NewSignal(false)

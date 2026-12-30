@@ -37,8 +37,6 @@ export interface A2aOptions {
   sessions(): LiveSessions
   archives: SessionArchivesStore
   inboxes: SessionInboxStore
-  trusted?(sourceSessionId: string, targetSessionId: string): boolean
-  acting?(action: "send" | "stop", sourceSessionId: string, targetSessionId: string): void
 }
 
 const invalid = (message: string) => new GatewayError("invalid_request", message)
@@ -122,8 +120,6 @@ export class A2a {
       this.markWoken(targetSessionId, sessionId)
     } else this.addGrants(sessionId, targetSessionId, -1)
 
-    this.options.acting?.("send", sessionId, targetSessionId)
-
     try {
       await this.use(targetSessionId, (host) =>
         host.deliver(this.note(source, as, message), { steer: call.steer === true }),
@@ -173,8 +169,6 @@ export class A2a {
     const { sessionId, title, running } = this.describe(target)
     let withdrawn: AgentNote[] = []
 
-    this.options.acting?.("stop", call.sessionId, targetSessionId)
-
     if (this.options.service.liveSession(targetSessionId))
       await this.use(targetSessionId, async (host) => {
         withdrawn = host.withdraw(A2A_ENTRY)
@@ -199,8 +193,7 @@ export class A2a {
     if (inbox !== undefined) {
       if (inbox !== "open" && inbox !== "replies")
         throw invalid('inbox must be "open" or "replies"')
-      if (targetSessionId !== sessionId && !this.trusted(sessionId, targetSessionId))
-        throw invalid("You can change only your own inbox")
+      if (targetSessionId !== sessionId) throw invalid("You can change only your own inbox")
       await this.options.inboxes.set(targetSessionId, inbox)
     }
 
@@ -256,19 +249,14 @@ export class A2a {
   ): Promise<SessionMetadata> {
     const { target, inbox } = await this.resolve(sessionId, targetSessionId)
 
-    if (inbox !== "open" && !this.trusted(sessionId, targetSessionId))
+    if (inbox !== "open")
       throw invalid(
         `${titleOf(target)} accepts only replies to its own messages; you cannot ${action} it`,
       )
     return target
   }
 
-  private trusted(sessionId: string, targetSessionId: string): boolean {
-    return this.options.trusted?.(sessionId, targetSessionId) === true
-  }
-
   private sendKind(from: string, to: string, inbox: A2aInbox): A2aSendKind | undefined {
-    if (this.trusted(from, to)) return "message"
     if (inbox === "open" && !this.wokenBy.get(from)?.has(to)) return "message"
     return this.grants.get(from)?.get(to) ? "reply" : undefined
   }

@@ -112,7 +112,7 @@ func (c *labClient) boardRoute(method, path string, body, out any) error {
 	}
 	c.mu.Unlock()
 	if changed {
-		c.emit(gateway.ServerEvent{Type: "session_board_updated", SessionID: sessionID, ElementCount: summary.ElementCount, DailyEvent: gateway.DailyEvent{Exists: true, Rev: board.Rev, Source: gateway.DailyUser}})
+		c.emit(gateway.ServerEvent{Type: "session_board_updated", SessionID: sessionID, ElementCount: summary.ElementCount, Exists: true, Rev: board.Rev})
 	}
 	return roundTrip(res, out)
 }

@@ -87,7 +87,7 @@ func (h *Hub) SideChatsOf(parentID string) []gateway.SessionMetadata {
 }
 
 func (h *Hub) CanSideChat(id string) bool {
-	if id == "" || IsDraftSessionID(id) || h.IsDispatcher(id) || h.IsSubagent(id) || h.IsSideChat(id) {
+	if id == "" || IsDraftSessionID(id) || h.IsSubagent(id) || h.IsSideChat(id) {
 		return false
 	}
 	_, ok := h.SessionByID(id)

@@ -37,7 +37,7 @@
 <details>
 <summary>权限边界、安全护栏与关闭影响</summary>
 
-- **适用会话**：普通可写会话、只读会话、Piggy 顶层会话均可用（`ask_user_question` 位于 `READONLY_TOOLS` 白名单中）。
+- **适用会话**：普通可写会话、只读会话均可用（`ask_user_question` 位于 `READONLY_TOOLS` 白名单中）。
 - **子代理限制**：子代理**不能**直接向用户弹窗提问；遇到需要用户决定的问题时，会发给主代理（`main`），由主代理调用本工具向你确认后再转回。
 - **拒答与中止保护**：
   - 关闭卡片不回答时，返回固定提示语（`The user closed these questions without answering. Do not assume an answer.`）与 `details: { cancelled: true }`，防止模型臆测。

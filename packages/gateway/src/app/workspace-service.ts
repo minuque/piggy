@@ -18,7 +18,7 @@ import {
   type WorktreeHandoff,
 } from "../domains/workspace/index.js"
 import { canonicalizePath, isPathWithin } from "../infra/directory.js"
-import { piggyHomeFile, renameWhenFree, scratchDir } from "../infra/piggy-file.js"
+import { renameWhenFree, scratchDir } from "../infra/piggy-file.js"
 
 const DOOMED_SUFFIX = ".deleting"
 
@@ -51,11 +51,9 @@ export function requireAccess(access: unknown): asserts access is WorkspaceAcces
 export class WorkspaceService {
   readonly occupancy = new WorkspaceOccupancy()
   readonly worktrees: WorktreeManager
-  readonly dispatcherDir: string
   readonly scratchRoot: string
 
   constructor({ sessionDir, piggyHome, worktreeBase }: WorkspaceServiceOptions) {
-    this.dispatcherDir = canonicalizePath(piggyHomeFile("dispatcher", sessionDir, piggyHome))
     this.scratchRoot = scratchDir(sessionDir, piggyHome)
     this.worktrees = new WorktreeManager({
       file: managedWorktreesFile(sessionDir, piggyHome),
@@ -217,8 +215,7 @@ export class WorkspaceService {
     })
 
     return (cwd) => {
-      if (isPathWithin(this.scratchRoot, cwd) || isPathWithin(this.dispatcherDir, cwd))
-        return { ephemeral: true }
+      if (isPathWithin(this.scratchRoot, cwd)) return { ephemeral: true }
       if (!this.worktrees.owns(cwd)) return undefined
       const record = records.find((item) => isPathWithin(item.worktreePath, cwd))
       return { ephemeral: true, ...(record ? { projectCwd: record.repoRoot } : {}) }

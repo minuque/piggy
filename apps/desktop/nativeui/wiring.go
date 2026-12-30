@@ -21,15 +21,9 @@ func (w *Workbench) buildHubHooks(opts WorkbenchOptions) session.HubHooks {
 			w.syncBoardAndComposer()
 			w.syncHeader()
 			w.settings.SyncSessions(w.hub)
-			if w.daily != nil {
-				w.daily.SyncHub()
-			}
 		},
 		OnActiveChange: func(id string, promoted bool) {
 			w.notices.SessionOpened(id)
-			if !promoted && w.daily != nil {
-				w.daily.Close()
-			}
 			if w.transcript != nil {
 				if promoted {
 					w.transcript.PromoteSession(id)
@@ -104,10 +98,6 @@ func (w *Workbench) buildHubHooks(opts WorkbenchOptions) session.HubHooks {
 		SaveFile:       w.saveFile,
 		OnOpenTree:     func() { w.sessionTree.Show(w.hub) },
 		OnBoard:        func(summary gateway.BoardSummary) { w.boardPanel.OnBoard(summary) },
-		OnDailyNote:    func(note gateway.DailyNote) { w.daily.OnNote(note) },
-		OnDailyComments: func(date string, comments []gateway.DailyComment) {
-			w.daily.OnComments(date, comments)
-		},
 		ListTerminals: func(sessionID string) []session.TerminalSnapshot {
 			if w.terminal == nil {
 				return nil
@@ -155,7 +145,7 @@ func (w *Workbench) syncThemePrefs() {
 
 func (w *Workbench) syncHeader() {
 	title := locales.NewSession()
-	if session.IsDraftSessionID(w.hub.ActiveSessionID) || w.hub.IsDispatcher(w.hub.ActiveSessionID) {
+	if session.IsDraftSessionID(w.hub.ActiveSessionID) {
 		if s, ok := w.hub.SessionByID(w.hub.ActiveSessionID); ok {
 			title = w.hub.SessionTitle(s)
 		}
@@ -168,9 +158,6 @@ func (w *Workbench) syncHeader() {
 	parent := header.Parent{}
 	if p, ok := w.hub.ParentOf(w.hub.ActiveSessionID); ok {
 		parent = header.Parent{ID: p.ID, Title: w.hub.SessionTitle(p), Back: locales.SidebarOpenParent()}
-		if p.Dispatcher {
-			parent.Back = locales.DispatcherBack()
-		}
 	}
 	w.header.Parent.Set(parent)
 	w.header.SyncAccess(w.hub)
@@ -179,9 +166,7 @@ func (w *Workbench) syncHeader() {
 	w.header.CwdPath.Set(cwd)
 	w.header.NoProject.Set(w.hub.ActiveNoProject())
 	project := session.ProjectName(cwd)
-	if s, ok := w.hub.SessionByID(w.hub.ActiveSessionID); ok && s.Dispatcher {
-		project = ""
-	} else if ok && s.Ephemeral {
+	if s, ok := w.hub.SessionByID(w.hub.ActiveSessionID); ok && s.Ephemeral {
 		project = session.ProjectName(s.ProjectDir())
 	}
 	w.header.Cwd.Set(project)
@@ -226,9 +211,6 @@ func (w *Workbench) syncHubState() {
 	}
 	w.syncBoardAndComposer()
 	w.syncHeader()
-	if w.daily != nil {
-		w.daily.SyncHub()
-	}
 	w.splash.Sync(w.hub, w.runUI)
 	w.syncOnboarding()
 	if w.hub.ConnError == "" && w.hub.Client != nil {

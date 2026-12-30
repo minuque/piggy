@@ -123,3 +123,11 @@ export interface ManagedWorktree {
   createdAt: number
   ephemeral: true
 }
+
+export interface WorktreeHandoffResult {
+  sessionId: string
+  cwd: string
+  worktreePath: string
+  /** 原目录有未提交改动，新 worktree 里没有这些改动。 */
+  dirtySource: boolean
+}

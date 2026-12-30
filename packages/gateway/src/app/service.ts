@@ -12,7 +12,6 @@ import {
 } from "@earendil-works/pi-coding-agent"
 import { defaultTaskLogRoot } from "@piggy/environment"
 import {
-  DISPATCHER_ENTRY,
   SUBAGENT_ENTRY,
   type ComposerCommand,
   type ContextUsageEstimate,
@@ -56,7 +55,6 @@ import {
   completeLength,
   exportSessionFile,
   forkPoint,
-  isDispatcherSession,
   PiHostSession,
   readRecordedLoadout,
   readSessionAccess,
@@ -85,6 +83,7 @@ import { createSharedEventBus } from "../infra/event-bus.js"
 import { piggyHomeFile } from "../infra/piggy-file.js"
 import { ExtensionAllowlist, extensionKey } from "../store/extension-allowlist.js"
 import { createDefaultRuntime, listSession, type ListedSession } from "./service-support.js"
+import { moveSessionToWorktree, type MoveToWorktreeOptions } from "./session-worktree.js"
 import { branchSideChat } from "./sidechat.js"
 import { occupancyMode, reachesMcp, sessionToolOptions } from "./session-tools.js"
 import {
@@ -466,18 +465,6 @@ export class PiHostService implements SessionService {
     }
   }
 
-  async createDispatcher(name: string): Promise<string> {
-    const cwd = this.workspace.dispatcherDir
-
-    await mkdir(cwd, { recursive: true })
-    const manager = SessionManager.create(cwd, this.options.sessionDir)
-    const sessionId = manager.getSessionId()
-
-    manager.appendCustomEntry(DISPATCHER_ENTRY, { sessionId })
-    manager.appendSessionInfo(name)
-    return this.persistFork(manager)
-  }
-
   private async createSessionIn(options: CreateSessionOptions): Promise<SessionRuntime> {
     const runtime = await this.runtime()
     const cwd = canonicalizePath(options.cwd ?? this.options.cwd ?? process.cwd())
@@ -537,12 +524,7 @@ export class PiHostService implements SessionService {
     const entries = manager.getEntries()
     const access = readSessionAccess(entries)
     const subagent = readSubagentSpec(entries, manager.getSessionId())
-    const tools = sessionToolOptions(
-      access,
-      subagent,
-      this.launchTools(manager, cwd, access),
-      isDispatcherSession(entries, manager.getSessionId()),
-    )
+    const tools = sessionToolOptions(access, subagent, this.launchTools(manager, cwd, access))
     const loader = await this.resources.take(cwd, reachesMcp(tools))
     const { session } = await this.sessionFactory()({
       cwd,
@@ -625,6 +607,10 @@ export class PiHostService implements SessionService {
       throw new GatewayError("invalid_request", "侧边聊天固定为只读")
     recordAccess(manager, access)
     this.sessionsCache = undefined
+  }
+
+  moveToWorktree(sessionId: string, options: MoveToWorktreeOptions) {
+    return moveSessionToWorktree(this, sessionId, options)
   }
 
   async handoffToWorktree(

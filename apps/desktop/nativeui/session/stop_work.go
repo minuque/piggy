@@ -22,7 +22,7 @@ func (h *Hub) RequestStop(owner string, items ...WorkItem) {
 func (h *Hub) StopWork(req StopRequest) {
 	for _, it := range req.Items {
 		switch it.Kind {
-		case WorkSubagent, WorkDispatch:
+		case WorkSubagent:
 			h.StopBackgroundSession(it.SessionID)
 		case WorkTerminal:
 			if h.Hooks.StopTerminal != nil {

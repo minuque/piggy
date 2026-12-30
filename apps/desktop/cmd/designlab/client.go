@@ -50,8 +50,6 @@ type labWorld struct {
 	blank      bool
 	failReads  bool
 	archives   map[string]int64
-	dispatches []gateway.DispatchRecord
-	daily      *labDaily
 	boards     map[string]*labBoard
 }
 
@@ -213,7 +211,6 @@ func (c *labClient) Connect(context.Context) (*gateway.ServerSnapshot, error) {
 		Revision:        1,
 		Sessions:        metas,
 		RunningSessions: c.runningLocked(),
-		Dispatches:      slices.Clone(c.world.dispatches),
 		Models:          models,
 		DefaultModel:    &gateway.DefaultModelView{Provider: def.Provider, ID: def.ID},
 		WorkspaceGit: map[string]gateway.WorkspaceGit{
@@ -938,9 +935,6 @@ func (c *labClient) DoJSON(_ context.Context, method, path string, body any, out
 	}
 	if strings.HasPrefix(route, labBoardPath) {
 		return c.boardRoute(method, path, body, out)
-	}
-	if strings.HasPrefix(route, labDailyPath) {
-		return c.dailyRoute(method, path, body, out)
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()

@@ -2,9 +2,6 @@ import {
   A2A_TOOLS,
   ASK_TOOL,
   BOARD_READ_TOOLS,
-  DAILY_READ_TOOLS,
-  DAILY_TOOLS,
-  DISPATCH_TOOLS,
   GENUI_TOOLS,
   MODEL_READ_TOOLS,
   READ_SESSION_TOOL,
@@ -31,30 +28,20 @@ const READONLY_TOOLS = [
   SUBAGENT_ANSWER_TOOL,
   SUBAGENT_LIST_TOOL,
   ...BOARD_READ_TOOLS,
-  ...DAILY_READ_TOOLS,
   ...MODEL_READ_TOOLS,
   ...A2A_TOOLS,
 ]
 const READONLY_SUBAGENT_TOOLS = [...READONLY_TOOLS, SUBAGENT_SEND_TOOL, SUBAGENT_REPLY_TOOL]
 
-function mainToolOptions(dispatcher: boolean, shell: { tools?: string[] }): ToolOptions {
-  return dispatcher ? shell : { ...shell, excludeTools: [...DISPATCH_TOOLS] }
-}
-
 export function sessionToolOptions(
   access: WorkspaceAccess,
   subagent: SubagentSpec | undefined,
   shell: { tools?: string[] },
-  dispatcher = false,
 ): ToolOptions {
-  const options = subagent
-    ? subagentToolOptions(subagent, shell)
-    : mainToolOptions(dispatcher, shell)
+  const options: ToolOptions = subagent ? subagentToolOptions(subagent, shell) : shell
 
   if (access === "write") return options
-  const allowed = subagent
-    ? READONLY_SUBAGENT_TOOLS
-    : [...READONLY_TOOLS, ...(dispatcher ? [...DISPATCH_TOOLS, ...DAILY_TOOLS] : [])]
+  const allowed = subagent ? READONLY_SUBAGENT_TOOLS : READONLY_TOOLS
   const picked = subagent?.tools ? options.tools : undefined
 
   return {

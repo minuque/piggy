@@ -1,6 +1,6 @@
 import type { ToolCall } from "@earendil-works/pi-ai"
 import type { SessionEntry } from "@earendil-works/pi-coding-agent"
-import { ASK_TOOL, ASK_WITH_UI_TOOL, WAITING_TOOLS } from "@piggy/protocol"
+import { ASK_TOOL, WAITING_TOOLS } from "@piggy/protocol"
 
 type TurnMark = { open: boolean } | undefined
 
@@ -53,20 +53,4 @@ export function pendingAsk(branch: readonly SessionEntry[]): ToolCall | undefine
 
 export function isAsking(branch: readonly SessionEntry[]): boolean {
   return pendingAsk(branch) !== undefined
-}
-
-function firstQuestion(
-  args: ToolCall["arguments"] | undefined,
-): { question?: unknown } | undefined {
-  const questions: unknown = args?.questions
-  return Array.isArray(questions) ? questions[0] : undefined
-}
-
-export function askedQuestion(branch: readonly SessionEntry[]): string | undefined {
-  const call = pendingAsk(branch)
-
-  if (!call) return undefined
-  const asked = call.name === ASK_WITH_UI_TOOL ? call.arguments : firstQuestion(call.arguments)
-  const question: unknown = asked?.question
-  return typeof question === "string" && question.trim() ? question.trim() : undefined
 }

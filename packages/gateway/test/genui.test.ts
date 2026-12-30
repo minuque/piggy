@@ -93,7 +93,6 @@ describe("ask_with_ui 经真实 Pi 运行时", () => {
     })
     expect(detailsOf(item)).not.toHaveProperty("outcome")
     expect(await awaiting(id)).toBe(true)
-    expect(gw.service.liveSession(id)!.pendingQuestion()).toBe(form.question)
 
     for (const wrong of [
       { status: "interrupted" },

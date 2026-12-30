@@ -20,15 +20,6 @@ import type {
   SessionBoard,
   SessionBoardSummary,
 } from "./board.js"
-import type {
-  DailyComment,
-  DailyCommentPatch,
-  DailyFocus,
-  DailyNote,
-  DailySaveResult,
-  DailySearchHit,
-  DailySummary,
-} from "./daily.js"
 import type { KeybindingsPatch, KeybindingsView } from "./keybindings.js"
 import type { PiSettingsPatch, PiSettingsView } from "./pi-settings.js"
 import type {
@@ -358,49 +349,6 @@ export interface PlatformHttpRoutes {
   }
   "DELETE /api/v1/platform/keybindings": {
     response: KeybindingsView
-  }
-  "GET /api/v1/platform/daily/note": {
-    query: { date: string }
-    response: { note: DailyNote; comments: DailyComment[] }
-  }
-  "PUT /api/v1/platform/daily/note": {
-    body: { date: string; content: string; expectedRev: string }
-    response: DailySaveResult
-  }
-  "GET /api/v1/platform/daily/summary": {
-    query: { date: string }
-    response: { summary: DailySummary }
-  }
-  "GET /api/v1/platform/daily/notes": {
-    query: { limit?: string }
-    response: { summaries: DailySummary[] }
-  }
-  "GET /api/v1/platform/daily/search": {
-    query: { q: string }
-    response: { hits: DailySearchHit[] }
-  }
-  "PUT /api/v1/platform/daily/focus": {
-    body: DailyFocus
-    response: { ok: true }
-  }
-  "POST /api/v1/platform/daily/comments": {
-    body: { date: string; quote: string; body: string }
-    response: { comment: DailyComment }
-  }
-  "PATCH /api/v1/platform/daily/comments/:commentId": {
-    params: { commentId: string }
-    body: DailyCommentPatch
-    response: { comment: DailyComment }
-  }
-  "PUT /api/v1/platform/daily/comments/:commentId": {
-    params: { commentId: string }
-    body: { date: string; comment: DailyComment }
-    response: { comment: DailyComment }
-  }
-  "DELETE /api/v1/platform/daily/comments/:commentId": {
-    params: { commentId: string }
-    query: { date: string }
-    response: { ok: true }
   }
   "GET /api/v1/platform/boards/:sessionId": {
     params: { sessionId: string }

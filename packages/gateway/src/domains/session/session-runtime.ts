@@ -52,7 +52,7 @@ import { readSubagentSpec } from "./subagent-meta.js"
 import { TranscriptProjection, type MessageUpdate } from "./transcript.js"
 import { COMMAND_ENTRY, toShellItem } from "./item-convert.js"
 import { lightLiveProgress, transcriptPage } from "./transcript-page.js"
-import { askedQuestion, isAsking, unfinishedTurnEntry } from "./turn-state.js"
+import { isAsking, unfinishedTurnEntry } from "./turn-state.js"
 import { sessionTreeView } from "./session-tree.js"
 import { parseAskAnswers } from "./ask-answers.js"
 import { genuiReplyEvent } from "./genui-reply.js"
@@ -263,10 +263,6 @@ export class PiHostSession implements SessionRuntime {
     return !this.session.isIdle && isAsking(this.branchView.read())
   }
 
-  pendingQuestion(): string | undefined {
-    return this.ui.question() ?? askedQuestion(this.branchView.read())
-  }
-
   private askPending(toolCallId: string): boolean {
     if (this.session.isIdle) return false
     let called = false
@@ -451,7 +447,7 @@ export class PiHostSession implements SessionRuntime {
         const composed = composePrompt(input.text, staged)
 
         if (this.extensionCommand(composed.text)) this.recordCommand(input.text)
-        this.userTurn = !input.automated
+        this.userTurn = true
         await this.session.prompt(
           composed.text,
           composed.images.length ? { images: composed.images } : undefined,

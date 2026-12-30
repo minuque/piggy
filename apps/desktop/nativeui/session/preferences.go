@@ -308,7 +308,7 @@ func WithoutProjectFilter(prefs gateway.UserPreferences, cwd string) []string {
 
 func HasNoProjectSessions(hub *Hub) bool {
 	return slices.ContainsFunc(hub.AllSessions(), func(s gateway.SessionMetadata) bool {
-		return !s.Dispatcher && strings.TrimSpace(s.ProjectDir()) == ""
+		return strings.TrimSpace(s.ProjectDir()) == ""
 	})
 }
 

@@ -33,7 +33,7 @@ func sortSessionMetadata(list []gateway.SessionMetadata) {
 }
 
 func (h *Hub) upsertSessionFromSnapshot(snap gateway.SessionSnapshot) {
-	if snap.ID == "" || h.IsSubagent(snap.ID) || h.IsDispatcher(snap.ID) || h.IsSideChat(snap.ID) {
+	if snap.ID == "" || h.IsSubagent(snap.ID) || h.IsSideChat(snap.ID) {
 		return
 	}
 	for i := range h.Sessions {
@@ -65,12 +65,9 @@ func (h *Hub) upsertSessionFromSnapshot(snap gateway.SessionSnapshot) {
 }
 
 func (h *Hub) ApplyServerSnapshot(snap gateway.ServerSnapshot) {
-	h.Sessions, h.Subagents, h.Dispatcher, h.SideChats = nil, nil, nil, nil
-	h.Dispatches = snap.Dispatches
+	h.Sessions, h.Subagents, h.SideChats = nil, nil, nil
 	for _, s := range snap.Sessions {
 		switch {
-		case s.Dispatcher:
-			h.Dispatcher = &s
 		case s.Subagent:
 			h.Subagents = append(h.Subagents, s)
 		case s.SideChat:
@@ -124,16 +121,10 @@ func (h *Hub) HandleServerEvent(ev gateway.ServerEvent) {
 		if ev.Session != nil {
 			h.upsertSubagent(*ev.Session)
 		}
-	case "dispatch_ledger_updated":
-		h.applyDispatches(ev.Records)
 	case "session_board_updated":
 		if h.Hooks.OnBoard != nil {
 			h.Hooks.OnBoard(ev.Board())
 		}
-	case "daily_note_updated":
-		h.applyDailyNote(ev)
-	case "daily_comments_updated":
-		h.applyDailyComments(ev)
 	case "session_running_changed":
 		h.setRunningSince(ev.SessionID, ev.RunningSince)
 	case "session_progress":

@@ -27,7 +27,6 @@ type WorkItemKind int
 
 const (
 	WorkSubagent WorkItemKind = iota
-	WorkDispatch
 	WorkTerminal
 	WorkBashTask
 )
@@ -36,7 +35,6 @@ type WorkItemStatus int
 
 const (
 	WorkRunning WorkItemStatus = iota
-	WorkWaiting
 	WorkDone
 	WorkFailed
 	WorkStopped
@@ -273,89 +271,6 @@ func infoProgress(info *gateway.SubagentInfo) *gateway.RunProgress {
 	return info.Progress
 }
 
-func DispatchWorkItem(hub *Hub, subject DispatchSubject, fallbackTitle, fallbackPrompt string, fallbackAt int64) WorkItem {
-	item := WorkItem{
-		Kind:      WorkDispatch,
-		ID:        cmp.Or(subject.TaskID, subject.SessionID),
-		TaskID:    subject.TaskID,
-		SessionID: subject.SessionID,
-		Title:     cmp.Or(subject.Title, fallbackTitle, locales.TaskKindDispatch()),
-		Status:    WorkDone,
-		Prompt:    fallbackPrompt,
-		StartedAt: fallbackAt,
-		UpdatedAt: fallbackAt,
-	}
-	var rec *gateway.DispatchRecord
-	if hub != nil {
-		for i := range hub.Dispatches {
-			r := &hub.Dispatches[i]
-			if (subject.TaskID != "" && r.ID == subject.TaskID) ||
-				(subject.SessionID != "" && r.ChildSessionID == subject.SessionID) ||
-				(subject.TaskID == "" && subject.SessionID == "" && subject.Title != "" && r.Title == subject.Title) {
-				rec = r
-				break
-			}
-		}
-	}
-	if rec != nil {
-		item.ID = rec.ID
-		item.TaskID = rec.ID
-		item.SessionID = cmp.Or(rec.ChildSessionID, item.SessionID)
-		item.Title = cmp.Or(rec.Title, item.Title)
-		item.Model = rec.Model
-		item.ModelName = hub.modelName(rec.Model)
-		item.Prompt = cmp.Or(item.Prompt, rec.Prompt)
-		item.ThinkingLevel = rec.ThinkingLevel
-		item.Steps = ProgressSteps(rec.Progress, rec.Status == gateway.DispatchRunning)
-		item.Summary = rec.Summary
-		item.Error = rec.Error
-		item.UpdatedAt = cmp.Or(rec.UpdatedAt, fallbackAt)
-		switch rec.Status {
-		case gateway.DispatchRunning:
-			item.Status = WorkRunning
-			item.Detail = LatestProgressText(rec.Progress)
-		case gateway.DispatchWaiting:
-			item.Status = WorkWaiting
-			item.Detail = cmp.Or(strings.TrimSpace(rec.Question), locales.DispatchWaiting())
-		case gateway.DispatchFailed:
-			item.Status = WorkFailed
-			item.Detail = FirstLine(cmp.Or(rec.Error, rec.Summary))
-			item.EndedAt = item.UpdatedAt
-		case gateway.DispatchStopped:
-			item.Status = WorkStopped
-			switch rec.Interrupted {
-			case gateway.InterruptedQuestion:
-				item.Detail = locales.DispatchQuestionCut()
-			case gateway.InterruptedTurn:
-				item.Detail = locales.DispatchTurnCut()
-			default:
-				item.Detail = locales.DispatchStopped()
-			}
-			item.EndedAt = item.UpdatedAt
-		default:
-			item.Status = WorkDone
-			item.Detail = PlainLine(rec.Summary)
-			item.EndedAt = item.UpdatedAt
-		}
-	} else {
-		switch subject.Status {
-		case gateway.DispatchRunning, "dispatched":
-			item.Status = WorkRunning
-		case gateway.DispatchWaiting:
-			item.Status = WorkWaiting
-			item.Detail = locales.DispatchWaiting()
-		case gateway.DispatchFailed:
-			item.Status = WorkFailed
-		case gateway.DispatchStopped:
-			item.Status = WorkStopped
-			item.Detail = locales.DispatchStopped()
-		}
-	}
-	item.CanStop = item.Status == WorkRunning && hub != nil && hub.IsSessionRunning(item.SessionID)
-	item.Key = "disp:" + cmp.Or(item.TaskID, item.SessionID, item.Title)
-	return item
-}
-
 func TerminalWorkItem(subject TerminalSubject, read func(string) (TerminalSnapshot, bool), fallbackAt int64) WorkItem {
 	item := WorkItem{
 		Kind:       WorkTerminal,
@@ -468,9 +383,9 @@ func BashTaskWorkItem(task *gateway.TaskInfo) WorkItem {
 	return item
 }
 
-func (h *Hub) ActiveBackgroundWork() (waiting []WorkItem, running []WorkItem) {
+func (h *Hub) ActiveBackgroundWork() (running []WorkItem) {
 	if h == nil {
-		return nil, nil
+		return nil
 	}
 	for _, s := range h.SubagentsOf(h.ActiveSessionID) {
 		if !h.IsSessionRunning(s.ID) {
@@ -478,23 +393,6 @@ func (h *Hub) ActiveBackgroundWork() (waiting []WorkItem, running []WorkItem) {
 		}
 		item := SubagentWorkItem(h, SubagentSubject{SessionID: s.ID, Name: h.SubagentName(s)}, "", "", "", s.CreatedAt)
 		running = append(running, item)
-	}
-	isDisp := h.IsDispatcher(h.ActiveSessionID)
-	activeKey := CanonicalProjectKey(h.ActiveCwd())
-	for _, r := range h.Dispatches {
-		if !r.Active() || r.ChildSessionID == h.ActiveSessionID {
-			continue
-		}
-		recKey := CanonicalProjectKey(cmp.Or(r.ProjectCwd, r.Cwd))
-		if !isDisp && (activeKey == "" || recKey != activeKey) {
-			continue
-		}
-		item := DispatchWorkItem(h, DispatchSubject{TaskID: r.ID, SessionID: r.ChildSessionID, Title: r.Title, Status: r.Status}, r.Title, "", r.UpdatedAt)
-		if r.Status == gateway.DispatchWaiting {
-			waiting = append(waiting, item)
-		} else {
-			running = append(running, item)
-		}
 	}
 	if h.Hooks.ListTerminals != nil && h.ActiveSessionID != "" {
 		for _, snap := range h.Hooks.ListTerminals(h.ActiveSessionID) {
@@ -511,5 +409,5 @@ func (h *Hub) ActiveBackgroundWork() (waiting []WorkItem, running []WorkItem) {
 			running = append(running, item)
 		}
 	}
-	return waiting, running
+	return running
 }

@@ -68,12 +68,10 @@ func (w *Workbench) initSideChat(opts WorkbenchOptions) {
 	view.ReadTerminal = main.ReadTerminal
 	view.OpenURL = main.OpenURL
 	view.OnOpenSession = main.OnOpenSession
-	view.OnOpenDaily = main.OnOpenDaily
 	view.OnOpenBoard = main.OnOpenBoard
 	view.OnEditMermaid = main.OnEditMermaid
 	view.FindSubagent = main.FindSubagent
 	view.FindPeer = main.FindPeer
-	view.FindDispatch = main.FindDispatch
 	view.HasSessions = main.HasSessions
 	view.OnAddToChat = w.addSideReplyToMain
 	view.OnOpenQuote = w.openQuote

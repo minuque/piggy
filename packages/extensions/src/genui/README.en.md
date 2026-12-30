@@ -57,7 +57,7 @@ The tool schema, component list, validation, and summary all come from the regis
 <details>
 <summary>Permissions and disabling</summary>
 
-- **Where it works**: Writable sessions, read-only sessions, and the Piggy dispatcher session. Subagents do not get these tools.
+- **Where it works**: Writable and read-only sessions. Subagents do not get these tools.
 - **No code runs**: The model supplies data only, never scripts or web pages. The desktop app draws it with native controls.
 - **Stopping**: A waiting question ends at once and is recorded as interrupted; the interface stays in the history.
 - **When disabled**: The AI answers and asks in plain text.

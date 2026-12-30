@@ -12,7 +12,6 @@ type launchedTaskRef struct {
 	kind         session.WorkItemKind
 	dedupKey     string
 	subagent     session.SubagentSubject
-	dispatch     session.DispatchSubject
 	terminal     session.TerminalSubject
 	title        string
 	prompt       string
@@ -23,16 +22,12 @@ type launchedTaskRef struct {
 
 type launchedTasks struct {
 	subagents  []launchedTaskRef
-	dispatches []launchedTaskRef
 	terminals  []launchedTaskRef
 }
 
 type taskKeyTable struct {
 	subByID     map[string]string
 	subByName   map[string]string
-	dispByTask  map[string]string
-	dispBySes   map[string]string
-	dispByTitle map[string]string
 	termByID    map[string]string
 	termByTitle map[string]string
 }
@@ -41,9 +36,6 @@ func newTaskKeyTable() *taskKeyTable {
 	return &taskKeyTable{
 		subByID:     make(map[string]string),
 		subByName:   make(map[string]string),
-		dispByTask:  make(map[string]string),
-		dispBySes:   make(map[string]string),
-		dispByTitle: make(map[string]string),
 		termByID:    make(map[string]string),
 		termByTitle: make(map[string]string),
 	}
@@ -51,16 +43,6 @@ func newTaskKeyTable() *taskKeyTable {
 
 func sameSubagentSubject(a, b session.SubagentSubject) bool {
 	if a.Name != b.Name || a.SessionID != b.SessionID || a.State != b.State || a.Kind != b.Kind {
-		return false
-	}
-	if (a.Count == nil) != (b.Count == nil) {
-		return false
-	}
-	return a.Count == nil || *a.Count == *b.Count
-}
-
-func sameDispatchSubject(a, b session.DispatchSubject) bool {
-	if a.TaskID != b.TaskID || a.SessionID != b.SessionID || a.Title != b.Title || a.Status != b.Status || a.Strategy != b.Strategy || a.Cwd != b.Cwd || a.Project != b.Project {
 		return false
 	}
 	if (a.Count == nil) != (b.Count == nil) {
@@ -91,7 +73,6 @@ func sameTaskRef(x, y launchedTaskRef) bool {
 		x.answerOutput == y.answerOutput &&
 		x.startedAt == y.startedAt &&
 		sameSubagentSubject(x.subagent, y.subagent) &&
-		sameDispatchSubject(x.dispatch, y.dispatch) &&
 		sameTerminalSubject(x.terminal, y.terminal)
 }
 
@@ -101,7 +82,6 @@ func sameTaskRefs(a, b []launchedTaskRef) bool {
 
 func sameLaunchedTasks(a, b launchedTasks) bool {
 	return sameTaskRefs(a.subagents, b.subagents) &&
-		sameTaskRefs(a.dispatches, b.dispatches) &&
 		sameTaskRefs(a.terminals, b.terminals)
 }
 
@@ -109,8 +89,6 @@ func (ref launchedTaskRef) resolveWith(hub *session.Hub, readTerm func(string) (
 	switch ref.kind {
 	case session.WorkSubagent:
 		return session.SubagentWorkItem(hub, ref.subagent, ref.title, ref.prompt, ref.answerOutput, ref.startedAt)
-	case session.WorkDispatch:
-		return session.DispatchWorkItem(hub, ref.dispatch, ref.title, ref.prompt, ref.startedAt)
 	default:
 		return session.TerminalWorkItem(ref.terminal, readTerm, ref.startedAt)
 	}
@@ -123,7 +101,6 @@ func hasAnyTaskTool(row session.TimelineRow) bool {
 		}
 		switch step.Tool.ToolName {
 		case "subagent_spawn", "subagent_send", "subagent_answer", "subagent_stop",
-			"dispatch_task", "dispatch_handoff_worktree", "dispatch_cleanup", "dispatch_ack",
 			"terminal_open", "terminal_send", "terminal_read", "terminal_capture", "terminal_close":
 			return true
 		}
@@ -131,9 +108,9 @@ func hasAnyTaskTool(row session.TimelineRow) bool {
 	return false
 }
 
-func collectLaunchedTasks(hub *session.Hub, row session.TimelineRow, keys ...*taskKeyTable) (subagents, dispatches, terminals []launchedTaskRef) {
+func collectLaunchedTasks(hub *session.Hub, row session.TimelineRow, keys ...*taskKeyTable) (subagents, terminals []launchedTaskRef) {
 	if !hasAnyTaskTool(row) {
-		return nil, nil, nil
+		return nil, nil
 	}
 	var kt *taskKeyTable
 	if len(keys) > 0 && keys[0] != nil {
@@ -142,7 +119,6 @@ func collectLaunchedTasks(hub *session.Hub, row session.TimelineRow, keys ...*ta
 		kt = newTaskKeyTable()
 	}
 	seenSub := make(map[string]int)
-	seenDisp := make(map[string]int)
 	seenTerm := make(map[string]int)
 
 	for _, step := range row.Steps {
@@ -211,73 +187,6 @@ func collectLaunchedTasks(hub *session.Hub, row session.TimelineRow, keys ...*ta
 				prompt:       prompt,
 				answerOutput: answer,
 				startedAt:    entry.StartedAt,
-			})
-			continue
-		}
-		if disp, ok := session.DispatchOf(entry); ok {
-			if entry.ToolName == "dispatch_list" || disp.Status == "blocked" {
-				continue
-			}
-			key := ""
-			if disp.TaskID != "" {
-				key = kt.dispByTask[disp.TaskID]
-			}
-			if key == "" && disp.SessionID != "" {
-				key = kt.dispBySes[disp.SessionID]
-			}
-			if key == "" && disp.Title != "" {
-				key = kt.dispByTitle[disp.Title]
-			}
-			if key == "" {
-				key = cmp.Or(disp.TaskID, disp.SessionID, disp.Title)
-			}
-			if key == "" {
-				continue
-			}
-			if disp.TaskID != "" {
-				kt.dispByTask[disp.TaskID] = key
-			}
-			if disp.SessionID != "" {
-				kt.dispBySes[disp.SessionID] = key
-			}
-			if disp.Title != "" {
-				kt.dispByTitle[disp.Title] = key
-			}
-			prompt := ""
-			if entry.ToolName == "dispatch_task" {
-				prompt = session.DispatchInputText(entry)
-			}
-			if idx, exists := seenDisp[key]; exists {
-				dst := &dispatches[idx]
-				if prompt != "" {
-					dst.prompt = prompt
-				}
-				if disp.TaskID != "" {
-					dst.dispatch.TaskID = disp.TaskID
-				}
-				if disp.SessionID != "" {
-					dst.dispatch.SessionID = disp.SessionID
-				}
-				if disp.Title != "" {
-					dst.dispatch.Title = disp.Title
-					dst.title = disp.Title
-				}
-				if disp.Status != "" {
-					dst.dispatch.Status = disp.Status
-				}
-				if disp.Strategy != "" {
-					dst.dispatch.Strategy = disp.Strategy
-				}
-				continue
-			}
-			seenDisp[key] = len(dispatches)
-			dispatches = append(dispatches, launchedTaskRef{
-				kind:      session.WorkDispatch,
-				dedupKey:  key,
-				dispatch:  disp,
-				title:     cmp.Or(disp.Title, locales.TaskKindDispatch()),
-				prompt:    prompt,
-				startedAt: entry.StartedAt,
 			})
 			continue
 		}
@@ -350,12 +259,12 @@ func collectLaunchedTasks(hub *session.Hub, row session.TimelineRow, keys ...*ta
 			})
 		}
 	}
-	return subagents, dispatches, terminals
+	return subagents, terminals
 }
 
 func collectLaunchedBundle(hub *session.Hub, row session.TimelineRow, kt *taskKeyTable) launchedTasks {
-	subs, disps, terms := collectLaunchedTasks(hub, row, kt)
-	return launchedTasks{subagents: subs, dispatches: disps, terminals: terms}
+	subs, terms := collectLaunchedTasks(hub, row, kt)
+	return launchedTasks{subagents: subs, terminals: terms}
 }
 
 func findTaskRef(hub *session.Hub, row session.TimelineRow, kt *taskKeyTable, kind session.WorkItemKind, key string) (launchedTaskRef, bool) {
@@ -364,8 +273,6 @@ func findTaskRef(hub *session.Hub, row session.TimelineRow, kt *taskKeyTable, ki
 	switch kind {
 	case session.WorkSubagent:
 		list = bundle.subagents
-	case session.WorkDispatch:
-		list = bundle.dispatches
 	default:
 		list = bundle.terminals
 	}

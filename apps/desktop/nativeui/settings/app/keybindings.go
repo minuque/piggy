@@ -37,7 +37,6 @@ var keybindingGroups = []keybindingGroup{
 		{"piggy.browser.toggle", locales.KeybindingToggleBrowser, []string{"browser", "浏览器"}},
 		{"piggy.board.toggle", locales.KeybindingToggleBoard, []string{"board", "画板"}},
 		{"piggy.sidechat.toggle", locales.KeybindingToggleSideChat, []string{"side chat", "侧聊"}},
-		{"piggy.daily.toggle", locales.KeybindingToggleDaily, []string{"daily notes", "每日笔记"}},
 	}},
 	{locales.KeybindingGroupSessions, []keybindingSpec{
 		{"piggy.session.new", locales.KeybindingNewSession, []string{"new session", "新建会话"}},

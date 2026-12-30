@@ -37,7 +37,7 @@ Notable fields:
 <details>
 <summary>Permissions, safety guardrails, and disabling</summary>
 
-- **Where it works**: Available in writable sessions, read-only sessions, and the Piggy dispatcher session (`ask_user_question` is included in `READONLY_TOOLS`).
+- **Where it works**: Available in writable sessions and read-only sessions (`ask_user_question` is included in `READONLY_TOOLS`).
 - **Subagent boundary**: Subagents cannot ask you directly. When a decision belongs to you, they send it to the main agent (`main`), which asks you and forwards your reply.
 - **Decline and abort handling**:
   - Closing the card returns `The user closed these questions without answering. Do not assume an answer.` with `details: { cancelled: true }`.

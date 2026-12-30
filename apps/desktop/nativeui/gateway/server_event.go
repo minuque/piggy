@@ -19,8 +19,9 @@ type ServerEvent struct {
 	Page         *TranscriptPageResponse  `json:"page,omitempty"`
 	RunningSince int64                    `json:"runningSince,omitempty"`
 	Interrupted  bool                     `json:"interrupted,omitempty"`
-	Records      []DispatchRecord         `json:"records,omitempty"`
 	Restored     *RestoredDraft           `json:"restored,omitempty"`
 	ElementCount int                      `json:"elementCount,omitempty"`
-	DailyEvent
+	Exists       bool                     `json:"exists,omitempty"`
+	Rev          string                   `json:"rev,omitempty"`
+	UpdatedAt    int64                    `json:"updatedAt,omitempty"`
 }

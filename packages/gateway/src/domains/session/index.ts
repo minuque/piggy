@@ -47,7 +47,6 @@ export {
   type SourceMeta,
 } from "./context-meta.js"
 export { estimateContextUsage, resolveUsedTokens } from "./context-usage.js"
-export { isDispatcherSession } from "./dispatcher-meta.js"
 export { attributeStack, ExtensionUiBridge, type ExtensionUiDiagnostic } from "./extension-ui.js"
 export { completeLength, ExternalAppendCheck } from "./external-append.js"
 export {
@@ -98,7 +97,6 @@ export {
   assistantText,
   cutText,
   forkPoint,
-  INTERRUPTED,
   messageOutcome,
   parseSubagentEntry,
   readSubagentSpec,
@@ -110,4 +108,4 @@ export { readSidechatSpec } from "./sidechat-meta.js"
 export { TranscriptReader } from "./transcript-reader.js"
 export { TranscriptProjection } from "./transcript.js"
 export { TurnOwnership } from "./turn-ownership.js"
-export { isAsking, unfinishedTurnEntry } from "./turn-state.js"
+export { unfinishedTurnEntry } from "./turn-state.js"

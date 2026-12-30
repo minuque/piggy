@@ -41,7 +41,6 @@ var nativeUILayers = map[string]int{
 	"terminalpanel":       3,
 	"browserpanel":        3,
 	"boardpanel":          3,
-	"dailynotes":          3,
 	"changelog":           3,
 	"header":              3,
 	"notices":             3,

@@ -22,7 +22,6 @@ const (
 
 type SubagentBar struct {
 	Rows         *ui.Signal[[]session.SubagentRow]
-	Waiting      *ui.Signal[[]session.WorkItem]
 	Running      *ui.Signal[[]session.WorkItem]
 	Open         *ui.Signal[bool]
 	ArchivedOpen *ui.Signal[bool]
@@ -48,7 +47,6 @@ func sameWorkItems(a, b []session.WorkItem) bool {
 func newSubagentBar() *SubagentBar {
 	return &SubagentBar{
 		Rows:         ui.NewSignalFunc([]session.SubagentRow(nil), slices.Equal),
-		Waiting:      ui.NewSignalFunc([]session.WorkItem(nil), sameWorkItems),
 		Running:      ui.NewSignalFunc([]session.WorkItem(nil), sameWorkItems),
 		Open:         ui.NewSignal(false),
 		ArchivedOpen: ui.NewSignal(false),
@@ -57,19 +55,18 @@ func newSubagentBar() *SubagentBar {
 
 func (b *SubagentBar) Sync(hub *session.Hub) {
 	rows := hub.ActiveSubagentRows()
-	waiting, running := hub.ActiveBackgroundWork()
-	if b.owner != hub.ActiveSessionID || (len(rows) == 0 && len(waiting) == 0 && len(running) == 0) {
+	running := hub.ActiveBackgroundWork()
+	if b.owner != hub.ActiveSessionID || (len(rows) == 0 && len(running) == 0) {
 		b.owner = hub.ActiveSessionID
 		b.Open.Set(false)
 		b.ArchivedOpen.Set(false)
 	}
 	b.Rows.Set(rows)
-	b.Waiting.Set(waiting)
 	b.Running.Set(running)
 }
 
 func (b *SubagentBar) Shown() bool {
-	return len(b.Rows.Get()) > 0 || len(b.Waiting.Get()) > 0 || len(b.Running.Get()) > 0
+	return len(b.Rows.Get()) > 0 || len(b.Running.Get()) > 0
 }
 
 func subagentIDs(rows []session.SubagentRow, group session.SubagentGroup) []string {
@@ -164,25 +161,10 @@ func subagentGroupIcon(group session.SubagentGroup) (string, s.Color) {
 
 func ViewSubagents(ts *theme.ThemeState, bar *SubagentBar, hub *session.Hub) {
 	ui.Column().Style(s.Width(s.Fill)).Children(func() {
-		ui.Show(func() bool { return len(bar.Waiting.Get()) > 0 }, func() {
-			ui.Dynamic(func() {
-				waiting := bar.Waiting.Get()
-				for i, it := range waiting {
-					if i > 0 {
-						ui.Box().Style(s.Width(s.Fill), s.Height(1), s.Background(theme.BorderSubtle))
-					}
-					viewWaitingWorkRow(hub, it)
-				}
-			})
-		})
-
 		ui.Show(func() bool { return len(bar.Running.Get()) > 0 || len(bar.Rows.Get()) > 0 }, func() {
 			ui.Column().Key("subagents-card").Style(
 				s.Width(s.Fill),
 			).Children(func() {
-				ui.Show(func() bool { return len(bar.Waiting.Get()) > 0 }, func() {
-					ui.Box().Style(s.Width(s.Fill), s.Height(1), s.Background(theme.BorderSubtle))
-				})
 				ui.Row().Key("subagents-bar").Style(
 					s.Width(s.Fill),
 					s.MinHeight(theme.ControlXL),

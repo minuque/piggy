@@ -535,10 +535,6 @@ func subagentHistory() []gateway.TranscriptItem {
 	sendRes.Details = json.RawMessage(`{"subject":{"name":"searcher","sessionId":"s-sub-search","state":"working"}}`)
 	stopCall, stopRes := toolPair("tk-stop", "subagent_stop", ts(61), map[string]any{"name": "docs"}, "docs · stopped", false)
 	stopRes.Details = json.RawMessage(`{"subject":{"name":"docs","sessionId":"s-sub-docs","state":"stopped"}}`)
-	dispAskCall, dispAskRes := toolPair("tk-dp-ask", "dispatch_task", ts(61), map[string]any{"title": "选择缓存方案", "prompt": "比较 Redis 和内存 LRU"}, "Dispatched task t-ask.", false)
-	dispAskRes.Details = json.RawMessage(`{"subject":{"taskId":"t-ask","sessionId":"s-ask","title":"选择缓存方案","status":"waiting_ask","strategy":"shared-readonly"}}`)
-	dispRunCall, dispRunRes := toolPair("tk-dp-run", "dispatch_task", ts(61), map[string]any{"title": "升级依赖", "prompt": "升级小版本并跑检查"}, "Dispatched task t-run.", false)
-	dispRunRes.Details = json.RawMessage(`{"subject":{"taskId":"t-run","sessionId":"s-dp-run","title":"升级依赖","status":"running","strategy":"git-worktree"}}`)
 	termCall, termRes := toolPair("tk-term", "terminal_open", ts(61), map[string]any{"command": "pnpm dev", "title": "官网"}, "listening on :5173", false)
 	termRes.Details = json.RawMessage(`{"subject":{"terminalId":"term-lab-1","title":"官网","command":"pnpm dev","status":"running","ports":[5173]}}`)
 	drawCall, drawRes := toolPair("tk-draw", "generate_images", ts(61), map[string]any{"provider": "openrouter", "model": "google/gemini-3-pro-image", "prompt": "封面备选"}, "Saved images.", false)
@@ -556,8 +552,8 @@ func subagentHistory() []gateway.TranscriptItem {
 		})
 	}
 	return []gateway.TranscriptItem{
-		assistantAt("tk-a2", ts(61), spawnCall, spawnSendCall, e2eCall, searchCall, sendCall, stopCall, dispAskCall, dispRunCall, termCall, drawCall, drawFailCall, drawRunCall),
-		spawnRes, spawnSendRes, e2eRes, searchRes, sendRes, stopRes, dispAskRes, dispRunRes, termRes, drawRes, drawFailRes,
+		assistantAt("tk-a2", ts(61), spawnCall, spawnSendCall, e2eCall, searchCall, sendCall, stopCall, termCall, drawCall, drawFailCall, drawRunCall),
+		spawnRes, spawnSendRes, e2eRes, searchRes, sendRes, stopRes, termRes, drawRes, drawFailRes,
 		report("tk-r1", "searcher", "s-sub-search", "idle", "## 硬编码样式检查\n\n没有发现硬编码颜色，`theme` 之外也没有字号字面量。\n\n### 1. 检查范围\n\n- **颜色**：`style.Hex`、`style.RGBA` 与 `Palette.Accent` 当文字色的写法\n- **字号**：`style.FontSize` 后直接跟数字的写法\n- **间距**：`Padding`、`Gap` 与 `Margin` 里的字面量\n\n### 2. 结论\n\n规则由 `nativeui/arch_test.go` 守着，新增写死的数值会直接报错。\n\n```go\nstyle.Padding(theme.Space3, theme.Space4)\n```"),
 		systemAt("tk-p1", ts(62), gateway.SystemEvent{
 			Kind:       "extension_message",
@@ -566,12 +562,6 @@ func subagentHistory() []gateway.TranscriptItem {
 			Subject:    json.RawMessage(`{"sessionId":"s-queue","title":"接口联调","kind":"message"}`),
 		}),
 		report("tk-r2", "e2e", "s-sub-e2e", "failed", "429 rate limited: retry after 60s"),
-		systemAt("tk-r3", ts(62), gateway.SystemEvent{
-			Kind:       "extension_message",
-			CustomType: "piggy.dispatch",
-			Content:    []gateway.ContentPart{text("<sender kind=\"dispatch\" task=\"t-merge\" session=\"s-dp-merge\" name=\"重写登录页\" state=\"completed\">\n登录页已改成原生表单，校验保持不变。\n</sender>")},
-			Subject:    json.RawMessage(`{"taskId":"t-merge","sessionId":"s-dp-merge","title":"重写登录页","status":"completed"}`),
-		}),
 	}
 }
 
@@ -695,7 +685,7 @@ func fullWorld() labWorld {
 		historyFailedSession(),
 		longSession(),
 		emptySession(),
-	}, subagentSessions(), dispatchSessions(), archived)
+	}, subagentSessions(), archived)
 	if labNoNotices {
 		for _, s := range sessions {
 			if s.meta.ID != startSession && (s.meta.AwaitingAnswer || s.extUI != nil) {
@@ -710,8 +700,6 @@ func fullWorld() labWorld {
 		settings:   labSettings(),
 		archives:   archives,
 		sessions:   sessions,
-		dispatches: labDispatches(),
-		daily:      labDailyNotes(),
 		boards:     labBoards(),
 	}
 }

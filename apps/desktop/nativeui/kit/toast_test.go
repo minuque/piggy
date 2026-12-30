@@ -37,7 +37,7 @@ func TestErrorToastCopy(t *testing.T) {
 		c := ui.Current()
 		ctx = c
 		ui.Effect(func() { ts.Apply(c) })
-		ToastViewport(ts, nil, nil, nil)
+		ToastViewport(ts, nil, nil)
 	}, 1100, 720)
 
 	ctx.AddToast(ui.Toast{ID: "err", Type: "error", Title: "BoomToast", Description: "detail line", Timeout: -1})
@@ -59,7 +59,7 @@ func TestNoticeStackCloseDismisses(t *testing.T) {
 		c := ui.Current()
 		ui.Effect(func() { ts.Apply(c) })
 		ui.ButtonBase().Label("Under").OnClick(func() { closed = "under" }).Style(s.Position(s.Absolute), s.Top(0), s.Left(0), s.Right(0), s.Bottom(0))
-		NoticeStack(ts, items, nil, nil, nil, func() string { return "CloseNotice" }, func(id string) { closed = id })
+		NoticeStack(ts, items, nil, nil, func() string { return "CloseNotice" }, func(id string) { closed = id })
 	}, 1100, 720)
 
 	items.Set([]ui.Toast{{ID: "sess:a:complete", Type: "success", Title: "Done", Timeout: -1}})

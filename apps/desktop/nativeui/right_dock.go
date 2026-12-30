@@ -90,9 +90,6 @@ func (w *Workbench) dockFull() bool {
 }
 
 func (w *Workbench) closeOtherPanels(keep dockView) {
-	if keep != dockNone {
-		w.daily.Close()
-	}
 	if keep != dockSideChat {
 		w.side.contextView.Close()
 		w.side.open.Set(false)
@@ -162,7 +159,6 @@ func (w *Workbench) toggleBrowser() { w.toggleDock(dockBrowser) }
 func (w *Workbench) revealComposer() { w.dock.full.Set(false) }
 
 func (w *Workbench) showChat() {
-	w.daily.Close()
 	if w.dockNarrow() {
 		w.closeDock()
 		return
@@ -199,12 +195,6 @@ func (w *Workbench) watchDock() {
 	}
 	claim(w.boardPanel.Open.Get, func() dockView { return dockBoard })
 	claim(w.side.open.Get, func() dockView { return dockSideChat })
-	ui.Watch(w.daily.Open.Get, func(open, _ bool) {
-		if open {
-			w.closeDock()
-		}
-		w.sidebar.SyncSelection(w.hub)
-	})
 	ui.Watch(func() bool { return w.currentDock() == dockNone }, func(none, _ bool) {
 		if none {
 			w.dock.full.Set(false)

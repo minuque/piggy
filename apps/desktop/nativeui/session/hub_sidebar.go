@@ -205,9 +205,6 @@ func (h *Hub) SessionByID(id string) (gateway.SessionMetadata, bool) {
 			return s, true
 		}
 	}
-	if h.IsDispatcher(id) {
-		return *h.Dispatcher, true
-	}
 	for _, s := range h.SideChats {
 		if s.ID == id {
 			return s, true
@@ -251,9 +248,6 @@ func (h *Hub) SessionState(id string) string {
 	}
 	switch h.Finished[id] {
 	case "complete":
-		if h.dispatchFailed(id) {
-			return "error"
-		}
 		return "unread"
 	case "error":
 		return "error"
@@ -420,9 +414,6 @@ func (h *Hub) pruneFinished() {
 	alive := make(map[string]struct{}, len(h.Sessions))
 	for _, s := range h.Sessions {
 		alive[s.ID] = struct{}{}
-	}
-	if h.Dispatcher != nil {
-		alive[h.Dispatcher.ID] = struct{}{}
 	}
 	for id := range h.Finished {
 		if _, ok := alive[id]; !ok {

@@ -12,8 +12,6 @@
 | 界面卡片与表单（GenUI） | `genui` | |
 | 子代理 | `subagent` | |
 | 跨会话通信（A2A） | `a2a`、`agent-to-agent`、`inbox`、`agent-notes`、`peer_card` | |
-| 调度器（界面叫 Piggy） | `dispatch` | `packages/gateway/src/domains/workspace/worktree-merge.ts`、`apps/desktop/nativeui/board/attention.go`、`apps/desktop/nativeui/header/access.go` |
-| 每日笔记 | `daily` | |
 | 对话流界面（GenUI） | `genui` | `packages/gateway/src/domains/session/disk-transcripts.ts` |
 | 下一句建议 | `suggestion` | |
 | 会话画板 | `board-`、`board_`、`boards`、`boardpanel` | `packages/protocol/src/board.ts`、`packages/extensions/src/board/`、`apps/desktop/nativeui/transcript/mermaid.go` |

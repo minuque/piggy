@@ -42,7 +42,7 @@ func (w *Workbench) View() {
 		}
 		return slotAnim.Get()
 	}
-	kit.ToastViewport(w.themeState, w.notices.ToastPosition(), w.toastInset, mainLead)
+	kit.ToastViewport(w.themeState, w.notices.ToastPosition(), mainLead)
 	w.syncInitialUpdateToasts()
 	telemetry.Start(c, w.showMetrics, w.metricsText, w.processUsage)
 
@@ -62,7 +62,7 @@ func (w *Workbench) View() {
 		changelog.View(w.themeState, w.changelog, func() string { return w.updateInfo.Peek().Version })
 		workspace.ViewPreviewDialog(w.themeState, w.workspace, w.hub, w.previewDialogActions())
 	})
-	w.notices.View(w.themeState, w.toastInset, mainLead)
+	w.notices.View(w.themeState, mainLead)
 
 	splash.View(w.splash, w.hub, *w.window, w.runUI)
 	w.viewGatewayOutdated()

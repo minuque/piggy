@@ -49,7 +49,7 @@ func (h *Hub) IsSessionAwaitingAnswer(id string) bool {
 			return true
 		}
 	}
-	return h.IsDispatcher(id) && h.Dispatcher.AwaitingAnswer
+	return false
 }
 
 func (h *Hub) SyncCloseGuard() {
@@ -86,7 +86,7 @@ func (h *Hub) ActiveNoProject() bool {
 		return true
 	}
 	s, ok := h.SessionByID(h.ActiveSessionID)
-	return ok && s.Ephemeral && s.ProjectCwd == "" && !s.Dispatcher
+	return ok && s.Ephemeral && s.ProjectCwd == ""
 }
 
 func (h *Hub) HomeTargetCwd() string {
@@ -128,7 +128,7 @@ func (h *Hub) HomeTargetCwd() string {
 }
 
 func (h *Hub) ActiveCwd() string {
-	if h.IsDispatcher(h.ActiveSessionID) || IsNoProjectDraft(h.ActiveSessionID) {
+	if IsNoProjectDraft(h.ActiveSessionID) {
 		return ""
 	}
 	if IsDraftSessionID(h.ActiveSessionID) {
@@ -160,9 +160,6 @@ func (h *Hub) SessionTitle(s gateway.SessionMetadata) string {
 			}
 		}
 		return locales.NewSession()
-	}
-	if s.Dispatcher {
-		return locales.DispatcherTitle()
 	}
 	if strings.TrimSpace(s.SessionName) != "" {
 		return strings.TrimSpace(s.SessionName)

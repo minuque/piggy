@@ -11,7 +11,6 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/browserpanel"
 	"github.com/minuque/piggy/apps/desktop/nativeui/composer"
 	"github.com/minuque/piggy/apps/desktop/nativeui/contextview"
-	"github.com/minuque/piggy/apps/desktop/nativeui/dailynotes"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/header"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
@@ -26,14 +25,6 @@ import (
 func (w *Workbench) viewMainWithWorkspace(slotAnim *ui.Animated) {
 	slotW := slotAnim.Get
 	actions := w.workspaceActions()
-	daily := dailynotes.Frame{
-		LeftPad: func(b ui.TitleBar) float32 {
-			return max(float32(8), w.headerInset(b, slotW()))
-		},
-		Window:     w.window,
-		ViewSwitch: w.viewSwitch,
-		Enter:      w.viewEnter,
-	}
 	ui.Column().Style(
 		style.Grow(1),
 		style.Height(style.Fill),
@@ -50,28 +41,14 @@ func (w *Workbench) viewMainWithWorkspace(slotAnim *ui.Animated) {
 		)
 		theme.GlassPane(card, theme.RadiusXL, theme.GlassMaterial(w.themeState))
 		card.Children(func() {
-			ui.Show(w.daily.Open, func() {
-				dailynotes.Header(w.themeState, w.daily, daily)
-			}, func() {
-				w.viewHeader(slotW)
-			})
-			ui.Show(w.attentionShown, func() {
-				board.ViewAttention(w.themeState, w.board.Attention, w.hub, func(id string) {
-					w.hub.SelectSession(id)
-					w.showChat()
-				})
-			})
+			w.viewHeader(slotW)
 			ui.Column().Style(
 				style.Grow(1),
 				style.Width(style.Fill),
 				style.MinHeight(0),
 				style.Overflow(style.Clip),
 			).Children(func() {
-				ui.Show(w.daily.Open, func() {
-					dailynotes.Body(w.themeState, w.daily, daily)
-				}, func() {
-					w.viewDockedBody(actions, slotAnim)
-				})
+				w.viewDockedBody(actions, slotAnim)
 			})
 			ui.Show(w.connectionNoticeCovered, w.viewCoveredConnectionNotice)
 		})
@@ -82,7 +59,7 @@ func (w *Workbench) viewMainWithWorkspace(slotAnim *ui.Animated) {
 }
 
 func (w *Workbench) connectionNoticeCovered() bool {
-	return w.connError.Get() != "" && (w.daily.Open.Get() || w.dockFull())
+	return w.connError.Get() != "" && w.dockFull()
 }
 
 func (w *Workbench) viewCoveredConnectionNotice() {
@@ -94,17 +71,6 @@ func (w *Workbench) viewCoveredConnectionNotice() {
 	).Children(func() {
 		kit.TrayNoticeList(notices.Connection(w.connError, w.hub))
 	})
-}
-
-func (w *Workbench) attentionShown() bool {
-	return !w.daily.Open.Get() && w.hub.IsDispatcher(w.activeSessionID.Get()) && w.board.Attention.Shown()
-}
-
-func (w *Workbench) toastInset() float32 {
-	if w.onboarding.Active.Get() || !w.attentionShown() {
-		return 0
-	}
-	return board.AttentionBarHeight
 }
 
 func (w *Workbench) viewHeader(slotW func() float32) {

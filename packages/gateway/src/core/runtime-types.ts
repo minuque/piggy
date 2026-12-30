@@ -1,4 +1,6 @@
 import type {
+  WorktreeHandoffResult,
+  WorktreeSetup,
   ExtensionUiDialog,
   ExtensionUiRequest,
   ExtensionUiResponse,
@@ -40,7 +42,7 @@ export class SessionNotFoundError extends GatewayError {
   }
 }
 
-export type PromptInput = { text: string; attachmentBatch?: string; automated?: boolean }
+export type PromptInput = { text: string; attachmentBatch?: string }
 
 export interface CreateSessionOptions {
   id: string
@@ -120,6 +122,10 @@ export interface SessionService {
     options?: { entryId?: string; model?: ModelRef; thinkingLevel?: ThinkingLevel },
   ): Promise<string>
   setSessionAccess(sessionId: string, access: WorkspaceAccess): Promise<void>
+  moveToWorktree(
+    sessionId: string,
+    options: { running: boolean; branch?: string; setup?: WorktreeSetup },
+  ): Promise<WorktreeHandoffResult>
   occupy(sessionId: string, active: boolean): void
   watchSession(sessionId: string, listener: () => void): SessionWatch
 }

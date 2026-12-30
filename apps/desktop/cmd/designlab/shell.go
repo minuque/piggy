@@ -320,7 +320,7 @@ func (sh *labShell) view() {
 			}
 		})
 	}
-	kit.ToastViewport(sh.ts, nil, nil, nil)
+	kit.ToastViewport(sh.ts, nil, nil)
 	ui.Watch(sh.query.Get, func(_, _ string) { sh.pick.Set(0) })
 	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(s.Palette.Background)).Children(func() {
 		ui.DynamicOn(sh.bare.Get, func(bare bool) {

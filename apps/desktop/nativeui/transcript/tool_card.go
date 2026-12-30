@@ -172,10 +172,6 @@ func viewToolCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string,
 		inputText = session.SubagentInputText(entry)
 	} else if _, peer := session.PeerOf(entry); peer {
 		inputText = session.PeerInputText(entry)
-	} else if _, dispatch := session.DispatchOf(entry); dispatch {
-		inputText = session.DispatchInputText(entry)
-	} else if _, daily := session.DailyOf(entry); daily {
-		inputText = session.DailyInputText(entry)
 	} else if _, drawn := session.BoardToolOf(entry); drawn {
 		inputText = prettyText(session.BoardInputText(entry))
 	} else if _, model := session.ModelToolOf(entry); model {
@@ -192,7 +188,7 @@ func viewToolCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string,
 			inputText = prettyText(string(entry.Input))
 		}
 	}
-	output := hasToolOutput(entry) && !session.DispatchStarted(entry)
+	output := hasToolOutput(entry)
 	if inputText == "" && !output {
 		return
 	}
@@ -215,8 +211,6 @@ func viewToolCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string,
 		viewOpenTerminal(st, key, entry)
 		viewSubagentFooter(st, key, entry)
 		viewPeerFooter(st, key, entry)
-		viewDispatchFooter(st, key, entry)
-		viewDailyFooter(st, key, entry)
 		viewBoardFooter(st, key, entry)
 	})
 }

@@ -22,11 +22,8 @@ import {
   type SessionArchivesStore,
 } from "../store/session-archives.js"
 import type { SessionBoardsStore } from "../store/session-boards.js"
-import type { DailyNotesStore } from "../store/daily-notes.js"
 import type { A2a } from "./a2a.js"
 import { boardError, boardRoutes } from "./boards.js"
-import type { Dispatcher } from "./dispatcher.js"
-import { dailyError, dailyRoutes } from "./daily.js"
 import { FileListings } from "./file-listings.js"
 import { fsRoutes } from "./fs-routes.js"
 import { usageRoutes, type UsageRequestDeps } from "./usage.js"
@@ -44,9 +41,7 @@ export type PlatformRequestDeps = UsageRequestDeps & {
   preferences: PreferencesStore
   sessionArchives: SessionArchivesStore
   a2a: Pick<A2a, "forget">
-  dispatcher: Pick<Dispatcher, "forget">
   keybindings: KeybindingsStore
-  dailyNotes: DailyNotesStore
   boards: SessionBoardsStore
   sessions: {
     evictSession(sessionId: string): Promise<void>
@@ -104,7 +99,6 @@ async function removeSessions(
 
   for (const id of ready) {
     await deps.a2a.forget(id)
-    await deps.dispatcher.forget(id)
     await deps.boards.forget(id)
   }
 
@@ -356,7 +350,7 @@ const platformError: MapError = (error, route) => {
   if (error instanceof UsageValidationError)
     return new HttpError(400, "INVALID_REQUEST", error.message)
 
-  const known = dailyError(error) ?? boardError(error)
+  const known = boardError(error)
 
   if (known) return known
 
@@ -369,7 +363,7 @@ const platformError: MapError = (error, route) => {
   return defaultMapError(error, route)
 }
 const platformRouter = new HttpRouter<PlatformRequestDeps>(
-  { ...platformRoutes, ...fsRoutes, ...dailyRoutes, ...boardRoutes, ...usageRoutes },
+  { ...platformRoutes, ...fsRoutes, ...boardRoutes, ...usageRoutes },
   platformError,
 )
 

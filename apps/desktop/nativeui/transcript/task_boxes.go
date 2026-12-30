@@ -45,18 +45,14 @@ func viewToolGroupExtras(ts *theme.ThemeState, st *State, hub *session.Hub, slot
 
 	hasAny := func() bool {
 		t := tasksMemo.Get()
-		return len(t.subagents) > 0 || len(t.dispatches) > 0 || len(t.terminals) > 0
+		return len(t.subagents) > 0 || len(t.terminals) > 0
 	}
 	ui.Show(hasAny, func() {
 		subs := ui.NewMemoFunc(func() []launchedTaskRef { return tasksMemo.Get().subagents }, sameTaskRefs)
-		disps := ui.NewMemoFunc(func() []launchedTaskRef { return tasksMemo.Get().dispatches }, sameTaskRefs)
 		terms := ui.NewMemoFunc(func() []launchedTaskRef { return tasksMemo.Get().terminals }, sameTaskRefs)
 
 		ui.Show(func() bool { return len(subs.Get()) > 0 }, func() {
 			viewTaskRefBox(ts, st, hub, slot, kt, "subs:"+slot.ID, subs)
-		})
-		ui.Show(func() bool { return len(disps.Get()) > 0 }, func() {
-			viewTaskRefBox(ts, st, hub, slot, kt, "disps:"+slot.ID, disps)
 		})
 		ui.Show(func() bool { return len(terms.Get()) > 0 }, func() {
 			viewTaskRefBox(ts, st, hub, slot, kt, "terms:"+slot.ID, terms)
@@ -162,8 +158,6 @@ func viewTaskBoxRowWithDialog(ts *theme.ThemeState, st *State, hub *session.Hub,
 					theme.StaticIcon("square-terminal", theme.IconMD, style.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
 				case lead.provider != "" || lead.modelID != "":
 					theme.ModelLogo(lead.provider, lead.modelID, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
-				case lead.kind == session.WorkDispatch:
-					theme.StaticIcon("clipboard-check", theme.IconMD, style.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
 				default:
 					theme.StaticIcon("bot", theme.IconMD, style.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
 				}
@@ -175,13 +169,6 @@ func viewTaskBoxRowWithDialog(ts *theme.ThemeState, st *State, hub *session.Hub,
 				style.SingleLine(true),
 				style.NoShrink(true),
 			)
-			ui.Show(func() bool { return itemMemo.Get().Kind == session.WorkDispatch }, func() {
-				ui.Text(locales.TaskKindDispatch()).Style(
-					theme.Text(theme.TextSM),
-					style.TextColor(style.Palette.TextMuted),
-					style.NoShrink(true),
-				)
-			})
 			ui.Show(func() bool { return itemMemo.Get().Detail != "" }, func() {
 				ui.Text(func() string { return itemMemo.Get().Detail }).Style(
 					style.FontSize(ts.ProcessSize),
@@ -191,8 +178,6 @@ func viewTaskBoxRowWithDialog(ts *theme.ThemeState, st *State, hub *session.Hub,
 						switch itemMemo.Get().Status {
 						case session.WorkFailed:
 							return style.Palette.Danger
-						case session.WorkWaiting:
-							return style.Palette.Warning
 						default:
 							return style.Palette.TextMuted
 						}
@@ -243,37 +228,10 @@ func viewTaskBoxRowWithDialog(ts *theme.ThemeState, st *State, hub *session.Hub,
 			})
 		})
 
-		ui.Show(func() bool {
-			it := itemMemo.Get()
-			return it.Status == session.WorkWaiting && it.SessionID != "" && st.OnOpenSession != nil
-		}, func() {
-			ui.ButtonBase().
-				Key("tconfirm:"+key).
-				Label(locales.TaskGoConfirm()).
-				Style(
-					style.Padding(theme.SpaceHalf, theme.Space2),
-					style.Radius(theme.RadiusSM),
-					style.BorderWidth(1),
-					style.BorderColor(style.Palette.Border),
-					style.TextColor(style.Palette.TextMuted),
-					style.Cursor(style.CursorPointer),
-					style.NoShrink(true),
-					style.Hover(style.Background(theme.HoverBg), style.TextColor(style.Palette.Text)),
-				).
-				OnClick(func() {
-					if id := resolveMeta().SessionID; id != "" {
-						st.OnOpenSession(id)
-					}
-				}).
-				Children(func() {
-					ui.Text(locales.TaskGoConfirm()).Style(theme.Text(theme.TextSM))
-				})
-		})
-
 		dur := func() string {
 			it := itemMemo.Get()
 			var nowMs int64
-			if it.Status == session.WorkRunning || it.Status == session.WorkWaiting {
+			if it.Status == session.WorkRunning {
 				nowMs = st.ClockSig.Get()
 			}
 			return workDurationText(it, nowMs)

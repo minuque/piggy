@@ -84,30 +84,6 @@ export {
 } from "./a2a.js"
 
 export {
-  describeDispatch,
-  DISPATCH_ACK_TOOL,
-  DISPATCH_CLEANUP_TOOL,
-  DISPATCH_HANDOFF_TOOL,
-  DISPATCH_LIST_TOOL,
-  DISPATCH_PROMPT_MAX,
-  DISPATCH_RECEIPT_ENTRY,
-  DISPATCH_SUMMARY_MAX,
-  DISPATCH_TASK_TOOL,
-  DISPATCH_TITLE_MAX,
-  DISPATCH_TOOLS,
-  DISPATCHER_ENTRY,
-  type DispatchDiffStats,
-  type DispatchInterruption,
-  type DispatcherCall,
-  type DispatcherCallResult,
-  type DispatchOutcome,
-  type DispatchRecord,
-  type DispatchRequest,
-  type DispatchStatus,
-  type WorktreeHandoffResult,
-} from "./dispatcher.js"
-
-export {
   SUBAGENT_ANSWER_TOOL,
   SUBAGENT_ENTRY,
   SUBAGENT_LIST_TOOL,
@@ -370,8 +346,6 @@ export type {
   ClientMessage,
   Command,
   CommandResult,
-  DispatchCommand,
-  DispatchCommandResult,
   ProtocolError,
   ProtocolErrorCode,
   ProtocolVersion,
@@ -386,36 +360,6 @@ export type {
   SessionPhase,
   SessionSnapshot,
 } from "./wire.js"
-
-export {
-  DAILY_COMMENT_MAX,
-  DAILY_COMMENT_RESOLVE_TOOL,
-  DAILY_CONTENT_MAX,
-  DAILY_EDIT_TOOL,
-  DAILY_LIST_TOOL,
-  DAILY_READ_TOOL,
-  DAILY_READ_TOOLS,
-  DAILY_TOOLS,
-  isDailyDate,
-  localDailyDate,
-} from "./daily.js"
-
-export type {
-  DailyCall,
-  DailyCallResult,
-  DailyComment,
-  DailyCommentPatch,
-  DailyConflictCode,
-  DailyEdit,
-  DailyEditConflict,
-  DailyEvent,
-  DailyFocus,
-  DailyNote,
-  DailySaveResult,
-  DailySearchHit,
-  DailySource,
-  DailySummary,
-} from "./daily.js"
 
 export {
   CLASSIFY_TOOL,
@@ -499,6 +443,7 @@ export type {
   FileTextResponse,
   ManagedWorktree,
   WorkspaceAccess,
+  WorktreeHandoffResult,
   WorkspaceIntent,
   WorkspaceOccupant,
   WorkspaceStrategy,

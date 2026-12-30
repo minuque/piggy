@@ -9,7 +9,6 @@ export const KEYBINDING_IDS = [
   "piggy.terminal.toggle",
   "piggy.browser.toggle",
   "piggy.board.toggle",
-  "piggy.daily.toggle",
   "piggy.usage.toggle",
   "piggy.session.previousActive",
   "piggy.session.nextActive",

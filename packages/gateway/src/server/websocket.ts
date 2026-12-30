@@ -6,12 +6,6 @@ import {
   WEBSOCKET_PATH,
   type BoardEvent,
   type ClientMessage,
-  type Command,
-  type CommandResult,
-  type DailyEvent,
-  type DispatchCommand,
-  type DispatchCommandResult,
-  type DispatchRecord,
   type KeybindingsView,
   type ServerEvent,
   type ServerMessage,
@@ -38,27 +32,9 @@ export interface ProtocolServerOptions {
   allow(req: IncomingMessage): 401 | 403 | undefined
   onError(error: unknown): void
   hooks?: LiveSessionHooks
-  dispatcher?: DispatchPort
 }
 
-export interface DispatchPort {
-  records(): DispatchRecord[]
-  execute(command: DispatchCommand): Promise<DispatchCommandResult>
-}
-
-const DISPATCH_COMMANDS = new Set<string>([
-  "open_dispatcher",
-  "dispatch_refresh",
-  "dispatch_ack",
-  "dispatch_merge",
-  "dispatch_cleanup",
-  "handoff_session_worktree",
-] satisfies DispatchCommand["command"][])
-
-const isDispatchCommand = (command: Command): command is DispatchCommand =>
-  DISPATCH_COMMANDS.has(command.command)
-
-type StoredSnapshot = Omit<ServerSnapshot, "workspaceGit" | "runningSessions" | "dispatches">
+type StoredSnapshot = Omit<ServerSnapshot, "workspaceGit" | "runningSessions">
 
 class SocketConnection implements ClientConnection {
   readonly sessionIds = new Set<string>()
@@ -172,14 +148,6 @@ export class ProtocolServer {
     this.broadcast({ type: "subagent_updated", session })
   }
 
-  broadcastDispatches(records: DispatchRecord[]) {
-    this.broadcast({ type: "dispatch_ledger_updated", records })
-  }
-
-  broadcastDaily(event: DailyEvent) {
-    this.broadcast(event)
-  }
-
   broadcastBoard(event: BoardEvent) {
     this.broadcast(event)
   }
@@ -216,7 +184,6 @@ export class ProtocolServer {
       ...base,
       workspaceGit: this.options.workspaceGit.snapshot(),
       runningSessions: this.sessions.runningSessions(),
-      dispatches: this.options.dispatcher?.records() ?? [],
     }
   }
 
@@ -292,13 +259,6 @@ export class ProtocolServer {
     ws.on("error", (error) => this.options.onError(error))
   }
 
-  private async execute(connection: SocketConnection, command: Command): Promise<CommandResult> {
-    if (!isDispatchCommand(command)) return this.sessions.execute(connection, command)
-    if (!this.options.dispatcher)
-      throw new GatewayError("not_implemented", "This gateway has no dispatcher")
-    return this.options.dispatcher.execute(command)
-  }
-
   private async handle(connection: SocketConnection, message: ClientMessage) {
     if (message.type === "hello") {
       if (message.version !== 1) {
@@ -328,7 +288,7 @@ export class ProtocolServer {
 
     try {
       if (!connection.ready) throw new GatewayError("invalid_request", "Handshake required")
-      const result = await this.execute(connection, message.command)
+      const result = await this.sessions.execute(connection, message.command)
       connection.send({ type: "response", id: message.id, ok: true, result })
     } catch (error) {
       if (!(error instanceof GatewayError)) this.options.onError(error)

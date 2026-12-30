@@ -50,8 +50,6 @@ func (s *State) PreviewWork(hub *session.Hub, item session.WorkItem) {
 		switch item.Kind {
 		case session.WorkSubagent:
 			return session.SubagentWorkItem(hub, session.SubagentSubject{SessionID: item.SessionID, Name: item.Title}, item.Title, item.Prompt, item.Summary, item.StartedAt)
-		case session.WorkDispatch:
-			return session.DispatchWorkItem(hub, session.DispatchSubject{TaskID: item.TaskID, SessionID: item.SessionID, Title: item.Title}, item.Title, item.Prompt, item.StartedAt)
 		case session.WorkTerminal:
 			return session.TerminalWorkItem(session.TerminalSubject{TerminalID: item.TerminalID, Title: item.Title, Command: item.Command, Status: "running", Ports: item.Ports}, s.readTermSnap, item.StartedAt)
 		default:
@@ -122,8 +120,6 @@ func workKindLabel(kind session.WorkItemKind) string {
 	switch kind {
 	case session.WorkSubagent:
 		return locales.TaskKindSubagent()
-	case session.WorkDispatch:
-		return locales.TaskKindDispatch()
 	case session.WorkTerminal:
 		return locales.TaskKindTerminal()
 	case session.WorkBashTask:
@@ -141,8 +137,6 @@ func workStatusIcon(status session.WorkItemStatus) (string, style.Color) {
 		return "check", style.Palette.Success
 	case session.WorkFailed:
 		return "circle-alert", style.Palette.Danger
-	case session.WorkWaiting:
-		return "message-circle-question", style.Palette.Warning
 	case session.WorkStopped:
 		return "square", style.Palette.TextMuted
 	default:
@@ -154,8 +148,6 @@ func workStatusLabel(status session.WorkItemStatus) string {
 	switch status {
 	case session.WorkRunning:
 		return locales.SubagentGroupRunning()
-	case session.WorkWaiting:
-		return locales.DispatchWaiting()
 	case session.WorkDone:
 		return locales.SubagentGroupDone()
 	case session.WorkFailed:
@@ -168,13 +160,13 @@ func workStatusLabel(status session.WorkItemStatus) string {
 }
 
 func workDurationText(item session.WorkItem, nowMs int64) string {
-	if (item.Status == session.WorkRunning || item.Status == session.WorkWaiting) && item.StartedAt > 0 {
+	if item.Status == session.WorkRunning && item.StartedAt > 0 {
 		return formatElapsedSec(max(int64(0), nowMs-item.StartedAt))
 	}
 	if item.StartedAt > 0 && item.EndedAt > item.StartedAt {
 		return session.FormatDurationShort(item.EndedAt - item.StartedAt)
 	}
-	if item.StartedAt > 0 && item.UpdatedAt > item.StartedAt && item.Status != session.WorkRunning && item.Status != session.WorkWaiting {
+	if item.StartedAt > 0 && item.UpdatedAt > item.StartedAt && item.Status != session.WorkRunning {
 		return session.FormatDurationShort(item.UpdatedAt - item.StartedAt)
 	}
 	return ""
@@ -232,9 +224,6 @@ func viewTaskPreviewDialog(ts *theme.ThemeState, st *State, hub *session.Hub) {
 								})
 						} else if canOpenSes {
 							lbl := locales.TaskOpenSession()
-							if item.Status == session.WorkWaiting {
-								lbl = locales.TaskGoConfirm()
-							}
 							kit.Button(kit.ButtonPrimary, lbl).
 								Key("task-preview-open-session").
 								OnClick(func() {
@@ -250,22 +239,14 @@ func viewTaskPreviewDialog(ts *theme.ThemeState, st *State, hub *session.Hub) {
 }
 
 func viewReportPreviewLine(ts *theme.ThemeState, st *State, hub *session.Hub, slotID string, row session.TimelineRow) {
-	icon := "clipboard-check"
+	icon := "bot"
 	tone := style.Color{}
-	if row.Subagent != nil {
-		icon = "bot"
-	}
 	if row.EventLevel == "error" {
 		icon = "circle-alert"
 		tone = style.Palette.Danger
 	}
 	resolve := func() session.WorkItem {
-		var it session.WorkItem
-		if row.Subagent != nil {
-			it = session.SubagentWorkItem(hub, *row.Subagent, row.EventTitle, "", row.EventBody, row.Timestamp)
-		} else if row.Dispatch != nil {
-			it = session.DispatchWorkItem(hub, *row.Dispatch, row.EventTitle, "", row.Timestamp)
-		}
+		it := session.SubagentWorkItem(hub, *row.Subagent, row.EventTitle, "", row.EventBody, row.Timestamp)
 		if it.Summary == "" && it.Status == session.WorkDone && row.EventBody != "" {
 			it.Summary = row.EventBody
 		}

@@ -11,19 +11,18 @@ import (
 
 func TestBoardPanelTakesTheMainAreaAndGivesItBack(t *testing.T) {
 	wb, tt := newDropWorkbench(t)
-	wb.hub.Client = &dailyClient{}
+	wb.hub.Client = &promptCaptureClient{}
 	tt.Advance(time.Second)
 	for _, other := range []struct {
 		dock dockView
 		open func()
 	}{
 		{dockBrowser, wb.toggleBrowser},
-		{dockNone, func() { wb.daily.Show("") }},
 		{dockNone, wb.closeDock},
 	} {
 		wb.openDock(dockBoard)
 		tt.Advance(time.Second)
-		if wb.currentDock() != dockBoard || wb.daily.Open.Peek() || wb.browser.Open.Peek() {
+		if wb.currentDock() != dockBoard || wb.browser.Open.Peek() {
 			t.Fatalf("dock = %v, want the board alone", wb.currentDock())
 		}
 		other.open()
