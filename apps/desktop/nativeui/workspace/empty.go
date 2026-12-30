@@ -55,8 +55,6 @@ func viewGitEmptyPanel(st *State, hub *session.Hub, files []gateway.GitDiffFile)
 			Key:         "ws-git-no-match",
 			Title:       locales.EmptyGitFilterNoMatchTitle(q),
 			Description: locales.EmptyGitFilterNoMatchDesc(),
-			ClearKey:    "ws-git-clear-filter",
-			OnClear:     func() { st.GitSearchQuery.Set("") },
 		})
 	case len(files) == 0:
 		kit.EmptyState(kit.EmptyStateSpec{

@@ -25,6 +25,19 @@ const (
 	dirFailed
 )
 
+const dirFailedNodePrefix = "\x00dir-failed:"
+
+func (s *State) fileTreeChildren(dirPath string) []*FileTreeNode {
+	if s.dirStateOf(dirPath) == dirFailed {
+		return []*FileTreeNode{{Path: dirFailedNodePrefix + dirPath, Name: dirPath}}
+	}
+	return s.nodesIn(dirPath)
+}
+
+func failedDirOf(node *FileTreeNode) (string, bool) {
+	return strings.CutPrefix(node.Path, dirFailedNodePrefix)
+}
+
 func (s *State) dirStateOf(dirPath string) dirState {
 	s.mu.Lock()
 	defer s.mu.Unlock()

@@ -16,9 +16,15 @@ import (
 )
 
 func viewProviders(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
+	pui := st.UI
 	ui.Watch(shared.Revealed, func(key, _ string) { routeReveal(st, hub, key) })
 	ui.Row().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Gap(theme.Space3), s.Align(s.Stretch)).Children(func() {
-		viewProviderRail(st, hub)
+		ui.Show(func() bool {
+			st.DataRev.Get()
+			return len(st.Providers) > 0 || pui.Creating.Get()
+		}, func() {
+			viewProviderRail(st, hub)
+		})
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill)).Children(func() {
 			animate := false
 			ui.Show(func() bool {
@@ -182,12 +188,14 @@ func viewProviderRail(st *State, hub *session.Hub) {
 			st.DataRev.Get()
 			return len(st.Providers) > 0 && len(groupProviders(st.Providers, pui.Search.Get())) == 0
 		}, func() {
-			ui.Dynamic(func() {
-				kit.NoResults(kit.NoResultsSpec{
-					Key:      "provider-rail-no-match",
-					Title:    locales.ProviderNoMatch(strings.TrimSpace(pui.Search.Get())),
-					ClearKey: "provider-search-clear",
-					OnClear:  func() { pui.Search.Set("") },
+			ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
+				ui.Dynamic(func() {
+					kit.EmptyState(kit.EmptyStateSpec{
+						Key:   "provider-rail-no-match",
+						Size:  kit.EmptyRow,
+						Kind:  kit.EmptyNoResults,
+						Title: locales.ProviderNoMatch(strings.TrimSpace(pui.Search.Get())),
+					})
 				})
 			})
 		}, func() {
