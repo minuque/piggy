@@ -95,9 +95,6 @@ func TestFiguresMatchHairline(t *testing.T) {
 	for name := range builders {
 		t.Run(string(name), func(t *testing.T) {
 			f := New(name)
-			if len(f.Root.Kids) == 0 {
-				t.Skip("未移植")
-			}
 			now := 0.0
 			frames := func(n int) {
 				for range n {
@@ -146,9 +143,6 @@ func TestFiguresComeToRest(t *testing.T) {
 	for name := range builders {
 		t.Run(string(name), func(t *testing.T) {
 			f := New(name)
-			if len(f.Root.Kids) == 0 {
-				t.Skip("未移植")
-			}
 			if f.Advance(0, false) {
 				t.Fatal("没有鼠标时不该自己动，否则空状态会一直重绘")
 			}
