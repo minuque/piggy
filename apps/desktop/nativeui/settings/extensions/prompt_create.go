@@ -20,7 +20,10 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-const promptNameLimit = 64
+const (
+	promptNameLimit   = 64
+	fileNameByteLimit = 255
+)
 
 var windowsDeviceName = regexp.MustCompile(`(?i)^(con|prn|aux|nul|com\d|lpt\d)(\.|$)`)
 
@@ -30,6 +33,8 @@ func promptNameError(name string, existing []resourceRow) string {
 		return locales.PromptNameEmpty()
 	case utf8.RuneCountInString(name) > promptNameLimit:
 		return locales.PromptNameTooLong(promptNameLimit)
+	case len(name+".md") > fileNameByteLimit:
+		return locales.PromptNameTooManyBytes()
 	case strings.HasPrefix(name, ".") || strings.HasSuffix(name, ".") || windowsDeviceName.MatchString(name) ||
 		strings.IndexFunc(name, func(r rune) bool {
 			return unicode.IsSpace(r) || unicode.IsControl(r) || strings.ContainsRune(`<>:"/\|?*`, r)

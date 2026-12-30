@@ -23,6 +23,8 @@ func TestPromptNameIsCheckedBeforeCreating(t *testing.T) {
 		".env":                  locales.PromptNameInvalid(),
 		"nul":                   locales.PromptNameInvalid(),
 		strings.Repeat("长", 65): locales.PromptNameTooLong(promptNameLimit),
+		strings.Repeat("𠮷", 63): "",
+		strings.Repeat("𠮷", 64): locales.PromptNameTooManyBytes(),
 	} {
 		if got := promptNameError(name, existing); got != want {
 			t.Errorf("%q → %q, want %q", name, got, want)

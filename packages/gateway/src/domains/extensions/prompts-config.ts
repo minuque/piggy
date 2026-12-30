@@ -140,6 +140,7 @@ export function setPromptEnabled(
 }
 
 const PROMPT_NAME_LIMIT = 64
+const FILE_NAME_BYTE_LIMIT = 255
 const PROMPT_NAME_FORBIDDEN = /[\s<>:"/\\|?*\p{Cc}]/u
 const WINDOWS_DEVICE_NAME = /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i
 
@@ -147,6 +148,7 @@ export function isValidPromptName(name: string): boolean {
   return (
     name.length > 0 &&
     [...name].length <= PROMPT_NAME_LIMIT &&
+    Buffer.byteLength(`${name}.md`) <= FILE_NAME_BYTE_LIMIT &&
     !name.startsWith(".") &&
     !name.endsWith(".") &&
     !PROMPT_NAME_FORBIDDEN.test(name) &&

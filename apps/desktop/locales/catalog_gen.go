@@ -11026,6 +11026,18 @@ func (msgs Messages) PromptNameTooLong(count int) string {
 	return Catalog.Format(msgs.locale, "promptNameTooLong", map[string]any{"count": count})
 }
 
+// PromptNameTooManyBytes says "Name is too long; emoji and rare characters take more room"
+// in the language the app shows.
+func PromptNameTooManyBytes() string {
+	return Catalog.Say("promptNameTooManyBytes", nil)
+}
+
+// PromptNameTooManyBytes says "Name is too long; emoji and rare characters take more room"
+// in the language of msgs.
+func (msgs Messages) PromptNameTooManyBytes() string {
+	return Catalog.Format(msgs.locale, "promptNameTooManyBytes", nil)
+}
+
 // PromptNameInvalid says "No spaces, slashes or similar symbols, and no leading or trailing dot"
 // in the language the app shows.
 func PromptNameInvalid() string {

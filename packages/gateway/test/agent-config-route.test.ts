@@ -570,7 +570,12 @@ describe("新建提示词并发与长度", () => {
   })
 
   it("长度按字符数算", async () => {
-    expect((await create("𠮷".repeat(64))).status).toBe(200)
+    expect((await create("长".repeat(64))).status).toBe(200)
     expect((await create("长".repeat(65))).status).toBe(400)
+  })
+
+  it("文件名超过 255 字节时拒绝", async () => {
+    expect((await create("𠮷".repeat(63))).status).toBe(200)
+    expect((await create("𠮷".repeat(64))).status).toBe(400)
   })
 })

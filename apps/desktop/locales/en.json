@@ -1723,6 +1723,7 @@
       }
     }
   },
+  "promptNameTooManyBytes": "Name is too long; emoji and rare characters take more room",
   "promptNameInvalid": "No spaces, slashes or similar symbols, and no leading or trailing dot",
   "promptNameExists": "A prompt with this name already exists",
   "resourceGroupProject": "This project",

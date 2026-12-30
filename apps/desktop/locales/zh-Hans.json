@@ -958,6 +958,7 @@
       }
     }
   },
+  "promptNameTooManyBytes": "名称太长，表情和生僻字占位更多，请缩短",
   "promptNameInvalid": "名称不能带空格、斜杠等符号，也不能以点开头或结尾",
   "promptNameExists": "已经有同名提示词",
   "resourceGroupProject": "本项目",
