@@ -166,9 +166,8 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 					case st.ScopeFilterCount.Get() > 0:
 						kit.EmptyState(kit.EmptyStateSpec{
 							Key:          "sidebar-empty-filtered",
-							Size:         kit.EmptyCard,
+							Size:         kit.EmptyRow,
 							Kind:         kit.EmptyNoResults,
-							Icon:         "filter",
 							Title:        locales.EmptySidebarFiltered(),
 							LiveAnnounce: true,
 							Primary: &kit.EmptyAction{
@@ -180,23 +179,16 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 					case st.RootCountSig.Get() > 0:
 						kit.EmptyState(kit.EmptyStateSpec{
 							Key:   "sidebar-empty-done",
-							Size:  kit.EmptyCard,
+							Size:  kit.EmptyRow,
 							Kind:  kit.EmptyAllDone,
-							Icon:  "archive",
 							Title: locales.SidebarAllSettled(),
 						})
 					default:
 						kit.EmptyState(kit.EmptyStateSpec{
 							Key:   "sidebar-empty-first",
-							Size:  kit.EmptyCard,
+							Size:  kit.EmptyRow,
 							Kind:  kit.EmptyFirstUse,
-							Icon:  "message-square",
 							Title: locales.SidebarEmpty(),
-							Primary: &kit.EmptyAction{
-								Label:   locales.CreateSession(),
-								Key:     "empty-new-session",
-								OnClick: func() { hub.OpenDraftSession("") },
-							},
 						})
 					}
 				})

@@ -2,6 +2,7 @@ package sessiontree
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -106,14 +107,41 @@ func viewBody(st *State, hub *session.Hub) {
 					kit.Skeleton(kit.SkeletonList)
 				})
 			}, func() {
-				kit.NoResults(kit.NoResultsSpec{
-					Key:      "session-tree-empty",
-					Title:    locales.TreeEmpty(),
-					ClearKey: "session-tree-clear",
-					OnClear: func() {
-						st.Query.Set("")
-						st.Filter.Set(int(FilterDefault))
-					},
+				ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Padding(theme.Space2, theme.Space2)).Children(func() {
+					ui.Dynamic(func() {
+						hasQuery := strings.TrimSpace(st.Query.Get()) != ""
+						hasFilter := Filter(st.Filter.Get()) != FilterDefault
+						switch {
+						case hasFilter:
+							kit.EmptyState(kit.EmptyStateSpec{
+								Key:   "session-tree-empty",
+								Size:  kit.EmptyRow,
+								Kind:  kit.EmptyNoResults,
+								Title: locales.TreeEmpty(),
+								Primary: &kit.EmptyAction{
+									Label: locales.EmptyClearFilters(),
+									Key:   "session-tree-clear",
+									OnClick: func() {
+										st.Query.Set("")
+										st.Filter.Set(int(FilterDefault))
+									},
+								},
+							})
+						case hasQuery:
+							kit.NoResults(kit.NoResultsSpec{
+								Key:     "session-tree-empty",
+								Title:   locales.TreeEmpty(),
+								Compact: true,
+							})
+						default:
+							kit.EmptyState(kit.EmptyStateSpec{
+								Key:   "session-tree-empty",
+								Size:  kit.EmptyRow,
+								Kind:  kit.EmptyFirstUse,
+								Title: locales.TreeEmpty(),
+							})
+						}
+					})
 				})
 			})
 		}, func() {

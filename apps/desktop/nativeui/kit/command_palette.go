@@ -167,23 +167,17 @@ func viewPalette(s *PaletteState, opts PaletteOptions, items func() []PaletteIte
 			ui.Box().Style(
 				style.Width(style.Fill),
 				style.Height(paletteListHeight),
+				style.Padding(theme.Space1),
 			).Children(func() {
 				ui.Dynamic(func() {
-					q := s.Query.Get()
-					if q == "" {
+					if s.Query.Get() == "" {
 						EmptyState(EmptyStateSpec{Size: EmptyMenu, Kind: EmptyAllDone, Title: opts.Empty()})
 						return
 					}
-					desc := ""
-					if opts.EmptyDesc != nil {
-						desc = opts.EmptyDesc()
-					}
 					NoResults(NoResultsSpec{
-						Key:         "palette-no-results",
-						Title:       opts.Empty(),
-						Description: desc,
-						ClearKey:    "palette-clear-search",
-						OnClear:     func() { s.Query.Set("") },
+						Key:     "palette-no-results",
+						Title:   opts.Empty(),
+						Compact: true,
 					})
 				})
 			})

@@ -55,13 +55,6 @@ type EmptyStateSpec struct {
 	LiveAnnounce bool
 }
 
-func emptyToneColor(kind EmptyKind) s.Color {
-	if kind == EmptyFailed {
-		return s.Palette.Danger
-	}
-	return s.Palette.TextMuted
-}
-
 func emptyMotionAttrs(c *ui.Context) []s.Attr {
 	if c.Preferences().ReduceMotion {
 		return []s.Attr{
@@ -248,40 +241,7 @@ func viewEmptyErrorDetail(label, detail string) {
 }
 
 func viewEmptyCard(c *ui.Context, spec EmptyStateSpec) {
-	attrs := []s.Attr{
-		s.Width(s.Fill),
-		s.Padding(theme.Space2, theme.Space3),
-		s.Gap(theme.Space2),
-		s.Align(s.Center),
-		s.Radius(theme.RadiusLG),
-		s.Background(theme.SurfaceCard),
-		s.BorderWidth(1),
-		s.BorderColor(theme.BorderSubtle),
-	}
-	attrs = append(attrs, emptyMotionAttrs(c)...)
-	row := ui.Row().Style(attrs...)
-	if spec.Key != "" {
-		row.Key(spec.Key)
-	}
-	row.Children(func() {
-		if spec.Icon != "" {
-			theme.DuotoneIconTile(spec.Icon, emptyToneColor(spec.Kind))
-		}
-		titleEl := ui.Text(spec.Title).Style(
-			theme.Text(theme.TextMD),
-			s.FontWeight(theme.WeightMedium),
-			s.TextColor(s.Palette.Text),
-			s.Grow(1),
-			s.MinWidth(0),
-			s.MaxLines(2),
-		)
-		if spec.Kind == EmptyNoResults || spec.LiveAnnounce {
-			titleEl.Role(ui.RoleStatus)
-		}
-		if spec.Kind != EmptyAllDone && spec.Primary != nil {
-			renderMiniAction(*spec.Primary)
-		}
-	})
+	viewEmptyRow(c, spec)
 }
 
 func viewEmptyRow(c *ui.Context, spec EmptyStateSpec) {

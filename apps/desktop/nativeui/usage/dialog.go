@@ -105,10 +105,20 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, onSelectSession fun
 					kind := kit.EmptyFirstUse
 					title := locales.UsageEmptyTitle()
 					desc := locales.UsageEmptyDesc()
+					var primary *kit.EmptyAction
 					if k.mode == "empty-filtered" {
 						kind = kit.EmptyNoResults
 						title = locales.UsageNoData()
 						desc = ""
+						primary = &kit.EmptyAction{
+							Label: locales.EmptyClearFilters(),
+							Key:   "usage-clear-filters",
+							OnClick: func() {
+								st.Range.Set("30d")
+								st.Project.Set("")
+								st.Provider.Set("")
+							},
+						}
 					}
 					kit.EmptyState(kit.EmptyStateSpec{
 						Key:         "usage-empty",
@@ -117,6 +127,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, onSelectSession fun
 						Figure:      hairline.Plot,
 						Title:       title,
 						Description: desc,
+						Primary:     primary,
 					})
 				default:
 					if st.Data.Peek() != nil {
