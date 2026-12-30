@@ -453,7 +453,7 @@ func saveModelParams(st *State, hub *session.Hub, reasoning bool) {
 		st.Toast("settings-model-params", "error", problem, "")
 		return
 	}
-	level := d.startSave()
+	d.startSave()
 	st.UI.bumpParams()
 	pid, mid := d.ProviderID, d.ModelID
 	go func() {
@@ -462,7 +462,7 @@ func saveModelParams(st *State, hub *session.Hub, reasoning bool) {
 		path := fmt.Sprintf("/api/v1/platform/providers/%s/models/%s/params", url.PathEscape(pid), url.PathEscape(mid))
 		err := hub.Client.DoJSON(ctx, http.MethodPut, path, patch, nil)
 		hub.RunUI(func() {
-			d.finishSave(level, err)
+			d.finishSave(err)
 			st.UI.bumpParams()
 			if err != nil {
 				st.Toast("settings-model-params", "error", locales.ProviderParamsSaveFailed(mid, err.Error()), "")
@@ -474,10 +474,10 @@ func saveModelParams(st *State, hub *session.Hub, reasoning bool) {
 	}()
 }
 
-func (d *ModelParamsDraft) finishSave(level string, err error) {
+func (d *ModelParamsDraft) finishSave(err error) {
 	d.Saving = false
 	if err == nil {
-		d.Baseline, d.savedThinking = d.sent, level
+		d.saved = d.sent
 	}
 }
 

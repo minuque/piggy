@@ -124,6 +124,10 @@ type CustomProviderDraft struct {
 	Probe          *probeOutcome
 }
 
+type paramValues struct {
+	thinking, maxTokens, contextWindow, reserve, keepRecent, sampling string
+}
+
 type ModelParamsDraft struct {
 	ProviderID    string
 	ModelID       string
@@ -133,9 +137,8 @@ type ModelParamsDraft struct {
 	ReserveTokens *ui.Signal[string]
 	KeepRecent    *ui.Signal[string]
 	Sampling      []*KVRow
-	Baseline      string
-	sent          string
-	savedThinking string
+	saved         paramValues
+	sent          paramValues
 	Saving        bool
 }
 

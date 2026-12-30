@@ -1,6 +1,7 @@
 package providers
 
 import (
+	"encoding/json"
 	"errors"
 	"strings"
 	"testing"
@@ -44,12 +45,13 @@ func TestLeavingCleanParamsIsImmediate(t *testing.T) {
 func TestParamsSaveMovesBaselineOnlyOnSuccess(t *testing.T) {
 	d := newModelParamsDraft("p", testModel())
 	d.ThinkingLevel.Set("high")
-	level := d.startSave()
-	d.finishSave(level, errors.New("boom"))
+	d.startSave()
+	d.finishSave(errors.New("boom"))
 	if !d.dirty() {
 		t.Fatal("failed save must keep the draft dirty")
 	}
-	d.finishSave(d.startSave(), nil)
+	d.startSave()
+	d.finishSave(nil)
 	if d.dirty() {
 		t.Fatal("saved draft should be clean")
 	}
@@ -233,6 +235,29 @@ func TestUnsetThinkingIsNotSubmittedUntilPicked(t *testing.T) {
 	d.ThinkingLevel.Set("off")
 	if patch, _ = buildModelParamsPatch(d, true); patch["thinkingLevel"] != "off" {
 		t.Fatalf("patch = %v", patch)
+	}
+}
+
+func TestSavingParamsSubmitsOnlyWhatChanged(t *testing.T) {
+	d := newModelParamsDraft("p", testModel())
+	submitted := func() string {
+		t.Helper()
+		patch, problem := buildModelParamsPatch(d, true)
+		if problem != "" {
+			t.Fatal(problem)
+		}
+		raw, _ := json.Marshal(patch)
+		return string(raw)
+	}
+	d.ReserveTokens.Set("9000")
+	if got := submitted(); got != `{"compactionReserveTokens":9000}` {
+		t.Fatalf("没动过的参数会被存成自定义，供应商调高上限后跟不上：%s", got)
+	}
+	d.startSave()
+	d.finishSave(nil)
+	d.MaxTokens.Set("")
+	if got := submitted(); got != `{"maxTokens":null}` {
+		t.Fatalf("清空应恢复默认，且不重发已保存的项：%s", got)
 	}
 }
 

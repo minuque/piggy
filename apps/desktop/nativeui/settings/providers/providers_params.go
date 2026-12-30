@@ -68,9 +68,8 @@ func newModelParamsDraft(providerID string, m gateway.ProviderModelItem) *ModelP
 		ReserveTokens: ui.NewSignal(res),
 		KeepRecent:    ui.NewSignal(keep),
 		Sampling:      sampling,
-		savedThinking: tl,
 	}
-	d.Baseline = d.snapshot(peek)
+	d.saved = d.values(peek)
 	return d
 }
 
@@ -78,33 +77,38 @@ func peek(sig *ui.Signal[string]) string { return sig.Peek() }
 
 func track(sig *ui.Signal[string]) string { return sig.Get() }
 
-func (d *ModelParamsDraft) snapshot(read func(*ui.Signal[string]) string) string {
-	values := []string{read(d.ThinkingLevel), read(d.MaxTokens), read(d.ContextWindow), read(d.ReserveTokens), read(d.KeepRecent)}
+func (d *ModelParamsDraft) values(read func(*ui.Signal[string]) string) paramValues {
+	var rows [][2]string
 	for _, row := range d.Sampling {
-		k, v := read(row.Key), read(row.Value)
-		if k != "" || v != "" {
-			values = append(values, k, v)
+		if k, v := read(row.Key), read(row.Value); k != "" || v != "" {
+			rows = append(rows, [2]string{k, v})
 		}
 	}
-	raw, _ := json.Marshal(values)
-	return string(raw)
+	sampling, _ := json.Marshal(rows)
+	return paramValues{
+		thinking:      read(d.ThinkingLevel),
+		maxTokens:     read(d.MaxTokens),
+		contextWindow: read(d.ContextWindow),
+		reserve:       read(d.ReserveTokens),
+		keepRecent:    read(d.KeepRecent),
+		sampling:      string(sampling),
+	}
 }
 
 func (d *ModelParamsDraft) changed(read func(*ui.Signal[string]) string) bool {
-	clean := d.Baseline
+	clean := d.saved
 	if d.Saving {
 		clean = d.sent
 	}
-	return d.snapshot(read) != clean
+	return d.values(read) != clean
 }
 
 func (d *ModelParamsDraft) dirty() bool {
 	return d.changed(peek)
 }
 
-func (d *ModelParamsDraft) startSave() string {
-	d.Saving, d.sent = true, d.snapshot(peek)
-	return d.ThinkingLevel.Peek()
+func (d *ModelParamsDraft) startSave() {
+	d.Saving, d.sent = true, d.values(peek)
 }
 
 func (p *UIState) closeParams() {
@@ -278,21 +282,31 @@ func viewSamplingParams(ts *theme.ThemeState, pui *UIState, d *ModelParamsDraft,
 }
 
 func buildModelParamsPatch(d *ModelParamsDraft, reasoning bool) (map[string]any, string) {
-	mt, ok1 := parseOptionalRangeInt(d.MaxTokens.Peek(), 1, 1_000_000)
-	cw, ok2 := parseOptionalRangeInt(d.ContextWindow.Peek(), 1_000, 10_000_000)
-	res, ok3 := parseOptionalRangeInt(d.ReserveTokens.Peek(), 0, 10_000_000)
-	keep, ok4 := parseOptionalRangeInt(d.KeepRecent.Peek(), 0, 10_000_000)
-	if !ok1 || !ok2 || !ok3 || !ok4 {
-		return nil, locales.ProviderInvalidNumbers()
+	now := d.values(peek)
+	patch := map[string]any{}
+	for _, f := range []struct {
+		field, text, saved string
+		lowest, highest    int
+	}{
+		{"maxTokens", now.maxTokens, d.saved.maxTokens, 1, 1_000_000},
+		{"contextWindow", now.contextWindow, d.saved.contextWindow, 1_000, 10_000_000},
+		{"compactionReserveTokens", now.reserve, d.saved.reserve, 0, 10_000_000},
+		{"compactionKeepRecentTokens", now.keepRecent, d.saved.keepRecent, 0, 10_000_000},
+	} {
+		if f.text == f.saved {
+			continue
+		}
+		v, ok := parseOptionalRangeInt(f.text, f.lowest, f.highest)
+		if !ok {
+			return nil, locales.ProviderInvalidNumbers()
+		}
+		patch[f.field] = v
 	}
-	patch := map[string]any{
-		"maxTokens":                  mt,
-		"contextWindow":              cw,
-		"compactionReserveTokens":    res,
-		"compactionKeepRecentTokens": keep,
+	if reasoning && now.thinking != "" && now.thinking != d.saved.thinking {
+		patch["thinkingLevel"] = now.thinking
 	}
-	if tl := d.ThinkingLevel.Peek(); reasoning && tl != "" && tl != d.savedThinking {
-		patch["thinkingLevel"] = tl
+	if now.sampling == d.saved.sampling {
+		return patch, ""
 	}
 	sampling := make(map[string]any)
 	for _, row := range d.Sampling {
