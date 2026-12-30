@@ -20,8 +20,11 @@ import (
 func tokenInput(ts *theme.ThemeState, label string, sig *ui.Signal[string], placeholder, key string) {
 	ui.Column().Style(s.Grow(1), s.Width(0), s.MinWidth(0), s.Gap(theme.Space2)).Children(func() {
 		ui.Text(label).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
-		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-			kit.TextInput(sig).Placeholder(placeholder).Key(key).Label(label).Style(s.Grow(1), s.MinWidth(0), s.Font(ts.MonoFont), theme.Text(theme.TextMD))
+		ui.Row().Style(
+			s.Width(s.Fill), s.Height(theme.ControlLG), s.Padding(0, theme.Space3, 0, 0), s.Gap(theme.Space2), s.Align(s.Center),
+			s.Radius(theme.RadiusMD), s.BorderWidth(1), theme.Field(), s.FocusWithin(s.BorderColor(s.Palette.Accent)),
+		).Children(func() {
+			ui.TextInputBase(sig).Placeholder(placeholder).Key(key).Label(label).Style(s.Grow(1), s.MinWidth(0), s.Padding(0, theme.Space3), s.Font(ts.MonoFont), theme.Text(theme.TextMD))
 			ui.Text(locales.ProviderTokensUnit()).Style(s.Font(ts.MonoFont), theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
 		})
 	})
@@ -146,7 +149,7 @@ func viewModelParamsPage(ts *theme.ThemeState, st *State, hub *session.Hub, prov
 				s.Gap(theme.Space1), s.Align(s.Center), s.Padding(theme.SpaceHalf, theme.Space1), s.Radius(theme.RadiusSM), s.Cursor(s.CursorPointer), s.Hover(s.Background(theme.HoverBg)),
 			).OnClick(func() { pui.leaveParams(nil) })
 			back.Children(func() {
-				theme.StaticIcon("arrow-left", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
+				theme.StaticIcon("chevron-left", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
 				ui.Text(prov.Name).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted))
 			})
 			ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space3), s.Align(s.Center)).Children(func() {

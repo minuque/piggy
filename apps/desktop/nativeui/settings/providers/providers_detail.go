@@ -201,18 +201,18 @@ func viewProviderConnection(ts *theme.ThemeState, st *State, hub *session.Hub, a
 				s.Overflow(s.Clip),
 			).Children(func() {
 				if prov.Kind == "custom" {
-					kvRow(locales.ProviderBaseUrl(), prov.BaseURL, ts.MonoFont(), func() { viewProviderActions(st, hub, prov) })
+					shared.Revealable(kvRow(locales.ProviderBaseUrl(), prov.BaseURL, ts.MonoFont(), func() { viewProviderActions(st, hub, prov) }), rowBaseURL)
 					if prov.API != "" {
 						ui.Divider()
 						kvRow(locales.ProviderApiType(), prov.API, ts.MonoFont(), nil)
 					}
 					return
 				}
-				ui.Row().Style(s.Width(s.Fill), s.MinHeight(50), s.Padding(theme.Space2, theme.Space3, theme.Space2, theme.Space4), s.Gap(theme.Space2), s.Align(s.Center), s.Wrap(true)).Children(func() {
+				keyRow := ui.Row().Style(s.Width(s.Fill), s.MinHeight(50), s.Padding(theme.Space2, theme.Space3, theme.Space2, theme.Space4), s.Gap(theme.Space2), s.Align(s.Center), s.Wrap(true)).Children(func() {
 					switch {
 					case showEnvKey:
 						ui.Text(locales.ProviderApiKey()).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted), s.MinWidth(76), s.NoShrink(true))
-						ui.Row().Style(s.Grow(1), s.MinWidth(280), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
+						ui.Row().Style(s.Grow(1), s.MinWidth(240), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 							ui.Text(locales.ProviderUsingEnv()).Style(theme.Text(theme.TextMD), s.NoShrink(true))
 							if prov.Status.Label != "" {
 								kit.CutTip(ui.Text(prov.Status.Label).Style(s.Font(ts.MonoFont), theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.MinWidth(0), s.SingleLine(true)))
@@ -274,6 +274,9 @@ func viewProviderConnection(ts *theme.ThemeState, st *State, hub *session.Hub, a
 					}
 					viewProviderActions(st, hub, prov)
 				})
+				if showEnvKey || showStoredKey || showKeyInput {
+					shared.Revealable(keyRow, rowAPIKey)
+				}
 				saveKey := func() bool { return showKeyInput && strings.TrimSpace(pui.APIKeyDraft.Get()) != "" }
 				ui.Show(func() bool { return editing || showSignIn || saveKey() }, func() {
 					ui.Row().Style(s.Width(s.Fill), s.Padding(0, theme.Space3, theme.Space3, theme.Space4), s.Gap(theme.Space2), s.Justify(s.End)).Children(func() {
@@ -318,8 +321,8 @@ func viewGetKeyLink(act Actions, providerID, page string) {
 	})
 }
 
-func kvRow(label, value, monoFont string, trailing func()) {
-	ui.Row().Style(s.Width(s.Fill), s.MinHeight(46), s.Padding(theme.Space2, theme.Space3, theme.Space2, theme.Space4), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
+func kvRow(label, value, monoFont string, trailing func()) ui.Element {
+	row := ui.Row().Style(s.Width(s.Fill), s.MinHeight(46), s.Padding(theme.Space2, theme.Space3, theme.Space2, theme.Space4), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 		ui.Text(label).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted), s.MinWidth(76), s.NoShrink(true))
 		val := value
 		if val == "" {
@@ -330,6 +333,7 @@ func kvRow(label, value, monoFont string, trailing func()) {
 			trailing()
 		}
 	})
+	return row
 }
 
 func viewProviderLoginPanel(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, login *ProviderLoginState) {

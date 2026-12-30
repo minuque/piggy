@@ -22,7 +22,7 @@ func Module(host *shared.Host, st *State) shared.TabModule {
 		Layout:  shared.PaneSplit,
 		PaneKey: "settings-providers-pane",
 		HeaderTitle: func(ts *theme.ThemeState, hub *session.Hub, act shared.Actions) bool {
-			if !st.UI.Creating.Get() {
+			if !st.UI.Creating.Get() || st.UI.DefaultInHeader.Get() {
 				return false
 			}
 			ui.Text(locales.ProviderAdd()).Style(theme.Text(theme.TextXL), s.FontWeight(theme.WeightSemibold))
@@ -30,7 +30,9 @@ func Module(host *shared.Host, st *State) shared.TabModule {
 		},
 		HeaderSuffix: func(ts *theme.ThemeState, hub *session.Hub, act shared.Actions) {
 			ui.Text(locales.ProviderDefault()).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted), s.Padding(0, theme.Space2, 0, theme.Space4), s.NoShrink(true))
-			viewDefaultModelPicker(st, hub, act)
+			picker := ui.Row().Style(s.Radius(theme.RadiusSM), s.NoShrink(true))
+			picker.Children(func() { viewDefaultModelPicker(st, hub, act) })
+			shared.Revealable(picker, rowDefaultModel)
 		},
 		Entries: providerEntries,
 		Load: func(hub *session.Hub, scope string, quiet bool) {
@@ -69,8 +71,8 @@ func Module(host *shared.Host, st *State) shared.TabModule {
 
 func providerEntries() []shared.SettingEntry {
 	return []shared.SettingEntry{
-		{RowKey: "models-default", Title: locales.DefaultModelTitle, Keywords: []string{"default model", "默认模型", "thinking", "思考强度"}},
-		{RowKey: "models-api-key", Title: locales.ProviderApiKey, Keywords: []string{"api key", "密钥", "token", "登录", "sign in", "Anthropic", "OpenAI", "Google", "OpenRouter", "DeepSeek", "Kimi", "MiniMax", "Groq", "Mistral"}},
-		{RowKey: "models-base-url", Title: locales.ProviderBaseUrl, Keywords: []string{"base url", "endpoint", "接口地址", "代理", "proxy", "中转"}},
+		{RowKey: rowDefaultModel, Title: locales.DefaultModelTitle, Keywords: []string{"default model", "默认模型", "thinking", "思考强度"}},
+		{RowKey: rowAPIKey, Title: locales.ProviderApiKey, Keywords: []string{"api key", "密钥", "token", "登录", "sign in", "Anthropic", "OpenAI", "Google", "OpenRouter", "DeepSeek", "Kimi", "MiniMax", "Groq", "Mistral"}},
+		{RowKey: rowBaseURL, Title: locales.ProviderBaseUrl, Keywords: []string{"base url", "endpoint", "接口地址", "代理", "proxy", "中转"}},
 	}
 }

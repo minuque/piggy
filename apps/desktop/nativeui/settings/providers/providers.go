@@ -17,6 +17,7 @@ import (
 
 func viewProviders(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	pui := st.UI
+	ui.Watch(shared.Revealed, func(key, _ string) { routeReveal(st, hub, key) })
 	ui.Row().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Gap(theme.Space3), s.Align(s.Stretch)).Children(func() {
 		viewProviderRail(st, hub)
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill)).Children(func() {
@@ -140,6 +141,7 @@ func viewDefaultModelPicker(st *State, hub *session.Hub, act Actions) {
 		},
 		TitleSize:   theme.TextMD,
 		TitleWeight: theme.WeightMedium,
+		Chevron:     true,
 	})
 }
 
@@ -234,16 +236,8 @@ func viewProviderRailRow(st *State, hub *session.Hub, prov gateway.ProviderItem)
 		if pui.SelectedID.Peek() == prov.ID && !pui.Creating.Peek() && pui.EditingID.Peek() == "" && pui.ParamsModelID.Peek() == "" {
 			return
 		}
-		pui.leaveParams(func() {
-			resetProviderLogin(st, hub)
-			pui.Creating.Set(false)
-			pui.EditingID.Set("")
-			pui.EditingKey.Set(false)
-			pui.APIKeyDraft.Set("")
-			pui.ModelSearch.Set("")
-			pui.ModelFilter.Set(0)
-			pui.SelectedID.Set(prov.ID)
-		})
+		shared.ClearReveal()
+		pui.leaveParams(func() { selectProvider(st, hub, prov.ID) })
 	})
 	btn.Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
@@ -286,14 +280,29 @@ func viewProviderRailRow(st *State, hub *session.Hub, prov gateway.ProviderItem)
 	})
 }
 
-func startCreating(st *State, hub *session.Hub) {
+func selectProvider(st *State, hub *session.Hub, id string) {
 	pui := st.UI
-	pui.leaveParams(func() {
-		resetProviderLogin(st, hub)
-		pui.EditingID.Set("")
-		pui.CustomDraft = newCustomDraft(nil)
-		pui.Creating.Set(true)
-	})
+	resetProviderLogin(st, hub)
+	pui.Creating.Set(false)
+	pui.EditingID.Set("")
+	pui.EditingKey.Set(false)
+	pui.APIKeyDraft.Set("")
+	pui.ModelSearch.Set("")
+	pui.ModelFilter.Set(0)
+	pui.SelectedID.Set(id)
+}
+
+func openCreateForm(st *State, hub *session.Hub) {
+	pui := st.UI
+	resetProviderLogin(st, hub)
+	pui.EditingID.Set("")
+	pui.CustomDraft = newCustomDraft(nil)
+	pui.DefaultInHeader.Set(false)
+	pui.Creating.Set(true)
+}
+
+func startCreating(st *State, hub *session.Hub) {
+	st.UI.leaveParams(func() { openCreateForm(st, hub) })
 }
 
 func ViewConfirms(st *State, hub *session.Hub) {

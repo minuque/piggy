@@ -63,14 +63,18 @@ func viewCustomProviderForm(ts *theme.ThemeState, st *State, hub *session.Hub) {
 					shared.LabeledInput(locales.ProviderDisplayName(), d.Name, locales.ProviderDisplayNameOptional(), "cp-name", false, false)
 				})
 				ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space3)).Children(func() {
-					shared.LabeledInput(locales.ProviderBaseUrl()+" *", d.BaseURL, "https://api.example.com/v1", "cp-baseurl", false, false)
+					revealableField(rowBaseURL, func() {
+						shared.LabeledInput(locales.ProviderBaseUrl()+" *", d.BaseURL, "https://api.example.com/v1", "cp-baseurl", false, false)
+					})
 					ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space1)).Children(func() {
 						ui.Text(locales.ProviderApiType()+" *").Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
 						kit.Select(d.API, knownModelAPIs).Key("cp-api").Label(locales.ProviderApiType()).Style(s.Width(s.Fill))
 					})
 				})
 				ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space3), s.Align(s.End)).Children(func() {
-					shared.LabeledInput(locales.ProviderApiKey(), d.APIKey, keyPlaceholder, "cp-apikey", true, false)
+					revealableField(rowAPIKey, func() {
+						shared.LabeledInput(locales.ProviderApiKey(), d.APIKey, keyPlaceholder, "cp-apikey", true, false)
+					})
 					ui.Row().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
 						ui.Dynamic(func() {
 							pui.CustomRev.Get()
@@ -145,6 +149,12 @@ func viewCustomProviderForm(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			})
 		})
 	})
+}
+
+func revealableField(rowKey string, field func()) {
+	box := ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Radius(theme.RadiusSM))
+	box.Children(field)
+	shared.Revealable(box, rowKey)
 }
 
 func viewCustomProviderAdvanced(st *State, d *CustomProviderDraft) {

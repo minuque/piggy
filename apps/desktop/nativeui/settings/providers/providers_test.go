@@ -6,6 +6,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 )
 
 func testModel() gateway.ProviderModelItem {
@@ -105,5 +106,54 @@ func TestSaveNeedsAtLeastOneModel(t *testing.T) {
 	_, payload, _ := buildCustomProviderPayload(d)
 	if models := payload["models"].([]map[string]any); len(models) != 0 {
 		t.Fatalf("switched-off model saved: %v", models)
+	}
+}
+
+func revealState() *State {
+	st := NewState()
+	st.Providers = []gateway.ProviderItem{
+		{ID: "cloud", Kind: "builtin", Capabilities: gateway.ProviderCapabilitiesView{APIKey: true}},
+		{ID: "local", Kind: "custom"},
+	}
+	st.UI.SelectedID.Set("cloud")
+	return st
+}
+
+func TestSearchHitSwitchesToAProviderThatHasTheRow(t *testing.T) {
+	st := revealState()
+	routeReveal(st, &session.Hub{}, rowBaseURL)
+	if st.UI.SelectedID.Peek() != "local" {
+		t.Fatalf("base url: selected %q", st.UI.SelectedID.Peek())
+	}
+	routeReveal(st, &session.Hub{}, rowAPIKey)
+	if st.UI.SelectedID.Peek() != "cloud" {
+		t.Fatalf("api key: selected %q", st.UI.SelectedID.Peek())
+	}
+}
+
+func TestSearchHitOpensTheFormWhenNoProviderHasTheRow(t *testing.T) {
+	st := revealState()
+	st.Providers = st.Providers[:1]
+	routeReveal(st, &session.Hub{}, rowBaseURL)
+	if !st.UI.Creating.Peek() {
+		t.Fatal("base url has nowhere to show")
+	}
+	draft := st.UI.CustomDraft
+	draft.ID.Set("typed")
+	routeReveal(st, &session.Hub{}, rowAPIKey)
+	routeReveal(st, &session.Hub{}, rowDefaultModel)
+	if st.UI.CustomDraft != draft || draft.ID.Peek() != "typed" || !st.UI.DefaultInHeader.Peek() {
+		t.Fatal("search hits must keep the unsaved form and show the default picker")
+	}
+}
+
+func TestSearchHitAsksBeforeDroppingDirtyParams(t *testing.T) {
+	st := revealState()
+	st.UI.ParamsModelID.Set("m1")
+	st.UI.ParamsDraft = newModelParamsDraft("cloud", testModel())
+	st.UI.ParamsDraft.MaxTokens.Set("1")
+	routeReveal(st, &session.Hub{}, rowBaseURL)
+	if !st.UI.DiscardConfirm.Peek() || st.UI.ParamsDraft == nil || st.UI.SelectedID.Peek() != "cloud" {
+		t.Fatal("dirty params dropped without asking")
 	}
 }

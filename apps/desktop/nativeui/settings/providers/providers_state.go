@@ -148,6 +148,7 @@ type UIState struct {
 	APIKeyDraft      *ui.Signal[string]
 	ParamsModelID    *ui.Signal[string]
 	DiscardConfirm   *ui.Signal[bool]
+	DefaultInHeader  *ui.Signal[bool]
 	pendingLeave     func()
 	LogoutConfirm    *ui.Signal[bool]
 	DeleteConfirm    *ui.Signal[bool]
@@ -177,6 +178,7 @@ func newUIState() *UIState {
 		APIKeyDraft:     ui.NewSignal(""),
 		ParamsModelID:   ui.NewSignal(""),
 		DiscardConfirm:  ui.NewSignal(false),
+		DefaultInHeader: ui.NewSignal(false),
 		LogoutConfirm:   ui.NewSignal(false),
 		DeleteConfirm:   ui.NewSignal(false),
 		LoginRev:        ui.NewSignal(uint64(0)),

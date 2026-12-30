@@ -197,6 +197,9 @@ func (c *labClient) providerRoute(method, route string, body any, out any) (bool
 	case method == http.MethodPost && route == providersRoute+"/refresh":
 		return true, roundTrip(payload, out)
 	case method == http.MethodPost && route == providersRoute+"/probe-models":
+		if raw, _ := json.Marshal(body); strings.Contains(string(raw), "fail") {
+			return true, roundTrip(gateway.ProviderProbePayload{Reason: "auth", Status: 401}, out)
+		}
 		return true, roundTrip(gateway.ProviderProbePayload{OK: true, Models: []string{"model-embed", "model-large", "model-small"}}, out)
 	case method == http.MethodPost && route == providersRoute+"/test":
 		return true, roundTrip(gateway.ProviderTestPayload{OK: true, LatencyMs: 146}, out)
