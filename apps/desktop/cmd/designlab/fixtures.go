@@ -634,6 +634,10 @@ func archivedSessions() ([]*labSession, map[string]int64) {
 			}
 			s := &labSession{meta: meta(id, titles[(i*5+p*3)%len(titles)], cwd, 60+days*24*60), bytes: int64(120+(i*37+p*11)%19*410) * 1024}
 			s.meta.Ephemeral = project.cwd == ""
+			s.history = []gateway.TranscriptItem{
+				userAt(id+"-u1", s.meta.CreatedAt, s.meta.SessionName),
+				assistantAt(id+"-a1", s.meta.CreatedAt+1000, text("定位到原因了：\n\n- 状态更新后没有通知列表\n- 补上订阅后回归通过\n\n改动在 `sidebar.go`。")),
+			}
 			if project.cwd == "" && i < 2 {
 				s.folderFiles = i + 2
 			}

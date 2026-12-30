@@ -4858,6 +4858,66 @@ func (msgs Messages) AgeYears(count int) string {
 	return Catalog.Format(msgs.locale, "ageYears", map[string]any{"count": count})
 }
 
+// ArchiveAgeMinutes says "{count}m ago"
+// in the language the app shows.
+func ArchiveAgeMinutes(count int) string {
+	return Catalog.Say("archiveAgeMinutes", map[string]any{"count": count})
+}
+
+// ArchiveAgeMinutes says "{count}m ago"
+// in the language of msgs.
+func (msgs Messages) ArchiveAgeMinutes(count int) string {
+	return Catalog.Format(msgs.locale, "archiveAgeMinutes", map[string]any{"count": count})
+}
+
+// ArchiveAgeHours says "{count}h ago"
+// in the language the app shows.
+func ArchiveAgeHours(count int) string {
+	return Catalog.Say("archiveAgeHours", map[string]any{"count": count})
+}
+
+// ArchiveAgeHours says "{count}h ago"
+// in the language of msgs.
+func (msgs Messages) ArchiveAgeHours(count int) string {
+	return Catalog.Format(msgs.locale, "archiveAgeHours", map[string]any{"count": count})
+}
+
+// ArchiveAgeDays says "{count}d ago"
+// in the language the app shows.
+func ArchiveAgeDays(count int) string {
+	return Catalog.Say("archiveAgeDays", map[string]any{"count": count})
+}
+
+// ArchiveAgeDays says "{count}d ago"
+// in the language of msgs.
+func (msgs Messages) ArchiveAgeDays(count int) string {
+	return Catalog.Format(msgs.locale, "archiveAgeDays", map[string]any{"count": count})
+}
+
+// ArchiveAgeWeeks says "{count}w ago"
+// in the language the app shows.
+func ArchiveAgeWeeks(count int) string {
+	return Catalog.Say("archiveAgeWeeks", map[string]any{"count": count})
+}
+
+// ArchiveAgeWeeks says "{count}w ago"
+// in the language of msgs.
+func (msgs Messages) ArchiveAgeWeeks(count int) string {
+	return Catalog.Format(msgs.locale, "archiveAgeWeeks", map[string]any{"count": count})
+}
+
+// ArchiveAgeYears says "{count}y ago"
+// in the language the app shows.
+func ArchiveAgeYears(count int) string {
+	return Catalog.Say("archiveAgeYears", map[string]any{"count": count})
+}
+
+// ArchiveAgeYears says "{count}y ago"
+// in the language of msgs.
+func (msgs Messages) ArchiveAgeYears(count int) string {
+	return Catalog.Format(msgs.locale, "archiveAgeYears", map[string]any{"count": count})
+}
+
 // SidebarPin says "Pin"
 // in the language the app shows.
 func SidebarPin() string {
@@ -9706,13 +9766,13 @@ func (msgs Messages) SettingsWrote(file string) string {
 	return Catalog.Format(msgs.locale, "settingsWrote", map[string]any{"file": file})
 }
 
-// McpProbeAll says "Probe all connections"
+// McpProbeAll says "Reconnect all"
 // in the language the app shows.
 func McpProbeAll() string {
 	return Catalog.Say("mcpProbeAll", nil)
 }
 
-// McpProbeAll says "Probe all connections"
+// McpProbeAll says "Reconnect all"
 // in the language of msgs.
 func (msgs Messages) McpProbeAll() string {
 	return Catalog.Format(msgs.locale, "mcpProbeAll", nil)
@@ -11648,6 +11708,90 @@ func ArchiveNoMatch() string {
 // in the language of msgs.
 func (msgs Messages) ArchiveNoMatch() string {
 	return Catalog.Format(msgs.locale, "archiveNoMatch", nil)
+}
+
+// ArchiveColumnSession says "Session"
+// in the language the app shows.
+func ArchiveColumnSession() string {
+	return Catalog.Say("archiveColumnSession", nil)
+}
+
+// ArchiveColumnSession says "Session"
+// in the language of msgs.
+func (msgs Messages) ArchiveColumnSession() string {
+	return Catalog.Format(msgs.locale, "archiveColumnSession", nil)
+}
+
+// ArchiveColumnProject says "Project"
+// in the language the app shows.
+func ArchiveColumnProject() string {
+	return Catalog.Say("archiveColumnProject", nil)
+}
+
+// ArchiveColumnProject says "Project"
+// in the language of msgs.
+func (msgs Messages) ArchiveColumnProject() string {
+	return Catalog.Format(msgs.locale, "archiveColumnProject", nil)
+}
+
+// ArchiveColumnArchived says "Archived"
+// in the language the app shows.
+func ArchiveColumnArchived() string {
+	return Catalog.Say("archiveColumnArchived", nil)
+}
+
+// ArchiveColumnArchived says "Archived"
+// in the language of msgs.
+func (msgs Messages) ArchiveColumnArchived() string {
+	return Catalog.Format(msgs.locale, "archiveColumnArchived", nil)
+}
+
+// ArchiveColumnSize says "Size"
+// in the language the app shows.
+func ArchiveColumnSize() string {
+	return Catalog.Say("archiveColumnSize", nil)
+}
+
+// ArchiveColumnSize says "Size"
+// in the language of msgs.
+func (msgs Messages) ArchiveColumnSize() string {
+	return Catalog.Format(msgs.locale, "archiveColumnSize", nil)
+}
+
+// ArchivePreview says "Preview"
+// in the language the app shows.
+func ArchivePreview() string {
+	return Catalog.Say("archivePreview", nil)
+}
+
+// ArchivePreview says "Preview"
+// in the language of msgs.
+func (msgs Messages) ArchivePreview() string {
+	return Catalog.Format(msgs.locale, "archivePreview", nil)
+}
+
+// ArchivePreviewEmpty says "No messages to preview"
+// in the language the app shows.
+func ArchivePreviewEmpty() string {
+	return Catalog.Say("archivePreviewEmpty", nil)
+}
+
+// ArchivePreviewEmpty says "No messages to preview"
+// in the language of msgs.
+func (msgs Messages) ArchivePreviewEmpty() string {
+	return Catalog.Format(msgs.locale, "archivePreviewEmpty", nil)
+}
+
+// ArchivePreviewEarlier says "Load earlier messages"
+// in the language the app shows.
+func ArchivePreviewEarlier() string {
+	return Catalog.Say("archivePreviewEarlier", nil)
+}
+
+// ArchivePreviewEarlier says "Load earlier messages"
+// in the language of msgs.
+func (msgs Messages) ArchivePreviewEarlier() string {
+	return Catalog.Format(msgs.locale, "archivePreviewEarlier", nil)
 }
 
 // ArchiveRestored says "{count, plural, one {# session} other {# sessions}} restored"
@@ -14962,49 +15106,61 @@ func (msgs Messages) McpAddTitle() string {
 	return Catalog.Format(msgs.locale, "mcpAddTitle", nil)
 }
 
-// McpProbe says "Probe"
-// in the language the app shows.
-func McpProbe() string {
-	return Catalog.Say("mcpProbe", nil)
-}
-
-// McpProbe says "Probe"
-// in the language of msgs.
-func (msgs Messages) McpProbe() string {
-	return Catalog.Format(msgs.locale, "mcpProbe", nil)
-}
-
-// McpReprobe says "Re-probe"
+// McpReprobe says "Reconnect"
 // in the language the app shows.
 func McpReprobe() string {
 	return Catalog.Say("mcpReprobe", nil)
 }
 
-// McpReprobe says "Re-probe"
+// McpReprobe says "Reconnect"
 // in the language of msgs.
 func (msgs Messages) McpReprobe() string {
 	return Catalog.Format(msgs.locale, "mcpReprobe", nil)
 }
 
-// McpProbing says "Probing…"
+// McpCopyError says "Copy error"
+// in the language the app shows.
+func McpCopyError() string {
+	return Catalog.Say("mcpCopyError", nil)
+}
+
+// McpCopyError says "Copy error"
+// in the language of msgs.
+func (msgs Messages) McpCopyError() string {
+	return Catalog.Format(msgs.locale, "mcpCopyError", nil)
+}
+
+// McpRailFailed says "Failed"
+// in the language the app shows.
+func McpRailFailed() string {
+	return Catalog.Say("mcpRailFailed", nil)
+}
+
+// McpRailFailed says "Failed"
+// in the language of msgs.
+func (msgs Messages) McpRailFailed() string {
+	return Catalog.Format(msgs.locale, "mcpRailFailed", nil)
+}
+
+// McpProbing says "Connecting…"
 // in the language the app shows.
 func McpProbing() string {
 	return Catalog.Say("mcpProbing", nil)
 }
 
-// McpProbing says "Probing…"
+// McpProbing says "Connecting…"
 // in the language of msgs.
 func (msgs Messages) McpProbing() string {
 	return Catalog.Format(msgs.locale, "mcpProbing", nil)
 }
 
-// McpProbeDone says "Probe completed"
+// McpProbeDone says "Reconnected"
 // in the language the app shows.
 func McpProbeDone() string {
 	return Catalog.Say("mcpProbeDone", nil)
 }
 
-// McpProbeDone says "Probe completed"
+// McpProbeDone says "Reconnected"
 // in the language of msgs.
 func (msgs Messages) McpProbeDone() string {
 	return Catalog.Format(msgs.locale, "mcpProbeDone", nil)
@@ -15082,13 +15238,13 @@ func (msgs Messages) McpStatusConnected(count int) string {
 	return Catalog.Format(msgs.locale, "mcpStatusConnected", map[string]any{"count": count})
 }
 
-// McpStatusNeedsAuth says "Needs OAuth"
+// McpStatusNeedsAuth says "Needs sign-in"
 // in the language the app shows.
 func McpStatusNeedsAuth() string {
 	return Catalog.Say("mcpStatusNeedsAuth", nil)
 }
 
-// McpStatusNeedsAuth says "Needs OAuth"
+// McpStatusNeedsAuth says "Needs sign-in"
 // in the language of msgs.
 func (msgs Messages) McpStatusNeedsAuth() string {
 	return Catalog.Format(msgs.locale, "mcpStatusNeedsAuth", nil)
@@ -15106,6 +15262,78 @@ func (msgs Messages) McpStatusFailed() string {
 	return Catalog.Format(msgs.locale, "mcpStatusFailed", nil)
 }
 
+// McpErrorCommandNotFound says "{command} not found, the server did not start"
+// in the language the app shows.
+func McpErrorCommandNotFound(command string) string {
+	return Catalog.Say("mcpErrorCommandNotFound", map[string]any{"command": command})
+}
+
+// McpErrorCommandNotFound says "{command} not found, the server did not start"
+// in the language of msgs.
+func (msgs Messages) McpErrorCommandNotFound(command string) string {
+	return Catalog.Format(msgs.locale, "mcpErrorCommandNotFound", map[string]any{"command": command})
+}
+
+// McpErrorCommandDenied says "No permission to run {command}"
+// in the language the app shows.
+func McpErrorCommandDenied(command string) string {
+	return Catalog.Say("mcpErrorCommandDenied", map[string]any{"command": command})
+}
+
+// McpErrorCommandDenied says "No permission to run {command}"
+// in the language of msgs.
+func (msgs Messages) McpErrorCommandDenied(command string) string {
+	return Catalog.Format(msgs.locale, "mcpErrorCommandDenied", map[string]any{"command": command})
+}
+
+// McpErrorRefused says "The server refused the connection"
+// in the language the app shows.
+func McpErrorRefused() string {
+	return Catalog.Say("mcpErrorRefused", nil)
+}
+
+// McpErrorRefused says "The server refused the connection"
+// in the language of msgs.
+func (msgs Messages) McpErrorRefused() string {
+	return Catalog.Format(msgs.locale, "mcpErrorRefused", nil)
+}
+
+// McpErrorHostNotFound says "Server address not found"
+// in the language the app shows.
+func McpErrorHostNotFound() string {
+	return Catalog.Say("mcpErrorHostNotFound", nil)
+}
+
+// McpErrorHostNotFound says "Server address not found"
+// in the language of msgs.
+func (msgs Messages) McpErrorHostNotFound() string {
+	return Catalog.Format(msgs.locale, "mcpErrorHostNotFound", nil)
+}
+
+// McpErrorTimeout says "Connection timed out"
+// in the language the app shows.
+func McpErrorTimeout() string {
+	return Catalog.Say("mcpErrorTimeout", nil)
+}
+
+// McpErrorTimeout says "Connection timed out"
+// in the language of msgs.
+func (msgs Messages) McpErrorTimeout() string {
+	return Catalog.Format(msgs.locale, "mcpErrorTimeout", nil)
+}
+
+// McpErrorUnreachable says "Cannot reach the server"
+// in the language the app shows.
+func McpErrorUnreachable() string {
+	return Catalog.Say("mcpErrorUnreachable", nil)
+}
+
+// McpErrorUnreachable says "Cannot reach the server"
+// in the language of msgs.
+func (msgs Messages) McpErrorUnreachable() string {
+	return Catalog.Format(msgs.locale, "mcpErrorUnreachable", nil)
+}
+
 // McpStatusDisabled says "Disabled"
 // in the language the app shows.
 func McpStatusDisabled() string {
@@ -15118,25 +15346,25 @@ func (msgs Messages) McpStatusDisabled() string {
 	return Catalog.Format(msgs.locale, "mcpStatusDisabled", nil)
 }
 
-// McpStatusNotProbed says "Not probed"
+// McpStatusNotProbed says "Not connected"
 // in the language the app shows.
 func McpStatusNotProbed() string {
 	return Catalog.Say("mcpStatusNotProbed", nil)
 }
 
-// McpStatusNotProbed says "Not probed"
+// McpStatusNotProbed says "Not connected"
 // in the language of msgs.
 func (msgs Messages) McpStatusNotProbed() string {
 	return Catalog.Format(msgs.locale, "mcpStatusNotProbed", nil)
 }
 
-// McpTabTools says "Tools & exposure"
+// McpTabTools says "Tools"
 // in the language the app shows.
 func McpTabTools() string {
 	return Catalog.Say("mcpTabTools", nil)
 }
 
-// McpTabTools says "Tools & exposure"
+// McpTabTools says "Tools"
 // in the language of msgs.
 func (msgs Messages) McpTabTools() string {
 	return Catalog.Format(msgs.locale, "mcpTabTools", nil)
@@ -15202,13 +15430,13 @@ func (msgs Messages) McpLoggedOut(name string) string {
 	return Catalog.Format(msgs.locale, "mcpLoggedOut", map[string]any{"name": name})
 }
 
-// McpExposureTitle says "Default exposure"
+// McpExposureTitle says "How the model sees these tools"
 // in the language the app shows.
 func McpExposureTitle() string {
 	return Catalog.Say("mcpExposureTitle", nil)
 }
 
-// McpExposureTitle says "Default exposure"
+// McpExposureTitle says "How the model sees these tools"
 // in the language of msgs.
 func (msgs Messages) McpExposureTitle() string {
 	return Catalog.Format(msgs.locale, "mcpExposureTitle", nil)
@@ -15274,13 +15502,13 @@ func (msgs Messages) McpExposureDirect() string {
 	return Catalog.Format(msgs.locale, "mcpExposureDirect", nil)
 }
 
-// McpExposureDirectDesc says "Inject full schemas into context"
+// McpExposureDirectDesc says "All in context, always ready"
 // in the language the app shows.
 func McpExposureDirectDesc() string {
 	return Catalog.Say("mcpExposureDirectDesc", nil)
 }
 
-// McpExposureDirectDesc says "Inject full schemas into context"
+// McpExposureDirectDesc says "All in context, always ready"
 // in the language of msgs.
 func (msgs Messages) McpExposureDirectDesc() string {
 	return Catalog.Format(msgs.locale, "mcpExposureDirectDesc", nil)
@@ -15298,25 +15526,25 @@ func (msgs Messages) McpExposureHidden() string {
 	return Catalog.Format(msgs.locale, "mcpExposureHidden", nil)
 }
 
-// McpExposureHiddenDesc says "Stay connected without exposing to models"
+// McpExposureHiddenDesc says "Connected, but the model can’t see them"
 // in the language the app shows.
 func McpExposureHiddenDesc() string {
 	return Catalog.Say("mcpExposureHiddenDesc", nil)
 }
 
-// McpExposureHiddenDesc says "Stay connected without exposing to models"
+// McpExposureHiddenDesc says "Connected, but the model can’t see them"
 // in the language of msgs.
 func (msgs Messages) McpExposureHiddenDesc() string {
 	return Catalog.Format(msgs.locale, "mcpExposureHiddenDesc", nil)
 }
 
-// McpToolsTitle says "Discovered tools"
+// McpToolsTitle says "Tools"
 // in the language the app shows.
 func McpToolsTitle() string {
 	return Catalog.Say("mcpToolsTitle", nil)
 }
 
-// McpToolsTitle says "Discovered tools"
+// McpToolsTitle says "Tools"
 // in the language of msgs.
 func (msgs Messages) McpToolsTitle() string {
 	return Catalog.Format(msgs.locale, "mcpToolsTitle", nil)
@@ -15358,13 +15586,13 @@ func (msgs Messages) McpToolsNeedAuth() string {
 	return Catalog.Format(msgs.locale, "mcpToolsNeedAuth", nil)
 }
 
-// McpToolFollowServer says "Follow server"
+// McpToolFollowServer says "Follow above"
 // in the language the app shows.
 func McpToolFollowServer() string {
 	return Catalog.Say("mcpToolFollowServer", nil)
 }
 
-// McpToolFollowServer says "Follow server"
+// McpToolFollowServer says "Follow above"
 // in the language of msgs.
 func (msgs Messages) McpToolFollowServer() string {
 	return Catalog.Format(msgs.locale, "mcpToolFollowServer", nil)
@@ -15418,16 +15646,40 @@ func (msgs Messages) McpModeForm() string {
 	return Catalog.Format(msgs.locale, "mcpModeForm", nil)
 }
 
-// McpJsonHint says "Paste a mcpServers snippet or single server config JSON:"
+// McpJsonHint says "Paste an mcpServers snippet or one server; several can be imported at once"
 // in the language the app shows.
 func McpJsonHint() string {
 	return Catalog.Say("mcpJsonHint", nil)
 }
 
-// McpJsonHint says "Paste a mcpServers snippet or single server config JSON:"
+// McpJsonHint says "Paste an mcpServers snippet or one server; several can be imported at once"
 // in the language of msgs.
 func (msgs Messages) McpJsonHint() string {
 	return Catalog.Format(msgs.locale, "mcpJsonHint", nil)
+}
+
+// McpPasteClipboard says "Paste from clipboard"
+// in the language the app shows.
+func McpPasteClipboard() string {
+	return Catalog.Say("mcpPasteClipboard", nil)
+}
+
+// McpPasteClipboard says "Paste from clipboard"
+// in the language of msgs.
+func (msgs Messages) McpPasteClipboard() string {
+	return Catalog.Format(msgs.locale, "mcpPasteClipboard", nil)
+}
+
+// McpImport says "Import"
+// in the language the app shows.
+func McpImport() string {
+	return Catalog.Say("mcpImport", nil)
+}
+
+// McpImport says "Import"
+// in the language of msgs.
+func (msgs Messages) McpImport() string {
+	return Catalog.Format(msgs.locale, "mcpImport", nil)
 }
 
 // McpJsonInvalid says "Invalid JSON: {error}"
@@ -15574,28 +15826,40 @@ func (msgs Messages) McpToolsFilterAll() string {
 	return Catalog.Format(msgs.locale, "mcpToolsFilterAll", nil)
 }
 
-// McpToolsFilterOverridden says "Overridden {count}"
+// McpToolsFilterOverridden says "Custom {count}"
 // in the language the app shows.
 func McpToolsFilterOverridden(count string) string {
 	return Catalog.Say("mcpToolsFilterOverridden", map[string]any{"count": count})
 }
 
-// McpToolsFilterOverridden says "Overridden {count}"
+// McpToolsFilterOverridden says "Custom {count}"
 // in the language of msgs.
 func (msgs Messages) McpToolsFilterOverridden(count string) string {
 	return Catalog.Format(msgs.locale, "mcpToolsFilterOverridden", map[string]any{"count": count})
 }
 
-// McpDangerTitle says "Account and danger zone"
+// McpDangerTitle says "Danger zone"
 // in the language the app shows.
 func McpDangerTitle() string {
 	return Catalog.Say("mcpDangerTitle", nil)
 }
 
-// McpDangerTitle says "Account and danger zone"
+// McpDangerTitle says "Danger zone"
 // in the language of msgs.
 func (msgs Messages) McpDangerTitle() string {
 	return Catalog.Format(msgs.locale, "mcpDangerTitle", nil)
+}
+
+// McpAccountDangerTitle says "Account and danger zone"
+// in the language the app shows.
+func McpAccountDangerTitle() string {
+	return Catalog.Say("mcpAccountDangerTitle", nil)
+}
+
+// McpAccountDangerTitle says "Account and danger zone"
+// in the language of msgs.
+func (msgs Messages) McpAccountDangerTitle() string {
+	return Catalog.Format(msgs.locale, "mcpAccountDangerTitle", nil)
 }
 
 // McpLogoutDesc says "Clears the saved OAuth credentials; the next connection asks to authorize again"
@@ -15610,13 +15874,13 @@ func (msgs Messages) McpLogoutDesc() string {
 	return Catalog.Format(msgs.locale, "mcpLogoutDesc", nil)
 }
 
-// McpDeleteDesc says "Removes this server and its tool overrides from the current scope"
+// McpDeleteDesc says "Its tool settings are removed too"
 // in the language the app shows.
 func McpDeleteDesc() string {
 	return Catalog.Say("mcpDeleteDesc", nil)
 }
 
-// McpDeleteDesc says "Removes this server and its tool overrides from the current scope"
+// McpDeleteDesc says "Its tool settings are removed too"
 // in the language of msgs.
 func (msgs Messages) McpDeleteDesc() string {
 	return Catalog.Format(msgs.locale, "mcpDeleteDesc", nil)
@@ -15706,18 +15970,6 @@ func (msgs Messages) McpDeleted(name string) string {
 	return Catalog.Format(msgs.locale, "mcpDeleted", map[string]any{"name": name})
 }
 
-// McpInheritedInfo says "Defined in global mcp.json and inherited by this project. Create a project override to customize its switch or exposu…"
-// in the language the app shows.
-func McpInheritedInfo() string {
-	return Catalog.Say("mcpInheritedInfo", nil)
-}
-
-// McpInheritedInfo says "Defined in global mcp.json and inherited by this project. Create a project override to customize its switch or exposu…"
-// in the language of msgs.
-func (msgs Messages) McpInheritedInfo() string {
-	return Catalog.Format(msgs.locale, "mcpInheritedInfo", nil)
-}
-
 // McpCreateOverride says "Override in project"
 // in the language the app shows.
 func McpCreateOverride() string {
@@ -15740,6 +15992,78 @@ func McpEditGlobal() string {
 // in the language of msgs.
 func (msgs Messages) McpEditGlobal() string {
 	return Catalog.Format(msgs.locale, "mcpEditGlobal", nil)
+}
+
+// McpInheritedBadge says "From global"
+// in the language the app shows.
+func McpInheritedBadge() string {
+	return Catalog.Say("mcpInheritedBadge", nil)
+}
+
+// McpInheritedBadge says "From global"
+// in the language of msgs.
+func (msgs Messages) McpInheritedBadge() string {
+	return Catalog.Format(msgs.locale, "mcpInheritedBadge", nil)
+}
+
+// McpSourceTitle says "Configured in"
+// in the language the app shows.
+func McpSourceTitle() string {
+	return Catalog.Say("mcpSourceTitle", nil)
+}
+
+// McpSourceTitle says "Configured in"
+// in the language of msgs.
+func (msgs Messages) McpSourceTitle() string {
+	return Catalog.Format(msgs.locale, "mcpSourceTitle", nil)
+}
+
+// McpSourceGlobal says "Global mcp.json"
+// in the language the app shows.
+func McpSourceGlobal() string {
+	return Catalog.Say("mcpSourceGlobal", nil)
+}
+
+// McpSourceGlobal says "Global mcp.json"
+// in the language of msgs.
+func (msgs Messages) McpSourceGlobal() string {
+	return Catalog.Format(msgs.locale, "mcpSourceGlobal", nil)
+}
+
+// McpSourceGlobalDesc says "Changes apply to every project"
+// in the language the app shows.
+func McpSourceGlobalDesc() string {
+	return Catalog.Say("mcpSourceGlobalDesc", nil)
+}
+
+// McpSourceGlobalDesc says "Changes apply to every project"
+// in the language of msgs.
+func (msgs Messages) McpSourceGlobalDesc() string {
+	return Catalog.Format(msgs.locale, "mcpSourceGlobalDesc", nil)
+}
+
+// McpSourceProject says "Adjust for this project only"
+// in the language the app shows.
+func McpSourceProject() string {
+	return Catalog.Say("mcpSourceProject", nil)
+}
+
+// McpSourceProject says "Adjust for this project only"
+// in the language of msgs.
+func (msgs Messages) McpSourceProject() string {
+	return Catalog.Format(msgs.locale, "mcpSourceProject", nil)
+}
+
+// McpSourceProjectDesc says "Toggle it here, or change how its tools are seen"
+// in the language the app shows.
+func McpSourceProjectDesc() string {
+	return Catalog.Say("mcpSourceProjectDesc", nil)
+}
+
+// McpSourceProjectDesc says "Toggle it here, or change how its tools are seen"
+// in the language of msgs.
+func (msgs Messages) McpSourceProjectDesc() string {
+	return Catalog.Format(msgs.locale, "mcpSourceProjectDesc", nil)
 }
 
 // McpOverrideCreated says "Created project override for {name}"
@@ -19402,25 +19726,13 @@ func (msgs Messages) EmptyMcpToolsZero() string {
 	return Catalog.Format(msgs.locale, "emptyMcpToolsZero", nil)
 }
 
-// EmptyMcpProbeFailed says "Cannot connect to this MCP server"
-// in the language the app shows.
-func EmptyMcpProbeFailed() string {
-	return Catalog.Say("emptyMcpProbeFailed", nil)
-}
-
-// EmptyMcpProbeFailed says "Cannot connect to this MCP server"
-// in the language of msgs.
-func (msgs Messages) EmptyMcpProbeFailed() string {
-	return Catalog.Format(msgs.locale, "emptyMcpProbeFailed", nil)
-}
-
-// EmptyMcpProbeNow says "Probe now"
+// EmptyMcpProbeNow says "Connect now"
 // in the language the app shows.
 func EmptyMcpProbeNow() string {
 	return Catalog.Say("emptyMcpProbeNow", nil)
 }
 
-// EmptyMcpProbeNow says "Probe now"
+// EmptyMcpProbeNow says "Connect now"
 // in the language of msgs.
 func (msgs Messages) EmptyMcpProbeNow() string {
 	return Catalog.Format(msgs.locale, "emptyMcpProbeNow", nil)
@@ -19438,13 +19750,13 @@ func (msgs Messages) EmptyMcpToolsNoMatch(query string) string {
 	return Catalog.Format(msgs.locale, "emptyMcpToolsNoMatch", map[string]any{"query": query})
 }
 
-// EmptyMcpToolsNoOverridden says "No overridden tools"
+// EmptyMcpToolsNoOverridden says "No tools with custom settings"
 // in the language the app shows.
 func EmptyMcpToolsNoOverridden() string {
 	return Catalog.Say("emptyMcpToolsNoOverridden", nil)
 }
 
-// EmptyMcpToolsNoOverridden says "No overridden tools"
+// EmptyMcpToolsNoOverridden says "No tools with custom settings"
 // in the language of msgs.
 func (msgs Messages) EmptyMcpToolsNoOverridden() string {
 	return Catalog.Format(msgs.locale, "emptyMcpToolsNoOverridden", nil)
@@ -19462,13 +19774,13 @@ func (msgs Messages) EmptyMcpAuthTitle(name string) string {
 	return Catalog.Format(msgs.locale, "emptyMcpAuthTitle", map[string]any{"name": name})
 }
 
-// EmptyMcpAuthDesc says "Complete OAuth sign-in to fetch and manage tools from this server."
+// EmptyMcpAuthDesc says "Sign in to read and manage its tools"
 // in the language the app shows.
 func EmptyMcpAuthDesc() string {
 	return Catalog.Say("emptyMcpAuthDesc", nil)
 }
 
-// EmptyMcpAuthDesc says "Complete OAuth sign-in to fetch and manage tools from this server."
+// EmptyMcpAuthDesc says "Sign in to read and manage its tools"
 // in the language of msgs.
 func (msgs Messages) EmptyMcpAuthDesc() string {
 	return Catalog.Format(msgs.locale, "emptyMcpAuthDesc", nil)

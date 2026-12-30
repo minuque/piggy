@@ -16,8 +16,9 @@ import (
 )
 
 const (
-	rowMetaWidth = 72
-	checkWidth   = 20
+	rowMetaWidth    = 64
+	rowProjectWidth = 180
+	checkWidth      = 20
 )
 
 func viewArchive(st *State, hub *session.Hub, act shared.Actions) {
@@ -170,16 +171,29 @@ func viewSelectAll(st *State, rows func() []entry) {
 		}
 	})
 	ui.Row().Style(s.Width(s.Fill), s.Padding(0, theme.Space2), s.Gap(theme.Space2), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-		ui.CheckboxState(state, locales.ArchiveSelectAll()).Key("archive-select-all")
-		ui.Spacer()
-		ui.Text(func() string {
-			list := rows()
-			if len(list) == len(st.entries.Get()) {
-				return ""
-			}
-			return locales.ArchiveSummary(len(list), kit.FormatSize(bytesOf(list)))
-		}).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"))
+		ui.Box().Style(s.Width(checkWidth), s.NoShrink(true)).Children(func() {
+			ui.CheckboxState(state, "").Key("archive-select-all").Label(locales.ArchiveSelectAll())
+		})
+		ui.Row().Style(s.Width(0), s.Grow(2), s.MinWidth(0), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
+			columnTitle(locales.ArchiveColumnSession())
+			ui.Text(func() string {
+				list := rows()
+				if len(list) == len(st.entries.Get()) {
+					return ""
+				}
+				return locales.ArchiveSummary(len(list), kit.FormatSize(bytesOf(list)))
+			}).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MinWidth(0), s.MaxLines(1))
+		})
+		ui.Show(func() bool { return st.project.Get() == allProjects }, func() {
+			columnTitle(locales.ArchiveColumnProject()).Style(s.Width(0), s.Grow(1), s.MaxWidth(rowProjectWidth))
+		})
+		columnTitle(locales.ArchiveColumnArchived()).Style(s.Width(rowMetaWidth), s.NoShrink(true))
+		columnTitle(locales.ArchiveColumnSize()).Style(s.Width(rowMetaWidth), s.NoShrink(true))
 	})
+}
+
+func columnTitle(text string) ui.Element {
+	return ui.Text(text).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
 }
 
 func viewList(st *State, hub *session.Hub, act shared.Actions, rows *ui.Memo[[]entry]) {
@@ -189,7 +203,7 @@ func viewList(st *State, hub *session.Hub, act shared.Actions, rows *ui.Memo[[]e
 		}
 	}
 	list := ui.List(rows, func(e entry) string { return e.id }, func(e entry, row ui.ListRow) {
-		viewSessionRow(st, hub, e, row, open)
+		viewSessionRow(st, hub, act, e, row, open)
 	}).
 		SelectMany(st.selected).
 		Toggles().
@@ -210,7 +224,7 @@ func viewList(st *State, hub *session.Hub, act shared.Actions, rows *ui.Memo[[]e
 	})
 }
 
-func viewSessionRow(st *State, hub *session.Hub, e entry, row ui.ListRow, open func(entry)) {
+func viewSessionRow(st *State, hub *session.Hub, act shared.Actions, e entry, row ui.ListRow, open func(entry)) {
 	hovered := ui.NewSignal(false)
 	checked := ui.NewSignal(ui.Untrack(row.Selected))
 	ui.Watch(row.Selected, func(next, _ bool) { checked.Set(next) })
@@ -221,8 +235,14 @@ func viewSessionRow(st *State, hub *session.Hub, e entry, row ui.ListRow, open f
 		s.Gap(theme.Space2),
 		s.Align(s.Center),
 	).OnHover(hovered.Set)
+	preview := func() {
+		if act.PreviewSession != nil {
+			act.PreviewSession(e.id)
+		}
+	}
 	line.ContextMenu(func(m *ui.Menu) {
 		kit.StyleMenu(m)
+		kit.MenuItem(m, locales.ArchivePreview(), "eye", preview)
 		kit.MenuItem(m, locales.PeerOpen(), "message-square", func() { open(e) })
 		kit.MenuItem(m, locales.SidebarRestore(), "rotate-ccw", func() { hub.RestoreSessions([]string{e.id}) })
 		m.Separator()
@@ -233,20 +253,34 @@ func viewSessionRow(st *State, hub *session.Hub, e entry, row ui.ListRow, open f
 		ui.Box().Style(s.Width(checkWidth), s.NoShrink(true)).IgnoreInput(true).Children(func() {
 			ui.Checkbox(checked, "")
 		})
-		ui.Show(func() bool { return st.project.Get() == allProjects }, func() {
-			theme.ProjectIcon(shared.ProjectIconSpec(st.Host, e.projectDir), false, theme.IconMD).
-				Style(theme.TextIcon(theme.TextMD)).Tooltip(e.projectName)
-		})
-		kit.CutTip(ui.Text(e.title).Style(theme.Text(theme.TextMD), s.Grow(1), s.MinWidth(0), s.MaxLines(1)))
-		ui.Show(func() bool { return hovered.Get() && st.selected.Len() == 0 }, func() {
-			rowAction("archive-restore:"+e.id, "rotate-ccw", locales.SidebarRestoreShort(), s.Palette.Text, func() {
-				hub.RestoreSessions([]string{e.id})
+		ui.Row().Style(s.Width(0), s.Grow(2), s.MinWidth(0), s.Align(s.Center)).Children(func() {
+			title := ui.ButtonBase().Key("archive-preview:"+e.id).Label(e.title).Style(
+				s.MinWidth(0),
+				s.Gap(theme.Space2),
+				s.Align(s.Center),
+				s.Cursor(s.CursorPointer),
+			).OnClick(preview)
+			title.Children(func() {
+				kit.CutTip(ui.Text(e.title).Style(theme.Text(theme.TextMD), s.MinWidth(0), s.MaxLines(1)))
+				ui.Show(hovered.Get, func() {
+					ui.Text(locales.ArchivePreview()).Style(theme.Text(theme.TextSM), s.TextColor(theme.AccentInk), s.NoShrink(true))
+				})
 			})
-			rowAction("archive-delete:"+e.id, "trash", locales.CommonDelete(), s.Palette.Danger, func() {
-				st.requestDelete(hub, []entry{e})
-			}).Disabled(e.running)
+		})
+		ui.Show(func() bool { return st.project.Get() == allProjects }, func() {
+			kit.CutTip(ui.Text(e.projectName).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.Width(0), s.Grow(1), s.MaxWidth(rowProjectWidth), s.MaxLines(1)))
+		})
+		ui.Show(func() bool { return hovered.Get() && st.selected.Len() == 0 }, func() {
+			ui.Row().Style(s.Width(2*rowMetaWidth+theme.Space2), s.NoShrink(true), s.Gap(theme.Space1), s.Justify(s.End)).Children(func() {
+				rowAction("archive-restore:"+e.id, "rotate-ccw", locales.SidebarRestoreShort(), s.Palette.Text, func() {
+					hub.RestoreSessions([]string{e.id})
+				})
+				rowAction("archive-delete:"+e.id, "trash", locales.CommonDelete(), s.Palette.Danger, func() {
+					st.requestDelete(hub, []entry{e})
+				}).Disabled(e.running)
+			})
 		}, func() {
-			rowMeta(session.FormatAge(e.archivedAt, time.Now()))
+			rowMeta(archivedAge(e.archivedAt, time.Now()))
 			size := ""
 			if e.bytes > 0 {
 				size = kit.FormatSize(e.bytes)
@@ -260,7 +294,6 @@ func rowMeta(text string) {
 	ui.Text(text).Style(
 		s.Width(rowMetaWidth),
 		s.NoShrink(true),
-		s.TextAlign(s.End),
 		theme.Text(theme.TextSM),
 		s.TextColor(s.Palette.TextMuted),
 		s.FontFeatures("tnum"),

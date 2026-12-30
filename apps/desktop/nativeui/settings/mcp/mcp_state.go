@@ -26,7 +26,7 @@ func NewState() *State {
 	return &State{Probes: make(map[string]gateway.McpProbeItem), UI: newUIState()}
 }
 
-const defaultNewMcpJSON = "{\n  \"mcpServers\": {\n    \"my-server\": {\n      \"url\": \"https://example.com/mcp\"\n    }\n  }\n}"
+const exampleMcpJSON = "{\n  \"mcpServers\": {\n    \"my-server\": {\n      \"url\": \"https://example.com/mcp\"\n    }\n  }\n}"
 
 type McpLoginState struct {
 	Phase           string
@@ -77,7 +77,7 @@ func newUIState() *UIState {
 		Creating:       ui.NewSignal(false),
 		CreateMode:     ui.NewSignal(0),
 		SubTab:         ui.NewSignal(0),
-		ConfigMode:     ui.NewSignal(0),
+		ConfigMode:     ui.NewSignal(1),
 		ToolSearch:     ui.NewSignal(""),
 		ToolFilter:     ui.NewSignal(0),
 		Probing:        ui.NewSignal(false),
@@ -92,7 +92,7 @@ func newUIState() *UIState {
 		DraftEnv:       ui.NewSignal(""),
 		DraftHeaders:   ui.NewSignal(""),
 		DraftJSON:      ui.NewSignal("{}"),
-		CreateJSON:     ui.NewSignal(defaultNewMcpJSON),
+		CreateJSON:     ui.NewSignal(""),
 		LoginRev:       ui.NewSignal(uint64(0)),
 		Login:          McpLoginState{Phase: "idle"},
 	}
@@ -203,7 +203,7 @@ func clearMcpCreateDraft(mui *UIState) {
 	mui.DraftArgs.Set("")
 	mui.DraftEnv.Set("")
 	mui.DraftHeaders.Set("")
-	mui.CreateJSON.Set(defaultNewMcpJSON)
+	mui.CreateJSON.Set("")
 }
 
 func stringField(m map[string]any, key string) string {

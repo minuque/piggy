@@ -102,7 +102,7 @@ func viewMcp(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 							}
 						case "inherited":
 							if srv := findMcpServer(st.Scope.Inherited, selName); srv != nil {
-								viewMcpInherited(st, hub, *srv)
+								viewMcpInherited(ts, st, hub, act, *srv)
 								return
 							}
 						case "invalid":
@@ -120,7 +120,7 @@ func viewMcp(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 							return
 						}
 						if len(st.Scope.Inherited) > 0 {
-							viewMcpInherited(st, hub, st.Scope.Inherited[0])
+							viewMcpInherited(ts, st, hub, act, st.Scope.Inherited[0])
 							return
 						}
 						if len(st.Scope.Invalid) > 0 {
@@ -162,7 +162,7 @@ func viewMcpRail(st *State, hub *session.Hub, act Actions) {
 					if mui.Probing.Get() {
 						return locales.McpProbing()
 					}
-					return locales.McpProbe()
+					return locales.McpProbeAll()
 				}).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
 			})
 			ui.Dynamic(func() {
@@ -350,6 +350,9 @@ func viewMcpRailRow(st *State, hub *session.Hub, srv gateway.McpServerItem, kind
 				kit.Tag(srv.Transport, s.Palette.TextMuted, s.Palette.SurfaceHover)
 			}
 		})
+		if kind == "inherited" && status.Kind == "failed" {
+			ui.Text(locales.McpRailFailed()).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
+		}
 		if kind == "own" {
 			en := ui.NewSignal(srv.Enabled)
 			ui.Switch(en, "").Key("mcp-en:" + srv.Name).Label(srv.Name).OnChange(func() {
