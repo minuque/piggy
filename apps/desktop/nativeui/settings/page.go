@@ -39,7 +39,7 @@ const (
 	tabArchive
 )
 
-const headerHeight = theme.ControlXL + theme.Space4
+const headerHeight = kit.DialogHeaderHeight
 
 func navSectionTitle(tab int) func() string {
 	switch tab {
@@ -61,13 +61,8 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 			closeModules(hub, modules)
 		}
 	})
-	kit.DialogBase(st.Open, func(backdrop, panel ui.Element) {
-		backdrop.Style(s.Background(theme.Scrim), kit.DialogBackdropMotion())
-		panel.Style(
-			theme.PageDialogSurface(),
-			kit.DialogPanelMotion(),
-			s.Background(theme.FrameBg),
-		).Label(locales.SettingsTitle())
+	kit.Dialog(st.Open, kit.DialogLarge, func(panel ui.Element) {
+		panel.Style(s.Background(theme.FrameBg)).Label(locales.SettingsTitle())
 		ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Stretch)).Children(func() {
 			viewNav(ts, st, hub, act, modules)
 			viewPane(ts, st, hub, act, modules)
@@ -347,7 +342,7 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, mo
 						return
 					}
 					ui.Row().Style(s.Gap(theme.Space1), s.Align(s.Center), s.MinWidth(0)).Children(func() {
-						ui.Text(mod.Label()).Style(theme.Text(theme.TextXL), s.FontWeight(theme.WeightSemibold), s.NoShrink(true))
+						kit.DialogTitle(mod.Label()).Style(s.NoShrink(true))
 						if mod.HeaderSuffix != nil {
 							mod.HeaderSuffix(ts, hub, act)
 						}

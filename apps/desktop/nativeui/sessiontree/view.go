@@ -19,13 +19,8 @@ const (
 )
 
 func View(ts *theme.ThemeState, st *State, hub *session.Hub) {
-	kit.DialogBase(st.Open, func(backdrop, panel ui.Element) {
-		backdrop.Style(style.Background(theme.Scrim), kit.DialogBackdropMotion())
-		panel.Style(
-			theme.PageDialogSurface(),
-			kit.DialogPanelMotion(),
-			style.Background(theme.FrameBg),
-		).Label(locales.TreeLabel()).Key("session-tree")
+	kit.Dialog(st.Open, kit.DialogLarge, func(panel ui.Element) {
+		panel.Label(locales.TreeLabel()).Key("session-tree")
 		viewBody(st, hub)
 	})
 }
@@ -59,14 +54,7 @@ func viewBody(st *State, hub *session.Hub) {
 
 	card := ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill))
 	card.Children(func() {
-		ui.Row().Style(
-			style.Width(style.Fill),
-			style.Gap(theme.Space2),
-			style.Align(style.Center),
-			style.Padding(theme.Space3, theme.Space4),
-			style.BorderWidth(0, 0, 1, 0),
-			style.BorderColor(style.Palette.Border),
-		).Children(func() {
+		kit.DialogHeader("session-tree-close", st.Close, func() {
 			field := kit.SearchField(st.Query, locales.TreeSearch(), "session-tree-search").OnSubmit(st.AskNavigate)
 			field.Style(style.Grow(1), style.MinWidth(120))
 			field.Focus()
@@ -97,7 +85,6 @@ func viewBody(st *State, hub *session.Hub) {
 				locales.TreeFilterLabeled(),
 				locales.TreeFilterAll(),
 			).Key("session-tree-filter").Style(style.NoShrink(true))
-			theme.CloseButton(locales.CommonClose()).Key("session-tree-close").OnClick(st.Close)
 		})
 
 		ui.Show(func() bool { return st.Loading.Get() || len(rows.Get()) == 0 }, func() {

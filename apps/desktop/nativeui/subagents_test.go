@@ -60,7 +60,6 @@ func TestSubagentConversationFlow(t *testing.T) {
 	click(locales.WorkBarCollapse())
 
 	click(locales.SubagentReported("reviewer") + " 没有问题")
-	click(locales.TaskOpenSession())
 	if wb.hub.ActiveSessionID != "s1" {
 		t.Fatalf("report opened %q", wb.hub.ActiveSessionID)
 	}

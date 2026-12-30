@@ -236,14 +236,8 @@ func viewSessionRow(st *State, hub *session.Hub, act shared.Actions, e entry, ro
 		s.Gap(theme.Space2),
 		s.Align(s.Center),
 	).OnHover(hovered.Set)
-	preview := func() {
-		if act.PreviewSession != nil {
-			act.PreviewSession(e.id)
-		}
-	}
 	line.ContextMenu(func(m *ui.Menu) {
 		kit.StyleMenu(m)
-		kit.MenuItem(m, locales.ArchivePreview(), "eye", preview)
 		kit.MenuItem(m, locales.PeerOpen(), "message-square", func() { open(e) })
 		kit.MenuItem(m, locales.SidebarRestore(), "rotate-ccw", func() { hub.RestoreSessions([]string{e.id}) })
 		m.Separator()
@@ -255,16 +249,16 @@ func viewSessionRow(st *State, hub *session.Hub, act shared.Actions, e entry, ro
 			ui.Checkbox(checked, "")
 		})
 		ui.Row().Style(s.Width(0), s.Grow(2), s.MinWidth(0), s.Align(s.Center)).Children(func() {
-			title := ui.ButtonBase().Key("archive-preview:"+e.id).Label(e.title).Style(
+			title := ui.ButtonBase().Key("archive-open:"+e.id).Label(e.title).Style(
 				s.MinWidth(0),
 				s.Gap(theme.Space2),
 				s.Align(s.Center),
 				s.Cursor(s.CursorPointer),
-			).OnClick(preview)
+			).OnClick(func() { open(e) })
 			title.Children(func() {
 				kit.CutTip(ui.Text(e.title).Style(theme.Text(theme.TextMD), s.MinWidth(0), s.MaxLines(1)))
 				ui.Show(hovered.Get, func() {
-					ui.Text(locales.ArchivePreview()).Style(theme.Text(theme.TextSM), s.TextColor(theme.AccentInk), s.NoShrink(true))
+					ui.Text(locales.PeerOpen()).Style(theme.Text(theme.TextSM), s.TextColor(theme.AccentInk), s.NoShrink(true))
 				})
 			})
 		})

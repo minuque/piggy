@@ -76,7 +76,7 @@ func (st *State) InstalledToast(version, updatedFrom string) (ui.Toast, bool) {
 }
 
 func View(ts *theme.ThemeState, st *State, current func() string) {
-	kit.DialogBase(st.Open, func(backdrop, panel ui.Element) {
+	kit.Dialog(st.Open, kit.DialogLarge, func(panel ui.Element) {
 		releases := local()
 		if len(releases) > 0 && !hasRelease(releases, st.Version.Peek()) {
 			st.Version.Set(releases[0].version)
@@ -91,25 +91,13 @@ func View(ts *theme.ThemeState, st *State, current func() string) {
 			return release{}
 		}
 
-		backdrop.Style(s.Background(theme.Scrim), kit.DialogBackdropMotion())
-		panel.Style(
-			theme.PageDialogSurface(),
-			kit.DialogPanelMotion(),
-			s.Background(s.Palette.Background),
-		).Label(locales.AboutChangelog())
+		panel.Label(locales.AboutChangelog())
 
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
-			ui.Row().Style(s.Width(s.Fill), s.Padding(theme.Space3, theme.Space4, theme.Space2, theme.Space6), s.Align(s.Center)).Children(func() {
-				ui.Text(func() string { return locales.AboutChangelogTitle(st.Version.Get()) }).Style(
-					theme.Text(theme.TextXL),
-					s.FontWeight(theme.WeightSemibold),
-				)
+			kit.DialogHeader("changelog-close", func() { st.Open.Set(false) }, func() {
+				kit.DialogTitle(func() string { return locales.AboutChangelogTitle(st.Version.Get()) })
 				ui.Spacer()
-				theme.CloseButton(locales.CommonClose()).Key("changelog-close").OnClick(func() {
-					st.Open.Set(false)
-				})
 			})
-			ui.Divider()
 			ui.Row().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Align(s.Stretch)).Children(func() {
 				ui.ScrollView().Style(s.Width(148), s.Height(s.Fill), s.Padding(theme.Space2, theme.Space2), s.BorderWidth(0, 1, 0, 0), s.BorderColor(s.Palette.Border)).Children(func() {
 					ui.Column().Style(s.Width(s.Fill), s.Gap(theme.SpaceHalf)).Children(func() {

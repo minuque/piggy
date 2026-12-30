@@ -1477,9 +1477,6 @@
   "archiveColumnProject": "Project",
   "archiveColumnArchived": "Archived",
   "archiveColumnSize": "Size",
-  "archivePreview": "Preview",
-  "archivePreviewEmpty": "No messages to preview",
-  "archivePreviewEarlier": "Load earlier messages",
   "archiveRestored": "{count, plural, one {# session} other {# sessions}} restored",
   "@archiveRestored": {
     "placeholders": {

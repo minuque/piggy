@@ -37,19 +37,11 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, onSelectSession fun
 		}
 	})
 
-	kit.DialogBase(st.Open, func(backdrop, panel ui.Element) {
-		backdrop.Style(s.Background(theme.Scrim), kit.DialogBackdropMotion())
-		panel.Key("usage-dialog").Style(
-			s.Padding(0),
-			s.Gap(0),
-			theme.PageDialogSurface(),
-			kit.DialogPanelMotion(),
-			s.Background(s.Palette.Background),
-		).Label(locales.UsageTitle())
+	kit.Dialog(st.Open, kit.DialogLarge, func(panel ui.Element) {
+		panel.Key("usage-dialog").Label(locales.UsageTitle())
 
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 			viewTopBar(ts, st, hub)
-			ui.Divider()
 			showSkeleton := kit.DelayedLoading(st.Loading.Get)
 			ui.DynamicOn(func() bodyViewKey {
 				data := st.Data.Get()
@@ -157,16 +149,10 @@ func viewTopBar(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		}
 	})
 
-	ui.Row().Style(
-		s.Width(s.Fill),
-		s.Padding(theme.Space3, theme.Space4),
-		s.Gap(theme.Space3),
-		s.Align(s.Center),
-		s.NoShrink(true),
-	).Children(func() {
+	kit.DialogHeader("usage-close", st.CloseDialog, func() {
 		ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-			theme.StaticIcon("bar-chart-2", theme.IconMD, theme.AccentInk).Style(theme.TextIcon(theme.TextXL))
-			ui.Text(locales.UsageTitle()).Style(theme.Text(theme.TextXL), s.FontWeight(theme.WeightSemibold), s.NoWrap(true))
+			theme.StaticIcon("bar-chart-2", theme.IconMD, theme.AccentInk).Style(theme.TextIcon(theme.TextLG))
+			kit.DialogTitle(locales.UsageTitle())
 		})
 		rangeLabels := make([]string, len(rangeKeys))
 		for i, k := range rangeKeys {
@@ -222,7 +208,6 @@ func viewTopBar(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			kit.SpinningReload(theme.IconXL, s.Palette.TextMuted, st.Loading.Get)
 		})
 		theme.ShortcutTooltip(ts, refreshBtn, locales.CommonRefresh, nil)
-		theme.CloseButton(locales.CommonClose()).Key("usage-close").OnClick(st.CloseDialog)
 	})
 }
 

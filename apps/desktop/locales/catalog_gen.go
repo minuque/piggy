@@ -12346,42 +12346,6 @@ func (msgs Messages) ArchiveColumnSize() string {
 	return Catalog.Format(msgs.locale, "archiveColumnSize", nil)
 }
 
-// ArchivePreview says "Preview"
-// in the language the app shows.
-func ArchivePreview() string {
-	return Catalog.Say("archivePreview", nil)
-}
-
-// ArchivePreview says "Preview"
-// in the language of msgs.
-func (msgs Messages) ArchivePreview() string {
-	return Catalog.Format(msgs.locale, "archivePreview", nil)
-}
-
-// ArchivePreviewEmpty says "No messages to preview"
-// in the language the app shows.
-func ArchivePreviewEmpty() string {
-	return Catalog.Say("archivePreviewEmpty", nil)
-}
-
-// ArchivePreviewEmpty says "No messages to preview"
-// in the language of msgs.
-func (msgs Messages) ArchivePreviewEmpty() string {
-	return Catalog.Format(msgs.locale, "archivePreviewEmpty", nil)
-}
-
-// ArchivePreviewEarlier says "Load earlier messages"
-// in the language the app shows.
-func ArchivePreviewEarlier() string {
-	return Catalog.Say("archivePreviewEarlier", nil)
-}
-
-// ArchivePreviewEarlier says "Load earlier messages"
-// in the language of msgs.
-func (msgs Messages) ArchivePreviewEarlier() string {
-	return Catalog.Format(msgs.locale, "archivePreviewEarlier", nil)
-}
-
 // ArchiveRestored says "{count, plural, one {# session} other {# sessions}} restored"
 // in the language the app shows.
 func ArchiveRestored(count int) string {

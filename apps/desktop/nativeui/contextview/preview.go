@@ -20,7 +20,7 @@ const (
 )
 
 func PreviewDialog(ts *theme.ThemeState, st *State, hub *session.Hub) {
-	kit.DialogFor(st.Preview, func(initialKey string, panel ui.Element) {
+	kit.DialogFor(st.Preview, kit.DialogLarge, func(initialKey string, panel ui.Element) {
 		initTab := initialKey
 		if _, ok := contextGroupByKey(nil, initTab); !ok {
 			initTab = previewTabAll
@@ -85,20 +85,9 @@ func PreviewDialog(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		})
 		load(false)
 
-		panel.Style(
-			s.Width(1080),
-			s.Height(780),
-			s.MaxWidth(s.Percent(94)),
-			s.MaxHeight(s.Percent(90)),
-			s.Padding(0),
-			s.Gap(0),
-			theme.DialogSurface(),
-			kit.DialogPanelMotion(),
-			s.Background(s.Palette.Background),
-		).Label(locales.ContextWindowTitle())
+		panel.Label(locales.ContextWindowTitle())
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 			viewPreviewTopBar(ts, st, filter, order, func() { load(true) })
-			ui.Divider()
 			viewPreviewNavBar(ts, st, preview, index.Get, activeTab, listOpen, order, hasChanges)
 			ui.Divider()
 			viewPreviewSplit(st, listOpen, func() {
@@ -202,7 +191,7 @@ func viewPreviewSplit(st *State, listOpen *ui.Signal[bool], rail, main func()) {
 
 func viewPreviewTopBar(ts *theme.ThemeState, st *State, filter *ui.Signal[string], order *ui.Signal[int], onRefresh func()) {
 	size := func(px float32) func() float32 { return func() float32 { return ts.FontPx(px) } }
-	ui.Row().Style(s.Width(s.Fill), s.Padding(theme.ScrollTrack), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
+	kit.DialogHeader("context-preview-close", func() { st.Preview.Set("") }, func() {
 		ui.Row().Style(
 			s.Grow(1),
 			s.MinWidth(160),
@@ -244,9 +233,6 @@ func viewPreviewTopBar(ts *theme.ThemeState, st *State, filter *ui.Signal[string
 		theme.IconButton("rotate-cw", locales.CommonRefresh()).Key("context-preview-refresh").
 			Style(s.Background(s.Transparent), s.BorderWidth(0), s.Hover(s.Background(theme.HoverBg))).
 			OnClick(onRefresh)
-		theme.CloseButton(locales.CommonClose()).Key("context-preview-close").OnClick(func() {
-			st.Preview.Set("")
-		})
 	})
 }
 

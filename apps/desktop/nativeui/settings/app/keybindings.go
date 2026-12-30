@@ -151,19 +151,20 @@ func viewKeybindings(st *State, hub *session.Hub, act Actions) {
 		}
 	})
 	resetKey := func(id string) { hub.PatchKeybinding(id, nil) }
-	ui.AlertDialog(
+	kit.Confirm(
 		confirmOpen,
 		func() string { return locales.KeybindingConflictTitle(kit.KeybindingText(pending.Get().key)) },
 		func() string {
 			p := pending.Get()
 			return locales.KeybindingConflictBody(keybindingLabel(p.other), kit.KeybindingText(p.key))
 		},
-		ui.AlertButton{Label: locales.CommonCancel()},
-		ui.AlertButton{Label: locales.KeybindingConflictKeep(), OnClick: func() {
+		locales.CommonCancel(),
+		locales.KeybindingConflictKeep(),
+		func() {
 			p := pending.Peek()
 			key := p.key
 			hub.PatchKeybinding(p.id, &key)
-		}},
+		},
 	)
 	shared.PaneSearch(func() {
 		kit.SearchField(query, locales.KeybindingSearchPlaceholder(), "keybinding-search").Style(s.Width(s.Fill))

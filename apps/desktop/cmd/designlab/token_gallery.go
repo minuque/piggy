@@ -48,7 +48,6 @@ var colorTokens = []tokenGroup[s.Color]{
 		{"DropFocusBorder", theme.DropFocusBorder},
 		{"BorderSubtle", theme.BorderSubtle},
 		{"Marker", theme.Marker},
-		{"Scrim", theme.Scrim},
 	}},
 	{"悬停与选中", []themeToken[s.Color]{
 		{"HoverBg", theme.HoverBg},

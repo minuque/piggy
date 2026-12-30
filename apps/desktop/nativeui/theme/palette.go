@@ -165,13 +165,6 @@ func (ts *ThemeState) ChatWidthLength() s.Length {
 	return s.Percent(100)
 }
 
-func (ts *ThemeState) PreviewDialogWidth() s.Length {
-	if w := ts.ChatMaxWidth.Get(); w > 0 {
-		return s.Px(w + 2*Space6)
-	}
-	return s.Px(1200)
-}
-
 func (ts *ThemeState) BodyFont() string {
 	if f := ts.MarkdownFont.Get(); f != "" {
 		return f

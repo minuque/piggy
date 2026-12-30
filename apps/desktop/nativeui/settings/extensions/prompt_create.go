@@ -102,30 +102,25 @@ func createPrompt(st *State, hub *session.Hub) {
 
 func viewNewPromptDialog(st *State, hub *session.Hub) {
 	pui := st.PromptsUI
-	kit.Dialog(pui.NewOpen, func(panel ui.Element) {
-		panel.Label(locales.PromptNew()).Style(
-			s.Width(380),
-			s.MaxWidth(s.Percent(100)),
-			s.Padding(theme.Space4),
-			s.Gap(theme.Space3),
-			theme.DialogSurface(),
-			kit.DialogPanelMotion(),
-		)
-		ui.Text(locales.PromptNew()).Style(theme.Text(theme.TextLG), s.FontWeight(theme.WeightSemibold))
-		kit.TextInput(pui.NewName).
-			Placeholder(locales.PromptNamePlaceholder()).
-			OnChange(func() { pui.NewError.Set("") }).
-			OnSubmit(func() { createPrompt(st, hub) }).
-			Key("prompt-new-name").
-			Label(locales.PromptNamePlaceholder()).
-			Style(s.Width(s.Fill)).
-			AutoFocus()
-		ui.Dynamic(func() {
-			if message := pui.NewError.Get(); message != "" {
-				ui.Text(message).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.Danger), s.BreakAll(true))
-			}
+	kit.Dialog(pui.NewOpen, kit.DialogSmall, func(panel ui.Element) {
+		panel.Label(locales.PromptNew())
+		ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space4), s.Gap(theme.Space3)).Children(func() {
+			kit.DialogTitle(locales.PromptNew())
+			kit.TextInput(pui.NewName).
+				Placeholder(locales.PromptNamePlaceholder()).
+				OnChange(func() { pui.NewError.Set("") }).
+				OnSubmit(func() { createPrompt(st, hub) }).
+				Key("prompt-new-name").
+				Label(locales.PromptNamePlaceholder()).
+				Style(s.Width(s.Fill)).
+				AutoFocus()
+			ui.Dynamic(func() {
+				if message := pui.NewError.Get(); message != "" {
+					ui.Text(message).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.Danger), s.BreakAll(true))
+				}
+			})
 		})
-		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Justify(s.End)).Children(func() {
+		ui.Row().Style(kit.DialogFooterFrame()).Children(func() {
 			kit.SecondaryButton(locales.CommonCancel()).Key("prompt-new-cancel").OnClick(pui.closeNew)
 			kit.PrimaryButton(locales.PromptCreate()).Key("prompt-new-create").Disabled(pui.Creating.Get).OnClick(func() { createPrompt(st, hub) })
 		})

@@ -92,8 +92,6 @@ const (
 )
 
 var (
-	Scrim = Black.Alpha(0.5)
-
 	ShadowTooltip = []s.BoxShadow{{Y: 4, Blur: 12, Color: s.LightDark(Black.Alpha(0.08), Black.Alpha(0.30))}}
 	ShadowPopover = []s.BoxShadow{{Y: 4, Blur: 6, Spread: -1, Color: s.LightDark(Black.Alpha(0.10), Black.Alpha(0.40))}, {Y: 2, Blur: 4, Spread: -2, Color: Black.Alpha(0.10)}}
 	ShadowDialog  = []s.BoxShadow{{Y: 10, Blur: 15, Spread: -3, Color: s.LightDark(Black.Alpha(0.10), Black.Alpha(0.40))}, {Y: 4, Blur: 6, Spread: -4, Color: Black.Alpha(0.10)}}
@@ -149,16 +147,6 @@ func PopoverSurface() s.Attr {
 		s.BorderWidth(1),
 		s.BorderColor(s.Palette.Border),
 		s.Shadow(ShadowPopover),
-	)
-}
-
-func PageDialogSurface() s.Attr {
-	return s.Of(
-		s.Width(1200),
-		s.Height(800),
-		s.MaxWidth(s.Percent(94)),
-		s.MaxHeight(s.Percent(90)),
-		DialogSurface(),
 	)
 }
 

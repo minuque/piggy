@@ -29,6 +29,10 @@ func newTaskPreviewState() taskPreviewState {
 }
 
 func (s *State) openTaskPreview(item session.WorkItem, refresh func() session.WorkItem, trigger ui.Element) {
+	if item.Kind != session.WorkTerminal && item.Kind != session.WorkBashTask && item.SessionID != "" && s.OnOpenSession != nil {
+		s.OnOpenSession(item.SessionID)
+		return
+	}
 	if trigger != (ui.Element{}) {
 		trigger.Focus()
 	}
@@ -177,17 +181,10 @@ func workDurationText(item session.WorkItem, nowMs int64) string {
 }
 
 func viewTaskPreviewDialog(ts *theme.ThemeState, st *State, hub *session.Hub) {
-	kit.DialogBase(st.taskPreview.open, func(backdrop, panel ui.Element) {
-		backdrop.Style(style.Background(theme.Scrim), kit.DialogBackdropMotion())
+	kit.Dialog(st.taskPreview.open, kit.DialogMedium, func(panel ui.Element) {
 		panel.Key("task-preview-dialog").
 			Label(func() string { return st.currentPreviewItem().Title }).
-			Style(
-				theme.PageDialogSurface(),
-				style.Width(ts.PreviewDialogWidth),
-				kit.DialogPanelMotion(),
-				style.Direction(style.Vertical),
-				style.Background(style.Palette.Background),
-			)
+			Style(style.Direction(style.Vertical))
 		panel.Children(func() {
 			itemMemo := ui.NewMemoFunc(st.currentPreviewItem, sameWorkItemFull)
 			promptOpen := ui.NewSignal(false)
@@ -214,16 +211,7 @@ func viewTaskPreviewDialog(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				canOpenSes := item.Kind != session.WorkTerminal && item.SessionID != "" && st.OnOpenSession != nil
 				hasModel := hasPreviewModel(item)
 				if hasModel || hasStop || canOpenTerm || canOpenSes {
-					ui.Row().Style(
-						style.Width(style.Fill),
-						style.Gap(theme.Space2),
-						style.Align(style.Center),
-						style.Padding(theme.Space3, theme.Space4, theme.Space3, theme.Space6),
-						style.Background(theme.SubtleBg),
-						style.BorderWidth(1, 0, 0, 0),
-						style.BorderColor(style.Palette.Border),
-						style.NoShrink(true),
-					).Children(func() {
+					ui.Row().Style(kit.DialogFooterFrame()).Children(func() {
 						if hasModel {
 							viewPreviewModel(ts, item)
 						}

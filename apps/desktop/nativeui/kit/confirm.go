@@ -51,20 +51,8 @@ func messageBody[M ui.StringValue](message M) func() {
 }
 
 func confirmDialog[T ui.StringValue](open *ui.Signal[bool], icon string, iconColor style.Color, title T, body func(), cancelLabel string, onCancel func(), actions ...ConfirmAction) {
-	c := ui.Current()
-	size := c.Size()
-	Dialog(open, func(panel ui.Element) {
-		panel.Role(ui.RoleAlertDialog).Label(title).Style(DialogPanelMotion(), style.Dynamic(func() style.Attr {
-			room := max(size.Get().Width-48, 0)
-			return style.Of(
-				style.MinWidth(min(340, room)),
-				style.MaxWidth(min(440, room)),
-				style.Padding(0),
-				style.Gap(0),
-				style.Overflow(style.Clip),
-				theme.DialogSurface(),
-			)
-		}))
+	Dialog(open, DialogSmall, func(panel ui.Element) {
+		panel.Role(ui.RoleAlertDialog).Label(title)
 		ui.Row().Style(
 			style.Width(style.Fill),
 			style.Padding(theme.Space4),
@@ -94,16 +82,7 @@ func confirmDialog[T ui.StringValue](open *ui.Signal[bool], icon string, iconCol
 				body()
 			})
 		})
-		ui.Row().Style(
-			style.Gap(theme.Space2),
-			style.Wrap(true),
-			style.Justify(style.End),
-			style.Width(style.Fill),
-			style.Padding(theme.Space4),
-			style.Background(theme.SubtleBg),
-			style.BorderWidth(1, 0, 0, 0),
-			style.BorderColor(theme.BorderSubtle),
-		).Children(func() {
+		ui.Row().Style(DialogFooterFrame()).Children(func() {
 			Button(ButtonSecondary, cancelLabel).AutoFocus().Style(style.MaxWidth(style.Fill)).OnClick(func() {
 				open.Set(false)
 				if onCancel != nil {

@@ -38,7 +38,6 @@ type PaletteOptions struct {
 }
 
 const (
-	paletteWidth     = 560
 	paletteRowHeight = 50
 	paletteRows      = 7
 
@@ -51,20 +50,8 @@ func CommandPalette(s *PaletteState, opts PaletteOptions, items func() []Palette
 			s.Query.Set("")
 		}
 	})
-	Dialog(s.Open, func(panel ui.Element) {
-		panel.Key("command-palette").Label(opts.Label).Style(
-			DialogPanelMotion(),
-			style.Width(paletteWidth),
-			style.MaxWidth(style.Percent(100)),
-			style.Padding(0),
-			style.Gap(0),
-			style.Radius(theme.Radius2XL),
-			style.Shadow(theme.ShadowDialog),
-			style.Background(theme.SubtleBg),
-			style.BorderWidth(1),
-			style.BorderColor(style.Palette.Border),
-			style.Overflow(style.Clip),
-		)
+	Dialog(s.Open, DialogMedium, func(panel ui.Element) {
+		panel.Key("command-palette").Label(opts.Label).Style(style.Height(style.Auto), style.Background(theme.SurfaceCard))
 		viewPalette(s, opts, items, choose)
 	})
 }

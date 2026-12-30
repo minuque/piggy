@@ -40,13 +40,7 @@ func previewDuration(st *State, item session.WorkItem) string {
 
 func viewPreviewHeader(ts *theme.ThemeState, st *State, itemMemo *ui.Memo[session.WorkItem]) {
 	item := itemMemo.Peek()
-	ui.Row().Style(
-		style.Width(style.Fill),
-		style.Align(style.Center),
-		style.Gap(theme.Space2),
-		style.Padding(theme.Space3, theme.Space4, theme.Space3, theme.Space6),
-		style.NoShrink(true),
-	).Children(func() {
+	kit.DialogHeader("task-preview-close", func() { st.taskPreview.open.Set(false) }, func() {
 		icon, tone := workStatusIcon(item.Status)
 		if icon == "circle-dashed" {
 			kit.Spinner(theme.IconLG, tone).Style(theme.TextIcon(theme.TextLG), style.NoShrink(true))
@@ -69,12 +63,7 @@ func viewPreviewHeader(ts *theme.ThemeState, st *State, itemMemo *ui.Memo[sessio
 			return label + dur
 		}).Style(style.NoShrink(true))
 		ui.Spacer()
-		theme.CloseButton(locales.CommonClose()).
-			Key("task-preview-close").
-			AutoFocus().
-			OnClick(func() { st.taskPreview.open.Set(false) })
 	})
-	ui.Divider()
 }
 
 func previewMeta[V ui.StringValue](ts *theme.ThemeState, text V) ui.Element {

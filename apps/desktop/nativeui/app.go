@@ -113,7 +113,6 @@ type Workbench struct {
 	homeProjectPopOpen *ui.Signal[bool]
 	homeProjectQuery   *ui.Signal[string]
 	homeGreetingSeed   *ui.Signal[int]
-	sessionPreview     *ui.Signal[string]
 	gatewayOutdated    bool
 	notices            *notices.State
 	processUsage       ProcessUsageFunc
@@ -159,7 +158,6 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		showMetrics:        ui.NewSignal(false),
 		metricsText:        ui.NewSignal(""),
 		closeConfirmOpen:   ui.NewSignal(false),
-		sessionPreview:     ui.NewSignal(""),
 		outdatedOpen:       ui.NewSignal(false),
 		homeProjectPopOpen: ui.NewSignal(false),
 		homeProjectQuery:   ui.NewSignal(""),

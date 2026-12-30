@@ -33,14 +33,8 @@ func ViewPreviewDialog(ts *theme.ThemeState, st *State, hub *session.Hub, action
 		}
 		pv.resetAll()
 	})
-	kit.DialogFor(pv.Session, func(_ uint64, panel ui.Element) {
-		panel.Style(
-			theme.PageDialogSurface(),
-			kit.DialogPanelMotion(),
-			style.Padding(0),
-			style.Gap(0),
-			style.Background(style.Palette.Background),
-		).Label(func() string {
+	kit.DialogFor(pv.Session, kit.DialogLarge, func(_ uint64, panel ui.Element) {
+		panel.Label(func() string {
 			if pv.Mode.Get() == PreviewDiff {
 				return locales.WorkspaceDiffPreviewTitle()
 			}
@@ -91,16 +85,7 @@ func viewPreviewFileBody(ts *theme.ThemeState, st *State, pv *PreviewDialogState
 		}
 		return filepath.Join(cwd, filepath.FromSlash(p))
 	}
-	ui.Row().Key("preview-file-head").Style(
-		style.Width(style.Fill),
-		style.Height(paneHeadH),
-		style.NoShrink(true),
-		style.Padding(0, theme.Space3),
-		style.Gap(theme.Space2),
-		style.Align(style.Center),
-		style.BorderColor(theme.BorderSubtle),
-		style.BorderWidth(0, 0, 1, 0),
-	).Children(func() {
+	ui.Row().Key("preview-file-head").Style(kit.DialogHeaderFrame()).Children(func() {
 		ui.Dynamic(func() {
 			p := v.DisplayPath.Get()
 			if p == "" {
@@ -193,7 +178,7 @@ func viewPreviewFileBody(ts *theme.ThemeState, st *State, pv *PreviewDialogState
 					})
 				}
 				previewHeaderDivider()
-				theme.SmallCloseButton(locales.CommonClose()).Key("preview-close").OnClick(pv.Close)
+				theme.CloseButton(locales.CommonClose()).Key("preview-close").OnClick(pv.Close)
 			}).Label(locales.WorkspaceFilePreviewTitle()).Style(style.Gap(theme.SpaceHalf), style.Padding(0), style.NoShrink(true))
 		})
 	})
@@ -266,16 +251,7 @@ func viewPreviewDiffBody(ts *theme.ThemeState, st *State, pv *PreviewDialogState
 		}
 		return gitEntryView{entry: e, loading: e.loading, errText: e.errText, resp: e.resp}
 	})
-	ui.Row().Key("preview-diff-head").Style(
-		style.Width(style.Fill),
-		style.Height(paneHeadH),
-		style.NoShrink(true),
-		style.Padding(0, theme.Space3),
-		style.Gap(theme.Space2),
-		style.Align(style.Center),
-		style.BorderColor(theme.BorderSubtle),
-		style.BorderWidth(0, 0, 1, 0),
-	).Children(func() {
+	ui.Row().Key("preview-diff-head").Style(kit.DialogHeaderFrame()).Children(func() {
 		ui.Dynamic(func() {
 			p := pv.DiffPath.Get()
 			theme.FileIcon(p, false, theme.IconMD).Style(theme.TextIcon(theme.TextSM))
@@ -326,7 +302,7 @@ func viewPreviewDiffBody(ts *theme.ThemeState, st *State, pv *PreviewDialogState
 					ui.Text(locales.WorkspaceFileOpenInPanel())
 				})
 				previewHeaderDivider()
-				theme.SmallCloseButton(locales.CommonClose()).Key("preview-diff-close").OnClick(pv.Close)
+				theme.CloseButton(locales.CommonClose()).Key("preview-diff-close").OnClick(pv.Close)
 			}).Label(locales.WorkspaceDiffPreviewTitle()).Style(style.Gap(theme.SpaceHalf), style.Padding(0), style.NoShrink(true))
 		})
 	})

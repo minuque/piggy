@@ -143,30 +143,13 @@ func viewPricingDialog(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		}
 	})
 
-	kit.DialogBase(st.PricingOpen, func(backdrop, panel ui.Element) {
-		backdrop.Style(s.Background(theme.Scrim), kit.DialogBackdropMotion())
-		panel.Key("usage-pricing-dialog").Style(
-			s.Width(760),
-			s.Height(500),
-			s.MaxWidth(s.Percent(92)),
-			s.MaxHeight(s.Percent(86)),
-			s.Padding(0),
-			s.Gap(0),
-			theme.DialogSurface(),
-			kit.DialogPanelMotion(),
-			s.Background(s.Palette.Background),
-		).Label(locales.UsagePricingTitle())
+	kit.Dialog(st.PricingOpen, kit.DialogMedium, func(panel ui.Element) {
+		panel.Key("usage-pricing-dialog").Label(locales.UsagePricingTitle())
 
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
-			ui.Row().Style(
-				s.Width(s.Fill),
-				s.Padding(theme.Space3, theme.Space4),
-				s.Gap(theme.Space2),
-				s.Align(s.Center),
-				s.NoShrink(true),
-			).Children(func() {
-				theme.StaticIcon("scale", theme.IconMD, theme.AccentInk).Style(theme.TextIcon(theme.TextXL))
-				ui.Text(locales.UsagePricingTitle()).Style(theme.Text(theme.TextXL), s.FontWeight(theme.WeightSemibold), s.NoWrap(true))
+			kit.DialogHeader("usage-pricing-close", func() { st.PricingOpen.Set(false) }, func() {
+				theme.StaticIcon("scale", theme.IconMD, theme.AccentInk).Style(theme.TextIcon(theme.TextLG))
+				kit.DialogTitle(locales.UsagePricingTitle())
 				ui.Dynamic(func() {
 					d := st.Data.Get()
 					if d == nil {
@@ -186,11 +169,7 @@ func viewPricingDialog(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				kit.GhostRetryButton(refreshLabel(), st.PricingBusy.Get, func() {
 					st.RefreshPricingCatalog(hub, nil)
 				}).Key("usage-pricing-refresh")
-				theme.CloseButton(locales.CommonClose()).Key("usage-pricing-close").OnClick(func() {
-					st.PricingOpen.Set(false)
-				})
 			})
-			ui.Divider()
 
 			ui.Dynamic(func() {
 				items := buildPricingItems(st.Data.Get())

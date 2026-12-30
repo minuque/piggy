@@ -169,31 +169,12 @@ func viewExtMermaidSurface(svgDoc *ui.SVG, onZoom func()) {
 
 func viewExtMermaidZoomDialog(open *ui.Signal[bool], svgDoc *ui.SVG, title string) {
 	w, h := svgDoc.Size()
-	kit.DialogBase(open, func(backdrop, panel ui.Element) {
-		backdrop.Style(s.Background(theme.Scrim), kit.DialogBackdropMotion())
-		panel.Style(
-			theme.DialogSurface(),
-			kit.DialogPanelMotion(),
-			s.Background(s.Palette.Background),
-			s.Width(s.Percent(88)),
-			s.MaxWidth(1120),
-			s.MaxHeight(s.Percent(86)),
-			s.Padding(theme.Space4),
-			s.Gap(theme.Space3),
-		).Label(title).Children(func() {
-			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(theme.Space2)).Children(func() {
-				ui.Text(title).Style(
-					theme.Text(theme.TextLG),
-					s.FontWeight(theme.WeightSemibold),
-					s.TextColor(s.Palette.Text),
-					s.Grow(1),
-					s.MinWidth(0),
-				)
-				theme.SmallCloseButton(locales.CommonClose()).OnClick(func() {
-					open.Set(false)
-				})
+	kit.Dialog(open, kit.DialogLarge, func(panel ui.Element) {
+		panel.Label(title).Children(func() {
+			kit.DialogHeader("mermaid-zoom-close", func() { open.Set(false) }, func() {
+				kit.DialogTitle(title).Style(s.Grow(1))
 			})
-			ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
+			ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Padding(theme.Space4)).Children(func() {
 				ui.Row().Style(
 					s.Width(s.Fill),
 					s.Justify(s.Center),

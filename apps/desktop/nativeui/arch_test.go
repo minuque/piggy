@@ -138,11 +138,11 @@ var rawTokenPatterns = map[string]*regexp.Regexp{
 	"letter spacing": regexp.MustCompile(`\b(?:s|style)\.LetterSpacing\(-?\d`),
 	"line height":    regexp.MustCompile(`\b(?:s|style)\.LineHeight\(\d`),
 	"radius":         regexp.MustCompile(`\b(?:s|style)\.Radius\([1-9]`),
-	"gap":         regexp.MustCompile(`\b(?:s|style)\.Gap\([1-9]`),
-	"spacing":     regexp.MustCompile(`\b(?:s|style)\.(?:Padding|Margin|Pad)\((?:[^()]*,\s*)?-?[1-9]\d*\s*[,)]`),
-	"color":       regexp.MustCompile(`\b(?:s|style)\.(?:Hex\("|RGBA?\()`),
-	"icon size":   regexp.MustCompile(`\b(?:(?:Static|Still|Muted|Danger)?(?:Icon|Glyph)(?:For|Func|ForFunc)?|GlyphDynamic|ProjectIcon|ProjectGlyph|VendorLogo|ModelLogo|FileIcon|FolderIcon|DisclosureChevron|ExpandChevron)\((?:[^()]|\([^()]*\))*,\s*\d+(?:\.\d+)?\s*[,)]`),
-	"shadow":      regexp.MustCompile(`\bBoxShadow\{`),
+	"gap":            regexp.MustCompile(`\b(?:s|style)\.Gap\([1-9]`),
+	"spacing":        regexp.MustCompile(`\b(?:s|style)\.(?:Padding|Margin|Pad)\((?:[^()]*,\s*)?-?[1-9]\d*\s*[,)]`),
+	"color":          regexp.MustCompile(`\b(?:s|style)\.(?:Hex\("|RGBA?\()`),
+	"icon size":      regexp.MustCompile(`\b(?:(?:Static|Still|Muted|Danger)?(?:Icon|Glyph)(?:For|Func|ForFunc)?|GlyphDynamic|ProjectIcon|ProjectGlyph|VendorLogo|ModelLogo|FileIcon|FolderIcon|DisclosureChevron|ExpandChevron)\((?:[^()]|\([^()]*\))*,\s*\d+(?:\.\d+)?\s*[,)]`),
+	"shadow":         regexp.MustCompile(`\bBoxShadow\{`),
 }
 
 func TestDesignTokensComeFromTheme(t *testing.T) {
@@ -404,11 +404,12 @@ func TestOverlaysUseKitMotion(t *testing.T) {
 		opens, motion *regexp.Regexp
 		want          string
 	}{
-		{regexp.MustCompile(`\bkit\.Dialog(?:Base|For)?\(`), regexp.MustCompile(`\b(?:kit\.)?DialogPanelMotion\(\)`), "kit.DialogPanelMotion()，自绘遮罩再加 kit.DialogBackdropMotion()"},
+		{regexp.MustCompile(`\bkit\.DialogBase\(`), regexp.MustCompile(`\bkit\.DialogPanelMotion\(\)`), "kit.DialogPanelMotion()，自绘遮罩再加 kit.DialogBackdropMotion()"},
 		{regexp.MustCompile(`\bkit\.DialogBase\(`), regexp.MustCompile(`\bkit\.DialogBackdropMotion\(\)`), "kit.DialogBackdropMotion()"},
 		{regexp.MustCompile(`\bui\.Popover(?:Base)?\(`), regexp.MustCompile(`\b(?:kit\.)?PopoverMotion\(`), "kit.PopoverMotion(side)"},
 	}
-	rawDialog := regexp.MustCompile(`\bui\.Dialog(?:Base|For)?\(`)
+	rawDialog := regexp.MustCompile(`\bui\.(?:Alert)?Dialog(?:Base|For)?[\[(]`)
+	unsizedDialog := regexp.MustCompile(`\bkit\.DialogBase\(`)
 	err := filepath.WalkDir(".", func(path string, d os.DirEntry, walkErr error) error {
 		if walkErr != nil || d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
 			return walkErr
@@ -419,6 +420,9 @@ func TestOverlaysUseKitMotion(t *testing.T) {
 		}
 		if filepath.ToSlash(path) != "kit/dialog.go" && rawDialog.Match(src) {
 			t.Errorf("%s: 弹窗统一用 kit.Dialog、kit.DialogBase、kit.DialogFor 打开，否则弹窗里发出的通知不会按窗口居中", path)
+		}
+		if filepath.ToSlash(path) != "transcript/lightbox.go" && unsizedDialog.Match(src) {
+			t.Errorf("%s: 弹窗尺寸、遮罩和底色由 kit.Dialog、kit.DialogFor 的档位决定，kit.DialogBase 只留给全屏灯箱", path)
 		}
 		for _, rule := range rules {
 			if opens, moves := len(rule.opens.FindAll(src, -1)), len(rule.motion.FindAll(src, -1)); moves < opens {
