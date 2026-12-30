@@ -73,10 +73,26 @@ func (w *Workbench) viewMainWithWorkspace(slotAnim *ui.Animated) {
 					w.viewDockedBody(actions, slotAnim)
 				})
 			})
+			ui.Show(w.connectionNoticeCovered, w.viewCoveredConnectionNotice)
 		})
 		if w.browser != nil {
 			browserpanel.ViewStaged(w.browser)
 		}
+	})
+}
+
+func (w *Workbench) connectionNoticeCovered() bool {
+	return w.connError.Get() != "" && (w.daily.Open.Get() || w.dockFull())
+}
+
+func (w *Workbench) viewCoveredConnectionNotice() {
+	ui.Box().Style(
+		style.Width(style.Fill),
+		style.NoShrink(true),
+		style.BorderColor(theme.BorderSubtle),
+		style.BorderWidth(1, 0, 0, 0),
+	).Children(func() {
+		kit.TrayNoticeList(notices.Connection(w.connError, w.hub))
 	})
 }
 
@@ -232,7 +248,7 @@ func (w *Workbench) viewSwitch() {
 		if w.workspace != nil {
 			ui.Show(func() bool { return w.header.CwdPath.Get() != "" }, func() {
 				button(dockFiles, header.Switch{Key: "view-files", Binding: "piggy.view.files", Icon: "folder", Label: locales.WorkspaceFiles})
-				ui.Show(w.workspace.GitRepo.Get, func() {
+				ui.Show(w.workspace.GitAvailable, func() {
 					button(dockGit, header.Switch{
 						Key: "view-git", Binding: "piggy.view.git", Icon: "git-compare", Label: locales.WorkspaceGit,
 						Extra: func() { ui.Show(roomy, w.viewGitTotals) },
@@ -482,8 +498,8 @@ func (w *Workbench) viewMain() {
 						PreviewImages: func(items []composer.PreviewImage, index int, origin ui.Rect) {
 							w.previewComposerImages(w.hub, items, index, origin)
 						},
-						OpenProviders:     func() { w.settings.OpenPage(w.hub) },
-						QuotaWarning:      w.usage.LowQuotaWarning,
+						OpenProviders: func() { w.settings.OpenPage(w.hub) },
+						QuotaWarning:  w.usage.LowQuotaWarning,
 						OpenGit: func() {
 							w.openDock(dockGit)
 						},

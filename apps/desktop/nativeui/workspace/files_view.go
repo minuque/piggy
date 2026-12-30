@@ -42,7 +42,7 @@ func viewFilesLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub, action
 	}, nil)
 	type shownFiles struct {
 		query    string
-		empty    bool
+		root     dirState
 		expanded *ui.Set[string]
 	}
 
@@ -62,7 +62,8 @@ func viewFilesLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub, action
 				if q := strings.TrimSpace(st.FileFilter.Get()); q != "" {
 					return shownFiles{query: q}
 				}
-				return shownFiles{empty: len(roots()) == 0, expanded: st.FileTreeExpanded.Get()}
+				st.FileTreeRev.Get()
+				return shownFiles{root: st.dirStateOf("."), expanded: st.FileTreeExpanded.Get()}
 			}, func(shown shownFiles) {
 				q := shown.query
 				switch {
@@ -73,11 +74,30 @@ func viewFilesLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub, action
 				case q != "":
 					ui.Dynamic(func() { viewFilteredFileResults(ts, st, hub, actions) })
 				default:
-					if shown.empty {
+					switch shown.root {
+					case dirPending:
+						kit.Skeleton(kit.SkeletonList)
+						return
+					case dirEmpty:
 						kit.EmptyState(kit.EmptyStateSpec{
 							Size:  kit.EmptyRow,
 							Kind:  kit.EmptyFirstUse,
 							Title: locales.EmptyDirEmpty(),
+						})
+						return
+					case dirFailed:
+						kit.EmptyState(kit.EmptyStateSpec{
+							Size:  kit.EmptyRow,
+							Kind:  kit.EmptyFailed,
+							Title: locales.EmptyDirFailed(),
+							Primary: &kit.EmptyAction{
+								Label: locales.CommonRetry(),
+								Key:   "ws-dir-retry",
+								Retry: true,
+								OnClick: func() {
+									st.loadDir(hub, ".", true)
+								},
+							},
 						})
 						return
 					}

@@ -16,6 +16,30 @@ func (s *State) EnsureDirLoaded(hub *session.Hub, dirPath string) {
 	s.loadDir(hub, dirPath, false)
 }
 
+type dirState int
+
+const (
+	dirPending dirState = iota
+	dirListed
+	dirEmpty
+	dirFailed
+)
+
+func (s *State) dirStateOf(dirPath string) dirState {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	nodes, loaded := s.dirNodes[dirPath]
+	switch {
+	case len(nodes) > 0:
+		return dirListed
+	case s.dirFailures[dirPath]:
+		return dirFailed
+	case loaded:
+		return dirEmpty
+	}
+	return dirPending
+}
+
 func (s *State) loadDir(hub *session.Hub, dirPath string, force bool) {
 	if hub == nil || hub.Client == nil {
 		return
@@ -47,7 +71,10 @@ func (s *State) loadDir(hub *session.Hub, dirPath string, force bool) {
 			}
 			delete(s.dirLoading, dirPath)
 			if err == nil {
+				delete(s.dirFailures, dirPath)
 				s.setDir(dirPath, entries)
+			} else {
+				s.dirFailures[dirPath] = true
 			}
 			s.mu.Unlock()
 			s.FileTreeRev.Set(s.FileTreeRev.Peek() + 1)
