@@ -12,6 +12,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/hairline"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/settings/app"
@@ -316,7 +317,7 @@ func renderPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, 
 					Key:         "settings-load-failed",
 					Size:        kit.EmptyPage,
 					Kind:        kit.EmptyFailed,
-					Icon:        "circle-alert",
+					Figure:      hairline.Query,
 					Title:       locales.EmptySettingsLoadFailedTitle(mod.Label()),
 					Description: kit.FriendlyErrorDesc(errText, locales.EmptySettingsLoadFailedDesc()),
 					Detail:      errText,

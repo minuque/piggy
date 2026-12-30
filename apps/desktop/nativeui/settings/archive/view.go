@@ -9,6 +9,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/hairline"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
@@ -28,11 +29,11 @@ func viewArchive(st *State, hub *session.Hub, act shared.Actions) {
 		})
 	}, func() {
 		kit.EmptyState(kit.EmptyStateSpec{
-			Key:   "archive-empty",
-			Size:  kit.EmptyPage,
-			Kind:  kit.EmptyFirstUse,
-			Icon:  "archive",
-			Title: locales.SidebarNoSettled(),
+			Key:    "archive-empty",
+			Size:   kit.EmptyPage,
+			Kind:   kit.EmptyFirstUse,
+			Figure: hairline.Drawer,
+			Title:  locales.SidebarNoSettled(),
 		})
 	})
 }
