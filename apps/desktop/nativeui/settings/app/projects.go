@@ -1,6 +1,7 @@
 package app
 
 import (
+	"github.com/minuque/piggy/apps/desktop/nativeui/hairline"
 	"strconv"
 	"strings"
 
@@ -51,7 +52,7 @@ func viewProjectsEmpty(act Actions) {
 		Key:         "projects-empty",
 		Size:        kit.EmptyPage,
 		Kind:        kit.EmptyFirstUse,
-		Icon:        "folders",
+		Figure:      hairline.Lockers,
 		Title:       locales.ProjectsEmpty(),
 		Description: locales.EmptyProjectsDesc(),
 		Primary:     addAct,

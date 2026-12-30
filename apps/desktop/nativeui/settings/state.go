@@ -3,6 +3,7 @@ package settings
 import (
 	"strings"
 
+	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
@@ -22,6 +23,7 @@ type State struct {
 	extensions *extensions.State
 	archive    *archive.State
 	modules    []shared.TabModule
+	navPick    *ui.Signal[string]
 }
 
 func NewState(prefs gateway.UserPreferences) *State {
@@ -33,6 +35,7 @@ func NewState(prefs gateway.UserPreferences) *State {
 		mcp:        mcp.NewState(),
 		extensions: extensions.NewState(),
 		archive:    archive.NewState(),
+		navPick:    ui.NewSignal(""),
 	}
 	host.ReloadTab = func(hub *session.Hub, quiet bool) {
 		s.loadTab(hub, s.Tab.Peek(), quiet)
@@ -134,6 +137,7 @@ func (s *State) loadTab(hub *session.Hub, tab int, quiet bool) {
 	s.Tab.Set(tab)
 	s.ScopeMenuOpen.Set(false)
 	if !quiet {
+		shared.ClearReveal()
 		s.LoadError.Set("")
 	}
 	for _, m := range s.modules {

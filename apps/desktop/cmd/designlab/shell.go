@@ -172,6 +172,7 @@ func (sh *labShell) buildPages() []labPage {
 		labPage{key: "empty-done", group: "空状态", title: "全部完成", frames: emptyDoneFrames()},
 		labPage{key: "empty-failed", group: "空状态", title: "失败与离线", view: func() { viewSkeletonToggle(skeleton) }, frames: emptyFailedFrames(retrying, skeleton)},
 		labPage{key: "empty-access", group: "空状态", title: "无权限", frames: emptyAccessFrames(auth)},
+		labPage{key: "empty-figure", group: "空状态", title: "图形", frames: emptyFigureFrames()},
 		labPage{key: "empty-skeleton", group: "空状态", title: "骨架屏", frames: skeletonFrames()},
 		labPage{key: "token-color", group: "设计 Token", title: "颜色", plain: true, parts: colorParts()},
 		labPage{key: "token-text", group: "设计 Token", title: "字体", plain: true, parts: textParts()},

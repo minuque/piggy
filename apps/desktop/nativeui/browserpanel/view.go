@@ -7,6 +7,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/hairline"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -231,12 +232,11 @@ func viewWebBody(st *State, sessionID func() string) {
 			return shownTab{tab, tab.View}
 		}, func(shown shownTab) {
 			if shown.view == nil {
-				wf := theme.WireframeBrowser
 				kit.EmptyState(kit.EmptyStateSpec{
 					Key:         "browser-empty",
 					Size:        kit.EmptyPage,
 					Kind:        kit.EmptyFirstUse,
-					Wireframe:   &wf,
+					Figure:      hairline.Laptop,
 					Title:       locales.BrowserEmpty(),
 					Description: locales.EmptyBrowserDesc(),
 					Primary: &kit.EmptyAction{

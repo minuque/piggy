@@ -8,6 +8,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/hairline"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
@@ -270,12 +271,11 @@ func viewMcpToolsTab(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 				ui.Dynamic(func() {
 					switch {
 					case status.Kind == "needs-auth":
-						wf := theme.WireframeLocked
 						kit.EmptyState(kit.EmptyStateSpec{
 							Key:         "mcp-auth-empty:" + srv.Name,
 							Size:        kit.EmptyPage,
 							Kind:        kit.EmptyNoAccess,
-							Wireframe:   &wf,
+							Figure:      hairline.Padlock,
 							CompactPage: true,
 							Title:       locales.EmptyMcpAuthTitle(srv.Name),
 							Description: locales.EmptyMcpAuthDesc(),
@@ -297,7 +297,7 @@ func viewMcpToolsTab(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 							Key:         "mcp-failed-empty:" + srv.Name,
 							Size:        kit.EmptyPage,
 							Kind:        kit.EmptyFailed,
-							Icon:        "circle-alert",
+							Figure:      hairline.Hub,
 							CompactPage: true,
 							Title:       locales.EmptyMcpProbeFailed(),
 							Description: kit.FriendlyErrorDesc(probe.Error, locales.McpStatusFailed()),

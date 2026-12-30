@@ -1,6 +1,7 @@
 package extensions
 
 import (
+	"github.com/minuque/piggy/apps/desktop/nativeui/hairline"
 	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
 	"path/filepath"
 	"strings"
@@ -228,7 +229,7 @@ func viewSkillDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 				kit.EmptyState(kit.EmptyStateSpec{
 					Size:        kit.EmptyPage,
 					Kind:        kit.EmptyFailed,
-					Icon:        "circle-alert",
+					Figure:      hairline.Query,
 					Title:       locales.EmptyDetailFailedTitle(),
 					Description: kit.FriendlyErrorDesc(errText, locales.EmptyDetailFailedDesc()),
 					Detail:      errText,

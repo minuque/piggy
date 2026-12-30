@@ -6,6 +6,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/hairline"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 )
 
@@ -26,7 +27,7 @@ func viewPreviewDetailEmpty(
 			Key:         "context-preview-failed",
 			Size:        kit.EmptyPage,
 			Kind:        kit.EmptyFailed,
-			Icon:        "circle-alert",
+			Figure:      hairline.Query,
 			Title:       locales.EmptyContextFailedTitle(),
 			Description: kit.FriendlyErrorDesc(errText, locales.EmptyContextFailedDesc()),
 			Detail:      errText,
@@ -75,7 +76,7 @@ func viewPreviewDetailEmpty(
 		Key:         "context-preview-empty",
 		Size:        kit.EmptyPage,
 		Kind:        kit.EmptyFirstUse,
-		Icon:        "layers",
+		Figure:      hairline.Riffle,
 		Title:       locales.ContextPreviewEmpty(),
 		Description: locales.EmptyContextTabEmptyDesc(),
 		Secondary:   viewAll,

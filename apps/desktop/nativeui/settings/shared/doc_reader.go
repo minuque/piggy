@@ -10,6 +10,7 @@ import (
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/egoist/mygo/ui/markdown"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/hairline"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -188,11 +189,10 @@ func ViewDocReader(ts *theme.ThemeState, act Actions, cache *DocEditorCache, key
 		}
 		if errText != "" {
 			if kit.ClassifyError(errText) == kit.ErrPermission {
-				wf := theme.WireframeLocked
 				kit.EmptyState(kit.EmptyStateSpec{
 					Size:        kit.EmptyPage,
 					Kind:        kit.EmptyNoAccess,
-					Wireframe:   &wf,
+					Figure:      hairline.Padlock,
 					Title:       locales.EmptyFileNoAccessTitle(fileLabel),
 					Description: locales.EmptyFileNoAccessDesc(),
 				})
@@ -201,7 +201,7 @@ func ViewDocReader(ts *theme.ThemeState, act Actions, cache *DocEditorCache, key
 			kit.EmptyState(kit.EmptyStateSpec{
 				Size:        kit.EmptyPage,
 				Kind:        kit.EmptyFailed,
-				Icon:        "circle-alert",
+				Figure:      hairline.Query,
 				Title:       locales.EmptyFileReadFailedTitle(),
 				Description: kit.FriendlyErrorDesc(errText, locales.EmptyFileReadFailedDesc()),
 				Detail:      errText,
@@ -217,7 +217,7 @@ func ViewDocReader(ts *theme.ThemeState, act Actions, cache *DocEditorCache, key
 			kit.EmptyState(kit.EmptyStateSpec{
 				Size:        kit.EmptyPage,
 				Kind:        kit.EmptyFirstUse,
-				Icon:        "file-code",
+				Figure:      hairline.Riffle,
 				Title:       title,
 				Description: locales.EmptyFilePreviewUnsupportedDesc(),
 			})

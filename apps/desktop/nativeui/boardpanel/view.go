@@ -4,6 +4,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/hairline"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -94,7 +95,7 @@ func viewCanvas(st *State) {
 				Key:         "board-empty",
 				Size:        kit.EmptyPage,
 				Kind:        kit.EmptyFirstUse,
-				Glyph:       "palette",
+				Figure:      hairline.Phosphor,
 				Title:       locales.BoardNoSession(),
 				Description: locales.BoardNoSessionDesc(),
 			})
@@ -105,7 +106,7 @@ func viewCanvas(st *State) {
 				Key:     "board-failed",
 				Size:    kit.EmptyPage,
 				Kind:    kit.EmptyFailed,
-				Icon:    "circle-alert",
+				Figure:  hairline.Phosphor,
 				Title:   locales.BoardLoadFailed(),
 				Detail:  st.ErrText.Get(),
 				Primary: &kit.EmptyAction{Label: locales.CommonRetry(), Key: "board-retry", Retry: true, OnClick: st.present},

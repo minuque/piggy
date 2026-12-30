@@ -5530,13 +5530,13 @@ func (msgs Messages) SideChatInheritedContext(title string) string {
 	return Catalog.Format(msgs.locale, "sideChatInheritedContext", map[string]any{"title": title})
 }
 
-// KeybindingToggleSideChat says "Toggle side chat"
+// KeybindingToggleSideChat says "Show or hide side chat"
 // in the language the app shows.
 func KeybindingToggleSideChat() string {
 	return Catalog.Say("keybindingToggleSideChat", nil)
 }
 
-// KeybindingToggleSideChat says "Toggle side chat"
+// KeybindingToggleSideChat says "Show or hide side chat"
 // in the language of msgs.
 func (msgs Messages) KeybindingToggleSideChat() string {
 	return Catalog.Format(msgs.locale, "keybindingToggleSideChat", nil)
@@ -10628,6 +10628,42 @@ func SettingsTabKeybindings() string {
 // in the language of msgs.
 func (msgs Messages) SettingsTabKeybindings() string {
 	return Catalog.Format(msgs.locale, "settingsTabKeybindings", nil)
+}
+
+// SettingsNavApp says "App"
+// in the language the app shows.
+func SettingsNavApp() string {
+	return Catalog.Say("settingsNavApp", nil)
+}
+
+// SettingsNavApp says "App"
+// in the language of msgs.
+func (msgs Messages) SettingsNavApp() string {
+	return Catalog.Format(msgs.locale, "settingsNavApp", nil)
+}
+
+// SettingsNavAgent says "Agent"
+// in the language the app shows.
+func SettingsNavAgent() string {
+	return Catalog.Say("settingsNavAgent", nil)
+}
+
+// SettingsNavAgent says "Agent"
+// in the language of msgs.
+func (msgs Messages) SettingsNavAgent() string {
+	return Catalog.Format(msgs.locale, "settingsNavAgent", nil)
+}
+
+// SettingsNavWorkspace says "Workspace"
+// in the language the app shows.
+func SettingsNavWorkspace() string {
+	return Catalog.Say("settingsNavWorkspace", nil)
+}
+
+// SettingsNavWorkspace says "Workspace"
+// in the language of msgs.
+func (msgs Messages) SettingsNavWorkspace() string {
+	return Catalog.Format(msgs.locale, "settingsNavWorkspace", nil)
 }
 
 // SettingsTabModels says "Models"
@@ -16402,25 +16438,25 @@ func (msgs Messages) KeybindingToggleSettings() string {
 	return Catalog.Format(msgs.locale, "keybindingToggleSettings", nil)
 }
 
-// KeybindingViewFiles says "Show files"
+// KeybindingViewFiles says "Show or hide files"
 // in the language the app shows.
 func KeybindingViewFiles() string {
 	return Catalog.Say("keybindingViewFiles", nil)
 }
 
-// KeybindingViewFiles says "Show files"
+// KeybindingViewFiles says "Show or hide files"
 // in the language of msgs.
 func (msgs Messages) KeybindingViewFiles() string {
 	return Catalog.Format(msgs.locale, "keybindingViewFiles", nil)
 }
 
-// KeybindingViewGit says "Show Git"
+// KeybindingViewGit says "Show or hide Git"
 // in the language the app shows.
 func KeybindingViewGit() string {
 	return Catalog.Say("keybindingViewGit", nil)
 }
 
-// KeybindingViewGit says "Show Git"
+// KeybindingViewGit says "Show or hide Git"
 // in the language of msgs.
 func (msgs Messages) KeybindingViewGit() string {
 	return Catalog.Format(msgs.locale, "keybindingViewGit", nil)
@@ -16534,13 +16570,13 @@ func (msgs Messages) KeybindingModelPrevious() string {
 	return Catalog.Format(msgs.locale, "keybindingModelPrevious", nil)
 }
 
-// KeybindingModelCycleDesc says "Models in pi enabledModels, or your favorite models"
+// KeybindingModelCycleDesc says "Your switchable models, or your favorites if none are set"
 // in the language the app shows.
 func KeybindingModelCycleDesc() string {
 	return Catalog.Say("keybindingModelCycleDesc", nil)
 }
 
-// KeybindingModelCycleDesc says "Models in pi enabledModels, or your favorite models"
+// KeybindingModelCycleDesc says "Your switchable models, or your favorites if none are set"
 // in the language of msgs.
 func (msgs Messages) KeybindingModelCycleDesc() string {
 	return Catalog.Format(msgs.locale, "keybindingModelCycleDesc", nil)
