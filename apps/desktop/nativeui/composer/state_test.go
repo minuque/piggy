@@ -6,6 +6,7 @@ import (
 	"os"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
@@ -151,22 +152,19 @@ func TestStripShellPrefix(t *testing.T) {
 
 type failingAbortClient struct {
 	gateway.GatewayClient
-	err  error
-	done chan struct{}
+	err error
 }
 
 func (c *failingAbortClient) Abort(_ context.Context, _, _ string) (*gateway.SessionSnapshot, *gateway.RestoredDraft, error) {
-	defer close(c.done)
 	return nil, nil, c.err
 }
 
 func TestRequestStopRestoresOnErrorAndClearsWhenIdle(t *testing.T) {
-	done := make(chan struct{})
-	cli := &failingAbortClient{err: errors.New("boom"), done: done}
+	posted := make(chan func(), 16)
 	hub := session.NewHub(nil, "/w/piggy", session.HubHooks{
-		RunUI: func(fn func()) { fn() },
+		RunUI: func(fn func()) { posted <- fn },
 	})
-	hub.Client = cli
+	hub.Client = &failingAbortClient{err: errors.New("boom")}
 	hub.Connected = true
 	hub.ActiveSessionID = "s1"
 	hub.ApplySessionSnapshot(gateway.SessionSnapshot{ID: "s1", Cwd: "/w/piggy", Phase: "turn", Attached: true})
@@ -174,9 +172,14 @@ func TestRequestStopRestoresOnErrorAndClearsWhenIdle(t *testing.T) {
 	st.SyncHub(nil, hub)
 
 	st.RequestStop(hub)
-	<-done
-	if st.StoppingSig.Peek() {
-		t.Fatal("StoppingSig must clear when abort request fails")
+	deadline := time.After(time.Second)
+	for st.StoppingSig.Peek() {
+		select {
+		case fn := <-posted:
+			fn()
+		case <-deadline:
+			t.Fatal("StoppingSig must clear when abort request fails")
+		}
 	}
 
 	st.stopSeq++
