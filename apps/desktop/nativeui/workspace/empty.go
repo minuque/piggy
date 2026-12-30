@@ -8,6 +8,7 @@ import (
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/hairline"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
@@ -25,7 +26,7 @@ func viewGitEmptyPanel(st *State, hub *session.Hub, files []gateway.GitDiffFile)
 			Key:         "ws-git-failed",
 			Size:        kit.EmptyPage,
 			Kind:        kit.EmptyFailed,
-			Icon:        "circle-alert",
+			Figure:      hairline.Branches,
 			Title:       locales.EmptyGitFailedTitle(),
 			Description: kit.FriendlyErrorDesc(errText, locales.EmptyGitFailedDesc()),
 			Detail:      errText,
@@ -45,7 +46,7 @@ func viewGitEmptyPanel(st *State, hub *session.Hub, files []gateway.GitDiffFile)
 			Key:         "ws-git-not-repo",
 			Size:        kit.EmptyPage,
 			Kind:        kit.EmptyFirstUse,
-			Icon:        "git-compare",
+			Figure:      hairline.Branches,
 			Title:       locales.WorkspaceDiffNotGit(),
 			Description: locales.EmptyGitNotRepoDesc(),
 		})
@@ -62,7 +63,7 @@ func viewGitEmptyPanel(st *State, hub *session.Hub, files []gateway.GitDiffFile)
 			Key:         "ws-git-clean",
 			Size:        kit.EmptyPage,
 			Kind:        kit.EmptyAllDone,
-			Icon:        "git-compare",
+			Figure:      hairline.Branches,
 			Title:       locales.WorkspaceDiffEmpty(),
 			Description: locales.EmptyGitCleanDesc(),
 		})

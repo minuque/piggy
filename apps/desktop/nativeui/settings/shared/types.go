@@ -64,6 +64,7 @@ type Actions struct {
 	DeleteProject            func(cwd string)
 	DeleteSessions           func(ids []string, discardFiles bool, done func(session.DeleteOutcome))
 	OpenSession              func(id string)
+	PreviewSession           func(id string)
 	Keybindings              *ui.Signal[string]
 	ModelPicker              func(ModelPickerBinding)
 }
