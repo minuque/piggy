@@ -178,7 +178,13 @@
   "composerPlaceholderRunning": "Enter to queue, Ctrl + Enter to steer the current turn",
   "composerPlaceholderNoSession": "Select or create a session first…",
   "composerPlaceholderArchived": "Send to restore this subagent",
-  "@composerPlaceholderSubagent": { "placeholders": { "name": { "type": "String" } } },
+  "@composerPlaceholderSubagent": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "composerPlaceholderSubagent": "Message {name}",
   "composerPlaceholder": "Type a message. / for commands, @ to mention files, ! to run shell…",
   "composerSuggestionHint": "Suggested message: {text}. Press Tab to use it",
@@ -235,7 +241,13 @@
   "shellDone": "Done",
   "shellCancelled": "Cancelled",
   "shellExitCode": "Exit code {code}",
-  "@shellExitCode": { "placeholders": { "code": { "type": "String" } } },
+  "@shellExitCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
   "shellExcluded": "Not sent to model",
   "composerShellSendToModel": "Send output to model",
   "composerShellLocalOnly": "Local only",
@@ -243,7 +255,13 @@
   "composerPlaceholderSide": "Message, / for commands, @ for files…",
   "composerPlaceholderShell": "Enter a shell command…",
   "errShell": "Shell command failed: {error}",
-  "@errShell": { "placeholders": { "error": { "type": "String" } } },
+  "@errShell": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "errShellBusy": "Wait for the current turn to finish before running a shell command",
   "errShellEmpty": "Enter a Shell command to run",
   "slashTree": "Browse the session tree and switch branches",
@@ -292,14 +310,27 @@
   "onboardingBack": "Back",
   "onboardingScan": "Found Pi · {providers} providers · {sessions} sessions",
   "@onboardingScan": {
-    "placeholders": { "providers": { "type": "int" }, "sessions": { "type": "int" } }
+    "placeholders": {
+      "providers": {
+        "type": "int"
+      },
+      "sessions": {
+        "type": "int"
+      }
+    }
   },
   "onboardingScanWithVersion": "Found Pi {version} · {providers} providers · {sessions} sessions",
   "@onboardingScanWithVersion": {
     "placeholders": {
-      "version": { "type": "String" },
-      "providers": { "type": "int" },
-      "sessions": { "type": "int" }
+      "version": {
+        "type": "String"
+      },
+      "providers": {
+        "type": "int"
+      },
+      "sessions": {
+        "type": "int"
+      }
     }
   },
   "onboardingContinue": "Continue",
@@ -307,7 +338,13 @@
   "onboardingManualShow": "Manual command",
   "onboardingManualHide": "Hide command",
   "onboardingInstallCount": "Install ({count})",
-  "@onboardingInstallCount": { "placeholders": { "count": { "type": "int" } } },
+  "@onboardingInstallCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "onboardingInstallingLabel": "Installing",
   "onboardingUpgradePi": "Update Pi",
   "onboardingModelsTitle": "Which model do you want to use?",
@@ -324,7 +361,13 @@
   "onboardingPing": "Test speed",
   "onboardingPinging": "Testing…",
   "onboardingPingOK": "✓ {ms}ms",
-  "@onboardingPingOK": { "placeholders": { "ms": { "type": "int" } } },
+  "@onboardingPingOK": {
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
   "onboardingPingFailed": "The test failed",
   "onboardingKeyRequired": "Enter an API key first",
   "onboardingCustomRequired": "Enter the service URL and a model ID",
@@ -334,13 +377,25 @@
   "onboardingOpenOther": "Another folder",
   "onboardingEnter": "Enter workbench",
   "onboardingSessionCount": "{count} sessions",
-  "@onboardingSessionCount": { "placeholders": { "count": { "type": "int" } } },
+  "@onboardingSessionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "onboardingRuntimeUpgrade": "Update Pi first",
   "onboardingRuntimeReady": "Pi is ready",
   "onboardingMoreProviders": "More",
   "onboardingConnect": "Connect",
   "onboardingOauthSignIn": "Sign in with {name}",
-  "@onboardingOauthSignIn": { "placeholders": { "name": { "type": "String" } } },
+  "@onboardingOauthSignIn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "onboardingExistingTitle": "Your Pi is connected",
   "onboardingDropFolder": "Drop a folder here, or click to choose",
   "thinkingEncrypted": "Thinking (encrypted)",
@@ -563,7 +618,6 @@
   "searchDialogLabel": "Search sessions",
   "commonSearch": "Search",
   "searchNoMatchQuery": "No sessions match “{query}”",
-  "searchNoMatch": "No matching sessions",
   "sidebarDropToPin": "Drop to pin",
   "sidebarDropToArchive": "Drop to archive",
   "sidebarPinned": "Pinned",
@@ -869,11 +923,29 @@
   "peerInboxOpen": "Open to any session",
   "peerInboxReplies": "Replies only",
   "peerCount": "{count, plural, one {# session} other {# sessions}}",
-  "@peerCount": { "placeholders": { "count": { "type": "int" } } },
+  "@peerCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "peerMessage": "Message from {name}",
-  "@peerMessage": { "placeholders": { "name": { "type": "String" } } },
+  "@peerMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "peerReply": "Reply from {name}",
-  "@peerReply": { "placeholders": { "name": { "type": "String" } } },
+  "@peerReply": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "subagents": "Subagents",
   "subagentOpen": "Open subagent",
   "subagentMain": "Main agent",
@@ -886,28 +958,94 @@
   "subagentArchiveAll": "Archive all",
   "subagentRestore": "Restore",
   "subagentRunningCount": "{count} running",
-  "@subagentRunningCount": { "placeholders": { "count": { "type": "int" } } },
+  "@subagentRunningCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "subagentFailedCount": "{count} failed",
-  "@subagentFailedCount": { "placeholders": { "count": { "type": "int" } } },
+  "@subagentFailedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "subagentDoneCount": "{count} finished",
-  "@subagentDoneCount": { "placeholders": { "count": { "type": "int" } } },
+  "@subagentDoneCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "subagentArchivedCount": "{count} archived",
-  "@subagentArchivedCount": { "placeholders": { "count": { "type": "int" } } },
+  "@subagentArchivedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "subagentCount": "{count, plural, one {# subagent} other {# subagents}}",
-  "@subagentCount": { "placeholders": { "count": { "type": "int" } } },
+  "@subagentCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "subagentReported": "{name} reported",
-  "@subagentReported": { "placeholders": { "name": { "type": "String" } } },
+  "@subagentReported": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "subagentReportFailed": "{name} failed",
-  "@subagentReportFailed": { "placeholders": { "name": { "type": "String" } } },
+  "@subagentReportFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "subagentReportStopped": "{name} was stopped",
-  "@subagentReportStopped": { "placeholders": { "name": { "type": "String" } } },
+  "@subagentReportStopped": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "subagentMessage": "Message from {name}",
-  "@subagentMessage": { "placeholders": { "name": { "type": "String" } } },
+  "@subagentMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "dailyTitle": "Daily notes",
   "dailyTodoOpen": "{count, plural, one {# open todo} other {# open todos}}",
-  "@dailyTodoOpen": { "placeholders": { "count": { "type": "int" } } },
+  "@dailyTodoOpen": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "dailyCommentOpen": "{count, plural, one {# open comment} other {# open comments}}",
-  "@dailyCommentOpen": { "placeholders": { "count": { "type": "int" } } },
+  "@dailyCommentOpen": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "dailyToday": "Today",
   "dailyPrevious": "Previous day",
   "dailyNext": "Next day",
@@ -933,23 +1071,50 @@
   "dailyCommentRemoved": "Comment deleted",
   "dailyDispatchMessage": "From my daily note of {date}:\n\n{excerpt}",
   "@dailyDispatchMessage": {
-    "placeholders": { "date": { "type": "String" }, "excerpt": { "type": "String" } }
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "excerpt": {
+        "type": "String"
+      }
+    }
   },
   "dailyCommentMessage": "Please handle this comment on my daily note of {date}.\n\n{quote}\n\nComment: {body}\n\nComment id: {id}. Call daily_comment_resolve when it is done.",
   "@dailyCommentMessage": {
     "placeholders": {
-      "date": { "type": "String" },
-      "quote": { "type": "String" },
-      "body": { "type": "String" },
-      "id": { "type": "String" }
+      "date": {
+        "type": "String"
+      },
+      "quote": {
+        "type": "String"
+      },
+      "body": {
+        "type": "String"
+      },
+      "id": {
+        "type": "String"
+      }
     }
   },
   "boardTitle": "Board",
   "boardOpen": "Open board",
   "boardElements": "{count, plural, one {# board element} other {# board elements}}",
-  "@boardElements": { "placeholders": { "count": { "type": "int" } } },
+  "@boardElements": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "boardCite": "Add selection to message ({count})",
-  "@boardCite": { "placeholders": { "count": { "type": "int" } } },
+  "@boardCite": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "boardExportPng": "Export PNG",
   "boardExportFile": "Export .excalidraw",
   "boardClear": "Clear board",
@@ -962,13 +1127,37 @@
   "boardLoading": "Opening the board…",
   "boardEditMermaid": "Edit on board",
   "errBoardCite": "Couldn't add the selection: {error}",
-  "@errBoardCite": { "placeholders": { "error": { "type": "String" } } },
+  "@errBoardCite": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "errBoardClear": "Couldn't clear the board: {error}",
-  "@errBoardClear": { "placeholders": { "error": { "type": "String" } } },
+  "@errBoardClear": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "errBoardExport": "Couldn't export the board: {error}",
-  "@errBoardExport": { "placeholders": { "error": { "type": "String" } } },
+  "@errBoardExport": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "errBoardMermaid": "Couldn't put the diagram on the board: {error}",
-  "@errBoardMermaid": { "placeholders": { "error": { "type": "String" } } },
+  "@errBoardMermaid": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "toolBoardRead": "Read board",
   "toolBoardReading": "Reading board",
   "toolBoardAdded": "Drew on board",
@@ -983,17 +1172,41 @@
   "toolBoardViewed": "Looked at board",
   "toolBoardViewing": "Looking at board",
   "boardCount": "{count, plural, one {# element} other {# elements}}",
-  "@boardCount": { "placeholders": { "count": { "type": "int" } } },
+  "@boardCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "keybindingToggleBoard": "Show or hide the board",
   "dailyOpenNote": "Open daily note",
   "dailyCount": "{count, plural, one {# note} other {# notes}}",
-  "@dailyCount": { "placeholders": { "count": { "type": "int" } } },
+  "@dailyCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "dailyYouAreEditing": "You are editing this paragraph",
   "dailyNoteChanged": "The note has changed",
   "errDailyComment": "Couldn't save the comment: {error}",
-  "@errDailyComment": { "placeholders": { "error": { "type": "String" } } },
+  "@errDailyComment": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "errDailyDispatch": "Couldn't send to Piggy: {error}",
-  "@errDailyDispatch": { "placeholders": { "error": { "type": "String" } } },
+  "@errDailyDispatch": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "toolDailyRead": "Read daily note",
   "toolDailyReading": "Reading daily note",
   "toolDailyListed": "Listed daily notes",
@@ -1016,22 +1229,64 @@
   "modelKindImage": "Image models",
   "modelKindClassifier": "Classifier models",
   "modelCount": "{count, plural, one {# model} other {# models}}",
-  "@modelCount": { "placeholders": { "count": { "type": "int" } } },
+  "@modelCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "classifyQuestionCount": "{count, plural, one {# question} other {# questions}}",
-  "@classifyQuestionCount": { "placeholders": { "count": { "type": "int" } } },
+  "@classifyQuestionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "dispatcherTitle": "Piggy",
   "dispatcherBack": "Back to Piggy",
   "dispatcherAttention": "{count, plural, one {# task needs attention} other {# tasks need attention}}",
-  "@dispatcherAttention": { "placeholders": { "count": { "type": "int" } } },
+  "@dispatcherAttention": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "dispatchInbox": "Tasks needing attention",
   "dispatchWaitingCount": "{count} waiting",
-  "@dispatchWaitingCount": { "placeholders": { "count": { "type": "int" } } },
+  "@dispatchWaitingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "dispatchFailedCount": "{count} failed",
-  "@dispatchFailedCount": { "placeholders": { "count": { "type": "int" } } },
+  "@dispatchFailedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "dispatchDoneCount": "{count} to wrap up",
-  "@dispatchDoneCount": { "placeholders": { "count": { "type": "int" } } },
+  "@dispatchDoneCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "dispatchRunningCount": "{count} running",
-  "@dispatchRunningCount": { "placeholders": { "count": { "type": "int" } } },
+  "@dispatchRunningCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "dispatchWaiting": "Waiting for your answer",
   "dispatchFailed": "Failed",
   "dispatchDone": "Finished",
@@ -1040,9 +1295,21 @@
   "dispatchTurnCut": "Cut off by a gateway restart",
   "dispatchRunning": "Running",
   "dispatchFiles": "{count, plural, one {# file} other {# files}}",
-  "@dispatchFiles": { "placeholders": { "count": { "type": "int" } } },
+  "@dispatchFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "dispatchNewFiles": "{count, plural, one {# new file} other {# new files}}",
-  "@dispatchNewFiles": { "placeholders": { "count": { "type": "int" } } },
+  "@dispatchNewFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "dispatchUncommitted": "Changes are not committed yet. Commit them to merge.",
   "workspaceScratch": "Temporary folder",
   "workspaceReadonly": "Read-only",
@@ -1058,24 +1325,78 @@
   "dispatchCommit": "Ask to commit",
   "dispatchCommitMessage": "Review the uncommitted changes in this worktree and commit the ones that belong to the task, with a clear message, so they can be merged.",
   "dispatchCommitSent": "Asked “{title}” to commit",
-  "@dispatchCommitSent": { "placeholders": { "title": { "type": "String" } } },
+  "@dispatchCommitSent": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "dispatchMerged": "Merged “{title}”",
-  "@dispatchMerged": { "placeholders": { "title": { "type": "String" } } },
+  "@dispatchMerged": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "dispatchCleanupTitle": "Clean up the worktree of “{title}”?",
-  "@dispatchCleanupTitle": { "placeholders": { "title": { "type": "String" } } },
+  "@dispatchCleanupTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "dispatchCleanupMessage": "Some changes are not merged yet. They cannot be recovered after cleanup.",
   "errDispatcherOpen": "Couldn't open Piggy: {error}",
-  "@errDispatcherOpen": { "placeholders": { "error": { "type": "String" } } },
+  "@errDispatcherOpen": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "errDispatchRefresh": "Couldn't refresh the tasks: {error}",
-  "@errDispatchRefresh": { "placeholders": { "error": { "type": "String" } } },
+  "@errDispatchRefresh": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "errDispatchAck": "Couldn't dismiss the task: {error}",
-  "@errDispatchAck": { "placeholders": { "error": { "type": "String" } } },
+  "@errDispatchAck": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "errDispatchMerge": "Couldn't merge: {error}",
-  "@errDispatchMerge": { "placeholders": { "error": { "type": "String" } } },
+  "@errDispatchMerge": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "errDispatchCleanup": "Couldn't clean up: {error}",
-  "@errDispatchCleanup": { "placeholders": { "error": { "type": "String" } } },
+  "@errDispatchCleanup": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "errDispatchCommit": "Couldn't ask the task to commit: {error}",
-  "@errDispatchCommit": { "placeholders": { "error": { "type": "String" } } },
+  "@errDispatchCommit": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "reasonMainDirty": "the main workspace has uncommitted changes; commit or clear them first",
   "reasonWorktreeDirty": "the worktree has uncommitted changes; commit them first",
   "reasonWorktreeUnmerged": "the worktree has commits that are not merged yet",
@@ -1083,7 +1404,13 @@
   "reasonMerging": "another merge is under way in the main workspace",
   "reasonNothingToMerge": "there are no commits to merge",
   "reasonConflicts": "conflicts in {files}; the merge was undone",
-  "@reasonConflicts": { "placeholders": { "files": { "type": "String" } } },
+  "@reasonConflicts": {
+    "placeholders": {
+      "files": {
+        "type": "String"
+      }
+    }
+  },
   "reasonMergeStuck": "the merge failed and was not undone; check the main workspace",
   "reasonMergeFailed": "Git could not merge, and the main workspace is unchanged",
   "reasonWorktreeFailed": "Git could not create the worktree",
@@ -1098,7 +1425,6 @@
   "reasonSessionGone": "the session no longer exists",
   "reasonInWorktree": "it already works in a worktree",
   "reasonNoWorktree": "there is nothing to merge or clean up",
-  "reasonBoardEmpty": "the board is empty",
   "reasonBoardNoElement": "that element is not on the board",
   "reasonBoardChanged": "the board has changed since it was read",
   "reasonBoardStart": "the board did not start in time",
@@ -1115,9 +1441,21 @@
   "sessionMoveWorktree": "Move to a new worktree",
   "sessionMovedDirty": "Moved to a new worktree. Uncommitted changes stayed in the original folder.",
   "errSessionAccess": "Couldn't change access: {error}",
-  "@errSessionAccess": { "placeholders": { "error": { "type": "String" } } },
+  "@errSessionAccess": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "errSessionWorktree": "Couldn't move to a worktree: {error}",
-  "@errSessionWorktree": { "placeholders": { "error": { "type": "String" } } },
+  "@errSessionWorktree": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "toolDispatchTask": "Dispatched task",
   "toolDispatchTasking": "Dispatching task",
   "toolDispatchBlocked": "Task not dispatched",
@@ -1130,15 +1468,39 @@
   "toolDispatchAcked": "Dismissed tasks",
   "toolDispatchAcking": "Dismissing tasks",
   "dispatchCount": "{count, plural, one {# task} other {# tasks}}",
-  "@dispatchCount": { "placeholders": { "count": { "type": "int" } } },
+  "@dispatchCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "dispatchFolderBusy": "Folder in use",
   "dispatchOpenSession": "Open task session",
   "dispatchReportDone": "Task finished: {title}",
-  "@dispatchReportDone": { "placeholders": { "title": { "type": "String" } } },
+  "@dispatchReportDone": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "dispatchReportFailed": "Task failed: {title}",
-  "@dispatchReportFailed": { "placeholders": { "title": { "type": "String" } } },
+  "@dispatchReportFailed": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "dispatchReportStopped": "Task stopped: {title}",
-  "@dispatchReportStopped": { "placeholders": { "title": { "type": "String" } } },
+  "@dispatchReportStopped": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "summaryCommands": "{count, plural, one {ran # command} other {ran # commands}}",
   "@summaryCommands": {
     "placeholders": {
@@ -1189,7 +1551,13 @@
   "processing": "Processing",
   "stepsDone": "Steps completed",
   "stepsFailed": "{count} failed",
-  "@stepsFailed": { "placeholders": { "count": { "type": "int" } } },
+  "@stepsFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "timeJustNow": "Just now",
   "minutesAgo": "{count, plural, one {# minute ago} other {# minutes ago}}",
   "@minutesAgo": {
@@ -1230,7 +1598,6 @@
     }
   },
   "mcpServers": "MCP servers",
-  "mcpEmpty": "No MCP servers are configured in this scope",
   "piAutoCompact": "Auto-compact context",
   "piAutoCompactDesc": "Summarize older messages near the limit",
   "piTransport": "Transport",
@@ -1272,7 +1639,13 @@
   "piShellPrefixExample": "e.g. source .env &&",
   "piMaxRetries": "Retry attempts",
   "piThinkingBudget": "Thinking budget ({level})",
-  "@piThinkingBudget": { "placeholders": { "level": { "type": "String" } } },
+  "@piThinkingBudget": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
   "piDefaultValue": "Default",
   "piCodemode": "Codemode",
   "piCodemodeDesc": "How tools reach the model when Codemode is on",
@@ -1288,7 +1661,6 @@
   "generalPrefs": "Preferences",
   "generalDiagnostics": "Diagnostics",
   "providersTitle": "Providers",
-  "providersEmpty": "No providers are configured",
   "providerNotConfigured": "Not configured",
   "providerConfigured": "Configured",
   "providerTest": "Test connection",
@@ -1344,7 +1716,13 @@
   "promptCreate": "Create",
   "promptNameEmpty": "Enter a name",
   "promptNameTooLong": "Use {count} characters or fewer",
-  "@promptNameTooLong": { "placeholders": { "count": { "type": "int" } } },
+  "@promptNameTooLong": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "promptNameInvalid": "No spaces, slashes or similar symbols, and no leading or trailing dot",
   "promptNameExists": "A prompt with this name already exists",
   "resourceGroupProject": "This project",
@@ -1355,7 +1733,13 @@
   "resourceEnabled": "Enabled",
   "resourceDisabled": "Disabled",
   "resourceNoMatch": "Nothing matches “{query}”",
-  "@resourceNoMatch": { "placeholders": { "query": { "type": "String" } } },
+  "@resourceNoMatch": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
   "fontSystemDefault": "System default",
   "fontFollowUI": "Same as interface font",
   "appearanceThemeLayout": "Theme and layout",
@@ -1419,7 +1803,6 @@
   "sidebarSearchProjects": "Search projects...",
   "sidebarAddProject": "Add project",
   "sidebarAllProjects": "All projects",
-  "sidebarNoMatchingProjects": "No matching projects",
   "projectSettings": "Project settings",
   "sidebarProjectSettings": "Project settings for {name}",
   "sidebarPinProject": "Pin project {name}",
@@ -1430,15 +1813,34 @@
   "projectDangerZone": "Danger zone",
   "projectDelete": "Remove project",
   "projectDeleteDesc": "{count, plural, one{Deletes {count} session record. The folder on disk stays.} other{Deletes {count} session records. The folder on disk stays.}}",
-  "@projectDeleteDesc": { "placeholders": { "count": { "type": "int" } } },
+  "@projectDeleteDesc": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "projectDeleteFor": "Remove project {name}",
   "projectDeleteConfirmTitle": "Remove project “{name}”?",
   "projectDeleteConfirmSessions": "{count, plural, one{Its {count} session record will be deleted. This can’t be undone.\nThe folder {cwd} on disk is not touched.} other{Its {count} session records will be deleted. This can’t be undone.\nThe folder {cwd} on disk is not touched.}}",
   "@projectDeleteConfirmSessions": {
-    "placeholders": { "count": { "type": "int" }, "cwd": { "type": "String" } }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "cwd": {
+        "type": "String"
+      }
+    }
   },
   "projectDeleteConfirmEmpty": "The folder {cwd} on disk is not touched.",
-  "@projectDeleteConfirmEmpty": { "placeholders": { "cwd": { "type": "String" } } },
+  "@projectDeleteConfirmEmpty": {
+    "placeholders": {
+      "cwd": {
+        "type": "String"
+      }
+    }
+  },
   "projectDeleted": "Removed project \"{name}\"",
   "projectDeletePartialError": "Failed to delete {count} sessions. Please retry",
   "settingsTabArchive": "Archive",
@@ -1548,9 +1950,21 @@
   "settingsBackAllProjects": "All projects",
   "projectsEmpty": "No project directories yet",
   "projectsCount": "{count, plural, one{{count} project} other{{count} projects}}",
-  "@projectsCount": { "placeholders": { "count": { "type": "int" } } },
+  "@projectsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "projectSessions": "{count, plural, one{{count} session} other{{count} sessions}}",
-  "@projectSessions": { "placeholders": { "count": { "type": "int" } } },
+  "@projectSessions": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "projectAppearance": "Appearance",
   "projectIcon": "Icon",
   "projectIconDefault": "Default folder",
@@ -1565,7 +1979,13 @@
   "projectFollowGlobal": "Follow global",
   "projectTabGeneral": "General",
   "projectGlobalValue": "Global: {value}",
-  "@projectGlobalValue": { "placeholders": { "value": { "type": "String" } } },
+  "@projectGlobalValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "projectNoPrefix": "None",
   "projectNewSessionGroup": "New sessions",
   "projectTools": "Tools",
@@ -1573,7 +1993,13 @@
   "projectToolDisable": "Off",
   "projectFilterAll": "All",
   "projectFilterChanged": "Changed {count}",
-  "@projectFilterChanged": { "placeholders": { "count": { "type": "int" } } },
+  "@projectFilterChanged": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "projectFollowAll": "Reset all",
   "projectRestore": "Reset",
   "projectNoChanges": "Nothing changed",
@@ -1582,7 +2008,13 @@
   "projectFileDiscard": "Discard",
   "projectFileReadHint": "Read at the start of each new session",
   "projectDeleteConfirmAction": "{count, plural, one{Remove and delete {count} session} other{Remove and delete {count} sessions}}",
-  "@projectDeleteConfirmAction": { "placeholders": { "count": { "type": "int" } } },
+  "@projectDeleteConfirmAction": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "projectInstructions": "Instruction files",
   "projectFileMissing": "Not created",
   "projectInstructionsPlaceholder": "Add project instructions for Pi…",
@@ -1641,15 +2073,35 @@
   "workspaceFileLocalPathUnsafe": "Cannot open this path: network shares and invalid local paths are blocked.",
   "workspaceImageTooLargeDims": "Image dimensions exceed preview limit (max {maxSide} px, ≤ {maxPixels} pixels)",
   "@workspaceImageTooLargeDims": {
-    "placeholders": { "maxSide": { "type": "int" }, "maxPixels": { "type": "int" } }
+    "placeholders": {
+      "maxSide": {
+        "type": "int"
+      },
+      "maxPixels": {
+        "type": "int"
+      }
+    }
   },
   "workspaceImageTooManyFrames": "GIF frame count exceeds preview limit (max {maxFrames} frames)",
-  "@workspaceImageTooManyFrames": { "placeholders": { "maxFrames": { "type": "int" } } },
+  "@workspaceImageTooManyFrames": {
+    "placeholders": {
+      "maxFrames": {
+        "type": "int"
+      }
+    }
+  },
   "workspaceImageDecodeFailed": "Unable to decode this image",
   "workspaceSvgParseFailed": "Unable to render SVG preview; switch to source to inspect",
   "workspaceCsvFallbackBanner": "Exceeds table preview limit (max {maxRows} rows / {maxCols} columns); showing source view",
   "@workspaceCsvFallbackBanner": {
-    "placeholders": { "maxRows": { "type": "int" }, "maxCols": { "type": "int" } }
+    "placeholders": {
+      "maxRows": {
+        "type": "int"
+      },
+      "maxCols": {
+        "type": "int"
+      }
+    }
   },
   "workspaceCsvParseFailedBanner": "Failed to parse table; showing source view",
   "turnSummaryFilesGroup": "Code and file changes",
@@ -1666,7 +2118,6 @@
   "turnSummaryViewFullFile": "View full file",
   "workspaceSearchPrompt": "Type a query after ? to search file contents",
   "workspaceSearching": "Searching…",
-  "workspaceSearchEmpty": "No matches found",
   "workspaceSearchTruncated": "Showing partial matches (truncated)",
   "workspaceNoWorkspace": "No folder for this session",
   "settingsTabNotifications": "Notifications",
@@ -2012,7 +2463,6 @@
   "mcpExposureHiddenDesc": "Connected, but the model can’t see them",
   "mcpToolsTitle": "Tools",
   "mcpToolsSearch": "Filter tools…",
-  "mcpToolsEmpty": "No tools discovered yet. Probe this server to fetch tools.",
   "mcpToolsNeedAuth": "Complete OAuth authorization to discover tools.",
   "mcpToolFollowServer": "Follow above",
   "mcpToolReadOnly": "Read-only",
@@ -2099,7 +2549,13 @@
   "terminalOpenPanel": "Open terminal",
   "terminalClosed": "Terminal closed",
   "terminalExitCode": "exit {code}",
-  "@terminalExitCode": { "placeholders": { "code": { "type": "int" } } },
+  "@terminalExitCode": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
   "browserToggle": "Browser",
   "browserNew": "New tab",
   "browserBack": "Back",
@@ -2133,19 +2589,23 @@
   "extOverviewDetailsTitle": "Details",
   "extOverviewTryIt": "Try it",
   "extOverviewCustomSubmitted": "Custom input submitted",
-  "extEmptyMatch": "No matching extensions",
   "extNoReadme": "No README found for this extension",
   "extConfigFollowSession": "Follow active session",
   "extConfigOverridden": "Overrides global",
   "extPiDisabledHint": "Disabled in Pi TUI; can still be enabled independently in Piggy.",
   "extBackToList": "Extensions",
-  "extEmptyLocal": "No local extensions in this scope yet",
   "extGroupPiggy": "Piggy Extensions",
   "extGroupPi": "From Pi",
   "extGroupBuiltin": "Built-in",
   "extAlwaysOnDesc": "Core features need these, so they can't be turned off",
   "extAlwaysOnCount": "{count} total",
-  "@extAlwaysOnCount": { "placeholders": { "count": { "type": "int" } } },
+  "@extAlwaysOnCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "extNameSeparator": ", ",
   "extReload": "Reload",
   "extOpenFile": "Open file",
@@ -2173,37 +2633,91 @@
   "extEmptyPi": "No Pi extensions",
   "extTuiDisabled": "Disabled in Pi",
   "extDiagCount": "{count, plural, one {# diagnostic} other {# diagnostics}}",
-  "@extDiagCount": { "placeholders": { "count": { "type": "int" } } },
+  "@extDiagCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "extCmdCount": "{count, plural, one {# command} other {# commands}}",
-  "@extCmdCount": { "placeholders": { "count": { "type": "int" } } },
+  "@extCmdCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "extToolCount": "{count, plural, one {# tool} other {# tools}}",
-  "@extToolCount": { "placeholders": { "count": { "type": "int" } } },
+  "@extToolCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "extDiagIgnored": "Ignored TUI calls: {items}",
-  "@extDiagIgnored": { "placeholders": { "items": { "type": "String" } } },
+  "@extDiagIgnored": {
+    "placeholders": {
+      "items": {
+        "type": "String"
+      }
+    }
+  },
   "boardConfirm": "Confirm",
   "boardSelectHint": "↑↓ or 1–{count} to select · Enter to confirm",
-  "@boardSelectHint": { "placeholders": { "count": { "type": "int" } } },
+  "@boardSelectHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "extBannerClose": "Close",
   "extBannerItems": "{count, plural, one {# item} other {# items}}",
-  "@extBannerItems": { "placeholders": { "count": { "type": "int" } } },
+  "@extBannerItems": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "extBannerCollapse": "Collapse",
   "extBannerShow": "Status ({count})",
-  "@extBannerShow": { "placeholders": { "count": { "type": "int" } } },
+  "@extBannerShow": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "extOutdatedNotice": "Extensions changed. Reload to apply.",
   "extOutdatedStreaming": "Extensions changed. Reload after this turn finishes.",
   "extReloadNow": "Reload",
   "extErrorNotice": "Extension {name} ({event}): {error}",
   "@extErrorNotice": {
     "placeholders": {
-      "name": { "type": "String" },
-      "event": { "type": "String" },
-      "error": { "type": "String" }
+      "name": {
+        "type": "String"
+      },
+      "event": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
     }
   },
   "composerExtCommand": "Extension",
   "piCoreTitle": "Pi",
   "piUpdateNow": "Update to v{version}",
-  "@piUpdateNow": { "placeholders": { "version": { "type": "String" } } },
+  "@piUpdateNow": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "piUpdateRetry": "Retry update",
   "piRestartToApply": "Restart to apply",
   "piChecking": "Checking…",
@@ -2230,42 +2744,115 @@
   "piSubChecking": "Comparing against the latest upstream release…",
   "piSubUpdating": "Installing the update…",
   "piReadyDelta": "v{version} ready",
-  "@piReadyDelta": { "placeholders": { "version": { "type": "String" } } },
+  "@piReadyDelta": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "piCustomManaged": "Managed externally — update manually",
   "piCoreUpdated": "Pi updated to v{version}",
-  "@piCoreUpdated": { "placeholders": { "version": { "type": "String" } } },
+  "@piCoreUpdated": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "piCurrentVersion": "Current {version}",
-  "@piCurrentVersion": { "placeholders": { "version": { "type": "String" } } },
+  "@piCurrentVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "piUpdateTitle": "Update Pi",
   "piUpdateImmediately": "Update now",
   "piCustomShort": "Managed elsewhere",
   "piUpdateUnsupportedSource": "Automatic updates are unavailable for Pi source {source}",
-  "@piUpdateUnsupportedSource": { "placeholders": { "source": { "type": "String" } } },
+  "@piUpdateUnsupportedSource": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
   "piUpdateCommandMissing": "Could not locate the Pi update command for this installation",
   "piUpdateCommandFailed": "Update command failed: {error}",
-  "@piUpdateCommandFailed": { "placeholders": { "error": { "type": "String" } } },
+  "@piUpdateCommandFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "piVerifyFailed": "Post-update verification failed: {error}",
-  "@piVerifyFailed": { "placeholders": { "error": { "type": "String" } } },
+  "@piVerifyFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "piRestartFailed": "Runtime restart failed: {error}",
-  "@piRestartFailed": { "placeholders": { "error": { "type": "String" } } },
+  "@piRestartFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "piCheckFailed": "Version check failed: {error}",
-  "@piCheckFailed": { "placeholders": { "error": { "type": "String" } } },
+  "@piCheckFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "contextUsageLabel": "Context usage {percent}",
   "contextWindowTitle": "Context window",
   "contextAutoCompactOff": "Auto-compaction off",
   "contextTitle": "Context",
   "contextOf": "{used} of {window}",
   "@contextOf": {
-    "placeholders": { "used": { "type": "String" }, "window": { "type": "String" } }
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "window": {
+        "type": "String"
+      }
+    }
   },
   "contextGroupMcp": "MCP",
   "contextGroupMessages": "Messages",
   "contextUntilCompact": "{tokens} until auto-compact",
-  "@contextUntilCompact": { "placeholders": { "tokens": { "type": "String" } } },
+  "@contextUntilCompact": {
+    "placeholders": {
+      "tokens": {
+        "type": "String"
+      }
+    }
+  },
   "contextOverLine": "{tokens} past the auto-compact line",
-  "@contextOverLine": { "placeholders": { "tokens": { "type": "String" } } },
+  "@contextOverLine": {
+    "placeholders": {
+      "tokens": {
+        "type": "String"
+      }
+    }
+  },
   "contextFreed": "Freed {tokens} tokens",
-  "@contextFreed": { "placeholders": { "tokens": { "type": "String" } } },
+  "@contextFreed": {
+    "placeholders": {
+      "tokens": {
+        "type": "String"
+      }
+    }
+  },
   "contextCompactedDone": "Compacted",
   "contextSegSystemPrompt": "System prompt",
   "contextSegMemory": "Memory",
@@ -2321,29 +2908,83 @@
   "contextPreviewAll": "All",
   "contextPreviewSearchPlaceholder": "Filter by name, source, path…",
   "contextPreviewSearchLabel": "Search context preview",
-  "contextPreviewNoMatch": "No matching items",
   "contextPreviewRefresh": "Refresh",
   "contextPreviewDiff": "Diff",
   "contextPreviewTabScope": "Context category",
   "contextPreviewRequestTurn": "#{turn}",
-  "@contextPreviewRequestTurn": { "placeholders": { "turn": { "type": "int" } } },
+  "@contextPreviewRequestTurn": {
+    "placeholders": {
+      "turn": {
+        "type": "int"
+      }
+    }
+  },
   "contextPreviewChars": "{count} chars",
-  "@contextPreviewChars": { "placeholders": { "count": { "type": "int" } } },
+  "@contextPreviewChars": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "contextCountFiles": "{count} files",
-  "@contextCountFiles": { "placeholders": { "count": { "type": "int" } } },
+  "@contextCountFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "contextCountItems": "{count} items",
-  "@contextCountItems": { "placeholders": { "count": { "type": "int" } } },
+  "@contextCountItems": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "contextCountTools": "{count} tools",
-  "@contextCountTools": { "placeholders": { "count": { "type": "int" } } },
+  "@contextCountTools": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "contextCountMessages": "{count} msgs",
-  "@contextCountMessages": { "placeholders": { "count": { "type": "int" } } },
+  "@contextCountMessages": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "contextMcpLoaded": "{count} loaded",
-  "@contextMcpLoaded": { "placeholders": { "count": { "type": "int" } } },
+  "@contextMcpLoaded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "contextMcpOnDemand": "{count} on demand",
-  "@contextMcpOnDemand": { "placeholders": { "count": { "type": "int" } } },
+  "@contextMcpOnDemand": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "contextMcpLoadedAndOnDemand": "{loaded} loaded · {onDemand} on demand",
   "@contextMcpLoadedAndOnDemand": {
-    "placeholders": { "loaded": { "type": "int" }, "onDemand": { "type": "int" } }
+    "placeholders": {
+      "loaded": {
+        "type": "int"
+      },
+      "onDemand": {
+        "type": "int"
+      }
+    }
   },
   "contextSourceBuiltin": "Built-in",
   "contextSourcePiggy": "piggy",
@@ -2358,14 +2999,26 @@
   "contextStatsTitle": "Session statistics",
   "contextTurnsSteps": "{turns} turns {steps} steps",
   "@contextTurnsSteps": {
-    "placeholders": { "turns": { "type": "int" }, "steps": { "type": "int" } }
+    "placeholders": {
+      "turns": {
+        "type": "int"
+      },
+      "steps": {
+        "type": "int"
+      }
+    }
   },
   "contextLatestTtft": "Time to first token (TTFT)",
   "contextAvgTps": "Tokens per second (TPS)",
   "contextTotalTokens": "{tokens} tok",
   "contextTokensExact": "{count} tokens",
   "@contextTokensExact": {
-    "placeholders": { "count": { "type": "int", "format": "decimalPattern" } }
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
   },
   "contextPreviewRefreshed": "Context refreshed",
   "emptyDetails": "Details",
@@ -2377,9 +3030,6 @@
   "emptyReconnect": "Reconnect",
   "emptyNoSessionTitle": "No sessions yet",
   "emptyNoSessionDesc": "Open a project folder to start your first conversation.",
-  "emptyPickSessionDesc": "Pick a session on the left, or start a new one.",
-  "emptySessionTitle": "No messages yet",
-  "emptySessionDesc": "Type a message below and press Enter to send, or type / for commands.",
   "emptyHistoryFailedTitle": "Cannot load session history",
   "emptyHistoryFailedDesc": "The session file could not be read. The file itself was not changed.",
   "emptySidebarFiltered": "No active sessions in selected projects",
@@ -2634,15 +3284,29 @@
   "genuiUnsupported": "Can’t show “{type}”",
   "genuiMediaMissing": "File not found or unreadable",
   "genuiShowAllRows": "Show all {count} rows",
-  "@genuiShowAllRows": { "placeholders": { "count": { "type": "int" } } },
+  "@genuiShowAllRows": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "genuiTable": "Table",
   "genuiChart": "Chart",
   "genuiMissing": "{count, plural, one {# required field left} other {# required fields left}}",
-  "@genuiMissing": { "placeholders": { "count": { "type": "int" } } },
+  "@genuiMissing": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "genuiGoFill": "Fill in {label}",
   "genuiOptional": "Optional",
   "genuiClearChoice": "Clear choice",
   "genuiJump": "Go to the question",
   "composerPlaceholderReply": "Or just reply here, Enter to send",
-  "composerReply": "Reply"
+  "composerReply": "Reply",
+  "treeEmptyNoMessages": "No messages to jump to yet",
+  "reasonBoardEmpty": "the board is empty"
 }

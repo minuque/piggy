@@ -27,7 +27,13 @@ func viewFilesPane(ts *theme.ThemeState, st *State, hub *session.Hub, actions Ac
 		}
 	})
 
-	viewPaneSplit(st, actions, func() { viewFilesLeftRail(ts, st, hub, actions) }, func() { viewFileReader(ts, st, hub, actions) })
+	ui.Show(func() bool {
+		return len(st.OpenFiles.Get()) == 0 && st.FileSelectedPath.Get() == ""
+	}, func() {
+		viewFilesLeftRail(ts, st, hub, actions)
+	}, func() {
+		viewPaneSplit(st, actions, func() { viewFilesLeftRail(ts, st, hub, actions) }, func() { viewFileReader(ts, st, hub, actions) })
+	})
 }
 
 func viewFilesLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actions) {
@@ -109,9 +115,13 @@ func viewFilesLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub, action
 							if !n.IsDir {
 								return nil
 							}
-							return st.nodesIn(n.Path)
+							return st.fileTreeChildren(n.Path)
 						},
 						func(n *FileTreeNode, r ui.TreeRow) {
+							if dirPath, ok := failedDirOf(n); ok {
+								viewFailedDirRow(ts, st, hub, dirPath, r)
+								return
+							}
 							node := n
 							viewTreeRow(ts, actions, node.Path, node.IsDir, node.Ignored, r, func() {
 								if node.IsDir {
@@ -129,6 +139,10 @@ func viewFilesLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub, action
 					tree.Expanded(shown.expanded)
 					styleTree(tree, st.FileTreeChosen)
 					tree.OnActivate(func(n *FileTreeNode) {
+						if dirPath, ok := failedDirOf(n); ok {
+							st.loadDir(hub, dirPath, true)
+							return
+						}
 						if !n.IsDir {
 							st.OpenFile(hub, n.Path, 0)
 						}
@@ -194,6 +208,46 @@ func viewRailHead(field func()) {
 	})
 }
 
+func drawTreeGuides(ts *theme.ThemeState, r ui.TreeRow) func(*ui.Painter, ui.Rect) {
+	return func(p *ui.Painter, rc ui.Rect) {
+		size := ts.UISize.Peek()
+		indent, lead := theme.ScalePx(size, treeIndentPx), theme.ScalePx(size, theme.IconSM)/2
+		for i := range r.Depth() {
+			x := rc.X + lead + float32(i)*indent
+			p.Line(x, rc.Y, x, rc.Y+rc.H, 1, theme.BorderSubtle)
+		}
+	}
+}
+
+func viewFailedDirRow(ts *theme.ThemeState, st *State, hub *session.Hub, dirPath string, r ui.TreeRow) {
+	ui.Row().Key("ws-dir-failed:"+dirPath).Style(
+		style.Width(style.Fill),
+		style.Height(func() style.Length { return style.Px(ts.FontPx(theme.ControlSM)) }),
+		style.Overflow(style.Clip),
+		ui.Animate(kit.RowFadeTx),
+		style.Enter(style.Opacity(0)),
+	).Draw(drawTreeGuides(ts, r)).Children(func() {
+		ui.Row().Style(
+			style.Width(style.Fill),
+			style.Height(style.Fill),
+			style.Gap(func() float32 { return ts.FontPx(theme.Space1) }),
+			style.Align(style.Center),
+			style.PaddingLeft(func() float32 { return float32(r.Depth()) * ts.FontPx(treeIndentPx) }),
+		).Children(func() {
+			ui.Text(locales.EmptyDirFailed()).Role(ui.RoleStatus).Style(
+				theme.Text(theme.TextSM),
+				style.TextColor(style.Palette.Danger),
+				style.Grow(1),
+				style.MinWidth(0),
+				style.MaxLines(1),
+			)
+			kit.GhostRetryButton(locales.CommonRetry(), nil, func() {
+				st.loadDir(hub, dirPath, true)
+			}).Key("ws-dir-retry:" + dirPath).Style(style.NoShrink(true))
+		})
+	})
+}
+
 func viewTreeRow(ts *theme.ThemeState, actions Actions, p string, isDir, dim bool, r ui.TreeRow, onClick func(), content func()) {
 	rowAttrs := []style.Attr{
 		style.Width(style.Fill),
@@ -203,14 +257,7 @@ func viewTreeRow(ts *theme.ThemeState, actions Actions, p string, isDir, dim boo
 		ui.Animate(kit.RowFadeTx),
 		style.Enter(style.Opacity(0)),
 	}
-	actions.dragFile(ui.Row().Style(rowAttrs...), p, isDir).Draw(func(p *ui.Painter, rc ui.Rect) {
-		size := ts.UISize.Peek()
-		indent, lead := theme.ScalePx(size, treeIndentPx), theme.ScalePx(size, theme.IconSM)/2
-		for i := range r.Depth() {
-			x := rc.X + lead + float32(i)*indent
-			p.Line(x, rc.Y, x, rc.Y+rc.H, 1, theme.BorderSubtle)
-		}
-	}).OnClick(onClick).Children(func() {
+	actions.dragFile(ui.Row().Style(rowAttrs...), p, isDir).Draw(drawTreeGuides(ts, r)).OnClick(onClick).Children(func() {
 		ui.Row().Style(
 			style.Width(style.Fill),
 			style.Height(style.Fill),
@@ -259,11 +306,11 @@ func viewFilteredFileResults(ts *theme.ThemeState, st *State, hub *session.Hub, 
 	entries := st.FileFilterEntries.Get()
 	if len(entries) == 0 {
 		q := strings.TrimSpace(st.FileFilter.Get())
-		kit.NoResults(kit.NoResultsSpec{
-			Key:      "ws-file-filter-empty",
-			Title:    locales.EmptyFileFilterNoMatch(q),
-			ClearKey: "ws-file-filter-clear",
-			OnClear:  func() { st.FileFilter.Set("") },
+		kit.EmptyState(kit.EmptyStateSpec{
+			Key:   "ws-file-filter-empty",
+			Size:  kit.EmptyRow,
+			Kind:  kit.EmptyNoResults,
+			Title: locales.EmptyFileFilterNoMatch(q),
 		})
 		return
 	}
@@ -327,11 +374,11 @@ func viewContentSearchResults(ts *theme.ThemeState, st *State, hub *session.Hub,
 	}
 	matches := st.SearchMatches.Get()
 	if len(matches) == 0 {
-		kit.NoResults(kit.NoResultsSpec{
-			Key:      "ws-content-search-empty",
-			Title:    locales.EmptyContentSearchNoMatch(term),
-			ClearKey: "ws-content-search-clear",
-			OnClear:  func() { st.FileFilter.Set("") },
+		kit.EmptyState(kit.EmptyStateSpec{
+			Key:   "ws-content-search-empty",
+			Size:  kit.EmptyRow,
+			Kind:  kit.EmptyNoResults,
+			Title: locales.EmptyContentSearchNoMatch(term),
 		})
 		return
 	}

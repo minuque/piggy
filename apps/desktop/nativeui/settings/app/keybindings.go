@@ -192,8 +192,6 @@ func viewKeybindings(st *State, hub *session.Hub, act Actions) {
 				Key:         "keybindings-no-match",
 				Title:       locales.KeybindingNoMatch(strings.TrimSpace(query.Get())),
 				Description: locales.EmptyKeybindingNoMatchDesc(),
-				ClearKey:    "keybinding-clear-search",
-				OnClear:     func() { query.Set("") },
 			})
 		})
 	}, func() {

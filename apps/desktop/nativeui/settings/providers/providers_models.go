@@ -78,11 +78,11 @@ func viewProviderModelsSection(ts *theme.ThemeState, st *State, hub *session.Hub
 				if len(visible) == 0 {
 					rawQ := strings.TrimSpace(q)
 					if rawQ != "" {
-						kit.NoResults(kit.NoResultsSpec{
-							Key:      "pmodel-no-match:" + prov.ID,
-							Title:    locales.EmptyModelNoMatchQuery(rawQ),
-							ClearKey: "pmodel-clear-filter:" + prov.ID,
-							OnClear:  func() { pui.ModelSearch.Set("") },
+						kit.EmptyState(kit.EmptyStateSpec{
+							Key:   "pmodel-no-match:" + prov.ID,
+							Size:  kit.EmptyRow,
+							Kind:  kit.EmptyNoResults,
+							Title: locales.EmptyModelNoMatchQuery(rawQ),
 						})
 						return
 					}

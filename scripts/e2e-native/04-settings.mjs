@@ -44,7 +44,7 @@ export async function runSettingsScenario(binPath) {
         PIGGY_CWD: sandbox.cwd,
       },
       async (app) => {
-        await app.waitForText("暂无会话", 20_000)
+        await app.waitForText("还没有会话", 20_000)
         await app.pressKey("open-settings")
         await app.waitForText("应用与更新")
         await app.waitForText("偏好")
@@ -91,14 +91,14 @@ export async function runSettingsScenario(binPath) {
         await app.waitForNoText("或在终端运行")
 
         await app.pressKey("stab:mcp")
-        await app.waitForText("MCP 服务器")
-        await app.waitForKey("mcp-rail")
-        await app.waitForKey("mcp-add")
-        await app.pressKey("mcp-add")
+        await app.waitForText("还没有 MCP 服务")
+        await app.waitForNoKey("mcp-rail")
+        await app.waitForKey("mcp-empty-add")
+        await app.pressKey("mcp-empty-add")
         await app.waitForText("新增 MCP 服务")
         await app.waitForKey("mcp-create-json")
         await app.pressKey("mcp-create-cancel")
-        await app.waitForKey("mcp-rail")
+        await app.waitForKey("mcp-empty")
 
         await app.pressKey("stab:extensions")
         await app.waitForText("Piggy 扩展")
@@ -254,7 +254,7 @@ export async function runSettingsScenario(binPath) {
         PIGGY_CWD: sandbox.cwd,
       },
       async (app) => {
-        await app.waitForText("暂无会话", 20_000)
+        await app.waitForText("还没有会话", 20_000)
         await app.pressKey("open-settings")
         await app.waitForText("偏好")
         await app.pressKey("stab:notifications")

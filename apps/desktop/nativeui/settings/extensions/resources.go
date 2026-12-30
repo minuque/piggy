@@ -304,10 +304,8 @@ func viewResourceList(ts *theme.ThemeState, st *State, hub *session.Hub, list re
 			inherited := filterResources(list.inherit, query)
 			if strings.TrimSpace(query) != "" && len(own) == 0 && len(inherited) == 0 {
 				kit.NoResults(kit.NoResultsSpec{
-					Key:      list.kind.prefix + "-no-match",
-					Title:    locales.ResourceNoMatch(strings.TrimSpace(query)),
-					ClearKey: list.kind.prefix + "-clear-search",
-					OnClear:  func() { list.query.Set("") },
+					Key:   list.kind.prefix + "-no-match",
+					Title: locales.ResourceNoMatch(strings.TrimSpace(query)),
 				})
 				return
 			}

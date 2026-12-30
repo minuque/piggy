@@ -400,7 +400,6 @@
   "searchDialogLabel": "搜索会话弹层",
   "commonSearch": "搜索",
   "searchNoMatchQuery": "没有匹配「{query}」的会话",
-  "searchNoMatch": "没有匹配的会话",
   "sidebarDropToPin": "松开以置顶",
   "sidebarDropToArchive": "松开以归档",
   "sidebarPinned": "置顶",
@@ -419,7 +418,7 @@
   "commonDelete": "删除",
   "sidebarConnectingGateway": "正在连接网关…",
   "sidebarAllSettled": "都整理好了",
-  "sidebarEmpty": "暂无会话",
+  "sidebarEmpty": "还没有会话",
   "createSession": "新建会话",
   "sidebarShowAll": "全部显示",
   "sidebarNewSessionIn": "在 {project} 新建会话",
@@ -776,7 +775,6 @@
   "reasonSessionGone": "会话已经不在了",
   "reasonInWorktree": "它已经在 Worktree 里了",
   "reasonNoWorktree": "没有可合入或清理的 Worktree",
-  "reasonBoardEmpty": "画板还是空的",
   "reasonBoardNoElement": "画板上没有这个元素",
   "reasonBoardChanged": "画板刚有新改动，要重新读取",
   "reasonBoardStart": "画板没能及时启动",
@@ -842,7 +840,6 @@
   "mcpProbeAll": "重连全部",
   "mcpProbeResult": "{status} ({count} 工具)",
   "mcpServers": "MCP 服务器",
-  "mcpEmpty": "当前作用域没有配置 MCP 服务器",
   "piAutoCompact": "自动压缩上下文",
   "piAutoCompactDesc": "接近上限时自动总结旧消息",
   "piTransport": "传输方式",
@@ -884,7 +881,13 @@
   "piShellPrefixExample": "例如 source .env &&",
   "piMaxRetries": "重试次数",
   "piThinkingBudget": "思考预算（{level}）",
-  "@piThinkingBudget": { "placeholders": { "level": { "type": "String" } } },
+  "@piThinkingBudget": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
   "piDefaultValue": "默认",
   "piCodemode": "Codemode",
   "piCodemodeDesc": "开启 Codemode 后工具怎么给模型",
@@ -900,7 +903,6 @@
   "generalPrefs": "偏好",
   "generalDiagnostics": "诊断",
   "providersTitle": "供应商",
-  "providersEmpty": "暂无供应商配置",
   "providerNotConfigured": "未配置",
   "providerConfigured": "已配置",
   "providerTest": "测试连接",
@@ -939,17 +941,23 @@
   "extBuiltin": "内置扩展",
   "extLocal": "本机与工作区扩展",
   "extInherited": "继承的扩展",
-  "skillsEmpty": "没有可用的技能",
+  "skillsEmpty": "还没有技能",
   "skillsSearch": "搜索技能",
   "skillManualOnly": "仅手动调用",
-  "promptsEmpty": "没有可用的提示词",
+  "promptsEmpty": "还没有提示词",
   "promptsSearch": "搜索提示词",
   "promptNew": "新建提示词",
   "promptNamePlaceholder": "名称，用 /名称 调用",
   "promptCreate": "创建",
   "promptNameEmpty": "请填写名称",
   "promptNameTooLong": "名称最多 {count} 个字",
-  "@promptNameTooLong": { "placeholders": { "count": { "type": "int" } } },
+  "@promptNameTooLong": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "promptNameInvalid": "名称不能带空格、斜杠等符号，也不能以点开头或结尾",
   "promptNameExists": "已经有同名提示词",
   "resourceGroupProject": "本项目",
@@ -960,7 +968,13 @@
   "resourceEnabled": "已启用",
   "resourceDisabled": "已停用",
   "resourceNoMatch": "没有匹配「{query}」的结果",
-  "@resourceNoMatch": { "placeholders": { "query": { "type": "String" } } },
+  "@resourceNoMatch": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
   "fontSystemDefault": "系统默认",
   "fontFollowUI": "跟随界面字体",
   "appearanceThemeLayout": "主题与布局",
@@ -1024,7 +1038,6 @@
   "sidebarSearchProjects": "搜索项目...",
   "sidebarAddProject": "添加项目",
   "sidebarAllProjects": "所有项目",
-  "sidebarNoMatchingProjects": "没有匹配的项目",
   "projectSettings": "项目设置",
   "sidebarProjectSettings": "{name} 项目设置",
   "sidebarPinProject": "置顶项目 {name}",
@@ -1035,15 +1048,34 @@
   "projectDangerZone": "危险操作",
   "projectDelete": "移除项目",
   "projectDeleteDesc": "删除 {count} 个会话记录，磁盘文件夹不动",
-  "@projectDeleteDesc": { "placeholders": { "count": { "type": "int" } } },
+  "@projectDeleteDesc": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "projectDeleteFor": "移除项目 {name}",
   "projectDeleteConfirmTitle": "移除项目「{name}」？",
   "projectDeleteConfirmSessions": "会删除它的 {count} 个会话记录，不能撤销。\n磁盘上的文件夹 {cwd} 不受影响。",
   "@projectDeleteConfirmSessions": {
-    "placeholders": { "count": { "type": "int" }, "cwd": { "type": "String" } }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "cwd": {
+        "type": "String"
+      }
+    }
   },
   "projectDeleteConfirmEmpty": "磁盘上的文件夹 {cwd} 不受影响。",
-  "@projectDeleteConfirmEmpty": { "placeholders": { "cwd": { "type": "String" } } },
+  "@projectDeleteConfirmEmpty": {
+    "placeholders": {
+      "cwd": {
+        "type": "String"
+      }
+    }
+  },
   "projectDeleted": "已移除项目「{name}」",
   "projectDeletePartialError": "有 {count} 个会话删除失败，请重试",
   "settingsTabArchive": "归档",
@@ -1077,9 +1109,21 @@
   "settingsBackAllProjects": "所有项目",
   "projectsEmpty": "还没有项目目录",
   "projectsCount": "{count} 个项目",
-  "@projectsCount": { "placeholders": { "count": { "type": "int" } } },
+  "@projectsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "projectSessions": "{count} 个会话",
-  "@projectSessions": { "placeholders": { "count": { "type": "int" } } },
+  "@projectSessions": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "projectAppearance": "外观",
   "projectIcon": "图标",
   "projectIconDefault": "默认文件夹",
@@ -1094,7 +1138,13 @@
   "projectFollowGlobal": "跟随全局",
   "projectTabGeneral": "常规",
   "projectGlobalValue": "全局：{value}",
-  "@projectGlobalValue": { "placeholders": { "value": { "type": "String" } } },
+  "@projectGlobalValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "projectNoPrefix": "无",
   "projectNewSessionGroup": "新会话",
   "projectTools": "工具",
@@ -1102,7 +1152,13 @@
   "projectToolDisable": "禁用",
   "projectFilterAll": "全部",
   "projectFilterChanged": "只看改过的 {count}",
-  "@projectFilterChanged": { "placeholders": { "count": { "type": "int" } } },
+  "@projectFilterChanged": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "projectFollowAll": "全部恢复跟随",
   "projectRestore": "恢复",
   "projectNoChanges": "没有改过的设置",
@@ -1111,7 +1167,13 @@
   "projectFileDiscard": "放弃修改",
   "projectFileReadHint": "每次新会话开始时读取",
   "projectDeleteConfirmAction": "移除并删除 {count} 个会话",
-  "@projectDeleteConfirmAction": { "placeholders": { "count": { "type": "int" } } },
+  "@projectDeleteConfirmAction": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "projectInstructions": "指令文件",
   "projectFileMissing": "未创建",
   "projectInstructionsPlaceholder": "输入此目录的项目说明…",
@@ -1181,7 +1243,6 @@
   "turnSummaryViewFullFile": "查看完整文件",
   "workspaceSearchPrompt": "在 ? 后输入关键字搜索文件内容",
   "workspaceSearching": "正在搜索…",
-  "workspaceSearchEmpty": "没有匹配结果",
   "workspaceSearchTruncated": "仅展示部分命中（结果已截断）",
   "workspaceNoWorkspace": "当前会话未绑定目录",
   "settingsTabNotifications": "通知",
@@ -1465,7 +1526,6 @@
   "mcpExposureHiddenDesc": "保持连接，但模型看不到",
   "mcpToolsTitle": "工具",
   "mcpToolsSearch": "筛选工具…",
-  "mcpToolsEmpty": "暂无工具数据，点击重新探测拉取工具列表。",
   "mcpToolsNeedAuth": "完成 OAuth 授权后将自动列出可用工具。",
   "mcpToolFollowServer": "跟随上方",
   "mcpToolReadOnly": "只读",
@@ -1493,7 +1553,7 @@
   "mcpLogoutDesc": "清除本地保存的 OAuth 凭据，下次连接需重新授权",
   "mcpDeleteDesc": "同时删除它的工具设置",
   "mcpRemoveOverrideDesc": "删除本项目的覆写，恢复继承全局配置",
-  "providerSamplingEmpty": "未配置自定义采样参数，将使用模型默认值",
+  "providerSamplingEmpty": "还没有自定义采样参数，将使用模型默认值",
   "providerTokensUnit": "tokens",
   "mcpDeleteTitle": "删除 {name}？",
   "mcpDeleteBody": "将从 {file} 中移除 {name}。",
@@ -1531,7 +1591,7 @@
   "keybindingClear": "清除",
   "keybindingUnset": "录制快捷键",
   "keybindingSearchPlaceholder": "搜索快捷键",
-  "keybindingNoMatch": "没有匹配“{query}”的快捷键",
+  "keybindingNoMatch": "没有匹配「{query}」的快捷键",
   "keybindingConflict": "与“{action}”冲突",
   "keybindingConflictTitle": "{key} 已被占用",
   "keybindingConflictBody": "“{action}”也在用 {key}，按下时两个动作都会响应。",
@@ -1540,7 +1600,7 @@
   "terminalNew": "新建终端",
   "terminalCiteSide": "引用到侧聊",
   "terminalCite": "引用到对话",
-  "terminalEmpty": "暂无运行中的终端",
+  "terminalEmpty": "还没有运行中的终端",
   "terminalOpenPort": "打开 {port}",
   "terminalOpenPanel": "打开终端",
   "terminalClosed": "终端已关闭",
@@ -1578,19 +1638,23 @@
   "extOverviewDetailsTitle": "详细信息",
   "extOverviewTryIt": "试一试",
   "extOverviewCustomSubmitted": "已提交自定义输入",
-  "extEmptyMatch": "没有匹配的扩展",
   "extNoReadme": "该扩展未提供说明文档",
   "extConfigFollowSession": "跟随当前会话",
   "extConfigOverridden": "已覆盖全局",
   "extPiDisabledHint": "该扩展在 Pi TUI 中已停用，仍可在 Piggy 中独立启用。",
   "extBackToList": "扩展",
-  "extEmptyLocal": "当前作用域下暂无本地扩展",
   "extGroupPiggy": "Piggy 扩展",
   "extGroupPi": "来自 Pi",
   "extGroupBuiltin": "内置",
   "extAlwaysOnDesc": "核心体验依赖，不能关闭",
   "extAlwaysOnCount": "{count} 个",
-  "@extAlwaysOnCount": { "placeholders": { "count": { "type": "int" } } },
+  "@extAlwaysOnCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "extNameSeparator": "、",
   "extReload": "重新加载",
   "extOpenFile": "打开文件",
@@ -1614,8 +1678,8 @@
   "extSourceBuiltin": "内置",
   "extSourcePiggy": "安装在 Piggy",
   "extSourcePi": "安装在 Pi",
-  "extEmptyPiggy": "暂无 Piggy 扩展",
-  "extEmptyPi": "暂无 Pi 扩展",
+  "extEmptyPiggy": "还没有 Piggy 扩展",
+  "extEmptyPi": "还没有 Pi 扩展",
   "extTuiDisabled": "Pi 里已停用",
   "extDiagCount": "{count} 项诊断",
   "extCmdCount": "{count} 个命令",
@@ -1634,7 +1698,13 @@
   "composerExtCommand": "扩展",
   "piCoreTitle": "Pi",
   "piUpdateNow": "更新到 v{version}",
-  "@piUpdateNow": { "placeholders": { "version": { "type": "String" } } },
+  "@piUpdateNow": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "piUpdateRetry": "重试更新",
   "piRestartToApply": "重启以生效",
   "piChecking": "正在检查…",
@@ -1661,26 +1731,74 @@
   "piSubChecking": "正在与上游最新版本对比…",
   "piSubUpdating": "正在安装更新…",
   "piReadyDelta": "v{version} 待生效",
-  "@piReadyDelta": { "placeholders": { "version": { "type": "String" } } },
+  "@piReadyDelta": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "piCustomManaged": "由外部托管，请手动更新",
   "piCoreUpdated": "Pi 已更新到 v{version}",
-  "@piCoreUpdated": { "placeholders": { "version": { "type": "String" } } },
+  "@piCoreUpdated": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "piCurrentVersion": "当前 {version}",
-  "@piCurrentVersion": { "placeholders": { "version": { "type": "String" } } },
+  "@piCurrentVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "piUpdateTitle": "更新 Pi",
   "piUpdateImmediately": "立即更新",
   "piCustomShort": "外部托管",
   "piUpdateUnsupportedSource": "当前 Pi 来源（{source}）不支持自动更新",
-  "@piUpdateUnsupportedSource": { "placeholders": { "source": { "type": "String" } } },
+  "@piUpdateUnsupportedSource": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
   "piUpdateCommandMissing": "未找到此安装的 Pi 更新命令",
   "piUpdateCommandFailed": "更新命令失败：{error}",
-  "@piUpdateCommandFailed": { "placeholders": { "error": { "type": "String" } } },
+  "@piUpdateCommandFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "piVerifyFailed": "更新后校验失败：{error}",
-  "@piVerifyFailed": { "placeholders": { "error": { "type": "String" } } },
+  "@piVerifyFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "piRestartFailed": "运行时重启失败：{error}",
-  "@piRestartFailed": { "placeholders": { "error": { "type": "String" } } },
+  "@piRestartFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "piCheckFailed": "版本检查失败：{error}",
-  "@piCheckFailed": { "placeholders": { "error": { "type": "String" } } },
+  "@piCheckFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "contextUsageLabel": "上下文用量 {percent}",
   "contextWindowTitle": "上下文窗口",
   "contextAutoCompactOff": "自动压缩已关闭",
@@ -1746,7 +1864,6 @@
   "contextPreviewAll": "全部",
   "contextPreviewSearchPlaceholder": "搜索名称、来源、路径或内容…",
   "contextPreviewSearchLabel": "搜索上下文明细",
-  "contextPreviewNoMatch": "没有匹配的条目",
   "contextPreviewRefresh": "刷新",
   "contextPreviewDiff": "差异",
   "contextPreviewTabScope": "上下文分类",
@@ -1785,12 +1902,9 @@
   "emptyReconnect": "重连",
   "emptyNoSessionTitle": "还没有会话",
   "emptyNoSessionDesc": "打开一个项目目录，开始你的第一轮对话。",
-  "emptyPickSessionDesc": "从左侧选择一个会话，或新建会话。",
-  "emptySessionTitle": "对话还没有开始",
-  "emptySessionDesc": "在下方输入消息并按 Enter 发送，或输入 / 查看命令。",
-  "emptyHistoryFailedTitle": "无法加载会话历史",
+  "emptyHistoryFailedTitle": "读不出会话历史",
   "emptyHistoryFailedDesc": "会话文件没能读出来，原文件没有改动。",
-  "emptySidebarFiltered": "所选项目下暂无活跃会话",
+  "emptySidebarFiltered": "所选项目下还没有活跃会话",
   "emptySidebarOffline": "未连接",
   "emptyGatewayOfflineDesc": "与本机网关断开连接，本地会话与草稿均已安全保存，恢复后将自动同步。",
   "emptyProjectNoMatchQuery": "没有匹配「{query}」的项目",
@@ -1804,28 +1918,28 @@
   "emptyDirFailed": "读不出这个目录",
   "emptyFileFilterNoMatch": "没有匹配「{query}」的文件",
   "emptyContentSearchNoMatch": "没有包含「{query}」的内容",
-  "emptyFileReadFailedTitle": "无法读取此文件",
+  "emptyFileReadFailedTitle": "读不出此文件",
   "emptyFileReadFailedDesc": "文件没能读出来，可能已被移动，原文件没有改动。",
   "emptyFileNoAccessTitle": "没有权限读取 {name}",
   "emptyFileNoAccessDesc": "当前系统账号无权访问此文件，请检查系统权限或在外部查看。",
   "emptyFilePreviewUnsupportedDesc": "二进制或超大文件暂不支持内联预览，可在外部编辑器打开。",
   "emptyGitCleanDesc": "工作区与基准分支一致，产生修改或切换对比基准后会显示在这里。",
   "emptyGitNotRepoDesc": "切换到 Git 目录或在终端初始化仓库后，即可在这里查看代码变更。",
-  "emptyGitFailedTitle": "无法加载 Git 变更",
+  "emptyGitFailedTitle": "读不出 Git 变更",
   "emptyGitFailedDesc": "读取仓库差异时发生错误，本地代码改动未受影响。",
-  "emptyGitFileFailedTitle": "无法加载此文件差异",
+  "emptyGitFileFailedTitle": "读不出此文件差异",
   "emptyGitFilterNoMatchTitle": "没有匹配「{query}」的变更文件",
   "emptyGitFilterNoMatchDesc": "检查文件名拼写，或清空筛选查看全部改动。",
-  "emptyGitCommitsEmpty": "暂无提交记录",
+  "emptyGitCommitsEmpty": "还没有提交记录",
   "emptyTerminalDesc": "在当前工作目录启动终端，命令输出可直接引用到对话。",
   "emptyBrowserDesc": "在上方地址栏输入网址或本地端口，或新建一个标签页。",
   "emptyContextTabEmptyDesc": "本会话尚未载入该分类的内容，切换到「全部」可查看所有条目。",
   "emptyContextSearchNoMatch": "没有匹配「{query}」的条目",
   "emptyContextSearchNoMatchDesc": "检查关键词，或在全部上下文分类中搜索。",
-  "emptyContextFailedTitle": "无法加载上下文明细",
+  "emptyContextFailedTitle": "读不出上下文明细",
   "emptyContextFailedDesc": "本次请求的快照没能读出来，会话内容没有改动。",
   "emptySettingsNavNoMatch": "没有匹配「{query}」的设置",
-  "emptySettingsLoadFailedTitle": "无法加载{tab}配置",
+  "emptySettingsLoadFailedTitle": "读不出 {tab} 配置",
   "emptySettingsLoadFailedDesc": "设置没能读出来，已保存的配置没有改动。",
   "emptyProvidersTitle": "还没有配置供应商",
   "emptyProvidersDesc": "接入一个内置或自定义模型供应商，即可选择模型开始对话。",
@@ -1843,12 +1957,12 @@
   "emptyExtNoMatchQuery": "没有匹配「{query}」的扩展",
   "emptyExtNoMatchDesc": "可按扩展名、工具名或斜杠命令搜索。",
   "emptyExtReadmeDesc": "该扩展目录中未包含说明文档。",
-  "emptyDetailFailedTitle": "无法加载详情",
+  "emptyDetailFailedTitle": "读不出详情",
   "emptyDetailFailedDesc": "读取本机文件或扩展信息失败，源文件未受损。",
   "emptyKeybindingNoMatchDesc": "可按动作名称或按键组合（如 Ctrl+K）搜索。",
   "emptyFontsNoMatchQuery": "没有匹配「{query}」的字体，按 Enter 直接使用",
   "emptyProjectsDesc": "添加本地目录，统一管理项目图标、Pi 覆写与指令文件。",
-  "emptyOnboardingProvidersFailed": "无法读取供应商列表",
+  "emptyOnboardingProvidersFailed": "读不出供应商列表",
   "emptyErrTimeoutDesc": "本机网关响应超时，数据未丢失，请稍后重试。",
   "emptyErrNetworkDesc": "与本机网关的连接中断，数据未丢失，请重试。",
   "emptyErrNotFoundDesc": "目标资源已不存在或已被移动。",
@@ -1953,7 +2067,7 @@
   "usageRowRequests": "{count} 次",
   "usageRowCacheHit": "命中 {rate}",
   "usageRowTurns": "{count} 轮",
-  "usageEmptyTitle": "暂无用量记录",
+  "usageEmptyTitle": "还没有用量记录",
   "usageEmptyDesc": "开始对话后，这里会汇总 Token 与费用统计。",
   "usageErrorTitle": "加载用量统计失败",
   "usageRetry": "重试",
@@ -1969,7 +2083,7 @@
   "usagePricingRefresh": "刷新价格目录",
   "usagePricingRefreshing": "刷新中…",
   "usagePricingUpdatedAt": "目录更新于 {time}",
-  "usagePricingEmpty": "暂无未计价或自定义模型",
+  "usagePricingEmpty": "还没有未计价或自定义模型",
   "usagePricingTagUnpriced": "未计价",
   "usagePricingTagCustom": "已自定义",
   "usagePricingTagFree": "免费",
@@ -2036,5 +2150,7 @@
   "genuiClearChoice": "清除选择",
   "genuiJump": "跳到问题",
   "composerPlaceholderReply": "也可以直接在这里回复，Enter 发送",
-  "composerReply": "回复"
+  "composerReply": "回复",
+  "treeEmptyNoMessages": "还没有可跳转的消息",
+  "reasonBoardEmpty": "画板还是空的"
 }

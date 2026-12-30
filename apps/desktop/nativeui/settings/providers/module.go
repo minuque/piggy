@@ -29,10 +29,15 @@ func Module(host *shared.Host, st *State) shared.TabModule {
 			return true
 		},
 		HeaderSuffix: func(ts *theme.ThemeState, hub *session.Hub, act shared.Actions) {
-			shared.HeaderSlash()
-			picker := ui.Row().Style(s.Radius(theme.RadiusSM), s.NoShrink(true))
-			picker.Children(func() { viewDefaultModelPicker(st, hub, act) })
-			shared.Revealable(picker, rowDefaultModel)
+			ui.Show(func() bool {
+				st.DataRev.Get()
+				return len(st.Providers) > 0
+			}, func() {
+				shared.HeaderSlash()
+				picker := ui.Row().Style(s.Radius(theme.RadiusSM), s.NoShrink(true))
+				picker.Children(func() { viewDefaultModelPicker(st, hub, act) })
+				shared.Revealable(picker, rowDefaultModel)
+			})
 		},
 		Entries: providerEntries,
 		Load: func(hub *session.Hub, scope string, quiet bool) {

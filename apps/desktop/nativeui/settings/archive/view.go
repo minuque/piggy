@@ -104,10 +104,8 @@ func viewSessions(st *State, hub *session.Hub, act shared.Actions) {
 			viewList(st, hub, act, rows)
 		}, func() {
 			kit.NoResults(kit.NoResultsSpec{
-				Key:      "archive-no-match",
-				Title:    locales.ArchiveNoMatch(),
-				ClearKey: "archive-search-clear",
-				OnClear:  func() { st.query.Set("") },
+				Key:   "archive-no-match",
+				Title: locales.ArchiveNoMatch(),
 			})
 		})
 	})

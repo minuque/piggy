@@ -17,9 +17,28 @@ type NoResultsSpec struct {
 	ClearKey    string
 	OnClear     func()
 	Secondary   *EmptyAction
+	Compact     bool
 }
 
 func NoResults(spec NoResultsSpec) {
+	if spec.Compact {
+		var primary *EmptyAction
+		if spec.OnClear != nil {
+			primary = &EmptyAction{
+				Label:   locales.CommonClearSearch(),
+				Key:     spec.ClearKey,
+				OnClick: spec.OnClear,
+			}
+		}
+		EmptyState(EmptyStateSpec{
+			Key:     spec.Key,
+			Size:    EmptyRow,
+			Kind:    EmptyNoResults,
+			Title:   spec.Title,
+			Primary: primary,
+		})
+		return
+	}
 	c := ui.Current()
 	attrs := []s.Attr{
 		s.Width(s.Fill),

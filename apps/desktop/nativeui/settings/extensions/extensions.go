@@ -96,8 +96,6 @@ func viewExtensionsList(ts *theme.ThemeState, st *State, hub *session.Hub, act A
 				Key:         "ext-no-match",
 				Title:       locales.EmptyExtNoMatchQuery(strings.TrimSpace(eui.Query.Get())),
 				Description: locales.EmptyExtNoMatchDesc(),
-				ClearKey:    "ext-clear-search",
-				OnClear:     func() { eui.Query.Set("") },
 			})
 		})
 	}, func() {
