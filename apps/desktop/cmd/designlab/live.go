@@ -3,11 +3,11 @@ package main
 import (
 	"bufio"
 	"bytes"
-	"encoding/base64"
+	"encoding/binary"
 	"encoding/json"
 	"fmt"
 	"image"
-	"image/png"
+	"io"
 	"os"
 	"strings"
 	"time"
@@ -15,6 +15,12 @@ import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
+)
+
+const (
+	liveFrameKindJSON   byte = 1
+	liveFrameKindBinary byte = 2
+	liveBinHeaderSize        = 40
 )
 
 type liveCommand struct {
@@ -43,84 +49,98 @@ type liveCommand struct {
 	DarkTheme  string       `json:"darkTheme,omitempty"`
 }
 
-type liveMessage struct {
+type liveControlMsg struct {
 	Type      string `json:"type"`
-	Seq       int    `json:"seq,omitempty"`
 	RequestID string `json:"requestId,omitempty"`
-	Width     int    `json:"width,omitempty"`
-	Height    int    `json:"height,omitempty"`
-	Scale     int    `json:"scale,omitempty"`
 	Title     string `json:"title,omitempty"`
-	Animating bool   `json:"animating,omitempty"`
 	Cursor    string `json:"cursor,omitempty"`
-	PNG       string `json:"png,omitempty"`
 	Error     string `json:"error,omitempty"`
 }
 
-func cursorCSS(c style.CursorShape) string {
+func cursorCode(c style.CursorShape) uint32 {
 	switch c {
 	case style.CursorPointer:
-		return "pointer"
+		return 1
 	case style.CursorText:
-		return "text"
+		return 2
 	case style.CursorMove:
-		return "move"
+		return 3
 	case style.CursorResizeEW:
-		return "ew-resize"
+		return 4
 	case style.CursorResizeNS:
-		return "ns-resize"
+		return 5
 	case style.CursorResizeNWSE:
-		return "nwse-resize"
+		return 6
 	case style.CursorResizeNESW:
-		return "nesw-resize"
+		return 7
 	case style.CursorResizeColumn:
-		return "col-resize"
+		return 8
 	case style.CursorResizeRow:
-		return "row-resize"
+		return 9
 	case style.CursorNotAllowed:
-		return "not-allowed"
+		return 10
 	case style.CursorGrab:
-		return "grab"
+		return 11
 	case style.CursorGrabbing:
-		return "grabbing"
+		return 12
 	default:
-		return "default"
+		return 0
 	}
 }
 
-type liveSession struct {
-	tt            *ui.Tester
-	sh            *labShell
-	isShell       bool
-	curW          int
-	curH          int
-	curScale      int
-	hiScale       int
-	title         string
-	lastOpen      *liveCommand
-	seq           int
-	animTicks     int
-	buttonsDown   int
-	lastMods      ui.Modifiers
-	needHiRes     bool
-	hiResDue      time.Time
-	enc           png.Encoder
-	buf           bytes.Buffer
-	out           *json.Encoder
-	prevLight     string
-	prevDark      string
-	prevBare      bool
-	prevPlay      bool
-	prevPart      string
-	prevTheme     string
-	prevSession   string
-	savedGlobals  bool
+func cursorName(code uint32) string {
+	names := [...]string{
+		"default",
+		"pointer",
+		"text",
+		"move",
+		"ew-resize",
+		"ns-resize",
+		"nwse-resize",
+		"nesw-resize",
+		"col-resize",
+		"row-resize",
+		"not-allowed",
+		"grab",
+		"grabbing",
+	}
+	if int(code) < len(names) {
+		return names[code]
+	}
+	return "default"
 }
 
-func newLiveSession(out *json.Encoder) *liveSession {
+type liveSession struct {
+	tt           *ui.Tester
+	sh           *labShell
+	isShell      bool
+	curW         int
+	curH         int
+	curScale     int
+	title        string
+	lastOpen     *liveCommand
+	seq          uint32
+	animTicks    int
+	lastMods     ui.Modifiers
+	lastCursor   uint32
+	prevPix      []byte
+	prevW        int
+	prevH        int
+	dirtyBuf     []byte
+	writer       *bufio.Writer
+	prevLight    string
+	prevDark     string
+	prevBare     bool
+	prevPlay     bool
+	prevPart     string
+	prevTheme    string
+	prevSession  string
+	savedGlobals bool
+}
+
+func newLiveSession(w io.Writer) *liveSession {
 	return &liveSession{
-		enc:          png.Encoder{CompressionLevel: png.BestSpeed},
-		out:          out,
+		writer:       bufio.NewWriterSize(w, 256*1024),
 		prevLight:    labLightTheme,
 		prevDark:     labDarkTheme,
 		prevBare:     labBare,
@@ -139,6 +159,9 @@ func (ls *liveSession) closeTester() {
 	}
 	ls.sh = nil
 	ls.isShell = false
+	ls.prevPix = nil
+	ls.prevW = 0
+	ls.prevH = 0
 }
 
 func (ls *liveSession) close() {
@@ -155,50 +178,153 @@ func (ls *liveSession) close() {
 	}
 }
 
-func (ls *liveSession) send(msg liveMessage) {
-	_ = ls.out.Encode(msg)
+func (ls *liveSession) writePacket(kind byte, payload []byte) {
+	var hdr [5]byte
+	hdr[0] = kind
+	binary.BigEndian.PutUint32(hdr[1:5], uint32(len(payload)))
+	_, _ = ls.writer.Write(hdr[:])
+	_, _ = ls.writer.Write(payload)
+	_ = ls.writer.Flush()
+}
+
+func (ls *liveSession) sendControl(msg liveControlMsg) {
+	data, err := json.Marshal(msg)
+	if err != nil {
+		return
+	}
+	ls.writePacket(liveFrameKindJSON, data)
 }
 
 func (ls *liveSession) sendError(reqID string, err error) {
-	ls.send(liveMessage{Type: "error", RequestID: reqID, Error: err.Error()})
+	ls.sendControl(liveControlMsg{Type: "error", RequestID: reqID, Error: err.Error()})
 }
 
-func (ls *liveSession) applyScale(scale int) {
-	if ls.tt == nil || ls.curScale == scale {
-		return
+func findDirtyRect(curr, prev []byte, w, h int) (rx, ry, rw, rh int, changed bool) {
+	stride := w * 4
+	minY := -1
+	for y := 0; y < h; y++ {
+		off := y * stride
+		if !bytes.Equal(curr[off:off+stride], prev[off:off+stride]) {
+			minY = y
+			break
+		}
 	}
-	ls.curScale = scale
-	ls.tt.SetScale(float32(scale))
+	if minY < 0 {
+		return 0, 0, 0, 0, false
+	}
+	maxY := minY
+	for y := h - 1; y > minY; y-- {
+		off := y * stride
+		if !bytes.Equal(curr[off:off+stride], prev[off:off+stride]) {
+			maxY = y
+			break
+		}
+	}
+	minX := w
+	maxX := -1
+	for y := minY; y <= maxY; y++ {
+		off := y * stride
+		cRow := curr[off : off+stride]
+		pRow := prev[off : off+stride]
+		if bytes.Equal(cRow, pRow) {
+			continue
+		}
+		for x := 0; x < minX; x++ {
+			i := x * 4
+			if cRow[i] != pRow[i] || cRow[i+1] != pRow[i+1] || cRow[i+2] != pRow[i+2] || cRow[i+3] != pRow[i+3] {
+				minX = x
+				break
+			}
+		}
+		for x := w - 1; x > maxX; x-- {
+			i := x * 4
+			if cRow[i] != pRow[i] || cRow[i+1] != pRow[i+1] || cRow[i+2] != pRow[i+2] || cRow[i+3] != pRow[i+3] {
+				maxX = x
+				break
+			}
+		}
+		if minX == 0 && maxX == w-1 {
+			break
+		}
+	}
+	if maxX < minX {
+		return 0, 0, 0, 0, false
+	}
+	return minX, minY, maxX - minX + 1, maxY - minY + 1, true
 }
 
-func (ls *liveSession) emitFrame(reqID string, hiRes bool) {
+func (ls *liveSession) emitFrame(forceFull bool) {
 	if ls.tt == nil {
 		return
 	}
-	wantScale := 1
-	if hiRes && ls.hiScale > 1 {
-		wantScale = ls.hiScale
-	}
-	ls.applyScale(wantScale)
 	img := ls.tt.Image()
-	ls.buf.Reset()
-	if err := ls.enc.Encode(&ls.buf, img); err != nil {
-		ls.sendError(reqID, err)
+	w := img.Bounds().Dx()
+	h := img.Bounds().Dy()
+	if w <= 0 || h <= 0 {
 		return
 	}
+	cur := cursorCode(ls.tt.Cursor())
+	full := forceFull || ls.prevPix == nil || ls.prevW != w || ls.prevH != h
+	var rx, ry, rw, rh int
+	if full {
+		rx, ry, rw, rh = 0, 0, w, h
+	} else {
+		var changed bool
+		rx, ry, rw, rh, changed = findDirtyRect(img.Pix, ls.prevPix, w, h)
+		if !changed {
+			if cur != ls.lastCursor {
+				ls.lastCursor = cur
+				ls.sendControl(liveControlMsg{Type: "cursor", Cursor: cursorName(cur)})
+			}
+			return
+		}
+	}
+
+	ls.lastCursor = cur
+	if len(ls.prevPix) != len(img.Pix) {
+		ls.prevPix = make([]byte, len(img.Pix))
+	}
+	copy(ls.prevPix, img.Pix)
+	ls.prevW = w
+	ls.prevH = h
+
 	ls.seq++
-	ls.send(liveMessage{
-		Type:      "frame",
-		Seq:       ls.seq,
-		RequestID: reqID,
-		Width:     ls.curW,
-		Height:    ls.curH,
-		Scale:     ls.curScale,
-		Title:     ls.title,
-		Animating: ls.tt.Animating(),
-		Cursor:    cursorCSS(ls.tt.Cursor()),
-		PNG:       base64.StdEncoding.EncodeToString(ls.buf.Bytes()),
-	})
+	need := liveBinHeaderSize + rw*rh*4
+	if cap(ls.dirtyBuf) < need {
+		ls.dirtyBuf = make([]byte, need)
+	}
+	pkt := ls.dirtyBuf[:need]
+	flags := cur & 0xff
+	if full {
+		flags |= 1 << 8
+	}
+	if ls.tt.Animating() {
+		flags |= 1 << 9
+	}
+	binary.BigEndian.PutUint32(pkt[0:4], ls.seq)
+	binary.BigEndian.PutUint32(pkt[4:8], uint32(ls.curW))
+	binary.BigEndian.PutUint32(pkt[8:12], uint32(ls.curH))
+	binary.BigEndian.PutUint32(pkt[12:16], uint32(w))
+	binary.BigEndian.PutUint32(pkt[16:20], uint32(h))
+	binary.BigEndian.PutUint32(pkt[20:24], uint32(rx))
+	binary.BigEndian.PutUint32(pkt[24:28], uint32(ry))
+	binary.BigEndian.PutUint32(pkt[28:32], uint32(rw))
+	binary.BigEndian.PutUint32(pkt[32:36], uint32(rh))
+	binary.BigEndian.PutUint32(pkt[36:40], flags)
+
+	dstOff := liveBinHeaderSize
+	rowBytes := rw * 4
+	if rx == 0 && rw == w {
+		srcStart := ry * img.Stride
+		copy(pkt[dstOff:], img.Pix[srcStart:srcStart+rh*img.Stride])
+	} else {
+		for y := ry; y < ry+rh; y++ {
+			srcOff := y*img.Stride + rx*4
+			copy(pkt[dstOff:dstOff+rowBytes], img.Pix[srcOff:srcOff+rowBytes])
+			dstOff += rowBytes
+		}
+	}
+	ls.writePacket(liveFrameKindBinary, pkt)
 }
 
 func (ls *liveSession) syncMods(bits int) {
@@ -210,15 +336,6 @@ func (ls *liveSession) syncMods(bits int) {
 		ls.lastMods = mods
 		ls.tt.HoldModifiers(mods)
 	}
-}
-
-func (ls *liveSession) scheduleHiRes() {
-	if ls.hiScale <= 1 {
-		ls.needHiRes = false
-		return
-	}
-	ls.needHiRes = true
-	ls.hiResDue = time.Now().Add(140 * time.Millisecond)
 }
 
 func liveModifiers(bits int) ui.Modifiers {
@@ -250,11 +367,10 @@ func (ls *liveSession) open(cmd liveCommand) error {
 	if isDark {
 		mode = 2
 	}
-	hiScale := cmd.Scale
-	if hiScale < 1 || hiScale > 2 {
-		hiScale = 2
+	scale := cmd.Scale
+	if scale < 1 || scale > 2 {
+		scale = 2
 	}
-	ls.hiScale = hiScale
 
 	now := time.Date(2026, 6, 15, 14, 30, 0, 0, time.Local)
 	scenarioKey := strings.TrimSpace(cmd.Scenario)
@@ -295,17 +411,22 @@ func (ls *liveSession) open(cmd liveCommand) error {
 				Now:  now,
 			})
 			tt.SetLocale("zh-Hans")
+			tt.SetScale(float32(scale))
 			ls.tt = tt
 			ls.sh = sh
 			ls.isShell = true
 			ls.curW = w
 			ls.curH = h
-			ls.curScale = 1
+			ls.curScale = scale
 		} else {
 			if w != ls.curW || h != ls.curH {
 				ls.tt.Resize(float32(w), float32(h))
 				ls.curW = w
 				ls.curH = h
+			}
+			if ls.curScale != scale {
+				ls.tt.SetScale(float32(scale))
+				ls.curScale = scale
 			}
 			ls.sh.reset()
 			ls.tt.MoveTo(ui.Point{X: -1, Y: -1})
@@ -354,6 +475,7 @@ func (ls *liveSession) open(cmd liveCommand) error {
 			Now:  now,
 		})
 		tt.SetLocale("zh-Hans")
+		tt.SetScale(float32(scale))
 		if rt != nil {
 			wb.ShowOnboarding(rt.Snapshot())
 		}
@@ -362,7 +484,7 @@ func (ls *liveSession) open(cmd liveCommand) error {
 		ls.isShell = false
 		ls.curW = w
 		ls.curH = h
-		ls.curScale = 1
+		ls.curScale = scale
 		ls.title = sc.title
 	}
 
@@ -380,10 +502,9 @@ func (ls *liveSession) open(cmd liveCommand) error {
 	copyCmd := cmd
 	ls.lastOpen = &copyCmd
 	ls.animTicks = 0
-	ls.buttonsDown = 0
 	ls.lastMods = 0
-	ls.needHiRes = false
-	ls.emitFrame(cmd.RequestID, true)
+	ls.prevPix = nil
+	ls.emitFrame(true)
 	return nil
 }
 
@@ -422,7 +543,7 @@ func (ls *liveSession) handle(cmd liveCommand) {
 		ls.tt.Frame()
 		ls.tt.Advance(60 * time.Millisecond)
 		ls.animTicks = 0
-		ls.emitFrame(cmd.RequestID, true)
+		ls.emitFrame(true)
 	case "pointerMove":
 		if ls.tt == nil {
 			return
@@ -430,8 +551,7 @@ func (ls *liveSession) handle(cmd liveCommand) {
 		ls.syncMods(cmd.Mods)
 		ls.tt.MoveTo(ui.Point{X: cmd.X, Y: cmd.Y})
 		ls.animTicks = 0
-		ls.emitFrame(cmd.RequestID, false)
-		ls.scheduleHiRes()
+		ls.emitFrame(false)
 	case "pointerDown":
 		if ls.tt == nil {
 			return
@@ -440,32 +560,25 @@ func (ls *liveSession) handle(cmd liveCommand) {
 		if clicks <= 0 {
 			clicks = 1
 		}
-		ls.buttonsDown++
 		ls.syncMods(cmd.Mods)
 		ls.tt.PressButton(ui.Point{X: cmd.X, Y: cmd.Y}, cmd.Button, clicks)
 		ls.animTicks = 0
-		ls.emitFrame(cmd.RequestID, false)
-		ls.scheduleHiRes()
+		ls.emitFrame(false)
 	case "pointerUp":
 		if ls.tt == nil {
 			return
 		}
-		if ls.buttonsDown > 0 {
-			ls.buttonsDown--
-		}
 		ls.syncMods(cmd.Mods)
 		ls.tt.ReleaseButton(ui.Point{X: cmd.X, Y: cmd.Y}, cmd.Button)
 		ls.animTicks = 0
-		ls.emitFrame(cmd.RequestID, false)
-		ls.scheduleHiRes()
+		ls.emitFrame(false)
 	case "wheel":
 		if ls.tt == nil {
 			return
 		}
 		ls.tt.Scroll(ui.Point{X: cmd.X, Y: cmd.Y}, cmd.DX, cmd.DY)
 		ls.animTicks = 0
-		ls.emitFrame(cmd.RequestID, false)
-		ls.scheduleHiRes()
+		ls.emitFrame(false)
 	case "key":
 		if ls.tt == nil {
 			return
@@ -478,27 +591,24 @@ func (ls *liveSession) handle(cmd liveCommand) {
 		mods |= liveModifiers(cmd.Mods)
 		ls.tt.Key(mods, key)
 		ls.animTicks = 0
-		ls.emitFrame(cmd.RequestID, false)
-		ls.scheduleHiRes()
+		ls.emitFrame(false)
 	case "text":
 		if ls.tt == nil {
 			return
 		}
 		ls.tt.Type(cmd.Text)
 		ls.animTicks = 0
-		ls.emitFrame(cmd.RequestID, false)
-		ls.scheduleHiRes()
+		ls.emitFrame(false)
 	case "ping":
-		ls.send(liveMessage{Type: "pong", RequestID: cmd.RequestID})
+		ls.sendControl(liveControlMsg{Type: "pong", RequestID: cmd.RequestID})
 	}
 }
 
 func runLiveLoop() error {
-	out := json.NewEncoder(os.Stdout)
-	ls := newLiveSession(out)
+	ls := newLiveSession(os.Stdout)
 	defer ls.close()
 
-	cmdCh := make(chan liveCommand, 64)
+	cmdCh := make(chan liveCommand, 128)
 	go func() {
 		defer close(cmdCh)
 		scanner := bufio.NewScanner(os.Stdin)
@@ -517,9 +627,9 @@ func runLiveLoop() error {
 		}
 	}()
 
-	ls.send(liveMessage{Type: "ready"})
+	ls.sendControl(liveControlMsg{Type: "ready"})
 
-	ticker := time.NewTicker(33 * time.Millisecond)
+	ticker := time.NewTicker(16 * time.Millisecond)
 	defer ticker.Stop()
 
 	for {
@@ -549,23 +659,41 @@ func runLiveLoop() error {
 						break drainMoves
 					}
 				}
+			} else if cmd.Type == "wheel" {
+			drainWheels:
+				for {
+					select {
+					case next, more := <-cmdCh:
+						if !more {
+							ls.handle(cmd)
+							return nil
+						}
+						if next.Type == "wheel" {
+							cmd.DX += next.DX
+							cmd.DY += next.DY
+							cmd.X = next.X
+							cmd.Y = next.Y
+							continue
+						}
+						ls.handle(cmd)
+						ls.handle(next)
+						break drainWheels
+					default:
+						ls.handle(cmd)
+						break drainWheels
+					}
+				}
 			} else {
 				ls.handle(cmd)
 			}
-		case now := <-ticker.C:
+		case <-ticker.C:
 			if ls.tt == nil {
 				continue
 			}
-			if (ls.tt.Animating() || ls.tt.FrameRequested()) && ls.animTicks < 45 {
+			if (ls.tt.Animating() || ls.tt.FrameRequested()) && ls.animTicks < 90 {
 				ls.animTicks++
-				ls.tt.Advance(33 * time.Millisecond)
-				ls.emitFrame("", false)
-				ls.scheduleHiRes()
-				continue
-			}
-			if ls.needHiRes && ls.buttonsDown == 0 && now.After(ls.hiResDue) {
-				ls.needHiRes = false
-				ls.emitFrame("", true)
+				ls.tt.Advance(16 * time.Millisecond)
+				ls.emitFrame(false)
 			}
 		}
 	}

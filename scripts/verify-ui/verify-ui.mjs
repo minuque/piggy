@@ -1367,25 +1367,6 @@ async function verify(options, binPath, workDir, batchPlan = null) {
   if (options.live) {
     if (!reviewHtml)
       throw new Error("--live 需要生成 review.html，请确认全局 render-review.mjs 可用")
-    const beforeSources = new Map()
-    for (const target of targets) {
-      const plan = beforePlans.get(target.id)
-      if (!plan?.rev || !plan?.hash) continue
-      const key = `${plan.rev}:${plan.hash}`
-      let baseBin = baseBins.get(key)
-      if (!baseBin && plan.supportsLive) {
-        baseBin = buildBase(plan.rev, plan.hash, workDir)
-        baseBins.set(key, baseBin)
-      }
-      beforeSources.set(target.id, {
-        binPath: baseBin ?? null,
-        rev: plan.rev,
-        supportsLive: Boolean(plan.supportsLive),
-        reason: plan.supportsLive
-          ? null
-          : `${plan.rev.slice(0, 8)} 尚不支持 -live，左侧显示 Before 静态图，右侧实时交互`,
-      })
-    }
     let activeNativeApps = []
     const closeNativeApps = async () => {
       const prev = activeNativeApps
@@ -1396,62 +1377,26 @@ async function verify(options, binPath, workDir, batchPlan = null) {
       await closeNativeApps()
       const playOpts = { ...target.options, play: true }
       const playFeatures = wantedFeatures(playOpts)
-      const beforeInfo = beforeSources.get(target.id)
-      const estWidth = playOpts.width > 0 ? playOpts.width : playOpts.bare ? 960 : 1160
-      if (beforeInfo?.rev && playOpts.diff) {
-        const key = `${beforeInfo.rev}:${beforePlans.get(target.id).hash}`
-        const baseBin =
-          baseBins.get(key) ?? buildBase(beforeInfo.rev, beforePlans.get(target.id).hash, workDir)
-        baseBins.set(key, baseBin)
-        const baseSupported = supportedFeatures(
-          git("show", `${beforeInfo.rev}:apps/desktop/cmd/designlab/main.go`),
-        )
-        const baseFeatures = playFeatures.filter((name) => baseSupported.includes(name))
-        activeNativeApps = await Promise.all([
-          openApp({
-            binPath: baseBin,
-            args: appArgs(playOpts, target.scenario, theme, baseFeatures, {
-              titlePrefix: `Before (${beforeInfo.rev.slice(0, 7)})`,
-              x: 32,
-              y: 48,
-            }),
-            stateDir: mkdtempSync(join(workDir, "native-before-")),
-            steps: target.options.steps ?? [],
-          }),
-          openApp({
-            binPath,
-            args: appArgs(playOpts, target.scenario, theme, playFeatures, {
-              titlePrefix: "After",
-              x: Math.min(32 + estWidth + 24, 960),
-              y: 48,
-            }),
-            stateDir: mkdtempSync(join(workDir, "native-after-")),
-            steps: target.options.steps ?? [],
-          }),
-        ])
-      } else {
-        activeNativeApps = [
-          await openApp({
-            binPath,
-            args: appArgs(playOpts, target.scenario, theme, playFeatures, { titlePrefix: "试玩" }),
-            stateDir: mkdtempSync(join(workDir, "native-after-")),
-            steps: target.options.steps ?? [],
-          }),
-        ]
-      }
+      activeNativeApps = [
+        await openApp({
+          binPath,
+          args: appArgs(playOpts, target.scenario, theme, playFeatures, { titlePrefix: "After" }),
+          stateDir: mkdtempSync(join(workDir, "native-after-")),
+          steps: target.options.steps ?? [],
+        }),
+      ]
     }
 
     const live = await startLiveServer({
       reviewHtmlPath: reviewHtml,
       targets,
       afterBin: binPath,
-      beforeSources,
       workDir,
       onPlayNative,
     })
     console.log(
       JSON.stringify(
-        { liveUrl: live.url, runDir, reviewHtml, manifestPath, warnings, items },
+        { liveUrl: live.url, wsUrl: live.wsUrl, runDir, reviewHtml, manifestPath, warnings, items },
         null,
         2,
       ),

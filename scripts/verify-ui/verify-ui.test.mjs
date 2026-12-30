@@ -5,7 +5,7 @@ import { join, resolve } from "node:path"
 import { describe, it } from "node:test"
 
 import { clickPoint, findByText } from "./app.mjs"
-import { injectLiveBootstrap } from "./live-server.mjs"
+import { encodeWsFrame, injectLiveBootstrap } from "./live-server.mjs"
 import {
   appArgs,
   baselineMatchesHead,
@@ -442,10 +442,16 @@ describe("缓存清理与渲染器动态加载", () => {
     assert.throws(() => parseOptions(["--scenario", "dialogs", "--live", "--play"]), /--live/)
     assert.throws(() => parseOptions(["--scenario", "dialogs", "--live", "--baseline"]), /--live/)
     const injected = injectLiveBootstrap("<html><head></head><body></body></html>", {
-      base: "http://127.0.0.1:9999",
-      token: "abc",
+      wsUrl: "ws://127.0.0.1:9999/ws?token=abc",
     })
     assert.ok(injected.includes("window.__VERIFY_UI_LIVE__"))
-    assert.ok(injected.includes("http://127.0.0.1:9999"))
+    assert.ok(injected.includes("ws://127.0.0.1:9999/ws?token=abc"))
+    const smallFrame = encodeWsFrame(0x01, "hi")
+    assert.equal(smallFrame[0], 0x81)
+    assert.equal(smallFrame[1], 2)
+    const bigFrame = encodeWsFrame(0x02, Buffer.alloc(70_000))
+    assert.equal(bigFrame[0], 0x82)
+    assert.equal(bigFrame[1], 127)
+    assert.equal(Number(bigFrame.readBigUInt64BE(2)), 70_000)
   })
 })
