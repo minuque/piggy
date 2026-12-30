@@ -277,16 +277,11 @@ func (s *State) SyncRows(hub *session.Hub) {
 	bucket := hub.PeekBucket(hub.ActiveSessionID)
 	leadRole := ""
 	leadText := ""
-	if len(rows) > 0 {
-		switch {
-		case bucket != nil && bucket.HasMore:
-			leadRole = "history-older"
-		case s.Side:
-			if title := hub.SideInheritedParentTitle(hub.ActiveSessionID); title != "" {
-				leadRole = "side-context"
-				leadText = locales.SideChatInheritedContext(title)
-			}
-		}
+	if len(rows) > 0 && bucket != nil && bucket.HasMore {
+		leadRole = "history-older"
+	} else if title := s.sideContextTitle(hub, len(rows)); title != "" {
+		leadRole = "side-context"
+		leadText = locales.SideChatInheritedContext(title)
 	}
 	lead := 0
 	if leadRole != "" {
@@ -370,13 +365,31 @@ func (s *State) SyncRows(hub *session.Hub) {
 	}
 }
 
+func (s *State) sideContextTitle(hub *session.Hub, rowCount int) string {
+	if !s.Side {
+		return ""
+	}
+	bucket := hub.PeekBucket(hub.ActiveSessionID)
+	ready := rowCount > 0 || session.IsDraftSessionID(hub.ActiveSessionID) || (bucket != nil && bucket.HistoryReady && !bucket.HistoryFailed && !hub.LoadingSession)
+	if !ready {
+		return ""
+	}
+	return hub.SideInheritedParentTitle(hub.ActiveSessionID)
+}
+
 func (s *State) SyncSideContext(hub *session.Hub) {
 	p := s.activePane
-	if !s.Side || p == nil || p.leadRole != "side-context" || len(p.slots) == 0 {
+	if !s.Side || p == nil || p.leadRole == "history-older" {
 		return
 	}
-	if title := hub.SideInheritedParentTitle(hub.ActiveSessionID); title != "" {
+	rowCount := len(p.slots) - p.lead
+	title := s.sideContextTitle(hub, rowCount)
+	if p.leadRole == "side-context" && len(p.slots) > 0 && title != "" {
 		p.slots[0].Text.Set(locales.SideChatInheritedContext(title))
+		return
+	}
+	if (title != "") != (p.leadRole == "side-context") {
+		s.SyncRows(hub)
 	}
 }
 

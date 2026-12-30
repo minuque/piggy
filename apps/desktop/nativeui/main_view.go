@@ -243,7 +243,7 @@ func (w *Workbench) viewSwitch() {
 			w.sidebar.SessionsRev.Get()
 			return w.hub.CanSideChat(w.activeSessionID.Get())
 		}, func() {
-			button(dockSideChat, header.Switch{Key: "view-sidechat", Binding: "piggy.sidechat.toggle", Icon: "messages-square", Label: locales.SideChat, Badge: w.viewSideChatDot})
+			button(dockSideChat, header.Switch{Key: "view-sidechat", Binding: "piggy.sidechat.toggle", Icon: "messages", Label: locales.SideChat, Badge: w.viewSideChatDot})
 		})
 		if w.workspace != nil {
 			ui.Show(func() bool { return w.header.CwdPath.Get() != "" }, func() {

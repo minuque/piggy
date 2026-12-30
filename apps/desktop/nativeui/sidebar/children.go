@@ -80,7 +80,7 @@ func childIcon(kind string) string {
 	case ChildBrowser:
 		return "globe"
 	case ChildSideChat:
-		return "messages-square"
+		return "messages"
 	default:
 		return "bot"
 	}
@@ -109,12 +109,12 @@ func viewChildRow(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions
 		attachSideChatContextMenu(row, st, hub, act, item)
 	}
 	row.Children(func() {
-		theme.StaticIconFunc(childIcon(item.ChildKind), theme.IconMD, func() style.Color {
+		theme.GlyphFunc(func() string { return childIcon(item.ChildKind) }, theme.IconLG, func() style.Color {
 			if isActive() || hovered.Get() {
 				return style.Palette.Text
 			}
 			return style.Palette.TextMuted
-		}).Style(theme.InlineIcon(func() float32 { return bodyFontSize(ts) }))
+		}).Style(theme.GlyphInlineIcon(func() float32 { return bodyFontSize(ts) }))
 		textColor := func() style.Color {
 			if isActive() || hovered.Get() {
 				return style.Palette.Text
@@ -285,7 +285,7 @@ func inboxBadgeGroups(st *State, hub *session.Hub, act Actions, id string) []bad
 		sid := m.ID
 		sub.entries = append(sub.entries, badgeEntry{label: hub.SessionTitle(m), open: func() { hub.SelectSession(sid) }})
 	}
-	side := badgeGroup{kind: ChildSideChat, icon: "messages-square", label: locales.SideChat()}
+	side := badgeGroup{kind: ChildSideChat, icon: "messages", label: locales.SideChat()}
 	for _, m := range hub.SideChatsOf(id) {
 		side.entries = append(side.entries, badgeEntry{label: hub.SessionTitle(m), open: openChild(ChildSideChat, m.ID)})
 	}

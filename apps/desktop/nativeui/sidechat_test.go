@@ -148,3 +148,124 @@ func TestSideChatSidebarOpenTreeTargetsSideHub(t *testing.T) {
 		t.Fatalf("dock=%v side=%q treeOpen=%v", wb.currentDock(), wb.side.hub.ActiveSessionID, wb.sessionTree.Open.Peek())
 	}
 }
+
+func TestNewSideChatShowsInheritedNoticeAndTracksLifecycle(t *testing.T) {
+	wb, tt := notesWorkbench(t)
+	wb.hub.ApplyServerSnapshot(gateway.ServerSnapshot{Sessions: []gateway.SessionMetadata{
+		{ID: "s1", SessionName: "主会话", Cwd: `G:\AICode\piggy`, UpdatedAt: 200},
+		{ID: "s2", SessionName: "第二会话", Cwd: `G:\AICode\piggy`, UpdatedAt: 150},
+	}})
+	tt.Resize(1600, 800)
+	wb.openSideChat(session.NewSideChatTarget)
+	tt.Advance(time.Second)
+
+	want := locales.SideChatInheritedContext("主会话")
+	if _, ok := tt.Find(want); !ok {
+		t.Fatalf("blank new side chat missing inherited notice %q", want)
+	}
+	rows := wb.side.transcript.ActivePane().RowsSig.Peek()
+	if len(rows) != 1 || rows[0].Role != "side-context" {
+		t.Fatalf("blank draft rows = %+v", rows)
+	}
+	leadSlot := rows[0]
+
+	wb.hub.ApplySessionSnapshot(gateway.SessionSnapshot{
+		ID:       "s1",
+		Name:     "主会话新名",
+		Cwd:      `G:\AICode\piggy`,
+		Phase:    "idle",
+		Attached: true,
+		Revision: 3,
+	})
+	tt.Advance(time.Second)
+	wantRenamed := locales.SideChatInheritedContext("主会话新名")
+	if _, ok := tt.Find(wantRenamed); !ok {
+		t.Fatalf("renamed parent notice missing %q", wantRenamed)
+	}
+
+	wb.side.hub.ApplySessionSnapshot(gateway.SessionSnapshot{
+		ID: wb.side.hub.ActiveSessionID,
+		Transcript: []gateway.TranscriptItem{
+			{ID: "u1", Role: "user", Content: []gateway.ContentPart{{Type: "text", Text: "追问"}}, Timestamp: 10},
+		},
+	})
+	wb.side.transcript.SyncRows(wb.side.hub)
+	tt.Advance(time.Second)
+	afterSend := wb.side.transcript.ActivePane().RowsSig.Peek()
+	if len(afterSend) != 2 || afterSend[0] != leadSlot || afterSend[1].Role != "user" {
+		t.Fatalf("expected reused side-context slot with 1 user row, got %+v", afterSend)
+	}
+
+	wb.hub.SelectSession("s2")
+	wb.followSideChat("s2")
+	tt.Advance(time.Second)
+	wantOther := locales.SideChatInheritedContext("第二会话")
+	if _, ok := tt.Find(wantOther); !ok {
+		t.Fatalf("switched parent notice missing %q", wantOther)
+	}
+}
+
+func TestSavedSideChatNoticeWaitsUntilHistoryReady(t *testing.T) {
+	wb, tt := sideChatWorkbench(t)
+	wb.openSideChat("k1")
+	tt.Advance(time.Second)
+	want := locales.SideChatInheritedContext("主会话")
+	if _, ok := tt.Find(want); ok {
+		t.Fatalf("loading saved side chat should not show inherited notice early: %q", want)
+	}
+	wb.side.hub.ApplySessionHistory("k1", gateway.TranscriptPageResponse{
+		Items:   nil,
+		Start:   0,
+		HasMore: false,
+	})
+	tt.Advance(time.Second)
+	if _, ok := tt.Find(want); !ok {
+		t.Fatalf("empty ready saved side chat missing inherited notice %q", want)
+	}
+}
+
+func TestDraftSideChatWaitsForParentClosedTurn(t *testing.T) {
+	wb := NewWorkbench(WorkbenchOptions{})
+	wb.hub.Connected = true
+	wb.hub.ApplyServerSnapshot(gateway.ServerSnapshot{
+		ServerID:        "srv-1",
+		ProtocolVersion: gateway.ProtocolVersion,
+		Sessions:        []gateway.SessionMetadata{{ID: "s1", SessionName: "新会话", Cwd: `G:\AICode\piggy`, UpdatedAt: 200}},
+	})
+	wb.hub.ActiveSessionID = "s1"
+	wb.hub.ApplySessionSnapshot(gateway.SessionSnapshot{
+		ID:       "s1",
+		Name:     "新会话",
+		Cwd:      `G:\AICode\piggy`,
+		Phase:    "idle",
+		Attached: true,
+		Revision: 1,
+	})
+	b := wb.hub.Bucket("s1")
+	b.HistoryReady = true
+	b.HasMore = false
+	tt := ui.NewTester(wb.View, 1600, 800)
+	defer tt.Close()
+	wb.openSideChat(session.NewSideChatTarget)
+	tt.Advance(time.Second)
+	want := locales.SideChatInheritedContext("新会话")
+	if _, ok := tt.Find(want); ok {
+		t.Fatalf("draft side chat under empty parent should not show %q", want)
+	}
+	wb.hub.ApplySessionSnapshot(gateway.SessionSnapshot{
+		ID:       "s1",
+		Name:     "新会话",
+		Cwd:      `G:\AICode\piggy`,
+		Phase:    "idle",
+		Attached: true,
+		Revision: 2,
+		Transcript: []gateway.TranscriptItem{
+			{ID: "u1", Role: "user", Content: []gateway.ContentPart{{Type: "text", Text: "你好"}}, Timestamp: 1},
+			{ID: "a1", Role: "assistant", StopReason: "stop", Content: []gateway.ContentPart{{Type: "text", Text: "你好！"}}, Timestamp: 2},
+		},
+	})
+	tt.Advance(time.Second)
+	if _, ok := tt.Find(want); !ok {
+		t.Fatalf("draft side chat should show %q after parent finishes first turn", want)
+	}
+}

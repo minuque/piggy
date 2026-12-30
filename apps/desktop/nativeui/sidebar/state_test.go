@@ -64,3 +64,20 @@ func TestSubagentRowsStayTheSameWhileRunning(t *testing.T) {
 		t.Fatalf("branch must now end at b, got %v", tails)
 	}
 }
+
+func TestSideChatUsesMessagesIcon(t *testing.T) {
+	if got := childIcon(ChildSideChat); got != "messages" {
+		t.Fatalf("childIcon(ChildSideChat) = %q, want messages", got)
+	}
+	t.Setenv("PIGGY_HOME", t.TempDir())
+	st := NewState()
+	hub := session.NewHub(nil, "", session.HubHooks{})
+	hub.ApplyServerSnapshot(gateway.ServerSnapshot{Sessions: []gateway.SessionMetadata{
+		{ID: "s1", SessionName: "主会话", Cwd: "/w/alpha", UpdatedAt: 20},
+		{ID: "k1", SessionName: "侧聊", SideChat: true, SideChatParentID: "s1", UpdatedAt: 10},
+	}})
+	groups := inboxBadgeGroups(st, hub, Actions{}, "s1")
+	if len(groups) != 1 || groups[0].kind != ChildSideChat || groups[0].icon != "messages" {
+		t.Fatalf("side badge group = %+v, want messages icon", groups)
+	}
+}

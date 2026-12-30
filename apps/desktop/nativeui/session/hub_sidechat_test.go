@@ -299,3 +299,67 @@ func TestRenamingSideChatUpdatesSideChatsAndSideHub(t *testing.T) {
 		t.Fatalf("side transcript name = %q", side.Transcript.Snapshot.Name)
 	}
 }
+
+func TestSideInheritedParentTitleCoversDraftsAndParentState(t *testing.T) {
+	main, side, _, _ := sideChatHub(t)
+	main.ApplyServerSnapshot(gateway.ServerSnapshot{Sessions: []gateway.SessionMetadata{
+		{ID: "s1", SessionName: "主会话", Cwd: `G:\work`, UpdatedAt: 100},
+		{ID: "s2", SessionName: "空白主会话", Cwd: `G:\work`, UpdatedAt: 90},
+		{ID: "k-forked", SideChat: true, SideChatParentID: "s1", SideChatForkEntryID: "a1", UpdatedAt: 50},
+		{ID: "k-fresh", SideChat: true, SideChatParentID: "s2", UpdatedAt: 40},
+	}})
+
+	draft1 := main.SideDraftID("s1")
+	if got := side.SideInheritedParentTitle(draft1); got != "主会话" {
+		t.Fatalf("unloaded parent draft title = %q, want 主会话", got)
+	}
+	items := []gateway.TranscriptItem{
+		{ID: "u1", Role: "user", Content: []gateway.ContentPart{{Type: "text", Text: "问"}}},
+	}
+	main.ApplySessionHistory("s1", gateway.TranscriptPageResponse{Items: items, HasMore: false})
+	if got := side.SideInheritedParentTitle(draft1); got != "" {
+		t.Fatalf("parent without closed turn title = %q, want empty", got)
+	}
+	items = append(items, gateway.TranscriptItem{
+		ID:         "a-tool",
+		Role:       "assistant",
+		StopReason: "toolUse",
+		Content:    []gateway.ContentPart{{Type: "toolCall", ToolCallID: "c1", ToolName: "read"}},
+	})
+	main.ApplySessionHistory("s1", gateway.TranscriptPageResponse{Items: items, HasMore: false})
+	if got := side.SideInheritedParentTitle(draft1); got != "" {
+		t.Fatalf("parent with only tool call turn title = %q, want empty", got)
+	}
+	main.ApplySessionHistory("s1", gateway.TranscriptPageResponse{Items: items, HasMore: true})
+	if got := side.SideInheritedParentTitle(draft1); got != "主会话" {
+		t.Fatalf("paged parent draft title = %q, want 主会话", got)
+	}
+	items = append(items, gateway.TranscriptItem{
+		ID:         "a-done",
+		Role:       "assistant",
+		StopReason: "stop",
+		Content:    []gateway.ContentPart{{Type: "text", Text: "答"}},
+	})
+	main.ApplySessionHistory("s1", gateway.TranscriptPageResponse{Items: items, HasMore: false})
+	if got := side.SideInheritedParentTitle(draft1); got != "主会话" {
+		t.Fatalf("parent with closed turn draft title = %q, want 主会话", got)
+	}
+	main.ApplySessionHistory("s1", gateway.TranscriptPageResponse{Items: []gateway.TranscriptItem{
+		{ID: "a-complete", Role: "assistant", Status: "complete", Content: []gateway.ContentPart{{Type: "text", Text: "完成"}}},
+	}, HasMore: false})
+	if got := side.SideInheritedParentTitle(draft1); got != "主会话" {
+		t.Fatalf("parent with complete assistant item draft title = %q, want 主会话", got)
+	}
+
+	b2 := main.Bucket("s2")
+	b2.HistoryReady = true
+	if got := side.SideInheritedParentTitle(main.SideDraftID("s2")); got != "" {
+		t.Fatalf("empty ready parent draft title = %q, want empty", got)
+	}
+	if got := side.SideInheritedParentTitle("k-forked"); got != "主会话" {
+		t.Fatalf("forked side chat title = %q, want 主会话", got)
+	}
+	if got := side.SideInheritedParentTitle("k-fresh"); got != "" {
+		t.Fatalf("fresh side chat title = %q, want empty", got)
+	}
+}
