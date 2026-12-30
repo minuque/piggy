@@ -91,7 +91,7 @@ func emptyFigureFrames() []labFrame {
 	for _, name := range names {
 		frames = append(frames, labFrame{title: string(name), height: 220, half: true, view: func() {
 			ui.Column().Style(s.Width(s.Fill), s.Grow(1), s.Justify(s.Center), s.Align(s.Center)).Children(func() {
-				kit.Figure(kit.FigureSpec{Name: name, Width: theme.FigureMD})
+				kit.Figure(kit.FigureSpec{Name: name, Width: kit.FigureMD})
 			})
 		}})
 	}

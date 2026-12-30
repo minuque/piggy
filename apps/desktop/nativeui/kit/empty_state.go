@@ -42,8 +42,6 @@ type EmptyStateSpec struct {
 	Size         EmptySize
 	Kind         EmptyKind
 	Icon         string
-	Glyph        string
-	Wireframe    *theme.WireframeKind
 	Figure       hairline.Name
 	Plate        func() s.Color
 	Title        string
@@ -123,17 +121,11 @@ func viewEmptyPage(c *ui.Context, spec EmptyStateSpec) {
 			s.MaxWidth(380),
 		).Children(func() {
 			if spec.Figure != "" {
-				width := float32(theme.FigureMD)
+				width := float32(FigureMD)
 				if spec.CompactPage {
-					width = theme.FigureSM
+					width = FigureSM
 				}
 				Figure(FigureSpec{Name: spec.Figure, Width: width, Danger: spec.Kind == EmptyFailed, Plate: spec.Plate})
-			} else if spec.Wireframe != nil {
-				theme.EmptyWireframe(*spec.Wireframe)
-			} else if spec.Glyph != "" {
-				theme.Glyph(spec.Glyph, theme.Icon3XL, emptyToneColor(spec.Kind))
-			} else if spec.Icon != "" {
-				theme.DuotoneIcon(spec.Icon, theme.Icon3XL, emptyToneColor(spec.Kind))
 			}
 
 			if strings.TrimSpace(spec.Title) != "" {

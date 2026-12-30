@@ -36,7 +36,7 @@ func NoResults(spec NoResultsSpec) {
 		col.Key(spec.Key)
 	}
 	col.Children(func() {
-		Figure(FigureSpec{Name: hairline.Loupe, Width: theme.FigureMD})
+		Figure(FigureSpec{Name: hairline.Loupe, Width: FigureMD})
 		ui.Text(spec.Title).Role(ui.RoleStatus).Style(
 			theme.Text(theme.TextXL),
 			s.FontWeight(theme.WeightSemibold),

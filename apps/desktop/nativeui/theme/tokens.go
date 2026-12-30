@@ -86,16 +86,6 @@ const (
 )
 
 const (
-	FigureSM     = 160
-	FigureMD     = 180
-	FigureStroke = 0.9
-	FigureEdge   = 0.46
-	FigureMid    = 0.31
-	FigureLow    = 0.14
-	FigureFade   = 0.7
-)
-
-const (
 	MotionFast = 120 * time.Millisecond
 	MotionBase = 200 * time.Millisecond
 	MotionSlow = 300 * time.Millisecond

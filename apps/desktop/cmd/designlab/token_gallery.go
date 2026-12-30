@@ -616,30 +616,3 @@ func viewDuotoneIcons() {
 		})
 	}
 }
-
-func viewWireframes() {
-	ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space4), s.Wrap(true)).Children(func() {
-		for _, wf := range []struct {
-			name string
-			kind theme.WireframeKind
-		}{
-			{"WireframeChat", theme.WireframeChat},
-			{"WireframeFiles", theme.WireframeFiles},
-			{"WireframeBrowser", theme.WireframeBrowser},
-			{"WireframeLocked", theme.WireframeLocked},
-		} {
-			ui.Column().Key(wf.name).Style(
-				s.Padding(theme.Space4),
-				s.Gap(theme.Space2),
-				s.Align(s.Center),
-				s.Radius(theme.RadiusXL),
-				s.Background(s.Palette.Background),
-				s.BorderWidth(1),
-				s.BorderColor(s.Palette.Border),
-			).Children(func() {
-				theme.EmptyWireframe(wf.kind)
-				tokenName(wf.name)
-			})
-		}
-	})
-}
