@@ -139,7 +139,7 @@ export async function runSidebarScenario(binPath) {
         await app.waitForText("草稿")
 
         await app.pressKey("open-settings")
-        await app.waitForText("通用偏好")
+        await app.waitForText("偏好")
         await app.pressKey("stab:appearance")
         await app.waitForText("侧栏布局")
         await app.pressText(/^收件箱$/)
