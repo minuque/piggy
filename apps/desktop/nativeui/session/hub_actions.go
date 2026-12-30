@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/minuque/piggy/apps/desktop/internal/benchprobe"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 )
@@ -48,6 +49,7 @@ func (h *Hub) SelectSession(sessionID string) {
 	if sessionID == h.ActiveSessionID {
 		return
 	}
+	benchprobe.Start("switch")
 	h.SwitchSeq++
 	prev := h.ActiveSessionID
 	h.SaveActiveToBucket()
@@ -120,6 +122,7 @@ func (h *Hub) SelectSession(sessionID string) {
 		if b.Transcript != nil {
 			h.RefreshWorkspaceCommands(b.Transcript.Snapshot.Cwd, sessionID)
 		}
+		benchprobe.End("switch")
 		return
 	}
 
@@ -158,6 +161,7 @@ func (h *Hub) attachAfterHistory(sessionID string) {
 				h.LoadingSession = false
 				h.Attaching = false
 				h.ApplySessionSnapshot(*snap)
+				benchprobe.End("switch")
 				h.RefreshContextUsage(sessionID)
 				h.RefreshWorkspaceCommands(snap.Cwd, sessionID)
 			} else {

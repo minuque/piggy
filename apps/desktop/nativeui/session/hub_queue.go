@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/minuque/piggy/apps/desktop/internal/benchprobe"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 )
@@ -463,6 +464,7 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 				return h.Client.FollowUp(queueSendContext(ctx, resend), sessionID, msg, batch, req.id)
 			})
 		default:
+			benchprobe.Start("stream.firstToken")
 			snap, err = h.runAttachedSessionCommand(ctx, sessionID, func() (*gateway.SessionSnapshot, error) {
 				return h.Client.Prompt(context.Background(), sessionID, msg, batch, req.id)
 			})

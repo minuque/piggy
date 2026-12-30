@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/minuque/piggy/apps/desktop/internal/benchprobe"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 )
@@ -283,6 +284,9 @@ func (h *Hub) ApplySessionProgress(sessionID string, progress gateway.Transcript
 		h.Transcript = b.Transcript
 		h.TranscriptItems = b.Items()
 		h.emitStreamDelta()
+		if progress.Type == "assistant_delta" || (progress.Item != nil && progress.Item.Role == "assistant" && len(progress.Item.Content) > 0) {
+			benchprobe.End("stream.firstToken")
+		}
 	}
 	if progress.Item != nil && progress.Item.Role == "tool" {
 		h.noteWaiting(b)

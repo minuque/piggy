@@ -109,6 +109,7 @@ const result = {
   frames: {
     stream: results.map((r) => r.flow.streamFrames.work),
     scroll: results.map((r) => r.flow.scrollFrames.work),
+    toggle: results.map((r) => r.flow.toggleFrames.work),
   },
 }
 

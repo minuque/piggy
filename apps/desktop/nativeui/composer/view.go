@@ -7,6 +7,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/richtext"
+	"github.com/minuque/piggy/apps/desktop/internal/benchprobe"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
@@ -370,6 +371,7 @@ func buildComposerInput(ts *theme.ThemeState, st *State, hub *session.Hub, multi
 				NoMarkdown:  !st.RichText.Get() || shell,
 				NoScrollbar: !multiline,
 				OnChange: func() {
+					benchprobe.MarkFrame("stream.typing")
 					st.claimPastedChips()
 					syncDraft(ts, st, hub)
 				},

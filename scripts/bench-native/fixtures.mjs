@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process"
 import { mkdir, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 
-import { assistantMsg, seedSession } from "../e2e-native/seed.mjs"
+import { assistantMsg, seedSession, toolResultMsg } from "../e2e-native/seed.mjs"
 
 export const NORMAL_SESSIONS = Array.from(
   { length: 8 },
@@ -34,19 +34,64 @@ const reply = (i) =>
     `| 轮次 | ${i} |`,
   ].join("\n")
 
-async function seedConversation(sessionDir, cwd, name, turns) {
-  const base = Date.now() - turns * 2000
+const toolOutput = (i) =>
+  Array.from({ length: 18 }, (_, line) => `line ${line + 1}: bench-turn-${i} ok`).join("\n")
+
+async function seedConversation(sessionDir, cwd, name, turns, { withTools = false } = {}) {
+  const base = Date.now() - turns * 4000
   await seedSession(sessionDir, cwd, {
     name,
     build(mgr) {
       for (let i = 1; i <= turns; i++) {
+        const ts = base + i * 4000
         mgr.appendMessage({
           role: "user",
           content: [{ type: "text", text: `第 ${i} 轮提问：请继续分析性能。` }],
-          timestamp: base + i * 2000,
+          timestamp: ts,
         })
+        if (withTools && i % 10 === 0) {
+          const readId = `call-read-${i}`
+          const editId = `call-edit-${i}`
+          const bashId = `call-bash-${i}`
+          const mod = `src/module-${String(i % GIT_FILES).padStart(3, "0")}.go`
+          mgr.appendMessage(
+            assistantMsg(
+              [
+                {
+                  type: "thinking",
+                  thinking: `第 ${i} 轮先读 ${mod}，检查热点布局与增量缓存路径。`,
+                },
+                { type: "toolCall", id: readId, name: "read", arguments: { path: mod } },
+                {
+                  type: "toolCall",
+                  id: editId,
+                  name: "edit",
+                  arguments: { path: mod, oldText: "v1", newText: "v2" },
+                },
+                {
+                  type: "toolCall",
+                  id: bashId,
+                  name: "bash",
+                  arguments: { command: `go test ./src -run TestStep${i}` },
+                },
+              ],
+              ts + 600,
+              "toolUse",
+            ),
+          )
+          mgr.appendMessage(toolResultMsg(readId, "read", toolOutput(i), ts + 1100))
+          mgr.appendMessage(toolResultMsg(editId, "edit", `updated ${mod}`, ts + 1500))
+          mgr.appendMessage(toolResultMsg(bashId, "bash", `PASS ok step ${i}`, ts + 1900))
+        }
         const text = i === turns ? `${reply(i)}\n\n${endMark(name)}` : reply(i)
-        mgr.appendMessage(assistantMsg([{ type: "text", text }], base + i * 2000 + 1000))
+        const parts =
+          withTools && i % 5 === 0
+            ? [
+                { type: "thinking", thinking: `汇总第 ${i} 轮测量结果。` },
+                { type: "text", text },
+              ]
+            : [{ type: "text", text }]
+        mgr.appendMessage(assistantMsg(parts, ts + 2500))
       }
     },
   })
@@ -56,7 +101,9 @@ export async function seedBenchSessions(sandbox) {
   for (const name of NORMAL_SESSIONS) {
     await seedConversation(sandbox.sessionDir, sandbox.cwd, name, 20)
   }
-  await seedConversation(sandbox.sessionDir, sandbox.cwd, LONG_SESSION, LONG_TURNS)
+  await seedConversation(sandbox.sessionDir, sandbox.cwd, LONG_SESSION, LONG_TURNS, {
+    withTools: true,
+  })
 }
 
 export async function seedGitRepo(cwd) {

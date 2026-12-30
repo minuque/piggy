@@ -1,9 +1,11 @@
 import { execFileSync } from "node:child_process"
 
-import { sleep } from "../e2e-native/harness.mjs"
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 const FRAME_RE =
   /mygo: frame (\d+) took ([\d.]+) ms: animation ([\d.]+), layout ([\d.]+) \(.*?\), paint ([\d.]+) \(.*?\), present ([\d.]+) .*?, other ([\d.]+);/g
+
+const SPAN_RE = /piggy-bench: span ([\w.-]+) ([\d.]+)/g
 
 export function parseFrames(text) {
   const frames = []
@@ -12,6 +14,14 @@ export function parseFrames(text) {
     frames.push({ n, total, present, work: animation + layout + paint + other, layout, paint })
   }
   return frames
+}
+
+export function parseSpans(text) {
+  const spans = []
+  for (const m of text.matchAll(SPAN_RE)) {
+    spans.push({ name: m[1], ms: Number(m[2]) })
+  }
+  return spans
 }
 
 export function percentile(values, p) {
@@ -48,6 +58,53 @@ export function createFrameWindow(app) {
   }
 }
 
+export function createSpanWindow(app) {
+  let from = app.stderr().length
+  const spans = (name) => {
+    const list = parseSpans(app.stderr().slice(from))
+    return name ? list.filter((s) => s.name === name).map((s) => s.ms) : list
+  }
+  return {
+    reset() {
+      from = app.stderr().length
+    },
+    spans,
+    async waitForSpan(name, timeoutMs = 30_000) {
+      const deadline = performance.now() + timeoutMs
+      while (performance.now() < deadline) {
+        const hit = spans(name)
+        if (hit.length > 0) return hit[hit.length - 1]
+        await sleep(5)
+      }
+      throw new Error(`bench: timed out waiting for span ${name}`)
+    },
+    async waitForSpanCount(name, count, timeoutMs = 30_000) {
+      const deadline = performance.now() + timeoutMs
+      while (performance.now() < deadline) {
+        const hit = spans(name)
+        if (hit.length >= count) return hit
+        await sleep(5)
+      }
+      return spans(name)
+    },
+  }
+}
+
+export async function pumpWheel(
+  app,
+  { x, y, dx = 0, dy = -240, count = 90, intervalMs = 1000 / 60 },
+) {
+  const start = performance.now()
+  for (let i = 0; i < count; i++) {
+    await app.call("input", {
+      window: app.windowId,
+      events: [{ type: "wheel", x, y, dx, dy }],
+    })
+    const remaining = start + (i + 1) * intervalMs - performance.now()
+    if (remaining > 1) await sleep(remaining)
+  }
+}
+
 const nodeText = (n) => `${n.label ?? ""}\n${n.value ?? ""}`
 
 const matches = (text, match) =>
@@ -70,16 +127,9 @@ export async function until(app, predicate, timeoutMs = 30_000) {
   while (performance.now() < deadline) {
     const nodes = await app.getNodes()
     if (predicate(nodes)) return nodes
-    await sleep(5)
+    await sleep(10)
   }
   throw new Error("bench: timed out waiting for the window to reach the expected state")
-}
-
-export async function timed(app, action, predicate, timeoutMs) {
-  const start = performance.now()
-  await action()
-  await until(app, predicate, timeoutMs)
-  return performance.now() - start
 }
 
 export function displayRefreshHz() {

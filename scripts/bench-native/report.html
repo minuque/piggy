@@ -383,15 +383,18 @@
         <p>
           以
           <code>bench</code>
-          构建标签编译，窗口可见并开启自动化；帧数据来自
+          构建标签编译，窗口可见并开启自动化；所有场景统一连接进程内假模型网关，帧数据来自
           <code>MYGO_FRAME_STATS</code>
-          逐帧日志，帧耗时只算界面工作（动画、布局、绘制、其他），不含等待屏幕刷新。启动走真实路径，其余场景连接进程内假模型网关，按每秒
-          120 token 输出。
+          逐帧日志，帧耗时只算界面工作（动画、布局、绘制、其他），不含等待屏幕刷新。
         </p>
         <p>
-          交互延迟从发出操作计时，每 5ms 读一次无障碍树直到目标内容出现，精度约
-          ±10ms；自动化输入不经系统输入队列，适合版本间对比。每个指标取多轮中位数，和基线相差超过
-          10% 才标为变好或变差。CPU 以单核满载为 100%，内存是应用进程树的工作集。
+          切会话、面板加载、首字与流式打字延迟由进程内
+          <code>benchprobe</code>
+          在操作触发到目标帧呈现完成（
+          <code>ui.AfterFrame</code>
+          ）之间直接计时，剔除了无障碍树轮询噪声；滚动按固定 60Hz
+          节拍投递滚轮事件。每个指标取多轮中位数，和基线相差超过 10% 才标为变好或变差。CPU
+          以单核满载为 100%，内存是应用进程树的工作集。
         </p>
       </details>
     </main>
@@ -505,6 +508,7 @@
       const series = [
         { name: "流式输出", frames: data.frames.stream.flat(), color: "--accent" },
         { name: "长会话滚动", frames: data.frames.scroll.flat(), color: "--good" },
+        { name: "面板开合", frames: (data.frames.toggle ?? []).flat(), color: "--ok" },
       ]
       document.getElementById("legend").innerHTML =
         series

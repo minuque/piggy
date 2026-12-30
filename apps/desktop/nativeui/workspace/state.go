@@ -12,6 +12,7 @@ import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
+	"github.com/minuque/piggy/apps/desktop/internal/benchprobe"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
@@ -321,8 +322,10 @@ func (s *State) ShowTab(hub *session.Hub, tab Tab) {
 	s.Open.Set(true)
 	s.ScopeMenuOpen.Set(false)
 	if tab == TabGit {
+		benchprobe.Start("panel.git")
 		s.RefreshGit(hub)
 	} else {
+		benchprobe.Start("panel.files")
 		s.EnsureDirLoaded(hub, ".")
 	}
 }
@@ -397,9 +400,11 @@ func (s *State) RefreshGitSummary(hub *session.Hub) {
 			s.GitDiff.Set(diff)
 			s.GitFileCacheRev.Set(s.GitFileCacheRev.Peek() + 1)
 			if diff == nil {
+				benchprobe.End("panel.git")
 				return
 			}
 			s.seedGitTreeExpansion(diff)
+			benchprobe.End("panel.git")
 			exp := s.GitExpanded.Peek()
 			for _, f := range diff.Files {
 				if exp.PeekHas(f.Path) {

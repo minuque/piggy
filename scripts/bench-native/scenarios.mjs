@@ -1,6 +1,8 @@
 import {
   fauxAssistantMessage,
   fauxText,
+  fauxThinking,
+  fauxToolCall,
   launchNativeWindow,
   sleep,
   startFauxGateway,
@@ -16,93 +18,84 @@ import {
 import {
   cpuPercent,
   createFrameWindow,
+  createSpanWindow,
   frameSummary,
   hasKey,
   hasKeyPrefix,
   hasText,
   percentile,
+  pumpWheel,
   sampleProcessTree,
-  timed,
   until,
 } from "./measure.mjs"
 
 const MB = 1024 * 1024
-const SESSION_COUNT = NORMAL_SESSIONS.length + 1
 
-const benchEnv = (sandbox) => ({
+const benchEnv = (sandbox, gw) => ({
   PIGGY_SESSION_DIR: sandbox.sessionDir,
   PIGGY_HOME: sandbox.piggyHome,
   PIGGY_CWD: sandbox.cwd,
+  PIGGY_GATEWAY_URL: gw.origin,
+  PIGGY_GATEWAY_TOKEN: gw.token,
   MYGO_FRAME_STATS: "all",
 })
 
-const sidebarReady = (nodes) =>
-  !hasKey(nodes, "splash") && hasText(nodes, `${SESSION_COUNT} 个会话`)
+const sidebarReady = (nodes) => !hasKey(nodes, "splash") && hasText(nodes, LONG_SESSION)
 
 export async function runStartup(binPath, sandbox) {
+  const gw = await startFauxGateway(sandbox, { responses: [] })
   const out = {}
-  await launchNativeWindow(binPath, benchEnv(sandbox), async (app) => {
-    out.window = performance.now() - app.startedAt
-    const nodes = await until(app, (n) => sidebarReady(n) || hasText(n, "运行环境"), 60_000)
-    if (!sidebarReady(nodes))
-      throw new Error("bench: startup fell into onboarding, runtime not ready")
-    out.ready = performance.now() - app.startedAt
-    await sleep(1500)
-    out.memory = sampleProcessTree(app.pid).memory / MB
-  })
+  try {
+    await launchNativeWindow(binPath, benchEnv(sandbox, gw), async (app) => {
+      out.window = performance.now() - app.startedAt
+      const nodes = await until(app, (n) => sidebarReady(n) || hasText(n, "运行环境"), 60_000)
+      if (!sidebarReady(nodes))
+        throw new Error("bench: startup fell into onboarding, runtime not ready")
+      out.ready = performance.now() - app.startedAt
+    })
+  } finally {
+    await gw.stop()
+  }
   return out
 }
 
-async function switchTo(app, name) {
-  return timed(
-    app,
-    () => app.clickText(name),
-    (nodes) => hasText(nodes, endMark(name)),
-  )
+async function switchTo(app, spans, name) {
+  spans.reset()
+  await app.clickText(name)
+  const [ms] = await Promise.all([
+    spans.waitForSpan("switch"),
+    until(app, (nodes) => hasText(nodes, endMark(name))),
+  ])
+  return ms
 }
 
-async function measureSwitches(app, out) {
-  const [first, second, ...rest] = NORMAL_SESSIONS
-  out.switchCold = await switchTo(app, first)
-  await switchTo(app, second)
-  out.switchWarm = await switchTo(app, first)
-  out.switchLong = await switchTo(app, LONG_SESSION)
-  for (const name of rest.slice(0, 5)) await switchTo(app, name)
-  out.switchEvicted = await switchTo(app, first)
-  await switchTo(app, LONG_SESSION)
+async function measureSwitches(app, spans, out) {
+  const [first] = NORMAL_SESSIONS
+  out.switchCold = await switchTo(app, spans, first)
+  out.switchLong = await switchTo(app, spans, LONG_SESSION)
 }
 
-async function composerValue(app) {
-  const nodes = await app.getNodes()
-  return nodes.find((n) => n.label === "消息输入框")?.value ?? ""
-}
-
-async function measureTyping(app, text) {
+async function measureTyping(app, spans, text) {
   await app.focusText("消息输入框")
-  const latencies = []
-  let typed = ""
-  for (const ch of text) {
-    typed += ch
-    const start = performance.now()
+  spans.reset()
+  const chars = [...text]
+  for (const ch of chars) {
     await app.type(ch)
-    while (!(await composerValue(app)).endsWith(typed)) await sleep(2)
-    latencies.push(performance.now() - start)
     await sleep(60)
   }
-  return latencies
+  return spans.waitForSpanCount("stream.typing", chars.length, 5_000)
 }
 
-async function measureStreaming(app, out) {
+async function measureStreaming(app, spans, out) {
   await app.focusText("消息输入框")
   await app.type("请输出一份完整的架构分析")
   const frames = createFrameWindow(app)
-  out.firstToken = await timed(
-    app,
-    () => app.key("Enter"),
-    (nodes) => hasText(nodes, STREAM_START),
-  )
-  await sleep(1000)
-  const typing = await measureTyping(app, "流式期间继续输入下一条指令")
+  spans.reset()
+  await app.key("Enter")
+  out.firstToken = await spans.waitForSpan("stream.firstToken")
+  await until(app, (nodes) => hasText(nodes, STREAM_START), 60_000)
+  await sleep(600)
+  const typing = await measureTyping(app, spans, "流式期间继续输入下一条指令")
   out.typeP95 = percentile(typing, 95)
   await until(app, (nodes) => hasText(nodes, STREAM_END), 120_000)
   out.streamFrames = frameSummary(frames.frames())
@@ -120,39 +113,52 @@ async function measureScroll(app, out) {
   const y = list.bounds.y + list.bounds.height / 2
   await sleep(500)
   const frames = createFrameWindow(app)
-  for (let i = 0; i < 90; i++) {
-    await app.call("input", {
-      window: app.windowId,
-      events: [{ type: "wheel", x, y, dx: 0, dy: -240 }],
-    })
-    await sleep(16)
-  }
+  await pumpWheel(app, { x, y, dy: -240, count: 90, intervalMs: 1000 / 60 })
   await sleep(300)
   out.scrollFrames = frameSummary(frames.frames())
   out.scrolled = !hasText(await app.getNodes(), STREAM_END)
 }
 
-async function measurePanels(app, out) {
+async function measurePanels(app, spans, out) {
   await until(app, (nodes) => hasKey(nodes, "view-git"))
-  out.panelFiles = await timed(
-    app,
-    () => app.pressKey("view-files"),
-    (nodes) => hasKey(nodes, "ws-file-filter") && nodes.some((n) => n.label === "src"),
-  )
-  out.panelGit = await timed(
-    app,
-    () => app.pressKey("view-git"),
-    (nodes) => hasKey(nodes, "ws-git-search") && hasKeyPrefix(nodes, "diffcard:"),
-  )
-  out.panelChat = await timed(
-    app,
-    () => app.pressKey("dock-close"),
-    (nodes) => !hasKey(nodes, "dock-close") && hasKey(nodes, "transcript-list"),
-  )
+  spans.reset()
+  await app.pressKey("view-files")
+  const [filesMs] = await Promise.all([
+    spans.waitForSpan("panel.files"),
+    until(app, (nodes) => hasKey(nodes, "ws-file-filter") && nodes.some((n) => n.label === "src")),
+  ])
+  out.panelFiles = filesMs
+
+  spans.reset()
+  await app.pressKey("view-git")
+  const [gitMs] = await Promise.all([
+    spans.waitForSpan("panel.git"),
+    until(app, (nodes) => hasKey(nodes, "ws-git-feed") && hasKeyPrefix(nodes, "diffcard:")),
+  ])
+  out.panelGit = gitMs
+
+  await app.pressKey("dock-close")
+  await until(app, (nodes) => !hasKey(nodes, "dock-close") && hasKey(nodes, "transcript-list"))
+}
+
+async function measurePanelToggle(app, out) {
+  await sleep(300)
+  const frames = createFrameWindow(app)
+  for (let i = 0; i < 2; i++) {
+    await app.pressKey("toggle-sidebar")
+    await sleep(450)
+    await app.pressKey("toggle-sidebar")
+    await sleep(450)
+    await app.pressKey("view-files")
+    await sleep(450)
+    await app.pressKey("dock-close")
+    await sleep(450)
+  }
+  out.toggleFrames = frameSummary(frames.frames())
 }
 
 async function measureIdle(app, out) {
-  await sleep(2000)
+  await sleep(5000)
   const frames = createFrameWindow(app)
   const before = sampleProcessTree(app.pid)
   await sleep(10_000)
@@ -165,24 +171,39 @@ async function measureIdle(app, out) {
 export async function runInteractive(binPath, sandbox) {
   const gw = await startFauxGateway(sandbox, {
     tokensPerSecond: 120,
-    responses: [() => fauxAssistantMessage(fauxText(streamingReply()))],
+    responses: [
+      () =>
+        fauxAssistantMessage(
+          [
+            fauxThinking("先读取核心模块代码，再输出性能与增量渲染架构分析。"),
+            fauxToolCall("read", { path: "src/module-000.go" }),
+            fauxToolCall("read", { path: "src/module-001.go" }),
+          ],
+          { stopReason: "toolUse" },
+        ),
+      () =>
+        fauxAssistantMessage([
+          fauxThinking("已确认增量排版与虚拟列表路径，开始生成完整报告。"),
+          fauxText(streamingReply()),
+        ]),
+    ],
   })
   const out = {}
   try {
-    await launchNativeWindow(
-      binPath,
-      { ...benchEnv(sandbox), PIGGY_GATEWAY_URL: gw.origin, PIGGY_GATEWAY_TOKEN: gw.token },
-      async (app) => {
-        await until(app, sidebarReady, 30_000)
+    await launchNativeWindow(binPath, benchEnv(sandbox, gw), async (app) => {
+      const readyNodes = await until(app, sidebarReady, 30_000)
+      if (!hasText(readyNodes, NORMAL_SESSIONS[0])) {
         await app.pressText(/^展开其余/)
         await until(app, (nodes) => hasText(nodes, NORMAL_SESSIONS[0]))
-        await measureSwitches(app, out)
-        await measureStreaming(app, out)
-        await measureScroll(app, out)
-        await measurePanels(app, out)
-        await measureIdle(app, out)
-      },
-    )
+      }
+      const spans = createSpanWindow(app)
+      await measureSwitches(app, spans, out)
+      await measureStreaming(app, spans, out)
+      await measureScroll(app, out)
+      await measurePanels(app, spans, out)
+      await measurePanelToggle(app, out)
+      await measureIdle(app, out)
+    })
   } finally {
     await gw.stop()
   }

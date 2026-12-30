@@ -4,6 +4,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/minuque/piggy/apps/desktop/internal/benchprobe"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/changelog"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
@@ -31,6 +32,9 @@ func (w *Workbench) View() {
 	w.uiCtx = c
 	if w.win == nil {
 		w.uiTasks.attach(c.Post)
+	}
+	if benchprobe.Enabled {
+		ui.AfterFrame(benchprobe.FlushFrame)
 	}
 	ui.Effect(func() {
 		w.themeState.Apply(c)

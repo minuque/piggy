@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/minuque/piggy/apps/desktop/internal/benchprobe"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
@@ -67,6 +68,9 @@ func (s *State) loadDir(hub *session.Hub, dirPath string, force bool) {
 	s.mu.Lock()
 	if _, ok := s.dirNodes[dirPath]; ok && !force || s.dirLoading[dirPath] {
 		s.mu.Unlock()
+		if dirPath == "." {
+			benchprobe.End("panel.files")
+		}
 		return
 	}
 	s.dirLoading[dirPath] = true
@@ -91,6 +95,9 @@ func (s *State) loadDir(hub *session.Hub, dirPath string, force bool) {
 			}
 			s.mu.Unlock()
 			s.FileTreeRev.Set(s.FileTreeRev.Peek() + 1)
+			if dirPath == "." {
+				benchprobe.End("panel.files")
+			}
 		})
 	}()
 }
