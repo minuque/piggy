@@ -70,6 +70,7 @@ func (w *Workbench) settingsActions() settings.Actions {
 		CopyText:       func(text string) { mygo.Clipboard.WriteText(text) },
 		DeleteProject:  w.deleteProject,
 		DeleteSessions: w.deleteSessions,
+		PreviewSession: w.sessionPreview.Set,
 		OpenSession: func(id string) {
 			w.settings.Open.Set(false)
 			w.hub.SelectSession(id)
