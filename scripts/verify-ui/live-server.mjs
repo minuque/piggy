@@ -32,9 +32,7 @@ function killChild(child) {
   }
 }
 
-export function encodeWsFrame(opcode, payload) {
-  const buf = Buffer.isBuffer(payload) ? payload : Buffer.from(payload, "utf8")
-  const len = buf.length
+export function encodeWsHeader(opcode, len) {
   let header
   if (len < 126) {
     header = Buffer.allocUnsafe(2)
@@ -51,7 +49,12 @@ export function encodeWsFrame(opcode, payload) {
     header[1] = 127
     header.writeBigUInt64BE(BigInt(len), 2)
   }
-  return Buffer.concat([header, buf])
+  return header
+}
+
+export function encodeWsFrame(opcode, payload) {
+  const buf = Buffer.isBuffer(payload) ? payload : Buffer.from(payload, "utf8")
+  return Buffer.concat([encodeWsHeader(opcode, buf.length), buf])
 }
 
 class WsConnection {
@@ -115,7 +118,12 @@ class WsConnection {
 
   sendRaw(opcode, payload) {
     if (this.closed || this.socket.destroyed || !this.socket.writable) return
-    this.socket.write(encodeWsFrame(opcode, payload))
+    const buf = Buffer.isBuffer(payload) ? payload : Buffer.from(payload, "utf8")
+    const header = encodeWsHeader(opcode, buf.length)
+    this.socket.cork()
+    this.socket.write(header)
+    this.socket.write(buf)
+    this.socket.uncork()
   }
 
   sendJSON(obj) {
@@ -148,13 +156,34 @@ class LiveWorker {
     this.cwd = cwd
     this.onPacket = onPacket
     this.child = null
-    this.buf = Buffer.alloc(0)
+    this.chunks = []
+    this.buffered = 0
+    this.expectKind = 0
+    this.expectLen = -1
     this.readyPromise = null
+  }
+
+  consume(bytes) {
+    const out = Buffer.allocUnsafe(bytes)
+    let copied = 0
+    while (copied < bytes) {
+      const head = this.chunks[0]
+      const take = Math.min(head.length, bytes - copied)
+      head.copy(out, copied, 0, take)
+      copied += take
+      if (take === head.length) this.chunks.shift()
+      else this.chunks[0] = head.subarray(take)
+    }
+    this.buffered -= bytes
+    return out
   }
 
   ensureStarted() {
     if (this.child && this.child.exitCode === null) return this.readyPromise
-    this.buf = Buffer.alloc(0)
+    this.chunks = []
+    this.buffered = 0
+    this.expectKind = 0
+    this.expectLen = -1
     this.readyPromise = new Promise((resolve, reject) => {
       let settled = false
       let stderr = ""
@@ -174,13 +203,19 @@ class LiveWorker {
         stderr += chunk
       })
       child.stdout.on("data", (chunk) => {
-        this.buf = this.buf.length ? Buffer.concat([this.buf, chunk]) : chunk
-        while (this.buf.length >= 5) {
-          const kind = this.buf[0]
-          const len = this.buf.readUInt32BE(1)
-          if (this.buf.length < 5 + len) return
-          const payload = this.buf.subarray(5, 5 + len)
-          this.buf = this.buf.subarray(5 + len)
+        this.chunks.push(chunk)
+        this.buffered += chunk.length
+        while (true) {
+          if (this.expectLen < 0) {
+            if (this.buffered < 5) return
+            const hdr = this.consume(5)
+            this.expectKind = hdr[0]
+            this.expectLen = hdr.readUInt32BE(1)
+          }
+          if (this.buffered < this.expectLen) return
+          const kind = this.expectKind
+          const payload = this.consume(this.expectLen)
+          this.expectLen = -1
           if (kind === KIND_JSON) {
             let msg
             try {
@@ -195,7 +230,7 @@ class LiveWorker {
             }
             this.onPacket(KIND_JSON, msg)
           } else if (kind === KIND_BINARY) {
-            this.onPacket(KIND_BINARY, Buffer.from(payload))
+            this.onPacket(KIND_BINARY, payload)
           }
         }
       })
