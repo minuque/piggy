@@ -281,7 +281,7 @@ describe("会话接入", () => {
     const { id } = session
 
     expect(session.readonly).toBe(true)
-    expect(tools(id)).toEqual(expect.arrayContaining(["read", "grep", "find", "ls", "a2a_send"]))
+    expect(tools(id)).toEqual(expect.arrayContaining(["read", "grep", "find", "ls"]))
     expect(tools(id).filter((name) => writers.includes(name))).toEqual([])
     gw.on("改文件", () =>
       fauxAssistantMessage(

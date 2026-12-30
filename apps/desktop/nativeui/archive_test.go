@@ -218,7 +218,7 @@ func TestArchiveTitleClickOpensWithoutSelecting(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Advance(time.Second)
-	clickText(t, tt, locales.PeerOpen())
+	clickText(t, tt, locales.TaskOpenSession())
 	if wb.hub.ActiveSessionID != "a0" || wb.settings.Open.Peek() {
 		t.Fatalf("title click must leave settings and open the session, active = %q", wb.hub.ActiveSessionID)
 	}

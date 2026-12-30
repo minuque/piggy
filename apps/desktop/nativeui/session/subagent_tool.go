@@ -89,7 +89,7 @@ func SubagentInputText(entry *ToolCallEntry) string {
 }
 
 func describeTool(entry *ToolCallEntry) *ToolCallEntry {
-	return describeToolError(describeGeneratedImages(describeGenuiTool(describeBoardTool(describeModelTool(describePeerTool(describeSubagent(describeTerminal(entry))))))))
+	return describeToolError(describeGeneratedImages(describeGenuiTool(describeBoardTool(describeModelTool(describeSubagent(describeTerminal(entry)))))))
 }
 
 func describeSubagent(entry *ToolCallEntry) *ToolCallEntry {

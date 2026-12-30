@@ -212,7 +212,6 @@ func extensionScopeFixture() gateway.ExtensionScopePayload {
 			{Path: "builtin:auto-rename", Name: "auto-rename", DisplayName: "自动命名会话", Description: "首轮回复后按内容为会话命名", Source: "builtin", Origin: "builtin", Enabled: true, Loaded: true, Configurable: true},
 			{Path: "builtin:terminal", Name: "terminal", DisplayName: "终端工具", Description: "让模型在原生终端里运行常驻与交互式程序", Source: "builtin", Origin: "builtin", Experimental: true, Enabled: true, Loaded: true, Tools: []string{"terminal_open", "terminal_send", "terminal_read", "terminal_capture", "terminal_list", "terminal_close"}},
 			{Path: "builtin:subagent", Name: "subagent", DisplayName: "子代理", Description: "让模型把工作分给独立会话里的子代理，你可以随时打开并插话", Source: "builtin", Origin: "builtin", Experimental: true, Enabled: true, Loaded: true, Tools: []string{"subagent_spawn", "subagent_send", "subagent_answer", "subagent_stop", "subagent_list"}},
-			{Path: "builtin:agent-to-agent", Name: "agent-to-agent", DisplayName: "跨会话协作", Description: "让一个会话的主代理给另一个会话发消息、读答复或叫停，对方也能回信", Source: "builtin", Origin: "builtin", Experimental: true, Enabled: true, Loaded: true, Tools: []string{"a2a_list", "a2a_send", "a2a_answer", "a2a_stop", "a2a_inbox"}},
 			{Path: "builtin:model-tools", Name: "model-tools", DisplayName: "模型工具", Description: "让模型调用你已登录的生图模型和分类模型：画图、改图，或给一段内容做判断", Source: "builtin", Origin: "builtin", Enabled: true, Loaded: true, Tools: []string{"model_list", "generate_images", "classify"}},
 			{Path: "builtin:board", Name: "board", DisplayName: "会话画板", Description: "给每个会话一块 Excalidraw 画板，你和模型一起画", Source: "builtin", Origin: "builtin", Enabled: true, Loaded: true, Tools: []string{"board_read", "board_add", "board_update", "board_remove", "board_mermaid", "board_view"}},
 		},
@@ -372,17 +371,6 @@ func extensionDetailFixtures() map[string]gateway.ExtensionDetailPayload {
 				{Name: "subagent_answer", Description: "回复子代理的提问"},
 				{Name: "subagent_stop", Description: "停止正在运行的子代理"},
 				{Name: "subagent_list", Description: "查看当前会话的所有子代理"},
-			},
-		},
-		"builtin:agent-to-agent": {
-			Readme: "# 跨会话协作\n\n允许不同会话的主代理互相发消息、读答复或协作处理跨模块任务。",
-			Loaded: true,
-			Tools: []gateway.ExtensionCapability{
-				{Name: "a2a_list", Description: "列出可联系的其他会话"},
-				{Name: "a2a_send", Description: "向目标会话发送消息"},
-				{Name: "a2a_answer", Description: "答复来自其他会话的请求"},
-				{Name: "a2a_stop", Description: "停止目标会话的当前回合"},
-				{Name: "a2a_inbox", Description: "查看收到的跨会话消息"},
 			},
 		},
 		"builtin:model-tools": {

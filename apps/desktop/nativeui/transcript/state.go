@@ -127,7 +127,6 @@ type State struct {
 	OnOpenBoard      func()
 	OnEditMermaid    func(source string)
 	FindSubagent     func(session.SubagentSubject) string
-	FindPeer         func(session.PeerSubject) string
 	HasSessions      func() bool
 	CanAnnotate      func() bool
 	noteState

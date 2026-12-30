@@ -555,12 +555,6 @@ func subagentHistory() []gateway.TranscriptItem {
 		assistantAt("tk-a2", ts(61), spawnCall, spawnSendCall, e2eCall, searchCall, sendCall, stopCall, termCall, drawCall, drawFailCall, drawRunCall),
 		spawnRes, spawnSendRes, e2eRes, searchRes, sendRes, stopRes, termRes, drawRes, drawFailRes,
 		report("tk-r1", "searcher", "s-sub-search", "idle", "## 硬编码样式检查\n\n没有发现硬编码颜色，`theme` 之外也没有字号字面量。\n\n### 1. 检查范围\n\n- **颜色**：`style.Hex`、`style.RGBA` 与 `Palette.Accent` 当文字色的写法\n- **字号**：`style.FontSize` 后直接跟数字的写法\n- **间距**：`Padding`、`Gap` 与 `Margin` 里的字面量\n\n### 2. 结论\n\n规则由 `nativeui/arch_test.go` 守着，新增写死的数值会直接报错。\n\n```go\nstyle.Padding(theme.Space3, theme.Space4)\n```"),
-		systemAt("tk-p1", ts(62), gateway.SystemEvent{
-			Kind:       "extension_message",
-			CustomType: "piggy.a2a",
-			Content:    []gateway.ContentPart{text("<sender kind=\"agent\" session=\"s-queue\" name=\"接口联调\">\n字段已改成 `userId`，可以继续了。\n</sender>")},
-			Subject:    json.RawMessage(`{"sessionId":"s-queue","title":"接口联调","kind":"message"}`),
-		}),
 		report("tk-r2", "e2e", "s-sub-e2e", "failed", "429 rate limited: retry after 60s"),
 	}
 }

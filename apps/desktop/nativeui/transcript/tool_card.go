@@ -129,7 +129,7 @@ func viewToolOutputBody(ts *theme.ThemeState, st *State, hub *session.Hub, key s
 					viewAccordionRule()
 				}
 				ui.Box().Style(style.Width(style.Fill), style.Padding(theme.Space2, theme.Space3)).Children(func() {
-					kit.SmallButton(kit.ButtonSecondary, locales.LoadFullOutput()).Key("full:"+entry.ItemID).Style(style.AlignSelf(style.Start)).OnClick(func() {
+					kit.SmallButton(kit.ButtonSecondary, locales.LoadFullOutput()).Key("full:" + entry.ItemID).Style(style.AlignSelf(style.Start)).OnClick(func() {
 						hub.LoadFullToolOutput(entry.ItemID)
 					})
 				})
@@ -170,8 +170,6 @@ func viewToolCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string,
 		inputText, command = session.TerminalInputText(entry)
 	} else if _, subagent := session.SubagentOf(entry); subagent {
 		inputText = session.SubagentInputText(entry)
-	} else if _, peer := session.PeerOf(entry); peer {
-		inputText = session.PeerInputText(entry)
 	} else if _, drawn := session.BoardToolOf(entry); drawn {
 		inputText = prettyText(session.BoardInputText(entry))
 	} else if _, model := session.ModelToolOf(entry); model {
@@ -210,7 +208,6 @@ func viewToolCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string,
 		}
 		viewOpenTerminal(st, key, entry)
 		viewSubagentFooter(st, key, entry)
-		viewPeerFooter(st, key, entry)
 		viewBoardFooter(st, key, entry)
 	})
 }

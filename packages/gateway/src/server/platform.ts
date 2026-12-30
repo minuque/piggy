@@ -22,7 +22,6 @@ import {
   type SessionArchivesStore,
 } from "../store/session-archives.js"
 import type { SessionBoardsStore } from "../store/session-boards.js"
-import type { A2a } from "./a2a.js"
 import { boardError, boardRoutes } from "./boards.js"
 import { FileListings } from "./file-listings.js"
 import { fsRoutes } from "./fs-routes.js"
@@ -40,7 +39,6 @@ export type PlatformRequestDeps = UsageRequestDeps & {
   platformPort: DirectoryPort
   preferences: PreferencesStore
   sessionArchives: SessionArchivesStore
-  a2a: Pick<A2a, "forget">
   keybindings: KeybindingsStore
   boards: SessionBoardsStore
   sessions: {
@@ -98,7 +96,6 @@ async function removeSessions(
   await deps.sessionArchives.remove(ready)
 
   for (const id of ready) {
-    await deps.a2a.forget(id)
     await deps.boards.forget(id)
   }
 

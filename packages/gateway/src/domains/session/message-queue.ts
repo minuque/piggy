@@ -219,11 +219,6 @@ export class MessageQueue {
     })
   }
 
-  recall(): void {
-    this.reconcile()
-    this.unsend()
-  }
-
   private unsend(): void {
     this.syncing = true
     this.session.clearQueue()

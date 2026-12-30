@@ -7,7 +7,6 @@ const MAX_ID_CHARS = 128
 export interface RequestLedgerLimits {
   ttlMs: number
   maxSettled: number
-  maxIdChars?: number
 }
 
 export class RequestLedger<T = void> {
@@ -20,10 +19,11 @@ export class RequestLedger<T = void> {
 
   run(sessionId: string, requestId: string | undefined, operation: () => Promise<T>): Promise<T> {
     if (requestId === undefined) return operation()
-    const maxIdChars = this.limits.maxIdChars ?? MAX_ID_CHARS
-
-    if (typeof requestId !== "string" || !requestId || requestId.length > maxIdChars)
-      throw new GatewayError("invalid_request", `requestId must have 1 to ${maxIdChars} characters`)
+    if (typeof requestId !== "string" || !requestId || requestId.length > MAX_ID_CHARS)
+      throw new GatewayError(
+        "invalid_request",
+        `requestId must have 1 to ${MAX_ID_CHARS} characters`,
+      )
     const key = JSON.stringify([sessionId, requestId])
     const current = this.running.get(key)
 

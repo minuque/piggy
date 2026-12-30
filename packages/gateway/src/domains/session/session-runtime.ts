@@ -173,7 +173,6 @@ export class PiHostSession implements SessionRuntime {
     this.notes = new AgentNotes(session, {
       canFlush: () => !this.busy && !this.disposed && !this.queue.isInterrupting(),
       run: (operation) => this.exclusive(operation),
-      recallQueue: () => this.queue.recall(),
       failed: (error) => {
         const errorMessage = error instanceof Error ? error.message : String(error)
 
@@ -298,23 +297,12 @@ export class PiHostSession implements SessionRuntime {
       : this.session.getAllTools().map((tool) => tool.name)
   }
 
-  async deliver(note: AgentNote, options: { steer?: boolean } = {}): Promise<void> {
+  async deliver(note: AgentNote): Promise<void> {
     await this.rejectIfAppended()
-    await this.notes.add(note, options.steer === true)
-  }
-
-  withdraw(customType: string): AgentNote[] {
-    return this.notes.withdraw(customType)
-  }
-
-  async interrupt(): Promise<void> {
-    this.notes.hush()
-    if (this.session.isBashRunning) this.session.abortBash()
-    await this.session.abort()
+    this.notes.add(note)
   }
 
   private settled(aborted: boolean): void {
-    this.notes.settle(aborted)
     const pending =
       this.queue.list().length > 0 || this.queue.isInterrupting() || this.notes.willWake()
     const suggest = this.userTurn && !aborted && !pending && !this.subagent
@@ -903,7 +891,6 @@ export class PiHostSession implements SessionRuntime {
     this.stream.settle()
     if (event.type === "agent_start") this.suggestions.clear()
     this.trackActivity(event)
-    this.notes.observe(event)
     const progress = this.projection.progress(event)
 
     if (event.type === "message_end") {

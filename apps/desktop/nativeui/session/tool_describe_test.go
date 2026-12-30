@@ -13,11 +13,6 @@ func TestDescribeToolReadsInputAndSubject(t *testing.T) {
 		files                              []string
 		failed                             bool
 	}{
-		{tool: "a2a_send", input: `{"session":"s1","message":"看下接口\n细节"}`, target: "看下接口"},
-		{tool: "a2a_send", input: `{"message":"好了"}`, details: `{"sessionId":"s1","title":"后端","as":"reply"}`, verb: "已回复会话", target: "后端 · 好了"},
-		{tool: "a2a_answer", input: `{}`, details: `{"sessionId":"s1","title":"后端","count":2}`, target: "后端"},
-		{tool: "a2a_list", input: `{}`, details: `{"count":3}`, target: "3 个"},
-		{tool: "a2a_inbox", input: `{"inbox":"replies"}`, details: `{"inbox":"replies"}`, target: "仅收回信"},
 		{tool: "model_list", input: `{"type":"image","query":"gemini"}`, target: "生图模型 · gemini"},
 		{tool: "model_list", input: `{}`, details: `{"type":"classifier","count":3}`, target: "分类模型 · 3 个模型"},
 		{tool: "generate_images", input: `{"provider":"p","model":"painter","prompt":"灯塔"}`, target: "painter"},

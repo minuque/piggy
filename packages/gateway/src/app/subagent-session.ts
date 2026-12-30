@@ -1,6 +1,5 @@
 import type { CreateAgentSessionOptions, ToolDefinition } from "@earendil-works/pi-coding-agent"
 import {
-  A2A_TOOLS,
   ASK_TOOL,
   GENUI_TOOLS,
   SUBAGENT_ANSWER_TOOL,
@@ -14,7 +13,7 @@ import {
 
 export type ToolOptions = Pick<CreateAgentSessionOptions, "tools" | "excludeTools" | "customTools">
 
-const WITHHELD = [SUBAGENT_SPAWN_TOOL, SUBAGENT_STOP_TOOL, ASK_TOOL, ...GENUI_TOOLS, ...A2A_TOOLS]
+const WITHHELD = [SUBAGENT_SPAWN_TOOL, SUBAGENT_STOP_TOOL, ASK_TOOL, ...GENUI_TOOLS]
 const ALWAYS = [SUBAGENT_SEND_TOOL, SUBAGENT_ANSWER_TOOL, SUBAGENT_LIST_TOOL]
 const MCP_PREFIX = "mcp__"
 export const MCP_TOOLS = `${MCP_PREFIX}*`

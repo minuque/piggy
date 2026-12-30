@@ -212,10 +212,6 @@ func buildSystemTimelineRow(it gateway.TranscriptItem) (TimelineRow, bool) {
 			describeSubagentMessage(&row, ev)
 			return row, true
 		}
-		if ev.CustomType == PeerCustomType {
-			describePeerMessage(&row, ev)
-			return row, true
-		}
 		body := strings.TrimSpace(JoinTextParts(ev.Content))
 		imgs := collectImages(ev.Content)
 		if ev.Card == nil && body == "" && len(imgs) == 0 && strings.TrimSpace(ev.CustomType) == "" {

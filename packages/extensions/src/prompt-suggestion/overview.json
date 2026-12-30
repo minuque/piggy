@@ -229,8 +229,8 @@
             "en": "Started by an agent"
           },
           "description": {
-            "zh": "子代理、其他会话",
-            "en": "Subagents, other sessions"
+            "zh": "子代理、后台任务",
+            "en": "Subagents, background work"
           },
           "resultTitle": {
             "zh": "不生成",

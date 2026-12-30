@@ -94,7 +94,6 @@ export {
   type TranscriptCursor,
 } from "./transcript-page.js"
 export {
-  assistantText,
   cutText,
   forkPoint,
   messageOutcome,

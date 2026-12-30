@@ -269,6 +269,5 @@ func extensionEntries() []shared.SettingEntry {
 		entry("turn-summary", locales.ExtBuiltinTurnSummary, "summary", "总结"),
 		entry("terminal", locales.ExtBuiltinTerminal, "shell", "终端"),
 		entry("subagent", locales.ExtBuiltinSubagent, "agent", "子代理"),
-		entry("agent-to-agent", locales.ExtBuiltinAgentToAgent, "a2a", "跨会话"),
 	}
 }

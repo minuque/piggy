@@ -1,4 +1,3 @@
-import type { A2aCall, A2aCallResult } from "./a2a.js"
 import type { BoardCall, BoardCallResult } from "./board.js"
 import type { HostErrorCode } from "./host.js"
 import type { ModelToolsCall, ModelToolsCallResult } from "./model-tools.js"
@@ -34,7 +33,6 @@ export type GatewayCall =
   | { op: "context.read"; sessionId: string; request: ContextReadRequest }
   | { op: "context.handoff"; sessionId: string; summary: string }
   | SubagentCall
-  | A2aCall
   | ModelToolsCall
   | BoardCall
 
@@ -43,7 +41,6 @@ export type GatewayCallResult =
   | { op: "context.read"; text: string; next?: string; omitted?: string[]; missing?: string[] }
   | { op: "context.handoff"; summary: string; tokensBefore?: number }
   | SubagentCallResult
-  | A2aCallResult
   | ModelToolsCallResult
   | BoardCallResult
 

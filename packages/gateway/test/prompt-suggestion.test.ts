@@ -106,7 +106,7 @@ it("还有排队消息时等队列跑完才请求一次", async () => {
   expect(gw.leftovers()).toEqual({ unexpected: [], unused: [] })
 })
 
-it("别的会话唤起的回合不请求建议", async () => {
+it("后台任务唤起的回合不请求建议", async () => {
   const { id } = await gw.session()
   const runtime = (await gw.service.openSession(id)) as unknown as {
     deliver(note: object): Promise<void>

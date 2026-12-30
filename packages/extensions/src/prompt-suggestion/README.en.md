@@ -32,7 +32,7 @@ After each reply, the empty composer shows the message you are most likely to se
 <details>
 <summary>When it stays quiet, and what it costs</summary>
 
-- **Skipped**: stopped or failed turns, queued messages, subagent sessions, and turns started by other sessions or background work.
+- **Skipped**: stopped or failed turns, queued messages, subagent sessions, and turns started by background work.
 - **Cancelled**: a new turn, stop, compaction, branch switch or extension reload cancels pending work and clears the current suggestion. Switching sessions does not.
 - **Out of context**: the text stays in memory, is never written to the transcript, and is gone after a gateway restart.
 - **Usage**: each call adds a `prompt_suggestion` usage record to the session file and counts in usage stats. On Pi versions where extensions cannot record usage, suggestions still work but are not counted. Cancelled requests are not counted either.

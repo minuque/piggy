@@ -8,8 +8,6 @@ import { KeybindingsStore, keybindingsFile } from "../store/keybindings.js"
 import { PreferencesStore, preferencesFile } from "../store/preferences.js"
 import { SessionBoardsStore, sessionBoardsDir } from "../store/session-boards.js"
 import { SessionArchivesStore, sessionArchivesFile } from "../store/session-archives.js"
-import { SessionInboxStore, sessionInboxFile } from "../store/session-inbox.js"
-import { A2a } from "./a2a.js"
 import { handleAgentConfigRequest } from "./agent-config.js"
 import { boardCalls } from "./boards.js"
 import { contextCalls } from "./context-calls.js"
@@ -48,7 +46,6 @@ export class Gateway {
   private readonly browser: BrowserSession
   private readonly preferences: PreferencesStore
   private readonly sessionArchives: SessionArchivesStore
-  private readonly a2a: A2a
   private readonly subagents: Subagents
   private readonly keybindings: KeybindingsStore
   private readonly boards: SessionBoardsStore
@@ -100,21 +97,12 @@ export class Gateway {
       reportError: (error) => console.error("subagent failed:", error),
     })
     this.subagents = subagents
-    this.a2a = new A2a({
-      service: this.hostService,
-      sessions: () => this.protocol.sessions,
-      archives: this.sessionArchives,
-      inboxes: new SessionInboxStore(sessionInboxFile(options.sessionDir, options.piggyHome)),
-    })
     this.protocol = new ProtocolServer({
       hooks: {
         settled: (sessionId, event) => subagents.settled(sessionId, event),
         progress: (sessionId, progress) => subagents.progress(sessionId, progress),
         describe: (session) => subagents.describe(session),
-        userMessage: (sessionId) => {
-          this.a2a.userMessage(sessionId)
-          return subagents.userMessage(sessionId)
-        },
+        userMessage: (sessionId) => subagents.userMessage(sessionId),
       },
       server: this.server,
       service: this.hostService,
@@ -126,7 +114,6 @@ export class Gateway {
     this.broker = new GatewayBroker(this.hostService.eventBus, {
       ...contextCalls((sessionId) => this.hostService.liveSession(sessionId)),
       ...subagents.handlers(),
-      ...this.a2a.handlers(),
       ...boardCalls(this.boards),
       ...modelToolCalls({
         runtime: () => this.hostService.modelRuntime(),
@@ -219,7 +206,6 @@ export class Gateway {
         platformPort: this.platformPort,
         preferences: this.preferences,
         sessionArchives: this.sessionArchives,
-        a2a: this.a2a,
         keybindings: this.keybindings,
         boards: this.boards,
         usage: this.usage,

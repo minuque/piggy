@@ -36,9 +36,7 @@ export const OPTIONAL_BUILTIN_EXTENSIONS = [
   "turn-summary",
 ].map(resolveBuiltinEntry)
 
-export const EXPERIMENTAL_EXTENSIONS = ["terminal", "subagent", "agent-to-agent"].map(
-  resolveBuiltinEntry,
-)
+export const EXPERIMENTAL_EXTENSIONS = ["terminal", "subagent"].map(resolveBuiltinEntry)
 
 const experimentalKeys = new Set(EXPERIMENTAL_EXTENSIONS.map(extensionKey))
 

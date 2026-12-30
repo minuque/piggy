@@ -236,7 +236,7 @@ func viewSessionRow(st *State, hub *session.Hub, act shared.Actions, e entry, ro
 	).OnHover(hovered.Set)
 	line.ContextMenu(func(m *ui.Menu) {
 		kit.StyleMenu(m)
-		kit.MenuItem(m, locales.PeerOpen(), "message-square", func() { open(e) })
+		kit.MenuItem(m, locales.TaskOpenSession(), "message-square", func() { open(e) })
 		kit.MenuItem(m, locales.SidebarRestore(), "rotate-ccw", func() { hub.RestoreSessions([]string{e.id}) })
 		m.Separator()
 		kit.DangerItem(m, locales.SidebarDeleteSession(), "trash", func() { st.requestDelete(hub, []entry{e}) }).
@@ -256,7 +256,7 @@ func viewSessionRow(st *State, hub *session.Hub, act shared.Actions, e entry, ro
 			title.Children(func() {
 				kit.CutTip(ui.Text(e.title).Style(theme.Text(theme.TextMD), s.MinWidth(0), s.MaxLines(1)))
 				ui.Show(hovered.Get, func() {
-					ui.Text(locales.PeerOpen()).Style(theme.Text(theme.TextSM), s.TextColor(theme.AccentInk), s.NoShrink(true))
+					ui.Text(locales.TaskOpenSession()).Style(theme.Text(theme.TextSM), s.TextColor(theme.AccentInk), s.NoShrink(true))
 				})
 			})
 		})
