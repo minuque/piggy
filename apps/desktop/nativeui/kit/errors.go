@@ -1,6 +1,7 @@
 package kit
 
 import (
+	"regexp"
 	"strings"
 
 	"github.com/minuque/piggy/apps/desktop/locales"
@@ -15,6 +16,11 @@ const (
 	ErrPermission
 	ErrNotFound
 	ErrServer
+)
+
+var (
+	httpStatus = regexp.MustCompile(`\b(?:http|status(?: code)?)[ :]*(\d{3})\b`)
+	endOfFile  = regexp.MustCompile(`\beof\b`)
 )
 
 func FriendlyErrorDesc(raw, fallback string) string {
@@ -42,19 +48,23 @@ func ClassifyError(raw string) ErrorCategory {
 	if lower == "" {
 		return ErrUnknown
 	}
+	status := ""
+	if m := httpStatus.FindStringSubmatch(lower); m != nil {
+		status = m[1]
+	}
 	switch {
 	case strings.Contains(lower, "eacces"),
 		strings.Contains(lower, "eperm"),
 		strings.Contains(lower, "permission denied"),
 		strings.Contains(lower, "access is denied"),
 		strings.Contains(lower, "forbidden"),
-		strings.Contains(lower, "403"):
+		status == "403":
 		return ErrPermission
 	case strings.Contains(lower, "enoent"),
 		strings.Contains(lower, "no such file"),
 		strings.Contains(lower, "cannot find the file"),
 		strings.Contains(lower, "not found"),
-		strings.Contains(lower, "404"):
+		status == "404":
 		return ErrNotFound
 	case strings.Contains(lower, "deadline exceeded"),
 		strings.Contains(lower, "timed out"),
@@ -66,7 +76,7 @@ func ClassifyError(raw string) ErrorCategory {
 		strings.Contains(lower, "connection refused"),
 		strings.Contains(lower, "connection reset"),
 		strings.Contains(lower, "broken pipe"),
-		strings.Contains(lower, "eof"),
+		endOfFile.MatchString(lower),
 		strings.Contains(lower, "network"),
 		strings.Contains(lower, "offline"),
 		strings.Contains(lower, "websocket"),
@@ -76,10 +86,10 @@ func ClassifyError(raw string) ErrorCategory {
 	case strings.Contains(lower, "internal server error"),
 		strings.Contains(lower, "bad gateway"),
 		strings.Contains(lower, "service unavailable"),
-		strings.Contains(lower, "500"),
-		strings.Contains(lower, "502"),
-		strings.Contains(lower, "503"),
-		strings.Contains(lower, "504"):
+		status == "500",
+		status == "502",
+		status == "503",
+		status == "504":
 		return ErrServer
 	default:
 		return ErrUnknown

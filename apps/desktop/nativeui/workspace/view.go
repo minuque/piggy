@@ -6,6 +6,7 @@ import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/hairline"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
@@ -55,7 +56,7 @@ func Body(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actions) {
 				Key:         "ws-no-workspace",
 				Size:        kit.EmptyPage,
 				Kind:        kit.EmptyFirstUse,
-				Icon:        "folder-open",
+				Figure:      hairline.Riffle,
 				Title:       locales.WorkspaceNoWorkspace(),
 				Description: locales.EmptyWorkspaceNoFolderDesc(),
 				Primary:     pick,

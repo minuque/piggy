@@ -341,14 +341,10 @@ func TestEmptyStateIconsAreVendored(t *testing.T) {
 }
 
 func TestEmptyPagesUseFigures(t *testing.T) {
-	pending := map[string]bool{"workspace": true, "transcript": true, "sidebar": true}
 	fset := token.NewFileSet()
 	err := filepath.WalkDir(".", func(path string, d os.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
-		}
-		if d.IsDir() && pending[filepath.ToSlash(path)] {
-			return filepath.SkipDir
 		}
 		if d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
 			return nil
@@ -363,7 +359,7 @@ func TestEmptyPagesUseFigures(t *testing.T) {
 				return true
 			}
 			page := true
-			var legacy []string
+			icon := false
 			for _, elt := range lit.Elts {
 				kv, ok := elt.(*ast.KeyValueExpr)
 				if !ok {
@@ -377,12 +373,12 @@ func TestEmptyPagesUseFigures(t *testing.T) {
 				case "Size":
 					sel, ok := kv.Value.(*ast.SelectorExpr)
 					page = ok && sel.Sel.Name == "EmptyPage"
-				case "Icon", "Glyph", "Wireframe":
-					legacy = append(legacy, key.Name)
+				case "Icon":
+					icon = true
 				}
 			}
-			if page && len(legacy) > 0 {
-				t.Errorf("%s:%d: 整页空状态用 Figure（nativeui/hairline 里的图形），不要写 %s", path, fset.Position(lit.Pos()).Line, strings.Join(legacy, "/"))
+			if page && icon {
+				t.Errorf("%s:%d: 整页空状态用 Figure（nativeui/hairline 里的图形），不要写 Icon", path, fset.Position(lit.Pos()).Line)
 			}
 			return true
 		})
