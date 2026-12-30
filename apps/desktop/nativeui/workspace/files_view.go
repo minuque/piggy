@@ -10,6 +10,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/hairline"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
@@ -473,12 +474,11 @@ func viewFileReader(ts *theme.ThemeState, st *State, hub *session.Hub, actions A
 		ui.Dynamic(func() {
 			relPath := st.FileSelectedPath.Get()
 			if relPath == "" {
-				wf := theme.WireframeFiles
 				kit.EmptyState(kit.EmptyStateSpec{
 					Key:         "ws-files-empty",
 					Size:        kit.EmptyPage,
 					Kind:        kit.EmptyFirstUse,
-					Wireframe:   &wf,
+					Figure:      hairline.Riffle,
 					Title:       locales.WorkspaceFilesEmptyTitle(),
 					Description: locales.WorkspaceFilesEmptyDesc(),
 				})

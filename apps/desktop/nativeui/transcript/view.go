@@ -8,6 +8,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/hairline"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
@@ -201,7 +202,7 @@ func viewEmptyOverlay(st *State, hub *session.Hub, bottomInset func() float32, p
 						Key:         "transcript-empty-failed",
 						Size:        kit.EmptyPage,
 						Kind:        kit.EmptyFailed,
-						Icon:        "circle-alert",
+						Figure:      hairline.Query,
 						Title:       locales.EmptyHistoryFailedTitle(),
 						Description: kit.FriendlyErrorDesc(errText, locales.EmptyHistoryFailedDesc()),
 						Detail:      errText,
