@@ -113,3 +113,78 @@ func TestSearchResultRevealsItsRowThenFades(t *testing.T) {
 		t.Fatalf("highlight stayed: %q", shared.Revealed())
 	}
 }
+
+func TestNavSearchNoMatchUsesSingleRowWithoutClearButton(t *testing.T) {
+	st := NewState(gateway.UserPreferences{})
+	hub := &session.Hub{}
+	st.Open.Set(true)
+	st.Tab.Set(tabKeybindings)
+	tt := ui.NewTester(func() {
+		View(theme.NewThemeState(), st, hub, Actions{
+			Keybindings: ui.NewSignal(""),
+			OpenPath:    func(string) {},
+		})
+	}, 1000, 560)
+	defer tt.Close()
+	st.NavQuery.Set("zzzz-no-match")
+	tt.Frame()
+	want := locales.EmptySettingsNavNoMatch("zzzz-no-match")
+	if !tt.HasExactText(want) {
+		t.Fatalf("missing no-match row %q in %v", want, tt.Texts())
+	}
+	if tt.HasText(locales.CommonClearSearch()) {
+		t.Fatalf("narrow nav search must not render duplicate clear button")
+	}
+	info, ok := tt.AccessByRole(ui.RoleStatus, want)
+	if !ok {
+		t.Fatalf("no-match row missing status role")
+	}
+	if info.Bounds.H > 80 {
+		t.Fatalf("expected compact single row, got height %.1f", info.Bounds.H)
+	}
+	openBtn, ok := tt.AccessByRole(ui.RoleButton, locales.SettingsOpenConfigFile())
+	if !ok || openBtn.Bounds.Y < 450 {
+		t.Fatalf("open config button should stay pinned at bottom, got ok=%v bounds=%+v", ok, openBtn.Bounds)
+	}
+}
+
+func TestLoadFailedShowsOpenConfigButtonOnlyWithOpenPath(t *testing.T) {
+	countInPane := func(tt *ui.Tester) int {
+		n := 0
+		for _, a := range tt.AccessAll() {
+			if a.Role == ui.RoleButton && a.Name == locales.SettingsOpenConfigFile() && a.Bounds.X > 232 {
+				n++
+			}
+		}
+		return n
+	}
+	for _, withOpen := range []bool{false, true} {
+		st := NewState(gateway.UserPreferences{})
+		hub := &session.Hub{}
+		st.Open.Set(true)
+		st.Tab.Set(tabKeybindings)
+		st.Loading.Set(false)
+		st.LoadError.Set("boom")
+		act := Actions{Keybindings: ui.NewSignal("")}
+		if withOpen {
+			act.OpenPath = func(string) {}
+		}
+		tt := ui.NewTester(func() {
+			View(theme.NewThemeState(), st, hub, act)
+		}, 1000, 560)
+		tt.Frame()
+		if !tt.HasExactText(locales.CommonRetry()) {
+			tt.Close()
+			t.Fatalf("withOpen=%v: missing retry button", withOpen)
+		}
+		got := countInPane(tt)
+		tt.Close()
+		want := 0
+		if withOpen {
+			want = 1
+		}
+		if got != want {
+			t.Fatalf("withOpen=%v: open config buttons in failed pane = %d, want %d", withOpen, got, want)
+		}
+	}
+}

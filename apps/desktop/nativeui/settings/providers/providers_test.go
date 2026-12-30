@@ -7,8 +7,11 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
+	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
+	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
 func testModel() gateway.ProviderModelItem {
@@ -277,5 +280,47 @@ func TestUnsavableParamsAreRejected(t *testing.T) {
 	d.Models = append(d.Models, m)
 	if _, _, problem := buildCustomProviderPayload(d); problem == "" {
 		t.Fatal("invalid context window silently dropped")
+	}
+}
+
+func TestProviderRailHiddenOnlyWhenEmptyAndNotCreating(t *testing.T) {
+	st := NewState()
+	st.Host = shared.NewHost(gateway.UserPreferences{})
+	tt := ui.NewTester(func() {
+		viewProviders(theme.NewThemeState(), st, &session.Hub{}, Actions{})
+	}, 1000, 700)
+	defer tt.Close()
+	tt.Frame()
+	if _, ok := tt.AccessNamed(locales.ProviderSearch()); ok {
+		t.Fatal("empty provider view must hide provider-rail")
+	}
+	if !tt.HasExactText(locales.EmptyProvidersTitle()) {
+		t.Fatalf("missing empty state title in %v", tt.Texts())
+	}
+	addButtons := 0
+	for _, a := range tt.AccessAll() {
+		if a.Role == ui.RoleButton && a.Name == locales.ProviderAdd() {
+			addButtons++
+		}
+	}
+	if addButtons != 1 {
+		t.Fatalf("expected single add provider button on empty state, got %d", addButtons)
+	}
+	st.UI.Creating.Set(true)
+	tt.Frame()
+	if _, ok := tt.AccessNamed(locales.ProviderSearch()); !ok {
+		t.Fatal("provider-rail should show while creating")
+	}
+	st.UI.Creating.Set(false)
+	st.applyProviders(gateway.ProviderListPayload{Providers: []gateway.ProviderItem{{ID: "p", Name: "Prov"}}})
+	st.BumpData()
+	tt.Frame()
+	if _, ok := tt.AccessNamed(locales.ProviderSearch()); !ok {
+		t.Fatal("provider-rail should show when providers exist")
+	}
+	st.UI.Search.Set("no-such-provider")
+	tt.Frame()
+	if !tt.HasExactText(locales.ProviderNoMatch("no-such-provider")) || tt.HasText(locales.CommonClearSearch()) {
+		t.Fatalf("provider rail no-match should be single row without clear button, texts=%v", tt.Texts())
 	}
 }

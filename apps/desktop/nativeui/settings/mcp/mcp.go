@@ -71,15 +71,20 @@ func resolveMcpStatus(srv gateway.McpServerItem, probe gateway.McpProbeItem) mcp
 
 func viewMcp(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	mui := st.UI
+	empty := func() bool {
+		st.DataRev.Get()
+		return !mui.Creating.Get() && len(st.Scope.Servers) == 0 && len(st.Scope.Inherited) == 0 && len(st.Scope.Invalid) == 0
+	}
 	ui.Row().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Gap(theme.Space3), s.Align(s.Stretch)).Children(func() {
-		viewMcpRail(st, hub, act)
-		empty := func() bool {
-			st.DataRev.Get()
-			return !mui.Creating.Get() && len(st.Scope.Servers) == 0 && len(st.Scope.Inherited) == 0 && len(st.Scope.Invalid) == 0
-		}
+		ui.Show(func() bool { return !empty() }, func() {
+			viewMcpRail(st, hub, act)
+		})
 		ui.Show(empty, func() {
 			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill)).Children(func() {
-				viewMcpEmptyState(st, hub)
+				ui.Dynamic(func() {
+					st.DataRev.Get()
+					viewMcpEmptyState(st, hub, act)
+				})
 			})
 		}, func() {
 			ui.ScrollView().Key("mcp-inspector-scroll").Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill)).Children(func() {
@@ -186,12 +191,14 @@ func viewMcpRail(st *State, hub *session.Hub, act Actions) {
 			totalRaw := len(st.Scope.Servers) + len(st.Scope.Inherited) + len(st.Scope.Invalid)
 			return totalRaw > 0 && len(filterMcpServers(st.Scope.Servers, q))+len(filterMcpServers(st.Scope.Inherited, q))+len(filterMcpInvalid(st.Scope.Invalid, q)) == 0
 		}, func() {
-			ui.Dynamic(func() {
-				kit.NoResults(kit.NoResultsSpec{
-					Key:      "mcp-rail-no-match",
-					Title:    locales.McpNoMatch(strings.TrimSpace(mui.Search.Get())),
-					ClearKey: "mcp-search-clear",
-					OnClear:  func() { mui.Search.Set("") },
+			ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
+				ui.Dynamic(func() {
+					kit.EmptyState(kit.EmptyStateSpec{
+						Key:   "mcp-rail-no-match",
+						Size:  kit.EmptyRow,
+						Kind:  kit.EmptyNoResults,
+						Title: locales.McpNoMatch(strings.TrimSpace(mui.Search.Get())),
+					})
 				})
 			})
 		}, func() {
@@ -408,8 +415,17 @@ func viewMcpInvalidRailRow(st *State, hub *session.Hub, inv gateway.McpInvalidEn
 	})
 }
 
-func viewMcpEmptyState(st *State, hub *session.Hub) {
+func viewMcpEmptyState(st *State, hub *session.Hub, act Actions) {
 	mui := st.UI
+	var secondary *kit.EmptyAction
+	if st.Scope.File != "" && act.OpenPath != nil {
+		filePath := st.Scope.File
+		secondary = &kit.EmptyAction{
+			Label:   locales.CommonOpenFile(),
+			Key:     "mcp-open-file",
+			OnClick: func() { act.OpenPath(filePath) },
+		}
+	}
 	kit.EmptyState(kit.EmptyStateSpec{
 		Key:         "mcp-empty",
 		Size:        kit.EmptyPage,
@@ -427,6 +443,7 @@ func viewMcpEmptyState(st *State, hub *session.Hub) {
 				mui.Creating.Set(true)
 			},
 		},
+		Secondary: secondary,
 	})
 }
 

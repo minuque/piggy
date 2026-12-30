@@ -144,12 +144,14 @@ func viewNav(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, mod
 		searching := func() bool { return strings.TrimSpace(st.NavQuery.Get()) != "" }
 		noMatch := func() bool { return searching() && len(searchNav(modules, st.NavQuery.Get())) == 0 }
 		ui.Show(noMatch, func() {
-			ui.Dynamic(func() {
-				kit.NoResults(kit.NoResultsSpec{
-					Key:      "settings-nav-no-match",
-					Title:    locales.EmptySettingsNavNoMatch(strings.TrimSpace(st.NavQuery.Get())),
-					ClearKey: "settings-nav-clear",
-					OnClear:  func() { st.NavQuery.Set("") },
+			ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Padding(0, theme.Space3)).Children(func() {
+				ui.Dynamic(func() {
+					kit.EmptyState(kit.EmptyStateSpec{
+						Key:   "settings-nav-no-match",
+						Size:  kit.EmptyRow,
+						Kind:  kit.EmptyNoResults,
+						Title: locales.EmptySettingsNavNoMatch(strings.TrimSpace(st.NavQuery.Get())),
+					})
 				})
 			})
 		}, func() {
@@ -408,6 +410,14 @@ func renderPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, 
 		ui.Column().Key(mod.PaneKey+":failed").Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
 			ui.Dynamic(func() {
 				errText := st.LoadError.Get()
+				var secondary *kit.EmptyAction
+				if act.OpenPath != nil {
+					secondary = &kit.EmptyAction{
+						Label:   locales.SettingsOpenConfigFile(),
+						Key:     "settings-load-open-config",
+						OnClick: func() { openPreferencesFile(hub, act.OpenPath) },
+					}
+				}
 				kit.EmptyState(kit.EmptyStateSpec{
 					Key:         "settings-load-failed",
 					Size:        kit.EmptyPage,
@@ -424,6 +434,7 @@ func renderPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, 
 						Busy:    st.Loading.Get,
 						OnClick: func() { st.ReloadTab(hub, false) },
 					},
+					Secondary: secondary,
 				})
 			})
 		})
