@@ -244,24 +244,6 @@ func viewSoundPicker(
 	})
 }
 
-func viewNotifyMasterCard(rows ...func()) {
-	ui.Column().Style(
-		s.Width(s.Fill),
-		s.Radius(theme.RadiusLG),
-		s.Background(theme.SurfaceCard),
-		s.BorderWidth(1),
-		s.BorderColor(s.Palette.Border),
-		s.Overflow(s.Clip),
-	).Children(func() {
-		for i, row := range rows {
-			if i > 0 {
-				ui.Divider()
-			}
-			row()
-		}
-	})
-}
-
 func viewNotifications(st *State, hub *session.Hub, act Actions) {
 	def := session.DefaultPreferences()
 	initSessionPos, initToastPos := session.ResolveNotifyPositions(st.Prefs.NotifySessionPosition, st.Prefs.NotifyToastPosition)
@@ -352,7 +334,7 @@ func viewNotifications(st *State, hub *session.Hub, act Actions) {
 		})
 	}
 
-	viewNotifyMasterCard(
+	shared.Group("", nil, []func(){
 		func() {
 			shared.Row("row-session-notify", locales.NotifySession(), locales.NotifySessionDesc(), func() {
 				toggle(sessionNotify, &st.Prefs.SessionNotify, "pref-session-notify", "sessionNotify", locales.NotifySession())
@@ -363,7 +345,7 @@ func viewNotifications(st *State, hub *session.Hub, act Actions) {
 				toggle(notify, &st.Prefs.Notify, "pref-notify", "notify", locales.NotifySystem()).Disabled(off)
 			})
 		},
-	)
+	}, "")
 
 	eventRow := func(rowKey, soundKey, switchKey string, title, soundLabel func() string, switchSig *ui.Signal[bool], switchField *bool, switchName string, sound *ui.Signal[string], soundField *string, soundName, fallback string) func() {
 		commit := func(id string) {

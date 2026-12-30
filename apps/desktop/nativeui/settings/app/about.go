@@ -92,12 +92,14 @@ func viewAppVersionRow(ts *theme.ThemeState, act Actions) {
 		}
 		statusText := appUpdateStatusText(up)
 
-		ui.Row().Key("row-app-version").Label(locales.AboutTitle()).Style(
+		row := ui.Row().Key("row-app-version").Label(locales.AboutTitle()).Style(
 			s.Width(s.Fill),
 			s.Padding(theme.Space3, theme.Space4),
 			s.Gap(theme.Space3),
 			s.Align(s.Center),
-		).Children(func() {
+		)
+		shared.Revealable(row, "row-app-version")
+		row.Children(func() {
 			theme.AppLogo(32)
 			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space1)).Children(func() {
 				ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
@@ -206,6 +208,7 @@ func aboutLinkRow(ts *theme.ThemeState, key, title, desc, trailing string, trail
 	if onClick != nil {
 		btn = btn.OnClick(onClick)
 	}
+	shared.Revealable(btn, key)
 	btn.Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space3), s.Align(s.Center)).Children(func() {
 			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space1)).Children(func() {

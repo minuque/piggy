@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/url"
+	"slices"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -36,8 +37,8 @@ func loadPreferencesTab(host *shared.Host, hub *session.Hub, quiet bool) {
 	})
 }
 
-func generalEntries() []shared.SettingEntry {
-	return []shared.SettingEntry{
+func generalEntries(autoUpdate, metrics bool) []shared.SettingEntry {
+	entries := []shared.SettingEntry{
 		{RowKey: "row-app-version", Title: locales.AboutTitle, Group: locales.AboutAppUpdates, Keywords: []string{"version", "版本", "update", "更新", "check", "检查更新"}},
 		{RowKey: "row-update-auto", Title: locales.AboutAutoUpdate, Group: locales.AboutAppUpdates, Keywords: []string{"auto update", "自动更新", "upgrade", "升级"}},
 		{RowKey: "row-language", Title: locales.GeneralLanguage, Group: locales.GeneralPrefs, Keywords: []string{"language", "语言", "locale", "中文", "english"}},
@@ -47,18 +48,23 @@ func generalEntries() []shared.SettingEntry {
 		{RowKey: "about-license", Title: locales.AboutLicense, Group: locales.AboutProjectSupport, Keywords: []string{"license", "mit", "许可"}},
 		{RowKey: "row-metrics", Title: locales.GeneralMetrics, Group: locales.GeneralDiagnostics, Keywords: []string{"performance", "metrics", "性能", "内存", "memory", "fps", "帧"}},
 	}
+	return slices.DeleteFunc(entries, func(e shared.SettingEntry) bool {
+		return e.RowKey == "row-update-auto" && !autoUpdate || e.RowKey == "row-metrics" && !metrics
+	})
 }
 
 func GeneralModule(host *shared.Host, st *State) shared.TabModule {
 	st.Host = host
+	var autoUpdate, metrics bool
 	return shared.TabModule{
 		Key:      "general",
 		Icon:     "settings",
 		Label:    locales.SettingsTabGeneral,
 		Keywords: []string{"about", "关于", "update", "更新", "version", "版本", "diagnostics", "诊断"},
-		Entries:  generalEntries,
+		Entries:  func() []shared.SettingEntry { return generalEntries(autoUpdate, metrics) },
 		Layout:   shared.PaneScroll,
 		NavBadge: func(ts *theme.ThemeState, act shared.Actions) (s.Color, bool) {
+			autoUpdate, metrics = act.Updater != nil, act.ShowMetrics != nil
 			if act.Updater == nil || act.Update == nil {
 				return s.Transparent, false
 			}
