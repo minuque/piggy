@@ -189,7 +189,7 @@ func TestComposerFooterProjectIsOnlyALabel(t *testing.T) {
 	}
 }
 
-func TestSidebarFilterAddsProjectFromFooter(t *testing.T) {
+func TestSidebarFilterAddsProjectFromFirstRow(t *testing.T) {
 	t.Setenv("PIGGY_HOME", t.TempDir())
 	picked := make(chan struct{}, 1)
 	wb := NewWorkbench(WorkbenchOptions{PickDirectory: func() (string, error) {
@@ -206,19 +206,19 @@ func TestSidebarFilterAddsProjectFromFooter(t *testing.T) {
 	tt := ui.NewTester(wb.View, 1100, 720)
 	defer tt.Close()
 	tt.Frame()
-	if _, ok := tt.Find(locales.HomePickProject()); ok {
+	if _, ok := tt.Find(locales.SidebarAddProject()); ok {
 		t.Fatal("添加项目入口应只在筛选弹窗里出现")
 	}
 	wb.sidebar.ScopeMenuOpen.Set(true)
 	wb.sidebar.ScopeSearchQuery.Set("project")
 	tt.Advance(time.Second)
-	if err := tt.Click(locales.HomePickProject()); err != nil {
-		t.Fatalf("项目很多时底部入口也必须可点: %v", err)
+	if err := tt.Click(locales.SidebarAddProject()); err != nil {
+		t.Fatalf("搜索时首行入口也必须可点: %v", err)
 	}
 	select {
 	case <-picked:
 	case <-time.After(2 * time.Second):
-		t.Fatal("点击底部入口应打开目录选择")
+		t.Fatal("点击添加项目应打开目录选择")
 	}
 	if wb.sidebar.ScopeMenuOpen.Peek() || wb.sidebar.ScopeSearchQuery.Peek() != "" {
 		t.Fatal("打开目录选择时应收起弹窗并清空搜索")

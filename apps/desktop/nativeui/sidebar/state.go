@@ -10,7 +10,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
@@ -563,8 +562,4 @@ func (s *State) syncClock(hub *session.Hub, needClock bool) {
 		close(s.clockStop)
 		s.clockStop = nil
 	}
-}
-
-func (st *State) selectedBg() style.Color {
-	return theme.SidebarSelectedBg(st.glass())
 }

@@ -19738,18 +19738,6 @@ func (msgs Messages) HomeNoProject() string {
 	return Catalog.Format(msgs.locale, "homeNoProject", nil)
 }
 
-// HomePickProject says "Choose a project folder"
-// in the language the app shows.
-func HomePickProject() string {
-	return Catalog.Say("homePickProject", nil)
-}
-
-// HomePickProject says "Choose a project folder"
-// in the language of msgs.
-func (msgs Messages) HomePickProject() string {
-	return Catalog.Format(msgs.locale, "homePickProject", nil)
-}
-
 // KeybindingToggleUsage says "Open or close usage stats"
 // in the language the app shows.
 func KeybindingToggleUsage() string {

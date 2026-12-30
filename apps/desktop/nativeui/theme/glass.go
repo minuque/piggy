@@ -13,8 +13,7 @@ var (
 	White = s.Hex("#FFFFFF")
 	Black = s.Hex("#000000")
 
-	SidebarSolidSelectedBg = tint(s.Palette.Text, 0.03, 0.14)
-	SidebarSolidHoverBg    = tint(s.Palette.Text, 0.015, 0.105)
+	SidebarSolidHoverBg = tint(s.Palette.Text, 0.015, 0.105)
 
 	GlassSelectedBg = s.LightDark(Black.Alpha(0.07), White.Alpha(0.12))
 	GlassHoverBg    = s.LightDark(White.Alpha(0.55), White.Alpha(0.07))
@@ -93,13 +92,6 @@ func GlassPane(pane ui.Element, radius float32, material func() bool) ui.Element
 			p.InsetShadowRadii(r, radii, PaneBorder, rim.X, rim.Y, rim.Blur, rim.Spread, rim.Color)
 		}
 	})
-}
-
-func SidebarSelectedBg(material bool) s.Color {
-	if material {
-		return GlassSelectedBg
-	}
-	return SidebarSolidSelectedBg
 }
 
 func SidebarHoverBg(material bool) s.Color {

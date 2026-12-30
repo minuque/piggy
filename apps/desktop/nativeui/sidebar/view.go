@@ -301,7 +301,14 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 func viewScopeMenu(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	ui.Column().Style(style.Width(style.Fill)).Children(func() {
 		kit.PopoverSearch(st.ScopeSearchQuery, locales.SidebarSearchProjects(), locales.SidebarFilter(), "scope-search")
-		kit.PopoverList(300, func() {
+		kit.PopoverList(342, func() {
+			if act.HasPickDirectory && act.PickAndCreate != nil {
+				kit.PopoverActionRow("scope-add-project", "folder-plus", locales.SidebarAddProject(), func() {
+					st.ScopeMenuOpen.Set(false)
+					st.ScopeSearchQuery.Set("")
+					act.PickAndCreate()
+				})
+			}
 			st.SessionsRev.Get()
 			st.IconsRev.Get()
 			dirSz := dirFontSize(ts)
@@ -315,21 +322,14 @@ func viewScopeMenu(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 					style.Padding(0, theme.Space2),
 					style.Cursor(style.CursorPointer),
 					theme.SidebarHover(st.glass),
-					style.Background(func() style.Color {
-						if allActive() {
-							return st.selectedBg()
-						}
-						return style.Transparent
-					}),
 				).OnClick(func() {
 					st.ClearScope(hub)
 				})
 				allRow.Children(func() {
-					theme.StaticIcon("folder", theme.InlineIconSize(dirSz), style.Palette.TextMuted)
-					ui.Text(locales.SidebarAllProjects()).Style(style.FontSize(dirSz), style.MaxLines(1), style.Grow(1))
-					ui.Show(allActive, func() {
-						theme.StaticIcon("check", theme.InlineIconSize(dirSz), theme.AccentInk)
+					kit.CheckedIcon(allActive, func() {
+						theme.StaticIcon("folder", theme.InlineIconSize(dirSz), style.Palette.TextMuted)
 					})
+					ui.Text(locales.SidebarAllProjects()).Style(style.FontSize(dirSz), style.MaxLines(1), style.Grow(1))
 				})
 			}
 
@@ -356,12 +356,6 @@ func viewScopeMenu(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 					style.Padding(0, theme.Space1, 0, theme.Space2),
 					style.Gap(theme.Space1),
 					theme.SidebarHover(st.glass),
-					style.Background(func() style.Color {
-						if isChecked() {
-							return st.selectedBg()
-						}
-						return style.Transparent
-					}),
 				).OnHover(hovered.Set)
 				row.Children(func() {
 					pick := ui.Row().Role(ui.RoleButton).Label(p.Name).Style(
@@ -375,11 +369,10 @@ func viewScopeMenu(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 						st.ToggleScope(p.Cwd, hub)
 					})
 					pick.Children(func() {
-						theme.ProjectIcon(ProjectIconSpec(hub, p.Cwd), false, theme.InlineIconSize(dirSz))
+						kit.CheckedIcon(isChecked, func() {
+							theme.ProjectIcon(ProjectIconSpec(hub, p.Cwd), false, theme.InlineIconSize(dirSz))
+						})
 						kit.CutTip(ui.Text(p.Name).Style(style.FontSize(dirSz), style.MaxLines(1), style.Grow(1), style.MinWidth(0)))
-					})
-					ui.Show(isChecked, func() {
-						theme.StaticIcon("check", theme.InlineIconSize(dirSz), theme.AccentInk)
 					})
 					if p.Cwd != "" && act.OpenProjectSettings != nil {
 						ui.Show(func() bool { return hovered.Get() || isChecked() }, func() {
@@ -438,13 +431,6 @@ func viewScopeMenu(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 				})
 			}
 		})
-		if act.HasPickDirectory && act.PickAndCreate != nil {
-			kit.PopoverFooterAction("scope-add-project", "folder-plus", locales.HomePickProject(), func() {
-				st.ScopeMenuOpen.Set(false)
-				st.ScopeSearchQuery.Set("")
-				act.PickAndCreate()
-			})
-		}
 	})
 }
 

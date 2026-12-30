@@ -44,19 +44,39 @@ func PopoverRow() s.Attr {
 	)
 }
 
-func PopoverFooterAction(key, icon, label string, onClick func()) {
-	ui.Divider()
-	PopoverSection(func() {
-		ui.ButtonBase().Key(key).Label(label).Style(
-			PopoverRow(),
-			s.Height(theme.ControlLG),
-			s.Padding(0, theme.Space2),
-			s.Cursor(s.CursorPointer),
-			s.TextColor(s.Palette.TextMuted),
-			s.Hover(s.Background(theme.HoverBg), s.TextColor(s.Palette.Text)),
-		).OnClick(onClick).Children(func() {
-			theme.StaticIcon(icon, theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
-			ui.Text(label).Style(theme.Text(theme.TextMD))
+func PopoverActionRow(key, icon, label string, onClick func()) {
+	row := ui.ButtonBase().Key(key).Label(label).Style(
+		PopoverRow(),
+		s.Height(theme.ControlLG),
+		s.Padding(0, theme.Space2),
+		s.Cursor(s.CursorPointer),
+		s.Hover(s.Background(theme.HoverBg)),
+	).OnClick(onClick)
+	row.Children(func() {
+		theme.StaticIcon(icon, theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
+		ui.Text(label).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.Text), s.SingleLine(true), s.Grow(1), s.MinWidth(0))
+	})
+}
+
+const checkBadge = 12
+
+func CheckedIcon(checked func() bool, icon func()) {
+	ui.Box().Style(s.Position(s.Relative), s.NoShrink(true)).Children(func() {
+		icon()
+		ui.Show(checked, func() {
+			ui.Row().Style(
+				s.Position(s.Absolute),
+				s.Right(-5),
+				s.Bottom(-4),
+				s.Width(checkBadge),
+				s.Height(checkBadge),
+				s.Radius(theme.RadiusFull),
+				s.Background(s.Palette.Accent),
+				s.Justify(s.Center),
+				s.Align(s.Center),
+			).Children(func() {
+				theme.StaticIcon("check", theme.IconSM, s.Palette.AccentText)
+			})
 		})
 	})
 }

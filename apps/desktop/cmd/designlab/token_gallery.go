@@ -55,7 +55,6 @@ var colorTokens = []tokenGroup[s.Color]{
 		{"RaisedBg", theme.RaisedBg},
 		{"RaisedTrack", theme.RaisedTrack},
 		{"SidebarSolidHoverBg", theme.SidebarSolidHoverBg},
-		{"SidebarSolidSelectedBg", theme.SidebarSolidSelectedBg},
 		{"GlassHoverBg", theme.GlassHoverBg},
 		{"GlassSelectedBg", theme.GlassSelectedBg},
 	}},

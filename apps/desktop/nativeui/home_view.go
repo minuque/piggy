@@ -235,8 +235,14 @@ func (w *Workbench) viewHomeProjectPopover(trigger ui.Element, activeCwd string)
 		ui.Column().Style(style.Width(style.Fill)).Children(func() {
 			kit.PopoverSearch(w.homeProjectQuery, locales.SidebarSearchProjects(), locales.HomeSwitchProject(), "home-project-search")
 
-			kit.PopoverList(240, func() {
+			kit.PopoverList(300, func() {
 				w.sidebar.IconsRev.Get()
+				if w.pickDirectory != nil {
+					kit.PopoverActionRow("home-proj-add", "folder-plus", locales.SidebarAddProject(), func() {
+						w.homeProjectPopOpen.Set(false)
+						w.pickAndAddWorkspace()
+					})
+				}
 				query := strings.ToLower(strings.TrimSpace(w.homeProjectQuery.Get()))
 				projects := session.WithNoProjectItem(session.KnownProjects(w.hub, w.sidebar.Workspaces), w.hub.Prefs)
 				activeKey := session.CanonicalProjectKey(activeCwd)
@@ -254,17 +260,13 @@ func (w *Workbench) viewHomeProjectPopover(trigger ui.Element, activeCwd string)
 						style.Padding(0, theme.Space2),
 						style.Cursor(style.CursorPointer),
 						style.Hover(style.Background(theme.HoverBg)),
-						style.Dynamic(func() style.Attr {
-							if selected {
-								return style.Background(theme.SelectedBg)
-							}
-							return style.Background(style.Transparent)
-						}),
 					).OnClick(func() {
 						w.switchHomeProject(proj.Cwd)
 					})
 					row.Children(func() {
-						theme.ProjectIcon(sidebar.ProjectIconSpec(w.hub, proj.Cwd), false, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
+						kit.CheckedIcon(func() bool { return selected }, func() {
+							theme.ProjectIcon(sidebar.ProjectIconSpec(w.hub, proj.Cwd), false, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
+						})
 						kit.CutTip(ui.Text(proj.Name).Style(
 							theme.Text(theme.TextMD),
 							style.TextColor(style.Palette.Text),
@@ -272,9 +274,6 @@ func (w *Workbench) viewHomeProjectPopover(trigger ui.Element, activeCwd string)
 							style.Grow(1),
 							style.MinWidth(0),
 						))
-						if selected {
-							theme.StaticIcon("check", theme.IconMD, theme.AccentInk).Style(theme.TextIcon(theme.TextMD))
-						}
 					})
 				}
 				if shown == 0 {
@@ -285,13 +284,6 @@ func (w *Workbench) viewHomeProjectPopover(trigger ui.Element, activeCwd string)
 					})
 				}
 			})
-
-			if w.pickDirectory != nil {
-				kit.PopoverFooterAction("home-proj-add", "folder-plus", locales.HomePickProject(), func() {
-					w.homeProjectPopOpen.Set(false)
-					w.pickAndAddWorkspace()
-				})
-			}
 		})
 	}, ui.Placement{Side: ui.SideBottom, Align: style.Center, Offset: 8})
 }
