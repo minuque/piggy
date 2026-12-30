@@ -7,6 +7,11 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
+const (
+	ControlWidth      = 240
+	ControlWidthSmall = 140
+)
+
 func IconBox(icon string) {
 	iconBox(icon, theme.ControlLG, theme.IconLG)
 }

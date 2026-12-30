@@ -15,11 +15,19 @@ const (
 	PaneFull
 )
 
+type SettingEntry struct {
+	RowKey   string
+	Title    func() string
+	Group    func() string
+	Keywords []string
+}
+
 type TabModule struct {
 	Key           string
 	Icon          string
 	Label         func() string
 	Keywords      []string
+	Entries       func() []SettingEntry
 	Scoped        bool
 	ScopeAllLabel func() string
 	Layout        PaneLayout
