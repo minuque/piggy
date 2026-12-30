@@ -38,50 +38,56 @@ func viewProviderDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act A
 	})
 }
 
+func logoBox(logo func()) {
+	ui.Box().Style(
+		s.Width(theme.ControlXL),
+		s.Height(theme.ControlXL),
+		s.Radius(theme.RadiusMD),
+		s.Background(theme.SurfaceCard),
+		s.BorderWidth(1),
+		s.BorderColor(s.Palette.Border),
+		s.Justify(s.Center),
+		s.Align(s.Center),
+		s.NoShrink(true),
+	).Children(logo)
+}
+
+func textButton(key, icon, label string, onClick func()) {
+	btn := ui.ButtonBase().Key(key).Label(label).Style(
+		s.Height(theme.ControlMD), s.Padding(0, theme.Space2), s.Radius(theme.RadiusSM), s.Gap(theme.Space1), s.Align(s.Center),
+		s.Cursor(s.CursorPointer), s.NoShrink(true), s.Hover(s.Background(theme.HoverBg)),
+	).OnClick(onClick)
+	btn.Children(func() {
+		if icon != "" {
+			theme.StaticIcon(icon, theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextSM))
+		}
+		ui.Text(label).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
+	})
+}
+
 func viewProviderHeader(ts *theme.ThemeState, st *State, prov gateway.ProviderItem) {
 	pui := st.UI
 	ui.Row().Key("phead:"+prov.ID).Style(s.Width(s.Fill), s.Gap(theme.Space3), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-		ui.Box().Style(
-			s.Width(theme.ControlXL),
-			s.Height(theme.ControlXL),
-			s.Radius(theme.RadiusMD),
-			s.Background(theme.SurfaceCard),
-			s.BorderWidth(1),
-			s.BorderColor(s.Palette.Border),
-			s.Justify(s.Center),
-			s.Align(s.Center),
-			s.NoShrink(true),
-		).Children(func() {
-			theme.VendorLogo(prov.ID, theme.IconXL)
-		})
+		logoBox(func() { theme.VendorLogo(prov.ID, theme.IconXL) })
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space1)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 				kit.CutTip(ui.Text(prov.Name).Style(theme.Text(theme.TextXL), s.FontWeight(theme.WeightSemibold), s.SingleLine(true), s.MinWidth(0)))
 				ui.Dynamic(func() {
 					pui.LoginRev.Get()
-					authorizing := pui.Login.Phase == "running" && pui.Login.ProviderID == prov.ID
-					badgeText := locales.ProviderStatusDisconnected()
-					badgeBg := s.Palette.SurfaceHover
-					badgeFg := s.Palette.TextMuted
-					dot := theme.TextDim
-					if authorizing {
-						badgeText, badgeBg, badgeFg, dot = locales.ProviderStatusAuthorizing(), theme.CyanSubtle, theme.Cyan, theme.Cyan
-					} else if prov.Status.Configured {
-						badgeText, badgeBg, badgeFg, dot = locales.ProviderStatusConnected(), theme.SuccessSubtle, s.Palette.Success, s.Palette.Success
-						if src := providerSourceLabel(prov.Status.Source); src != "" && src != locales.ProviderSourceApp() {
-							badgeText += " · " + src
-						}
+					switch {
+					case pui.Login.Phase == "running" && pui.Login.ProviderID == prov.ID:
+						kit.Tag(locales.ProviderStatusAuthorizing(), theme.Cyan, theme.CyanSubtle)
+					case prov.Status.Configured:
+						kit.Tag(locales.ProviderStatusConnected(), s.Palette.Success, theme.SuccessSubtle)
+					default:
+						kit.Tag(locales.ProviderStatusDisconnected(), s.Palette.TextMuted, s.Palette.SurfaceHover)
 					}
-					ui.Row().Style(s.Gap(theme.Space1), s.Align(s.Center), s.Padding(theme.SpaceHalf, theme.Space2), s.Radius(theme.RadiusFull), s.Background(badgeBg), s.NoShrink(true)).Children(func() {
-						ui.Box().Style(s.Width(6), s.Height(6), s.Radius(theme.RadiusFull), s.Background(dot))
-						ui.Text(badgeText).Style(theme.Text(theme.TextSM), s.FontWeight(theme.WeightMedium), s.TextColor(badgeFg))
-					})
 				})
 				if prov.Kind == "custom" {
 					kit.Tag(locales.ProviderGroupCustom(), s.Palette.TextMuted, s.Palette.SurfaceHover)
 				}
 			})
-			if prov.BaseURL != "" {
+			if prov.BaseURL != "" && prov.Kind == "custom" {
 				kit.MiddleText(prov.BaseURL, kit.PathTail(prov.BaseURL), func() s.Attr { return s.Of(s.Font(ts.MonoFont()), theme.TextNow(theme.TextSM)) }, s.TextColor(s.Palette.TextMuted))
 			}
 		})
@@ -104,7 +110,9 @@ func viewProviderActions(st *State, hub *session.Hub, prov gateway.ProviderItem)
 				s.Gap(theme.Space2),
 				s.Align(s.Center),
 				s.Cursor(s.CursorPointer),
-				s.Background(s.Palette.SurfaceHover),
+				s.NoShrink(true),
+				s.BorderWidth(1),
+				s.BorderColor(s.Palette.Border),
 				s.Hover(s.Background(theme.HoverBg)),
 			).OnClick(func() {
 				testProviderConnection(st, hub, prov.ID, "", "")
@@ -156,7 +164,9 @@ func viewProviderConnection(ts *theme.ThemeState, st *State, hub *session.Hub, a
 			canSwitch := prov.Kind != "custom" && prov.Capabilities.APIKey && prov.Capabilities.OAuth
 			hasHint := prov.Status.Hint != nil && *prov.Status.Hint != ""
 			showStoredKey := method == "apiKey" && hasHint && !editing
-			showKeyInput := prov.Kind != "custom" && method == "apiKey" && prov.Capabilities.APIKey && !showStoredKey
+			showEnvKey := prov.Kind != "custom" && method == "apiKey" && usesEnvironmentKey(prov) && !editing
+			showKeyInput := prov.Kind != "custom" && method == "apiKey" && prov.Capabilities.APIKey && !showStoredKey && !showEnvKey
+			showSignIn := prov.Kind != "custom" && method == "oauth" && !prov.Status.Configured
 			loginRunning := pui.Login.Phase == "running" && pui.Login.ProviderID == prov.ID
 
 			switchBtn := func() {
@@ -169,15 +179,7 @@ func viewProviderConnection(ts *theme.ThemeState, st *State, hub *session.Hub, a
 					iconName = "key-round"
 					lbl = locales.ProviderUseApiKey()
 				}
-				btn := ui.ButtonBase().Key("pswitch:"+prov.ID).Label(lbl).Style(
-					s.Padding(theme.Space1, theme.Space2),
-					s.Radius(theme.RadiusSM),
-					s.Gap(theme.Space1),
-					s.Align(s.Center),
-					s.Cursor(s.CursorPointer),
-					s.NoShrink(true),
-					s.Hover(s.Background(theme.HoverBg)),
-				).OnClick(func() {
+				textButton("pswitch:"+prov.ID, iconName, lbl, func() {
 					if method == "apiKey" {
 						pui.PreferredMethod[prov.ID] = "oauth"
 					} else {
@@ -187,10 +189,6 @@ func viewProviderConnection(ts *theme.ThemeState, st *State, hub *session.Hub, a
 					pui.EditingKey.Set(false)
 					resetProviderLogin(st, hub)
 					st.BumpData()
-				})
-				btn.Children(func() {
-					theme.StaticIcon(iconName, theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextSM))
-					ui.Text(lbl).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
 				})
 			}
 
@@ -203,15 +201,30 @@ func viewProviderConnection(ts *theme.ThemeState, st *State, hub *session.Hub, a
 				s.Overflow(s.Clip),
 			).Children(func() {
 				if prov.Kind == "custom" {
-					kvRow(locales.ProviderBaseUrl(), prov.BaseURL, ts.MonoFont(), func() { viewProviderActions(st, hub, prov) })
+					shared.Revealable(kvRow(locales.ProviderBaseUrl(), prov.BaseURL, ts.MonoFont(), func() { viewProviderActions(st, hub, prov) }), rowBaseURL)
 					if prov.API != "" {
 						ui.Divider()
 						kvRow(locales.ProviderApiType(), prov.API, ts.MonoFont(), nil)
 					}
 					return
 				}
-				ui.Row().Style(s.Width(s.Fill), s.MinHeight(50), s.Padding(theme.Space2, theme.Space3, theme.Space2, theme.Space4), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
+				keyRow := ui.Row().Style(s.Width(s.Fill), s.MinHeight(50), s.Padding(theme.Space2, theme.Space3, theme.Space2, theme.Space4), s.Gap(theme.Space2), s.Align(s.Center), s.Wrap(true)).Children(func() {
 					switch {
+					case showEnvKey:
+						ui.Text(locales.ProviderApiKey()).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted), s.MinWidth(76), s.NoShrink(true))
+						ui.Row().Style(s.Grow(1), s.MinWidth(240), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
+							ui.Text(locales.ProviderUsingEnv()).Style(theme.Text(theme.TextMD), s.NoShrink(true))
+							if prov.Status.Label != "" {
+								kit.CutTip(ui.Text(prov.Status.Label).Style(s.Font(ts.MonoFont), theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.MinWidth(0), s.SingleLine(true)))
+							}
+						})
+						if prov.Capabilities.APIKey {
+							textButton("pownkey:"+prov.ID, "", locales.ProviderUseOwnKey(), func() {
+								pui.APIKeyDraft.Set("")
+								pui.EditingKey.Set(true)
+							})
+						}
+						switchBtn()
 					case showStoredKey:
 						ui.Text(locales.ProviderApiKey()).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted), s.MinWidth(76), s.NoShrink(true))
 						kit.CutTip(ui.Text("••••••••••••"+*prov.Status.Hint).Style(s.Font(ts.MonoFont), theme.Text(theme.TextMD), s.TextColor(s.Palette.Text), s.MinWidth(0), s.SingleLine(true)))
@@ -232,7 +245,7 @@ func viewProviderConnection(ts *theme.ThemeState, st *State, hub *session.Hub, a
 						ui.Text(locales.ProviderApiKey()).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted), s.MinWidth(76), s.NoShrink(true))
 						kit.TextInput(pui.APIKeyDraft).
 							Password(true).
-							Placeholder("sk-…").
+							Placeholder(locales.ProviderPasteKey()).
 							OnSubmit(func() {
 								if k := strings.TrimSpace(pui.APIKeyDraft.Peek()); k != "" {
 									startProviderLogin(st, hub, act, prov.ID, "api_key", k)
@@ -241,6 +254,9 @@ func viewProviderConnection(ts *theme.ThemeState, st *State, hub *session.Hub, a
 							Key("pkeyinput:"+prov.ID).
 							Label(locales.ProviderApiKey()).
 							Style(s.Grow(1), s.MinWidth(0))
+						if page := providerKeyPages[prov.ID]; page != "" && act.OpenExternal != nil {
+							viewGetKeyLink(act, prov.ID, page)
+						}
 						switchBtn()
 					case method == "ambient" && prov.Capabilities.Ambient:
 						ui.Text(locales.ProviderSourceLabel()).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted), s.MinWidth(76), s.NoShrink(true))
@@ -258,43 +274,55 @@ func viewProviderConnection(ts *theme.ThemeState, st *State, hub *session.Hub, a
 					}
 					viewProviderActions(st, hub, prov)
 				})
-			})
-
-			if !editing && !showKeyInput && (method != "oauth" || prov.Status.Configured) {
-				return
-			}
-			ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-				ui.Spacer()
-				if editing {
-					kit.SecondaryButton(locales.CommonCancel()).Key("pcancelkey:" + prov.ID).OnClick(func() {
-						pui.EditingKey.Set(false)
-						pui.APIKeyDraft.Set("")
-					})
+				if showEnvKey || showStoredKey || showKeyInput {
+					shared.Revealable(keyRow, rowAPIKey)
 				}
-				if showKeyInput {
-					saveLbl := locales.ProviderSaveAndConnect()
-					if editing {
-						saveLbl = locales.ProviderSaveKey()
-					}
-					kit.PrimaryButton(saveLbl).Key("psavekey:" + prov.ID).Disabled(func() bool {
-						return loginRunning || strings.TrimSpace(pui.APIKeyDraft.Get()) == ""
-					}).OnClick(func() {
-						if k := strings.TrimSpace(pui.APIKeyDraft.Peek()); k != "" {
-							startProviderLogin(st, hub, act, prov.ID, "api_key", k)
+				saveKey := func() bool { return showKeyInput && strings.TrimSpace(pui.APIKeyDraft.Get()) != "" }
+				ui.Show(func() bool { return editing || showSignIn || saveKey() }, func() {
+					ui.Row().Style(s.Width(s.Fill), s.Padding(0, theme.Space3, theme.Space3, theme.Space4), s.Gap(theme.Space2), s.Justify(s.End)).Children(func() {
+						if editing {
+							kit.SecondaryButton(locales.CommonCancel()).Key("pcancelkey:" + prov.ID).OnClick(func() {
+								pui.EditingKey.Set(false)
+								pui.APIKeyDraft.Set("")
+							})
 						}
+						if showSignIn {
+							kit.PrimaryButton(locales.ProviderSignIn()).Key("psignin:" + prov.ID).Disabled(loginRunning).OnClick(func() {
+								startProviderLogin(st, hub, act, prov.ID, "oauth", "")
+							})
+							return
+						}
+						ui.Show(saveKey, func() {
+							saveLbl := locales.ProviderSaveAndConnect()
+							if prov.Status.Configured {
+								saveLbl = locales.ProviderSaveKey()
+							}
+							kit.PrimaryButton(saveLbl).Key("psavekey:" + prov.ID).Disabled(loginRunning).OnClick(func() {
+								if k := strings.TrimSpace(pui.APIKeyDraft.Peek()); k != "" {
+									startProviderLogin(st, hub, act, prov.ID, "api_key", k)
+								}
+							})
+						})
 					})
-				} else if method == "oauth" && !prov.Status.Configured {
-					kit.PrimaryButton(locales.ProviderSignIn()).Key("psignin:" + prov.ID).Disabled(loginRunning).OnClick(func() {
-						startProviderLogin(st, hub, act, prov.ID, "oauth", "")
-					})
-				}
+				})
 			})
 		})
 	})
 }
 
-func kvRow(label, value, monoFont string, trailing func()) {
-	ui.Row().Style(s.Width(s.Fill), s.MinHeight(46), s.Padding(theme.Space2, theme.Space3, theme.Space2, theme.Space4), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
+func viewGetKeyLink(act Actions, providerID, page string) {
+	btn := ui.ButtonBase().Key("pgetkey:"+providerID).Label(locales.ProviderGetKey()).Style(
+		s.Height(theme.ControlMD), s.Padding(0, theme.Space2), s.Radius(theme.RadiusSM), s.Gap(theme.Space1), s.Align(s.Center),
+		s.Cursor(s.CursorPointer), s.NoShrink(true), s.Hover(s.Background(theme.HoverBg)),
+	).OnClick(func() { act.OpenExternal(page) })
+	btn.Children(func() {
+		ui.Text(locales.ProviderGetKey()).Style(theme.Text(theme.TextSM), s.TextColor(theme.AccentInk))
+		theme.StaticIcon("external-link", theme.IconMD, theme.AccentInk).Style(theme.TextIcon(theme.TextSM))
+	})
+}
+
+func kvRow(label, value, monoFont string, trailing func()) ui.Element {
+	row := ui.Row().Style(s.Width(s.Fill), s.MinHeight(46), s.Padding(theme.Space2, theme.Space3, theme.Space2, theme.Space4), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 		ui.Text(label).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted), s.MinWidth(76), s.NoShrink(true))
 		val := value
 		if val == "" {
@@ -305,6 +333,7 @@ func kvRow(label, value, monoFont string, trailing func()) {
 			trailing()
 		}
 	})
+	return row
 }
 
 func viewProviderLoginPanel(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, login *ProviderLoginState) {

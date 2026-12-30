@@ -866,7 +866,7 @@
   "providersEmpty": "暂无供应商配置",
   "providerNotConfigured": "未配置",
   "providerConfigured": "已配置",
-  "providerTest": "测试连通性",
+  "providerTest": "测试连接",
   "providerDefault": "默认",
   "defaultModelTitle": "默认模型",
   "defaultModelDesc": "新会话使用的模型",
@@ -1191,12 +1191,95 @@
   "providerGroupCustom": "自定义",
   "providerAdd": "添加供应商",
   "providerNew": "新供应商",
+  "providerDiscardTitle": "放弃没保存的改动？",
+  "providerDiscardBody": "这个模型的参数改过还没保存。",
+  "providerDiscardKeep": "继续编辑",
+  "providerDiscard": "放弃改动",
+  "providerBack": "返回 {name}",
+  "@providerBack": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "providerLength": "长度",
+  "providerContext": "上下文",
+  "providerCompaction": "上下文压缩",
+  "providerLevelOff": "关闭",
+  "providerLevelMinimal": "极低",
+  "providerLevelLow": "低",
+  "providerLevelMedium": "中",
+  "providerLevelHigh": "高",
+  "providerLevelXHigh": "很高",
+  "providerLevelMax": "最高",
+  "providerContextMeta": "{value} 上下文",
+  "@providerContextMeta": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "providerModelsTotal": "{count} 个模型",
+  "@providerModelsTotal": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "providerUsingEnv": "正在使用环境变量",
+  "providerUseOwnKey": "改用自己的 Key",
+  "providerPasteKey": "粘贴 API Key",
+  "providerGetKey": "获取 Key",
+  "providerFetchModels": "获取模型列表",
+  "providerFetching": "正在获取…",
+  "providerFetchOk": "连接正常，找到 {count} 个",
+  "@providerFetchOk": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "providerFetchAuth": "Key 无效或没权限（HTTP {status}）",
+  "@providerFetchAuth": {
+    "placeholders": {
+      "status": {
+        "type": "int"
+      }
+    }
+  },
+  "providerFetchHttp": "接口返回 HTTP {status}",
+  "@providerFetchHttp": {
+    "placeholders": {
+      "status": {
+        "type": "int"
+      }
+    }
+  },
+  "providerFetchTimeout": "连接超时",
+  "providerFetchNetwork": "连不上这个地址",
+  "providerFetchInvalidUrl": "地址格式不对",
+  "providerFetchUnsupported": "这种 API 类型取不到列表，请手动添加",
+  "providerFetchBadResponse": "返回的内容不是模型列表",
+  "providerFetchGateway": "请求没发出去，请重试",
+  "providerSaveModels": "保存 {count} 个模型",
+  "@providerSaveModels": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "providerNoModelsToSave": "先获取模型列表或手动添加",
+  "providerAllModelsOff": "至少打开一个模型",
+  "providerModelIdMissing": "填上模型 ID 才能保存",
   "providerStatusConnected": "已连接",
   "providerStatusDisconnected": "未连接",
   "providerStatusAuthorizing": "等待授权",
-  "providerSourceApp": "应用内",
   "providerSourceEnv": "环境变量",
-  "providerSourceModelsJson": "models.json",
   "providerConnection": "连接",
   "providerAuthMethod": "接入方式",
   "providerSourceLabel": "凭据来源",
@@ -1223,7 +1306,7 @@
   "providerProceed": "继续",
   "providerPasteHint": "远程或 SSH 环境无法回调时使用。",
   "providerLoginInterrupted": "登录事件流意外中断",
-  "providerModelList": "模型列表",
+  "providerModelList": "模型",
   "providerModelCount": "{count} 个",
   "providerRefreshModels": "刷新模型",
   "providerSearchModels": "搜索模型…",
@@ -1236,9 +1319,8 @@
   "providerMaxTokensPlaceholder": "留空使用模型默认",
   "providerContextWindow": "上下文",
   "providerContextWindowPlaceholder": "留空使用模型默认",
-  "providerAdvancedParams": "高级参数",
-  "providerCompactionReserve": "压缩预留 token",
-  "providerCompactionKeepRecent": "压缩保留近期 token",
+  "providerCompactionReserve": "预留",
+  "providerCompactionKeepRecent": "保留近期",
   "providerCompactionDefault": "默认 {value}",
   "providerSamplingParams": "采样参数",
   "providerAddParam": "添加参数",
@@ -1246,7 +1328,19 @@
   "providerParamValue": "参数值",
   "providerRemoveParam": "移除",
   "providerInvalidNumbers": "请检查数字项（需为有效整数）",
-  "providerBasicInfo": "基本信息",
+  "providerThinkingUnset": "没设过",
+  "providerInvalidSampling": "采样参数要同时填名称和单个值，名称不能重复",
+  "providerParamsSaveFailed": "保存 {name} 的参数失败：{error}",
+  "@providerParamsSaveFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "providerIdLabel": "供应商 ID",
   "providerDisplayName": "显示名称",
   "providerDisplayNameOptional": "留空则显示供应商 ID",
@@ -1261,7 +1355,7 @@
   "providerAddHeader": "添加请求头",
   "providerHeaderKey": "名称",
   "providerHeaderValue": "值",
-  "providerAddModel": "添加模型",
+  "providerAddModel": "手动添加",
   "providerNewModel": "新模型",
   "providerModelId": "模型 ID",
   "providerModelDisplayNameOptional": "留空则显示模型 ID",
@@ -1281,12 +1375,9 @@
   "providerFilterAll": "全部 ({count})",
   "providerFilterEnabled": "已启用 ({count})",
   "providerFilterFavorites": "已收藏 ({count})",
-  "providerCapReasoning": "推理",
-  "providerCapImage": "图像",
   "providerParamsCustomized": "已调参",
   "providerParamsReset": "恢复默认",
-  "providerPreviewModels": "包含模型预览",
-  "providerPreviewModelsHint": "配置上方凭证后即可启停、收藏或微调模型参数",
+  "providerPreviewModels": "连接后可用",
   "providerSearchDefaultModel": "搜索已启用模型或供应商…",
   "mcpSearch": "搜索 MCP 服务…",
   "mcpNoMatch": "没有匹配「{query}」的 MCP 服务",
@@ -1358,7 +1449,6 @@
   "mcpLogoutDesc": "清除本地保存的 OAuth 凭据，下次连接需重新授权",
   "mcpDeleteDesc": "同时删除它的工具设置",
   "mcpRemoveOverrideDesc": "删除本项目的覆写，恢复继承全局配置",
-  "providerThinkingCurrent": "当前",
   "providerSamplingEmpty": "未配置自定义采样参数，将使用模型默认值",
   "providerTokensUnit": "tokens",
   "mcpDeleteTitle": "删除 {name}？",

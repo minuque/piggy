@@ -13966,6 +13966,438 @@ func (msgs Messages) ProviderNew() string {
 	return Catalog.Format(msgs.locale, "providerNew", nil)
 }
 
+// ProviderDiscardTitle says "Discard unsaved changes?"
+// in the language the app shows.
+func ProviderDiscardTitle() string {
+	return Catalog.Say("providerDiscardTitle", nil)
+}
+
+// ProviderDiscardTitle says "Discard unsaved changes?"
+// in the language of msgs.
+func (msgs Messages) ProviderDiscardTitle() string {
+	return Catalog.Format(msgs.locale, "providerDiscardTitle", nil)
+}
+
+// ProviderDiscardBody says "You changed this model’s parameters without saving."
+// in the language the app shows.
+func ProviderDiscardBody() string {
+	return Catalog.Say("providerDiscardBody", nil)
+}
+
+// ProviderDiscardBody says "You changed this model’s parameters without saving."
+// in the language of msgs.
+func (msgs Messages) ProviderDiscardBody() string {
+	return Catalog.Format(msgs.locale, "providerDiscardBody", nil)
+}
+
+// ProviderDiscardKeep says "Keep editing"
+// in the language the app shows.
+func ProviderDiscardKeep() string {
+	return Catalog.Say("providerDiscardKeep", nil)
+}
+
+// ProviderDiscardKeep says "Keep editing"
+// in the language of msgs.
+func (msgs Messages) ProviderDiscardKeep() string {
+	return Catalog.Format(msgs.locale, "providerDiscardKeep", nil)
+}
+
+// ProviderDiscard says "Discard"
+// in the language the app shows.
+func ProviderDiscard() string {
+	return Catalog.Say("providerDiscard", nil)
+}
+
+// ProviderDiscard says "Discard"
+// in the language of msgs.
+func (msgs Messages) ProviderDiscard() string {
+	return Catalog.Format(msgs.locale, "providerDiscard", nil)
+}
+
+// ProviderBack says "Back to {name}"
+// in the language the app shows.
+func ProviderBack(name string) string {
+	return Catalog.Say("providerBack", map[string]any{"name": name})
+}
+
+// ProviderBack says "Back to {name}"
+// in the language of msgs.
+func (msgs Messages) ProviderBack(name string) string {
+	return Catalog.Format(msgs.locale, "providerBack", map[string]any{"name": name})
+}
+
+// ProviderLength says "Length"
+// in the language the app shows.
+func ProviderLength() string {
+	return Catalog.Say("providerLength", nil)
+}
+
+// ProviderLength says "Length"
+// in the language of msgs.
+func (msgs Messages) ProviderLength() string {
+	return Catalog.Format(msgs.locale, "providerLength", nil)
+}
+
+// ProviderContext says "Context"
+// in the language the app shows.
+func ProviderContext() string {
+	return Catalog.Say("providerContext", nil)
+}
+
+// ProviderContext says "Context"
+// in the language of msgs.
+func (msgs Messages) ProviderContext() string {
+	return Catalog.Format(msgs.locale, "providerContext", nil)
+}
+
+// ProviderCompaction says "Context compaction"
+// in the language the app shows.
+func ProviderCompaction() string {
+	return Catalog.Say("providerCompaction", nil)
+}
+
+// ProviderCompaction says "Context compaction"
+// in the language of msgs.
+func (msgs Messages) ProviderCompaction() string {
+	return Catalog.Format(msgs.locale, "providerCompaction", nil)
+}
+
+// ProviderLevelOff says "Off"
+// in the language the app shows.
+func ProviderLevelOff() string {
+	return Catalog.Say("providerLevelOff", nil)
+}
+
+// ProviderLevelOff says "Off"
+// in the language of msgs.
+func (msgs Messages) ProviderLevelOff() string {
+	return Catalog.Format(msgs.locale, "providerLevelOff", nil)
+}
+
+// ProviderLevelMinimal says "Minimal"
+// in the language the app shows.
+func ProviderLevelMinimal() string {
+	return Catalog.Say("providerLevelMinimal", nil)
+}
+
+// ProviderLevelMinimal says "Minimal"
+// in the language of msgs.
+func (msgs Messages) ProviderLevelMinimal() string {
+	return Catalog.Format(msgs.locale, "providerLevelMinimal", nil)
+}
+
+// ProviderLevelLow says "Low"
+// in the language the app shows.
+func ProviderLevelLow() string {
+	return Catalog.Say("providerLevelLow", nil)
+}
+
+// ProviderLevelLow says "Low"
+// in the language of msgs.
+func (msgs Messages) ProviderLevelLow() string {
+	return Catalog.Format(msgs.locale, "providerLevelLow", nil)
+}
+
+// ProviderLevelMedium says "Medium"
+// in the language the app shows.
+func ProviderLevelMedium() string {
+	return Catalog.Say("providerLevelMedium", nil)
+}
+
+// ProviderLevelMedium says "Medium"
+// in the language of msgs.
+func (msgs Messages) ProviderLevelMedium() string {
+	return Catalog.Format(msgs.locale, "providerLevelMedium", nil)
+}
+
+// ProviderLevelHigh says "High"
+// in the language the app shows.
+func ProviderLevelHigh() string {
+	return Catalog.Say("providerLevelHigh", nil)
+}
+
+// ProviderLevelHigh says "High"
+// in the language of msgs.
+func (msgs Messages) ProviderLevelHigh() string {
+	return Catalog.Format(msgs.locale, "providerLevelHigh", nil)
+}
+
+// ProviderLevelXHigh says "X-High"
+// in the language the app shows.
+func ProviderLevelXHigh() string {
+	return Catalog.Say("providerLevelXHigh", nil)
+}
+
+// ProviderLevelXHigh says "X-High"
+// in the language of msgs.
+func (msgs Messages) ProviderLevelXHigh() string {
+	return Catalog.Format(msgs.locale, "providerLevelXHigh", nil)
+}
+
+// ProviderLevelMax says "Max"
+// in the language the app shows.
+func ProviderLevelMax() string {
+	return Catalog.Say("providerLevelMax", nil)
+}
+
+// ProviderLevelMax says "Max"
+// in the language of msgs.
+func (msgs Messages) ProviderLevelMax() string {
+	return Catalog.Format(msgs.locale, "providerLevelMax", nil)
+}
+
+// ProviderContextMeta says "{value} context"
+// in the language the app shows.
+func ProviderContextMeta(value string) string {
+	return Catalog.Say("providerContextMeta", map[string]any{"value": value})
+}
+
+// ProviderContextMeta says "{value} context"
+// in the language of msgs.
+func (msgs Messages) ProviderContextMeta(value string) string {
+	return Catalog.Format(msgs.locale, "providerContextMeta", map[string]any{"value": value})
+}
+
+// ProviderModelsTotal says "{count} models"
+// in the language the app shows.
+func ProviderModelsTotal(count int) string {
+	return Catalog.Say("providerModelsTotal", map[string]any{"count": count})
+}
+
+// ProviderModelsTotal says "{count} models"
+// in the language of msgs.
+func (msgs Messages) ProviderModelsTotal(count int) string {
+	return Catalog.Format(msgs.locale, "providerModelsTotal", map[string]any{"count": count})
+}
+
+// ProviderUsingEnv says "Using environment variable"
+// in the language the app shows.
+func ProviderUsingEnv() string {
+	return Catalog.Say("providerUsingEnv", nil)
+}
+
+// ProviderUsingEnv says "Using environment variable"
+// in the language of msgs.
+func (msgs Messages) ProviderUsingEnv() string {
+	return Catalog.Format(msgs.locale, "providerUsingEnv", nil)
+}
+
+// ProviderUseOwnKey says "Use my own key"
+// in the language the app shows.
+func ProviderUseOwnKey() string {
+	return Catalog.Say("providerUseOwnKey", nil)
+}
+
+// ProviderUseOwnKey says "Use my own key"
+// in the language of msgs.
+func (msgs Messages) ProviderUseOwnKey() string {
+	return Catalog.Format(msgs.locale, "providerUseOwnKey", nil)
+}
+
+// ProviderPasteKey says "Paste API key"
+// in the language the app shows.
+func ProviderPasteKey() string {
+	return Catalog.Say("providerPasteKey", nil)
+}
+
+// ProviderPasteKey says "Paste API key"
+// in the language of msgs.
+func (msgs Messages) ProviderPasteKey() string {
+	return Catalog.Format(msgs.locale, "providerPasteKey", nil)
+}
+
+// ProviderGetKey says "Get a key"
+// in the language the app shows.
+func ProviderGetKey() string {
+	return Catalog.Say("providerGetKey", nil)
+}
+
+// ProviderGetKey says "Get a key"
+// in the language of msgs.
+func (msgs Messages) ProviderGetKey() string {
+	return Catalog.Format(msgs.locale, "providerGetKey", nil)
+}
+
+// ProviderFetchModels says "Fetch models"
+// in the language the app shows.
+func ProviderFetchModels() string {
+	return Catalog.Say("providerFetchModels", nil)
+}
+
+// ProviderFetchModels says "Fetch models"
+// in the language of msgs.
+func (msgs Messages) ProviderFetchModels() string {
+	return Catalog.Format(msgs.locale, "providerFetchModels", nil)
+}
+
+// ProviderFetching says "Fetching…"
+// in the language the app shows.
+func ProviderFetching() string {
+	return Catalog.Say("providerFetching", nil)
+}
+
+// ProviderFetching says "Fetching…"
+// in the language of msgs.
+func (msgs Messages) ProviderFetching() string {
+	return Catalog.Format(msgs.locale, "providerFetching", nil)
+}
+
+// ProviderFetchOk says "Connected, found {count}"
+// in the language the app shows.
+func ProviderFetchOk(count int) string {
+	return Catalog.Say("providerFetchOk", map[string]any{"count": count})
+}
+
+// ProviderFetchOk says "Connected, found {count}"
+// in the language of msgs.
+func (msgs Messages) ProviderFetchOk(count int) string {
+	return Catalog.Format(msgs.locale, "providerFetchOk", map[string]any{"count": count})
+}
+
+// ProviderFetchAuth says "Key rejected (HTTP {status})"
+// in the language the app shows.
+func ProviderFetchAuth(status int) string {
+	return Catalog.Say("providerFetchAuth", map[string]any{"status": status})
+}
+
+// ProviderFetchAuth says "Key rejected (HTTP {status})"
+// in the language of msgs.
+func (msgs Messages) ProviderFetchAuth(status int) string {
+	return Catalog.Format(msgs.locale, "providerFetchAuth", map[string]any{"status": status})
+}
+
+// ProviderFetchHttp says "Server returned HTTP {status}"
+// in the language the app shows.
+func ProviderFetchHttp(status int) string {
+	return Catalog.Say("providerFetchHttp", map[string]any{"status": status})
+}
+
+// ProviderFetchHttp says "Server returned HTTP {status}"
+// in the language of msgs.
+func (msgs Messages) ProviderFetchHttp(status int) string {
+	return Catalog.Format(msgs.locale, "providerFetchHttp", map[string]any{"status": status})
+}
+
+// ProviderFetchTimeout says "Connection timed out"
+// in the language the app shows.
+func ProviderFetchTimeout() string {
+	return Catalog.Say("providerFetchTimeout", nil)
+}
+
+// ProviderFetchTimeout says "Connection timed out"
+// in the language of msgs.
+func (msgs Messages) ProviderFetchTimeout() string {
+	return Catalog.Format(msgs.locale, "providerFetchTimeout", nil)
+}
+
+// ProviderFetchNetwork says "Can’t reach this address"
+// in the language the app shows.
+func ProviderFetchNetwork() string {
+	return Catalog.Say("providerFetchNetwork", nil)
+}
+
+// ProviderFetchNetwork says "Can’t reach this address"
+// in the language of msgs.
+func (msgs Messages) ProviderFetchNetwork() string {
+	return Catalog.Format(msgs.locale, "providerFetchNetwork", nil)
+}
+
+// ProviderFetchInvalidUrl says "Invalid address"
+// in the language the app shows.
+func ProviderFetchInvalidUrl() string {
+	return Catalog.Say("providerFetchInvalidUrl", nil)
+}
+
+// ProviderFetchInvalidUrl says "Invalid address"
+// in the language of msgs.
+func (msgs Messages) ProviderFetchInvalidUrl() string {
+	return Catalog.Format(msgs.locale, "providerFetchInvalidUrl", nil)
+}
+
+// ProviderFetchUnsupported says "This API type has no model list; add models manually"
+// in the language the app shows.
+func ProviderFetchUnsupported() string {
+	return Catalog.Say("providerFetchUnsupported", nil)
+}
+
+// ProviderFetchUnsupported says "This API type has no model list; add models manually"
+// in the language of msgs.
+func (msgs Messages) ProviderFetchUnsupported() string {
+	return Catalog.Format(msgs.locale, "providerFetchUnsupported", nil)
+}
+
+// ProviderFetchBadResponse says "The response isn’t a model list"
+// in the language the app shows.
+func ProviderFetchBadResponse() string {
+	return Catalog.Say("providerFetchBadResponse", nil)
+}
+
+// ProviderFetchBadResponse says "The response isn’t a model list"
+// in the language of msgs.
+func (msgs Messages) ProviderFetchBadResponse() string {
+	return Catalog.Format(msgs.locale, "providerFetchBadResponse", nil)
+}
+
+// ProviderFetchGateway says "Request failed, try again"
+// in the language the app shows.
+func ProviderFetchGateway() string {
+	return Catalog.Say("providerFetchGateway", nil)
+}
+
+// ProviderFetchGateway says "Request failed, try again"
+// in the language of msgs.
+func (msgs Messages) ProviderFetchGateway() string {
+	return Catalog.Format(msgs.locale, "providerFetchGateway", nil)
+}
+
+// ProviderSaveModels says "Save {count} models"
+// in the language the app shows.
+func ProviderSaveModels(count int) string {
+	return Catalog.Say("providerSaveModels", map[string]any{"count": count})
+}
+
+// ProviderSaveModels says "Save {count} models"
+// in the language of msgs.
+func (msgs Messages) ProviderSaveModels(count int) string {
+	return Catalog.Format(msgs.locale, "providerSaveModels", map[string]any{"count": count})
+}
+
+// ProviderNoModelsToSave says "Fetch or add a model first"
+// in the language the app shows.
+func ProviderNoModelsToSave() string {
+	return Catalog.Say("providerNoModelsToSave", nil)
+}
+
+// ProviderNoModelsToSave says "Fetch or add a model first"
+// in the language of msgs.
+func (msgs Messages) ProviderNoModelsToSave() string {
+	return Catalog.Format(msgs.locale, "providerNoModelsToSave", nil)
+}
+
+// ProviderAllModelsOff says "Turn on at least one model"
+// in the language the app shows.
+func ProviderAllModelsOff() string {
+	return Catalog.Say("providerAllModelsOff", nil)
+}
+
+// ProviderAllModelsOff says "Turn on at least one model"
+// in the language of msgs.
+func (msgs Messages) ProviderAllModelsOff() string {
+	return Catalog.Format(msgs.locale, "providerAllModelsOff", nil)
+}
+
+// ProviderModelIdMissing says "Enter a model ID to save"
+// in the language the app shows.
+func ProviderModelIdMissing() string {
+	return Catalog.Say("providerModelIdMissing", nil)
+}
+
+// ProviderModelIdMissing says "Enter a model ID to save"
+// in the language of msgs.
+func (msgs Messages) ProviderModelIdMissing() string {
+	return Catalog.Format(msgs.locale, "providerModelIdMissing", nil)
+}
+
 // ProviderStatusConnected says "Connected"
 // in the language the app shows.
 func ProviderStatusConnected() string {
@@ -14002,18 +14434,6 @@ func (msgs Messages) ProviderStatusAuthorizing() string {
 	return Catalog.Format(msgs.locale, "providerStatusAuthorizing", nil)
 }
 
-// ProviderSourceApp says "Stored in app"
-// in the language the app shows.
-func ProviderSourceApp() string {
-	return Catalog.Say("providerSourceApp", nil)
-}
-
-// ProviderSourceApp says "Stored in app"
-// in the language of msgs.
-func (msgs Messages) ProviderSourceApp() string {
-	return Catalog.Format(msgs.locale, "providerSourceApp", nil)
-}
-
 // ProviderSourceEnv says "Environment"
 // in the language the app shows.
 func ProviderSourceEnv() string {
@@ -14024,18 +14444,6 @@ func ProviderSourceEnv() string {
 // in the language of msgs.
 func (msgs Messages) ProviderSourceEnv() string {
 	return Catalog.Format(msgs.locale, "providerSourceEnv", nil)
-}
-
-// ProviderSourceModelsJson says "models.json"
-// in the language the app shows.
-func ProviderSourceModelsJson() string {
-	return Catalog.Say("providerSourceModelsJson", nil)
-}
-
-// ProviderSourceModelsJson says "models.json"
-// in the language of msgs.
-func (msgs Messages) ProviderSourceModelsJson() string {
-	return Catalog.Format(msgs.locale, "providerSourceModelsJson", nil)
 }
 
 // ProviderConnection says "Connection"
@@ -14506,37 +14914,25 @@ func (msgs Messages) ProviderContextWindowPlaceholder() string {
 	return Catalog.Format(msgs.locale, "providerContextWindowPlaceholder", nil)
 }
 
-// ProviderAdvancedParams says "Advanced parameters"
-// in the language the app shows.
-func ProviderAdvancedParams() string {
-	return Catalog.Say("providerAdvancedParams", nil)
-}
-
-// ProviderAdvancedParams says "Advanced parameters"
-// in the language of msgs.
-func (msgs Messages) ProviderAdvancedParams() string {
-	return Catalog.Format(msgs.locale, "providerAdvancedParams", nil)
-}
-
-// ProviderCompactionReserve says "Compaction reserve tokens"
+// ProviderCompactionReserve says "Reserve"
 // in the language the app shows.
 func ProviderCompactionReserve() string {
 	return Catalog.Say("providerCompactionReserve", nil)
 }
 
-// ProviderCompactionReserve says "Compaction reserve tokens"
+// ProviderCompactionReserve says "Reserve"
 // in the language of msgs.
 func (msgs Messages) ProviderCompactionReserve() string {
 	return Catalog.Format(msgs.locale, "providerCompactionReserve", nil)
 }
 
-// ProviderCompactionKeepRecent says "Compaction keep recent tokens"
+// ProviderCompactionKeepRecent says "Keep recent"
 // in the language the app shows.
 func ProviderCompactionKeepRecent() string {
 	return Catalog.Say("providerCompactionKeepRecent", nil)
 }
 
-// ProviderCompactionKeepRecent says "Compaction keep recent tokens"
+// ProviderCompactionKeepRecent says "Keep recent"
 // in the language of msgs.
 func (msgs Messages) ProviderCompactionKeepRecent() string {
 	return Catalog.Format(msgs.locale, "providerCompactionKeepRecent", nil)
@@ -14626,16 +15022,40 @@ func (msgs Messages) ProviderInvalidNumbers() string {
 	return Catalog.Format(msgs.locale, "providerInvalidNumbers", nil)
 }
 
-// ProviderBasicInfo says "Basic info"
+// ProviderThinkingUnset says "not set"
 // in the language the app shows.
-func ProviderBasicInfo() string {
-	return Catalog.Say("providerBasicInfo", nil)
+func ProviderThinkingUnset() string {
+	return Catalog.Say("providerThinkingUnset", nil)
 }
 
-// ProviderBasicInfo says "Basic info"
+// ProviderThinkingUnset says "not set"
 // in the language of msgs.
-func (msgs Messages) ProviderBasicInfo() string {
-	return Catalog.Format(msgs.locale, "providerBasicInfo", nil)
+func (msgs Messages) ProviderThinkingUnset() string {
+	return Catalog.Format(msgs.locale, "providerThinkingUnset", nil)
+}
+
+// ProviderInvalidSampling says "Sampling parameters need a unique name and a single value"
+// in the language the app shows.
+func ProviderInvalidSampling() string {
+	return Catalog.Say("providerInvalidSampling", nil)
+}
+
+// ProviderInvalidSampling says "Sampling parameters need a unique name and a single value"
+// in the language of msgs.
+func (msgs Messages) ProviderInvalidSampling() string {
+	return Catalog.Format(msgs.locale, "providerInvalidSampling", nil)
+}
+
+// ProviderParamsSaveFailed says "Couldn’t save {name}: {error}"
+// in the language the app shows.
+func ProviderParamsSaveFailed(name string, error string) string {
+	return Catalog.Say("providerParamsSaveFailed", map[string]any{"name": name, "error": error})
+}
+
+// ProviderParamsSaveFailed says "Couldn’t save {name}: {error}"
+// in the language of msgs.
+func (msgs Messages) ProviderParamsSaveFailed(name string, error string) string {
+	return Catalog.Format(msgs.locale, "providerParamsSaveFailed", map[string]any{"name": name, "error": error})
 }
 
 // ProviderIdLabel says "Provider ID"
@@ -14710,13 +15130,13 @@ func (msgs Messages) ProviderKeySet() string {
 	return Catalog.Format(msgs.locale, "providerKeySet", nil)
 }
 
-// ProviderAdvanced says "Advanced"
+// ProviderAdvanced says "Advanced settings"
 // in the language the app shows.
 func ProviderAdvanced() string {
 	return Catalog.Say("providerAdvanced", nil)
 }
 
-// ProviderAdvanced says "Advanced"
+// ProviderAdvanced says "Advanced settings"
 // in the language of msgs.
 func (msgs Messages) ProviderAdvanced() string {
 	return Catalog.Format(msgs.locale, "providerAdvanced", nil)
@@ -14806,13 +15226,13 @@ func (msgs Messages) ProviderHeaderValue() string {
 	return Catalog.Format(msgs.locale, "providerHeaderValue", nil)
 }
 
-// ProviderAddModel says "Add model"
+// ProviderAddModel says "Add manually"
 // in the language the app shows.
 func ProviderAddModel() string {
 	return Catalog.Say("providerAddModel", nil)
 }
 
-// ProviderAddModel says "Add model"
+// ProviderAddModel says "Add manually"
 // in the language of msgs.
 func (msgs Messages) ProviderAddModel() string {
 	return Catalog.Format(msgs.locale, "providerAddModel", nil)
@@ -15046,30 +15466,6 @@ func (msgs Messages) ProviderFilterFavorites(count int) string {
 	return Catalog.Format(msgs.locale, "providerFilterFavorites", map[string]any{"count": count})
 }
 
-// ProviderCapReasoning says "Reasoning"
-// in the language the app shows.
-func ProviderCapReasoning() string {
-	return Catalog.Say("providerCapReasoning", nil)
-}
-
-// ProviderCapReasoning says "Reasoning"
-// in the language of msgs.
-func (msgs Messages) ProviderCapReasoning() string {
-	return Catalog.Format(msgs.locale, "providerCapReasoning", nil)
-}
-
-// ProviderCapImage says "Image"
-// in the language the app shows.
-func ProviderCapImage() string {
-	return Catalog.Say("providerCapImage", nil)
-}
-
-// ProviderCapImage says "Image"
-// in the language of msgs.
-func (msgs Messages) ProviderCapImage() string {
-	return Catalog.Format(msgs.locale, "providerCapImage", nil)
-}
-
 // ProviderParamsCustomized says "Customized"
 // in the language the app shows.
 func ProviderParamsCustomized() string {
@@ -15094,28 +15490,16 @@ func (msgs Messages) ProviderParamsReset() string {
 	return Catalog.Format(msgs.locale, "providerParamsReset", nil)
 }
 
-// ProviderPreviewModels says "Included models preview"
+// ProviderPreviewModels says "Available once connected"
 // in the language the app shows.
 func ProviderPreviewModels() string {
 	return Catalog.Say("providerPreviewModels", nil)
 }
 
-// ProviderPreviewModels says "Included models preview"
+// ProviderPreviewModels says "Available once connected"
 // in the language of msgs.
 func (msgs Messages) ProviderPreviewModels() string {
 	return Catalog.Format(msgs.locale, "providerPreviewModels", nil)
-}
-
-// ProviderPreviewModelsHint says "Connect credentials above to enable, favorite, or tune these models"
-// in the language the app shows.
-func ProviderPreviewModelsHint() string {
-	return Catalog.Say("providerPreviewModelsHint", nil)
-}
-
-// ProviderPreviewModelsHint says "Connect credentials above to enable, favorite, or tune these models"
-// in the language of msgs.
-func (msgs Messages) ProviderPreviewModelsHint() string {
-	return Catalog.Format(msgs.locale, "providerPreviewModelsHint", nil)
 }
 
 // ProviderSearchDefaultModel says "Search enabled models or providers…"
@@ -15968,18 +16352,6 @@ func McpRemoveOverrideDesc() string {
 // in the language of msgs.
 func (msgs Messages) McpRemoveOverrideDesc() string {
 	return Catalog.Format(msgs.locale, "mcpRemoveOverrideDesc", nil)
-}
-
-// ProviderThinkingCurrent says "Current"
-// in the language the app shows.
-func ProviderThinkingCurrent() string {
-	return Catalog.Say("providerThinkingCurrent", nil)
-}
-
-// ProviderThinkingCurrent says "Current"
-// in the language of msgs.
-func (msgs Messages) ProviderThinkingCurrent() string {
-	return Catalog.Format(msgs.locale, "providerThinkingCurrent", nil)
 }
 
 // ProviderSamplingEmpty says "No custom sampling parameters; the model defaults apply"

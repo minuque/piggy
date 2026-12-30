@@ -66,6 +66,7 @@ export function projectProvider(
     status: {
       configured: status.configured,
       source: status.source ?? null,
+      ...(status.source === "environment" && status.label ? { label: status.label } : {}),
       hint: status.configured ? hint : null,
     },
     models: models.map((model) => {

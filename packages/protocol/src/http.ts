@@ -37,6 +37,8 @@ import type {
   DefaultModelView,
   ModelParamsPatch,
   ProviderListResponse,
+  ProviderProbeInput,
+  ProviderProbeResult,
   ProviderTestResult,
 } from "./provider.js"
 import type {
@@ -190,6 +192,10 @@ export interface PlatformHttpRoutes {
   "POST /api/v1/platform/providers/test": {
     body: { providerId: string; modelId?: string }
     response: ProviderTestResult
+  }
+  "POST /api/v1/platform/providers/probe-models": {
+    body: ProviderProbeInput
+    response: ProviderProbeResult
   }
   "GET /api/v1/platform/providers/login/:loginId/events": {
     params: { loginId: string }

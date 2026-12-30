@@ -14,6 +14,13 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 )
 
+func (st *State) applyProviders(resp gateway.ProviderListPayload) {
+	st.Providers = resp.Providers
+	st.DefaultModel = resp.DefaultModel
+	st.CompactionDefaults = resp.CompactionDefaults
+	st.UI.pruneParams(resp.Providers)
+}
+
 func reloadProvidersQuiet(st *State, hub *session.Hub, selectID string) {
 	if hub.Client == nil {
 		return
@@ -24,9 +31,7 @@ func reloadProvidersQuiet(st *State, hub *session.Hub, selectID string) {
 			return nil, err
 		}
 		return func() {
-			st.Providers = resp.Providers
-			st.DefaultModel = resp.DefaultModel
-			st.CompactionDefaults = resp.CompactionDefaults
+			st.applyProviders(resp)
 			if selectID != "" {
 				st.UI.SelectedID.Set(selectID)
 			}
@@ -54,9 +59,7 @@ func refreshProviderCatalog(st *State, hub *session.Hub) {
 				st.BumpData()
 				return
 			}
-			st.Providers = resp.Providers
-			st.DefaultModel = resp.DefaultModel
-			st.CompactionDefaults = resp.CompactionDefaults
+			st.applyProviders(resp)
 			st.UI.SyncSelection(resp.Providers)
 			st.BumpData()
 		})
@@ -445,12 +448,12 @@ func saveModelParams(st *State, hub *session.Hub, reasoning bool) {
 	if d == nil || hub.Client == nil || d.Saving {
 		return
 	}
-	patch, ok := buildModelParamsPatch(d, reasoning)
-	if !ok {
-		st.Toast("settings-model-params", "error", locales.ProviderInvalidNumbers(), "")
+	patch, problem := buildModelParamsPatch(d, reasoning)
+	if problem != "" {
+		st.Toast("settings-model-params", "error", problem, "")
 		return
 	}
-	d.Saving = true
+	level := d.startSave()
 	st.UI.bumpParams()
 	pid, mid := d.ProviderID, d.ModelID
 	go func() {
@@ -459,17 +462,31 @@ func saveModelParams(st *State, hub *session.Hub, reasoning bool) {
 		path := fmt.Sprintf("/api/v1/platform/providers/%s/models/%s/params", url.PathEscape(pid), url.PathEscape(mid))
 		err := hub.Client.DoJSON(ctx, http.MethodPut, path, patch, nil)
 		hub.RunUI(func() {
-			d.Saving = false
+			d.finishSave(level, err)
+			st.UI.bumpParams()
 			if err != nil {
-				st.Toast("settings-model-params", "error", err.Error(), "")
-				st.UI.bumpParams()
+				st.Toast("settings-model-params", "error", locales.ProviderParamsSaveFailed(mid, err.Error()), "")
 				return
 			}
 			st.Toast("settings-model-params", "success", locales.SettingsSaved(), "")
-			st.UI.bumpParams()
-			reloadProvidersQuiet(st, hub, pid)
+			reloadProvidersQuiet(st, hub, "")
 		})
 	}()
+}
+
+func (d *ModelParamsDraft) finishSave(level string, err error) {
+	d.Saving = false
+	if err == nil {
+		d.Baseline, d.savedThinking = d.sent, level
+	}
+}
+
+func (p *UIState) finishReset(d *ModelParamsDraft) {
+	if d != nil && p.ParamsDraft == d {
+		p.pendingLeave = nil
+		p.DiscardConfirm.Set(false)
+		p.closeParams()
+	}
 }
 
 func resetModelParams(st *State, hub *session.Hub, pid, mid string) {
@@ -481,7 +498,7 @@ func resetModelParams(st *State, hub *session.Hub, pid, mid string) {
 		if d.Saving {
 			return
 		}
-		d.Saving = true
+		d.startSave()
 		st.UI.bumpParams()
 	}
 	patch := map[string]any{
@@ -499,15 +516,14 @@ func resetModelParams(st *State, hub *session.Hub, pid, mid string) {
 				d.Saving = false
 			}
 			if err != nil {
-				st.Toast("settings-model-params", "error", err.Error(), "")
+				st.Toast("settings-model-params", "error", locales.ProviderParamsSaveFailed(mid, err.Error()), "")
 				st.UI.bumpParams()
 				return
 			}
-			st.UI.ExpandedModelID.Set("")
-			st.UI.ParamsDraft = nil
+			st.UI.finishReset(d)
 			st.Toast("settings-model-params", "success", locales.SettingsSaved(), "")
 			st.UI.bumpParams()
-			reloadProvidersQuiet(st, hub, pid)
+			reloadProvidersQuiet(st, hub, "")
 		})
 	}()
 }

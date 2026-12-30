@@ -92,6 +92,7 @@ func (w *Workbench) settingsActions() settings.Actions {
 				Trigger:     b.Trigger,
 				TitleSize:   b.TitleSize,
 				TitleWeight: b.TitleWeight,
+				Chevron:     b.Chevron,
 			})
 		},
 	}
