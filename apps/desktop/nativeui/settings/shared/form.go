@@ -20,13 +20,15 @@ func Group(title string, trailing func(), rows []func(), empty string) {
 
 func GroupWithEmpty(title string, trailing func(), rows []func(), emptyFn func()) {
 	ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.MinHeight(theme.ControlMD), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-			ui.Text(title).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium), s.TextColor(s.Palette.TextMuted))
-			ui.Spacer()
-			if trailing != nil {
-				trailing()
-			}
-		})
+		if title != "" || trailing != nil {
+			ui.Row().Style(s.Width(s.Fill), s.MinHeight(theme.ControlMD), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
+				ui.Text(title).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium), s.TextColor(s.Palette.TextMuted))
+				ui.Spacer()
+				if trailing != nil {
+					trailing()
+				}
+			})
+		}
 		ui.Column().Style(
 			s.Width(s.Fill),
 			s.Radius(theme.RadiusLG),

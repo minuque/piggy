@@ -4,6 +4,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
@@ -43,7 +44,9 @@ func schemeName(id string) string {
 }
 
 func viewSchemeRow(key, title, hint string, dark bool, followsSystem func() bool, selected *ui.Signal[string], choose func(string)) {
-	ui.Column().Key(key).Style(s.Width(s.Fill), s.Padding(theme.Space3, theme.Space4), s.Gap(theme.Space2)).Children(func() {
+	row := ui.Column().Key(key).Style(s.Width(s.Fill), s.Padding(theme.Space3, theme.Space4), s.Gap(theme.Space2))
+	shared.Revealable(row, key)
+	row.Children(func() {
 		ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space1)).Children(func() {
 			ui.Text(title).Style(theme.Text(theme.TextLG), s.FontWeight(theme.WeightMedium))
 			ui.Show(followsSystem, func() {

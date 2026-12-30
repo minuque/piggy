@@ -44,7 +44,7 @@ export async function runSettingsScenario(binPath) {
         await app.waitForText("暂无会话", 20_000)
         await app.pressKey("open-settings")
         await app.waitForText("应用与更新")
-        await app.waitForText("通用偏好")
+        await app.waitForText("偏好")
         await app.waitForText("关于与支持")
         await app.waitForKey("about-guide")
 
@@ -157,9 +157,9 @@ export async function runSettingsScenario(binPath) {
         await app.waitForText("设置应用于")
 
         await app.pressKey("stab:notifications")
-        await app.waitForText("应用内通知")
+        await app.waitForText("应用内")
         await app.waitForText("提示音")
-        await app.waitForText("系统通知")
+        await app.waitForText("系统原生通知")
         await app.waitForKey("pref-notify-sound")
         await app.waitForKey("pref-notify-volume")
         await app.waitForKey("pref-notify-complete-sound")
@@ -234,9 +234,9 @@ export async function runSettingsScenario(binPath) {
       async (app) => {
         await app.waitForText("暂无会话", 20_000)
         await app.pressKey("open-settings")
-        await app.waitForText("通用偏好")
+        await app.waitForText("偏好")
         await app.pressKey("stab:notifications")
-        await app.waitForText("系统通知")
+        await app.waitForText("系统原生通知")
         await waitForState(app, "pref-notify", "checked", false)
         await waitForState(app, "pref-notify-complete", "checked", false)
         await waitForState(app, "pref-notify-session-pos:bottom-right", "checked", true)

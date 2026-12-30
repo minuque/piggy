@@ -33,6 +33,7 @@ func resetAppearance(st *State, hub *session.Hub) {
 func resetNotifications(st *State, hub *session.Hub) {
 	d := session.DefaultPreferences()
 	st.PatchPreferences(hub, map[string]any{
+		"sessionNotify":         d.SessionNotify,
 		"notify":                d.Notify,
 		"notifyComplete":        d.NotifyComplete,
 		"notifyInput":           d.NotifyInput,
