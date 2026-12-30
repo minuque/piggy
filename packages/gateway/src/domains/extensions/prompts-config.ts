@@ -19,6 +19,7 @@ import {
   describeScope,
   KnownPaths,
   readCustomDirs,
+  resourceKey,
   setResourceEnabled,
 } from "./resource-settings.js"
 
@@ -145,7 +146,7 @@ const WINDOWS_DEVICE_NAME = /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i
 export function isValidPromptName(name: string): boolean {
   return (
     name.length > 0 &&
-    name.length <= PROMPT_NAME_LIMIT &&
+    [...name].length <= PROMPT_NAME_LIMIT &&
     !name.startsWith(".") &&
     !name.endsWith(".") &&
     !PROMPT_NAME_FORBIDDEN.test(name) &&
@@ -153,12 +154,34 @@ export function isValidPromptName(name: string): boolean {
   )
 }
 
-export async function createPrompt(
+const creations = new Map<string, Promise<unknown>>()
+
+export function createPrompt(
   agentDir: string,
   scope: AgentConfigScope,
   name: string,
 ): Promise<string | undefined> {
   const root = promptRoots(agentDir, scope)[0]!
+  const key = resourceKey(root)
+  const run = (creations.get(key) ?? Promise.resolve())
+    .catch(() => undefined)
+    .then(() => writeNewPrompt(agentDir, scope, root, name))
+
+  creations.set(key, run)
+  void run
+    .catch(() => undefined)
+    .finally(() => {
+      if (creations.get(key) === run) creations.delete(key)
+    })
+  return run
+}
+
+async function writeNewPrompt(
+  agentDir: string,
+  scope: AgentConfigScope,
+  root: string,
+  name: string,
+): Promise<string | undefined> {
   const { prompts } = await listPrompts(agentDir, scope)
 
   if (prompts.some((item) => item.name.toLowerCase() === name.toLowerCase())) return undefined

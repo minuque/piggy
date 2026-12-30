@@ -54,6 +54,7 @@ export {
   setPromptEnabled,
 } from "./prompts-config.js"
 export {
+  clearExtensionModuleCache,
   createResourceLoader,
   settingsWithoutPackages,
   type ResourceLoaderOptions,

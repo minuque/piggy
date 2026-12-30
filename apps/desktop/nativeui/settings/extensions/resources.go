@@ -2,6 +2,7 @@ package extensions
 
 import (
 	"path/filepath"
+	"runtime"
 	"strings"
 
 	s "github.com/egoist/mygo/style"
@@ -31,8 +32,12 @@ type resourceRow struct {
 	Message                           string
 }
 
-func sameFile(a, b string) bool {
-	return strings.EqualFold(filepath.Clean(a), filepath.Clean(b))
+func pathKey(path string) string {
+	clean := filepath.Clean(path)
+	if runtime.GOOS == "windows" {
+		return strings.ToLower(clean)
+	}
+	return clean
 }
 
 func resourceRows(own, inherited []resourceRow, diags []gateway.DiagnosticItem) ([]resourceRow, []resourceRow) {
@@ -45,12 +50,12 @@ func resourceRows(own, inherited []resourceRow, diags []gateway.DiagnosticItem) 
 	contested := map[string]bool{}
 	for _, d := range diags {
 		if d.Kind == "collision" {
-			losers[strings.ToLower(filepath.Clean(d.Path))] = d.Message
+			losers[pathKey(d.Path)] = d.Message
 			contested[d.Name] = true
 		}
 	}
 	lost := func(path string) (string, bool) {
-		message, ok := losers[strings.ToLower(filepath.Clean(path))]
+		message, ok := losers[pathKey(path)]
 		return message, ok
 	}
 
@@ -85,7 +90,7 @@ func resourceRows(own, inherited []resourceRow, diags []gateway.DiagnosticItem) 
 	listed := func(path string) *resourceRow {
 		for _, list := range [][]resourceRow{own, inherited} {
 			for i := range list {
-				if sameFile(list[i].FilePath, path) {
+				if pathKey(list[i].FilePath) == pathKey(path) {
 					return &list[i]
 				}
 			}

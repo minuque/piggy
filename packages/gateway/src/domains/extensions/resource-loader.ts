@@ -108,6 +108,22 @@ export async function createResourceLoader(
   return loader
 }
 
+export async function clearExtensionModuleCache(agentDir: string): Promise<void> {
+  const loader = new DefaultResourceLoader({
+    cwd: agentDir,
+    agentDir,
+    settingsManager: settingsWithoutPackages(agentDir, agentDir),
+    noExtensions: true,
+    noSkills: true,
+    noPromptTemplates: true,
+    noThemes: true,
+    noContextFiles: true,
+  })
+
+  await loader.reload()
+  await loader.reload()
+}
+
 function stripPackagesFromSettingsJson(raw: string | undefined): string | undefined {
   if (raw === undefined) return undefined
 

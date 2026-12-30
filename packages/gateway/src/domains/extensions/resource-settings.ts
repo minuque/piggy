@@ -120,10 +120,10 @@ export async function describeScope<T extends { filePath: string }, V extends { 
   for (const { resource, key, item, entry } of described) {
     const isOwn = scope === "global" || resource.metadata.scope === "project"
 
-    const covered = !isOwn && losers.has(key)
-    const shown = Boolean(item) || !resource.enabled || covered
+    const lost = losers.has(key)
+    const shown = Boolean(item) || !resource.enabled || lost
 
-    if (isOwn || covered) reportedKeys.add(key)
+    if (isOwn || lost) reportedKeys.add(key)
     if (shown) (isOwn ? view.own : view.inherited).push(entry)
     else if (isOwn)
       view.issues.push({

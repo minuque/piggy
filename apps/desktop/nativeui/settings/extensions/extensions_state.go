@@ -39,6 +39,7 @@ type ExtensionsUIState struct {
 
 	CoreOpen  *ui.Signal[bool]
 	Reloading *ui.Signal[bool]
+	onPage    bool
 
 	OverviewUI *extOverviewState
 
@@ -211,6 +212,9 @@ func reloadExtensions(st *State, hub *session.Hub) {
 				st.Toast("settings-scoped", "error", err.Error(), "")
 				return
 			}
+			if !eui.onPage {
+				return
+			}
 			st.ReloadTab(hub, true)
 			if item, ok := findExtensionItem(st.Extensions, eui.SelectedPath.Peek()); ok {
 				openExtensionDetail(st, hub, item)
@@ -293,7 +297,7 @@ func patchExtensionConfigValues(st *State, hub *session.Hub, extPath string, val
 				st.Toast("settings-ext-cfg", "error", err.Error(), "")
 				return
 			}
-			if eui.Detail != nil && eui.SelectedPath.Peek() == extPath {
+			if eui.Detail != nil && eui.SelectedPath.Peek() == extPath && st.Scope(hub) == scope {
 				eui.Detail.Config = resp.Config
 				eui.Detail.InheritedConfig = resp.InheritedConfig
 				eui.Detail.Overridden = resp.Overridden

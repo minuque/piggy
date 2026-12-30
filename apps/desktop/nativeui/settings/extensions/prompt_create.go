@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"net/url"
 	"regexp"
 	"strings"
 	"time"
@@ -43,12 +44,6 @@ func promptNameError(name string, existing []resourceRow) string {
 	return ""
 }
 
-func (p *PromptsUIState) openNew() {
-	p.NewName.Set("")
-	p.NewError.Set("")
-	p.NewOpen.Set(true)
-}
-
 func createPrompt(st *State, hub *session.Hub) {
 	pui := st.PromptsUI
 	if pui.Creating.Peek() {
@@ -64,13 +59,27 @@ func createPrompt(st *State, hub *session.Hub) {
 		return
 	}
 	scope := st.Scope(hub)
+	seq := pui.createSeq
 	pui.Creating.Set(true)
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 		defer cancel()
-		var resp gateway.PromptCreatePayload
-		err := hub.Client.DoJSON(ctx, http.MethodPost, "/api/v1/platform/prompt-settings", map[string]any{"scope": scope, "name": name}, &resp)
+		var created gateway.PromptCreatePayload
+		var list gateway.PromptScopePayload
+		var listErr error
+		err := hub.Client.DoJSON(ctx, http.MethodPost, "/api/v1/platform/prompt-settings", map[string]any{"scope": scope, "name": name}, &created)
+		if err == nil {
+			listErr = hub.Client.DoJSON(ctx, http.MethodGet, "/api/v1/platform/prompt-settings?scope="+url.QueryEscape(scope), nil, &list)
+		}
 		hub.RunUI(func() {
+			sameScope := st.Scope(hub) == scope
+			if sameScope && err == nil && listErr == nil {
+				st.Prompts = list
+				st.BumpData()
+			}
+			if !sameScope || seq != pui.createSeq || !pui.NewOpen.Peek() {
+				return
+			}
 			pui.Creating.Set(false)
 			if err != nil {
 				var httpErr *gateway.HTTPError
@@ -81,12 +90,12 @@ func createPrompt(st *State, hub *session.Hub) {
 				pui.NewError.Set(err.Error())
 				return
 			}
-			pui.NewOpen.Set(false)
-			if st.Scope(hub) != scope {
+			pui.closeNew()
+			if listErr != nil {
+				st.Toast("settings-load", "error", listErr.Error(), "")
 				return
 			}
-			openPromptDetail(st, hub, resp.FilePath)
-			st.ReloadTab(hub, true)
+			openPromptDetail(st, hub, created.FilePath)
 		})
 	}()
 }
@@ -117,8 +126,8 @@ func viewNewPromptDialog(st *State, hub *session.Hub) {
 			}
 		})
 		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Justify(s.End)).Children(func() {
-			kit.SecondaryButton(locales.CommonCancel()).Key("prompt-new-cancel").OnClick(func() { pui.NewOpen.Set(false) })
-			kit.PrimaryButton(locales.PromptCreate()).Key("prompt-new-create").Disabled(pui.Creating.Get()).OnClick(func() { createPrompt(st, hub) })
+			kit.SecondaryButton(locales.CommonCancel()).Key("prompt-new-cancel").OnClick(pui.closeNew)
+			kit.PrimaryButton(locales.PromptCreate()).Key("prompt-new-create").Disabled(pui.Creating.Get).OnClick(func() { createPrompt(st, hub) })
 		})
 	})
 }

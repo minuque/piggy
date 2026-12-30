@@ -121,7 +121,7 @@ func viewExtFailure(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 		})
 		ui.Text(errMsg).Style(s.Width(s.Fill), s.MinWidth(0), s.Font(ts.MonoFont), theme.Text(theme.TextSM), s.TextColor(s.Palette.Danger), s.BreakAll(true))
 		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Wrap(true)).Children(func() {
-			kit.PrimaryButton(locales.ExtReload()).Key("ext-failure-reload").Disabled(st.ExtensionsUI.Reloading.Get()).OnClick(func() {
+			kit.PrimaryButton(locales.ExtReload()).Key("ext-failure-reload").Disabled(st.ExtensionsUI.Reloading.Get).OnClick(func() {
 				reloadExtensions(st, hub)
 			})
 			if item.Origin != "builtin" && act.OpenPath != nil {

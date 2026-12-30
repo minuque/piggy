@@ -39,6 +39,7 @@ import {
   type SessionWatch,
 } from "../core/runtime-types.js"
 import {
+  clearExtensionModuleCache,
   createResourceLoader,
   defaultToolNames,
   McpCli,
@@ -330,21 +331,12 @@ export class PiHostService implements SessionService {
     return hit
   }
 
-  private probeLoader(cwd: string, eventBus?: EventBus) {
-    return createResourceLoader(
-      cwd,
-      {
-        ...(this.options.agentDir ? { agentDir: this.options.agentDir } : {}),
-        piggyDir: this.piggyExtensionsDir,
-        allowlist: this.extensionAllowlist,
-      },
-      eventBus,
-    )
-  }
-
   async reloadExtensionFiles(): Promise<void> {
-    if (!this.options.createSession) await (await this.probeLoader(this.agentDir)).reload()
-    this.extensionsChanged()
+    try {
+      await clearExtensionModuleCache(this.agentDir)
+    } finally {
+      this.extensionsChanged()
+    }
   }
 
   async extensionCapabilities(cwd?: string): Promise<Map<string, LoadedCapabilities>> {
@@ -359,7 +351,11 @@ export class PiHostService implements SessionService {
       (key === undefined ? undefined : (await this.resources.peek(key))?.loader) ??
       (this.options.createSession
         ? undefined
-        : await this.probeLoader(key ?? this.agentDir, this.events))
+        : await createResourceLoader(key ?? this.agentDir, {
+            ...(this.options.agentDir ? { agentDir: this.options.agentDir } : {}),
+            piggyDir: this.piggyExtensionsDir,
+            allowlist: this.extensionAllowlist,
+          }))
     const map = new Map<string, LoadedCapabilities>()
 
     const loaded = loader?.getExtensions()

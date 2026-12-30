@@ -76,14 +76,13 @@ describe("listPrompts", () => {
 
     const view = await listPrompts(agentDir, "global")
 
-    expect(names(view.prompts)).toEqual(["dup"])
+    expect(names(view.prompts)).toEqual(["dup", "dup"])
+    expect(view.prompts.map((item) => item.description).sort()).toEqual(["about dup", "extra"])
     expect(view.customDirs).toEqual([customDir])
-    expect(view.diagnostics).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ kind: "broken", name: "broken" }),
-        expect.objectContaining({ kind: "collision", name: "dup" }),
-      ]),
-    )
+    expect(view.diagnostics.map(({ kind, name }) => [kind, name]).sort()).toEqual([
+      ["broken", "broken"],
+      ["collision", "dup"],
+    ])
   })
 
   it("被本项目同名模板盖住的全局模板仍列在继承里，并记一条冲突", async () => {

@@ -100,7 +100,14 @@ func ExtensionsModule(host *shared.Host, st *State) shared.TabModule {
 			})
 		},
 		OnEnter: func(hub *session.Hub, quiet bool) {
+			st.ExtensionsUI.onPage = true
 			st.resetForEntry(entryExtensions, quiet)
+		},
+		OnLeave: func(hub *session.Hub, quiet bool) {
+			st.ExtensionsUI.onPage = false
+		},
+		OnClose: func(hub *session.Hub) {
+			st.ExtensionsUI.onPage = false
 		},
 		OnReset: func(hub *session.Hub) {
 			resetAllDetails(st)
@@ -237,6 +244,14 @@ func PromptsModule(host *shared.Host, st *State) shared.TabModule {
 		},
 		OnEnter: func(hub *session.Hub, quiet bool) {
 			st.resetForEntry(entryPrompts, quiet)
+		},
+		OnLeave: func(hub *session.Hub, quiet bool) {
+			if !quiet {
+				st.PromptsUI.closeNew()
+			}
+		},
+		OnClose: func(hub *session.Hub) {
+			st.PromptsUI.closeNew()
 		},
 		OnReset: func(hub *session.Hub) {
 			resetAllDetails(st)

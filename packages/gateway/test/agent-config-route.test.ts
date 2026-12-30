@@ -556,3 +556,21 @@ describe("扩展重新加载路由", () => {
     expect(await errorOf()).toBeUndefined()
   }, 30_000)
 })
+
+describe("新建提示词并发与长度", () => {
+  const create = (name: string) =>
+    call("POST", "/api/v1/platform/prompt-settings", { scope: "global", name })
+
+  it("并发创建只差大小写的名字只成功一个", async () => {
+    const statuses = await Promise.all(
+      ["Same", "same", "SAME"].map(async (n) => (await create(n)).status),
+    )
+
+    expect(statuses.sort()).toEqual([200, 409, 409])
+  })
+
+  it("长度按字符数算", async () => {
+    expect((await create("𠮷".repeat(64))).status).toBe(200)
+    expect((await create("长".repeat(65))).status).toBe(400)
+  })
+})

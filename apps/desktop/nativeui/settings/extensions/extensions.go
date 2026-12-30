@@ -86,6 +86,7 @@ func viewExtensionsList(ts *theme.ThemeState, st *State, hub *session.Hub, act A
 		kit.SearchField(eui.Query, locales.ExtSearch(), "ext-search").Style(style.Width(style.Fill))
 	})
 	noMatch := func() bool {
+		st.DataRev.Get()
 		q := strings.ToLower(strings.TrimSpace(eui.Query.Get()))
 		return q != "" && len(filterExtensions(st.Extensions.Piggy, q)) == 0 && len(filterExtensions(st.Extensions.Pi, q)) == 0
 	}
@@ -303,7 +304,7 @@ func viewExtListRow(st *State, hub *session.Hub, e gateway.ExtensionItem) {
 			})
 		})
 		if e.Error != "" {
-			kit.GhostButton(locales.ExtReload()).Key("ext-reload:" + e.Path).Disabled(st.ExtensionsUI.Reloading.Get()).OnClick(func() {
+			kit.GhostButton(locales.ExtReload()).Key("ext-reload:" + e.Path).Disabled(st.ExtensionsUI.Reloading.Get).OnClick(func() {
 				reloadExtensions(st, hub)
 			})
 		} else if counts := extCounts(e); counts != "" {

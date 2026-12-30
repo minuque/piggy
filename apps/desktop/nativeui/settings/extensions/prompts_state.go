@@ -20,6 +20,7 @@ type PromptsUIState struct {
 	NewName       *ui.Signal[string]
 	NewError      *ui.Signal[string]
 	Creating      *ui.Signal[bool]
+	createSeq     int
 	listEnter     bool
 	DetailLoading *ui.Signal[bool]
 	DetailError   *ui.Signal[string]
@@ -51,7 +52,25 @@ func (p *PromptsUIState) resetDetail() { p.clearDetail(false) }
 
 func (p *PromptsUIState) backToList() { p.clearDetail(true) }
 
+func (p *PromptsUIState) openNew() {
+	p.resetNew()
+	p.NewOpen.Set(true)
+}
+
+func (p *PromptsUIState) closeNew() {
+	p.resetNew()
+	p.NewOpen.Set(false)
+}
+
+func (p *PromptsUIState) resetNew() {
+	p.createSeq++
+	p.Creating.Set(false)
+	p.NewName.Set("")
+	p.NewError.Set("")
+}
+
 func (p *PromptsUIState) clearDetail(animateList bool) {
+	p.closeNew()
 	p.listEnter = animateList
 	p.SelectedPath.Set("")
 	p.DetailLoading.Set(false)
