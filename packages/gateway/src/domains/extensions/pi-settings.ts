@@ -56,7 +56,7 @@ export const PI_SETTINGS_DEFAULTS: Omit<PiSettingsView, "file" | "defaultShellPa
   defaultTools: null,
   codemode: {
     mode: "on",
-    inlineBudget: 3_000,
+    inlineBudget: 0,
   },
   hideThinkingBlock: false,
 }

@@ -86,6 +86,12 @@ func (h *Host) SyncPrefs(p gateway.UserPreferences) {
 	h.PrefsRev.Update(func(v uint64) uint64 { return v + 1 })
 }
 
+func (h *Host) CancelLoad() {
+	h.loadSeq++
+	h.Loading.Set(false)
+	h.LoadError.Set("")
+}
+
 func (h *Host) StartLoad(hub *session.Hub, quiet bool, fetch func(ctx context.Context) (func(), error)) {
 	if !quiet {
 		h.Loading.Set(true)

@@ -70,13 +70,13 @@ export async function runSettingsScenario(binPath) {
         await app.pressKey("mparams-back")
 
         await app.pressKey("stab:core")
-        await app.waitForText("Pi Core 运行时")
-        await app.waitForText("Pi 核心运行设置")
+        await app.waitForText("多数改动对新会话生效")
+        await app.waitForText("上下文与费用")
         await app.waitForKey("pi-core-trigger")
         await app.pressKey("pi-core-trigger")
-        await app.waitForText("或使用以下命令手动更新")
+        await app.waitForText("或在终端运行")
         await app.pressKey("pi-core-trigger")
-        await app.waitForNoText("或使用以下命令手动更新")
+        await app.waitForNoText("或在终端运行")
 
         await app.pressKey("stab:mcp")
         await app.waitForText("MCP 服务器")
@@ -164,7 +164,7 @@ export async function runSettingsScenario(binPath) {
         await app.waitForKey("pr-head:" + createdPath)
 
         await app.pressKey("stab:projects")
-        await app.waitForText("设置应用于")
+        await app.waitForText("还没有项目目录")
 
         await app.pressKey("stab:notifications")
         await app.waitForText("应用内")

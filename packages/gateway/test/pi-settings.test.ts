@@ -8,6 +8,7 @@ import {
   PiSettingsError,
   patchModelCompactionOverride,
   patchPiSettings,
+  patchScopedPiSettings,
   piSettingsFile,
   readPiSettings,
   resolveDefaultShellPath,
@@ -28,6 +29,29 @@ afterEach(async () => {
 })
 
 describe("readPiSettings / patchPiSettings", () => {
+  it("项目作用域传 null 会删掉覆写，全局值不变", async () => {
+    const project = join(temp, "project")
+    const file = piSettingsFile(agentDir, project)
+    await patchPiSettings(agentDir, { shellPath: "/bin/zsh", compaction: { enabled: false } })
+    await patchScopedPiSettings(agentDir, project, {
+      shellPath: "/bin/fish",
+      compaction: { enabled: true },
+    })
+    const view = await patchScopedPiSettings(agentDir, project, {
+      shellPath: null,
+      compaction: { enabled: null },
+    })
+
+    expect(view.overridden).toEqual([])
+    expect(view.shellPath).toBe("/bin/zsh")
+    expect(view.compaction.enabled).toBe(false)
+    expect(JSON.parse(await readFile(file, "utf8"))).toEqual({})
+    expect(JSON.parse(await readFile(piSettingsFile(agentDir), "utf8"))).toEqual({
+      shellPath: "/bin/zsh",
+      compaction: { enabled: false },
+    })
+  })
+
   it("保留未知字段、嵌套覆盖字段与原缩进", async () => {
     const file = piSettingsFile(agentDir)
     const initial = {

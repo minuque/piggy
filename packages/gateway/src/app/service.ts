@@ -44,6 +44,7 @@ import {
   defaultToolNames,
   McpCli,
   selectComposerPrompts,
+  settingsWithoutPackages,
   shellToolsOption,
   WorkspaceResources,
   type ExtensionDirs,
@@ -426,10 +427,12 @@ export class PiHostService implements SessionService {
 
     return {
       ready: true,
-      skills: slot.loader.getSkills().skills.map((skill) => ({
-        name: skill.name,
-        description: skill.description,
-      })),
+      skills: settingsWithoutPackages(key, this.agentDir).getEnableSkillCommands()
+        ? slot.loader.getSkills().skills.map((skill) => ({
+            name: skill.name,
+            description: skill.description,
+          }))
+        : [],
       prompts: selectComposerPrompts(
         slot.loader.getPrompts().prompts.map((prompt) => ({
           name: prompt.name,

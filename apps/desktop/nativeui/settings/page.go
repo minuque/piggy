@@ -56,6 +56,11 @@ func navSectionTitle(tab int) func() string {
 func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	st.Host.ToastFn = act.Toast
 	modules := st.modules
+	ui.Watch(st.Open.Get, func(open, was bool) {
+		if was && !open {
+			closeModules(hub, modules)
+		}
+	})
 	kit.DialogBase(st.Open, func(backdrop, panel ui.Element) {
 		backdrop.Style(s.Background(theme.Scrim), kit.DialogBackdropMotion())
 		panel.Style(
@@ -72,6 +77,14 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	providers.ViewConfirms(st.providers, hub)
 	mcp.ViewDeleteConfirm(st.mcp, hub)
 	archive.ViewDeleteConfirm(st.archive, hub, act)
+}
+
+func closeModules(hub *session.Hub, modules []shared.TabModule) {
+	for _, mod := range modules {
+		if mod.OnClose != nil {
+			mod.OnClose(hub)
+		}
+	}
 }
 
 func tabModuleAt(modules []shared.TabModule, tab int) *shared.TabModule {
@@ -357,11 +370,6 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, mo
 						})
 					})
 					theme.CloseButton(locales.CommonClose()).Key("settings-close").OnClick(func() {
-						for _, mod := range modules {
-							if mod.OnClose != nil {
-								mod.OnClose(hub)
-							}
-						}
 						st.Open.Set(false)
 					})
 				}).Label(locales.SettingsActions()).Style(s.Padding(0), s.Gap(theme.SpaceHalf), s.NoShrink(true))

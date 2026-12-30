@@ -120,7 +120,23 @@ type PiSettingsPayload struct {
 	ProjectTools         []string `json:"projectTools"`
 	Overridden           []string `json:"overridden"`
 	HideThinkingBlock    bool     `json:"hideThinkingBlock"`
-	Compaction           struct {
+	CacheWarming         string   `json:"cacheWarming"`
+	HTTPIdleTimeoutMs    any      `json:"httpIdleTimeoutMs"`
+	Retry                struct {
+		Enabled    bool `json:"enabled"`
+		MaxRetries int  `json:"maxRetries"`
+	} `json:"retry"`
+	ThinkingBudgets struct {
+		Minimal *int `json:"minimal"`
+		Low     *int `json:"low"`
+		Medium  *int `json:"medium"`
+		High    *int `json:"high"`
+	} `json:"thinkingBudgets"`
+	Codemode struct {
+		Mode         string `json:"mode"`
+		InlineBudget int    `json:"inlineBudget"`
+	} `json:"codemode"`
+	Compaction struct {
 		Enabled          bool `json:"enabled"`
 		ReserveTokens    int  `json:"reserveTokens"`
 		KeepRecentTokens int  `json:"keepRecentTokens"`

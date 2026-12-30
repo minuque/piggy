@@ -9814,37 +9814,25 @@ func (msgs Messages) McpEmpty() string {
 	return Catalog.Format(msgs.locale, "mcpEmpty", nil)
 }
 
-// PiCoreSettings says "Pi core settings"
-// in the language the app shows.
-func PiCoreSettings() string {
-	return Catalog.Say("piCoreSettings", nil)
-}
-
-// PiCoreSettings says "Pi core settings"
-// in the language of msgs.
-func (msgs Messages) PiCoreSettings() string {
-	return Catalog.Format(msgs.locale, "piCoreSettings", nil)
-}
-
-// PiAutoCompact says "Automatic context compaction"
+// PiAutoCompact says "Auto-compact context"
 // in the language the app shows.
 func PiAutoCompact() string {
 	return Catalog.Say("piAutoCompact", nil)
 }
 
-// PiAutoCompact says "Automatic context compaction"
+// PiAutoCompact says "Auto-compact context"
 // in the language of msgs.
 func (msgs Messages) PiAutoCompact() string {
 	return Catalog.Format(msgs.locale, "piAutoCompact", nil)
 }
 
-// PiAutoCompactDesc says "Summarize older messages when the context nears the window limit"
+// PiAutoCompactDesc says "Summarize older messages near the limit"
 // in the language the app shows.
 func PiAutoCompactDesc() string {
 	return Catalog.Say("piAutoCompactDesc", nil)
 }
 
-// PiAutoCompactDesc says "Summarize older messages when the context nears the window limit"
+// PiAutoCompactDesc says "Summarize older messages near the limit"
 // in the language of msgs.
 func (msgs Messages) PiAutoCompactDesc() string {
 	return Catalog.Format(msgs.locale, "piAutoCompactDesc", nil)
@@ -9862,88 +9850,76 @@ func (msgs Messages) PiTransport() string {
 	return Catalog.Format(msgs.locale, "piTransport", nil)
 }
 
-// PiTransportDesc says "The channel used to talk to the model API"
+// PiTransportDesc says "Only some providers support WebSocket"
 // in the language the app shows.
 func PiTransportDesc() string {
 	return Catalog.Say("piTransportDesc", nil)
 }
 
-// PiTransportDesc says "The channel used to talk to the model API"
+// PiTransportDesc says "Only some providers support WebSocket"
 // in the language of msgs.
 func (msgs Messages) PiTransportDesc() string {
 	return Catalog.Format(msgs.locale, "piTransportDesc", nil)
 }
 
-// PiSteerMode says "Steering mode"
+// PiSteerMode says "Steering messages"
 // in the language the app shows.
 func PiSteerMode() string {
 	return Catalog.Say("piSteerMode", nil)
 }
 
-// PiSteerMode says "Steering mode"
+// PiSteerMode says "Steering messages"
 // in the language of msgs.
 func (msgs Messages) PiSteerMode() string {
 	return Catalog.Format(msgs.locale, "piSteerMode", nil)
 }
 
-// PiSteerModeDesc says "How steering messages sent during a reply are delivered"
+// PiSteerModeDesc says "Messages you send while a reply is running"
 // in the language the app shows.
 func PiSteerModeDesc() string {
 	return Catalog.Say("piSteerModeDesc", nil)
 }
 
-// PiSteerModeDesc says "How steering messages sent during a reply are delivered"
+// PiSteerModeDesc says "Messages you send while a reply is running"
 // in the language of msgs.
 func (msgs Messages) PiSteerModeDesc() string {
 	return Catalog.Format(msgs.locale, "piSteerModeDesc", nil)
 }
 
-// PiFollowUpMode says "Follow-up mode"
+// PiFollowUpMode says "Follow-up messages"
 // in the language the app shows.
 func PiFollowUpMode() string {
 	return Catalog.Say("piFollowUpMode", nil)
 }
 
-// PiFollowUpMode says "Follow-up mode"
+// PiFollowUpMode says "Follow-up messages"
 // in the language of msgs.
 func (msgs Messages) PiFollowUpMode() string {
 	return Catalog.Format(msgs.locale, "piFollowUpMode", nil)
 }
 
-// PiFollowUpModeDesc says "How queued messages are delivered when a reply finishes"
+// PiFollowUpModeDesc says "Messages sent after the reply ends"
 // in the language the app shows.
 func PiFollowUpModeDesc() string {
 	return Catalog.Say("piFollowUpModeDesc", nil)
 }
 
-// PiFollowUpModeDesc says "How queued messages are delivered when a reply finishes"
+// PiFollowUpModeDesc says "Messages sent after the reply ends"
 // in the language of msgs.
 func (msgs Messages) PiFollowUpModeDesc() string {
 	return Catalog.Format(msgs.locale, "piFollowUpModeDesc", nil)
 }
 
-// PiHideThinking says "Hide thinking blocks"
+// PiHideThinking says "Hide thinking"
 // in the language the app shows.
 func PiHideThinking() string {
 	return Catalog.Say("piHideThinking", nil)
 }
 
-// PiHideThinking says "Hide thinking blocks"
+// PiHideThinking says "Hide thinking"
 // in the language of msgs.
 func (msgs Messages) PiHideThinking() string {
 	return Catalog.Format(msgs.locale, "piHideThinking", nil)
-}
-
-// PiHideThinkingDesc says "Leave the model's thinking out of sessions"
-// in the language the app shows.
-func PiHideThinkingDesc() string {
-	return Catalog.Say("piHideThinkingDesc", nil)
-}
-
-// PiHideThinkingDesc says "Leave the model's thinking out of sessions"
-// in the language of msgs.
-func (msgs Messages) PiHideThinkingDesc() string {
-	return Catalog.Format(msgs.locale, "piHideThinkingDesc", nil)
 }
 
 // PiProxy says "HTTP proxy"
@@ -9958,16 +9934,472 @@ func (msgs Messages) PiProxy() string {
 	return Catalog.Format(msgs.locale, "piProxy", nil)
 }
 
-// PiProxyDesc says "Proxy address for model requests. Leave empty to use none"
+// PiProxyDesc says "Leave empty to skip"
 // in the language the app shows.
 func PiProxyDesc() string {
 	return Catalog.Say("piProxyDesc", nil)
 }
 
-// PiProxyDesc says "Proxy address for model requests. Leave empty to use none"
+// PiProxyDesc says "Leave empty to skip"
 // in the language of msgs.
 func (msgs Messages) PiProxyDesc() string {
 	return Catalog.Format(msgs.locale, "piProxyDesc", nil)
+}
+
+// PiGroupMessages says "Messages"
+// in the language the app shows.
+func PiGroupMessages() string {
+	return Catalog.Say("piGroupMessages", nil)
+}
+
+// PiGroupMessages says "Messages"
+// in the language of msgs.
+func (msgs Messages) PiGroupMessages() string {
+	return Catalog.Format(msgs.locale, "piGroupMessages", nil)
+}
+
+// PiGroupContext says "Context and cost"
+// in the language the app shows.
+func PiGroupContext() string {
+	return Catalog.Say("piGroupContext", nil)
+}
+
+// PiGroupContext says "Context and cost"
+// in the language of msgs.
+func (msgs Messages) PiGroupContext() string {
+	return Catalog.Format(msgs.locale, "piGroupContext", nil)
+}
+
+// PiGroupNetwork says "Network"
+// in the language the app shows.
+func PiGroupNetwork() string {
+	return Catalog.Say("piGroupNetwork", nil)
+}
+
+// PiGroupNetwork says "Network"
+// in the language of msgs.
+func (msgs Messages) PiGroupNetwork() string {
+	return Catalog.Format(msgs.locale, "piGroupNetwork", nil)
+}
+
+// PiGroupShell says "Shell"
+// in the language the app shows.
+func PiGroupShell() string {
+	return Catalog.Say("piGroupShell", nil)
+}
+
+// PiGroupShell says "Shell"
+// in the language of msgs.
+func (msgs Messages) PiGroupShell() string {
+	return Catalog.Format(msgs.locale, "piGroupShell", nil)
+}
+
+// PiAdvanced says "Advanced"
+// in the language the app shows.
+func PiAdvanced() string {
+	return Catalog.Say("piAdvanced", nil)
+}
+
+// PiAdvanced says "Advanced"
+// in the language of msgs.
+func (msgs Messages) PiAdvanced() string {
+	return Catalog.Format(msgs.locale, "piAdvanced", nil)
+}
+
+// PiNewSessionHint says "Most changes apply to new sessions"
+// in the language the app shows.
+func PiNewSessionHint() string {
+	return Catalog.Say("piNewSessionHint", nil)
+}
+
+// PiNewSessionHint says "Most changes apply to new sessions"
+// in the language of msgs.
+func (msgs Messages) PiNewSessionHint() string {
+	return Catalog.Format(msgs.locale, "piNewSessionHint", nil)
+}
+
+// PiQueueOneAtATime says "One at a time"
+// in the language the app shows.
+func PiQueueOneAtATime() string {
+	return Catalog.Say("piQueueOneAtATime", nil)
+}
+
+// PiQueueOneAtATime says "One at a time"
+// in the language of msgs.
+func (msgs Messages) PiQueueOneAtATime() string {
+	return Catalog.Format(msgs.locale, "piQueueOneAtATime", nil)
+}
+
+// PiQueueAll says "All at once"
+// in the language the app shows.
+func PiQueueAll() string {
+	return Catalog.Say("piQueueAll", nil)
+}
+
+// PiQueueAll says "All at once"
+// in the language of msgs.
+func (msgs Messages) PiQueueAll() string {
+	return Catalog.Format(msgs.locale, "piQueueAll", nil)
+}
+
+// PiSkillCommands says "Skill slash commands"
+// in the language the app shows.
+func PiSkillCommands() string {
+	return Catalog.Say("piSkillCommands", nil)
+}
+
+// PiSkillCommands says "Skill slash commands"
+// in the language of msgs.
+func (msgs Messages) PiSkillCommands() string {
+	return Catalog.Format(msgs.locale, "piSkillCommands", nil)
+}
+
+// PiSkillCommandsDesc says "Type /skill:name in the composer"
+// in the language the app shows.
+func PiSkillCommandsDesc() string {
+	return Catalog.Say("piSkillCommandsDesc", nil)
+}
+
+// PiSkillCommandsDesc says "Type /skill:name in the composer"
+// in the language of msgs.
+func (msgs Messages) PiSkillCommandsDesc() string {
+	return Catalog.Format(msgs.locale, "piSkillCommandsDesc", nil)
+}
+
+// PiReserve says "Compaction reserve"
+// in the language the app shows.
+func PiReserve() string {
+	return Catalog.Say("piReserve", nil)
+}
+
+// PiReserve says "Compaction reserve"
+// in the language of msgs.
+func (msgs Messages) PiReserve() string {
+	return Catalog.Format(msgs.locale, "piReserve", nil)
+}
+
+// PiReserveDesc says "Compaction starts when less than this is left"
+// in the language the app shows.
+func PiReserveDesc() string {
+	return Catalog.Say("piReserveDesc", nil)
+}
+
+// PiReserveDesc says "Compaction starts when less than this is left"
+// in the language of msgs.
+func (msgs Messages) PiReserveDesc() string {
+	return Catalog.Format(msgs.locale, "piReserveDesc", nil)
+}
+
+// PiCacheWarming says "Cache warming"
+// in the language the app shows.
+func PiCacheWarming() string {
+	return Catalog.Say("piCacheWarming", nil)
+}
+
+// PiCacheWarming says "Cache warming"
+// in the language of msgs.
+func (msgs Messages) PiCacheWarming() string {
+	return Catalog.Format(msgs.locale, "piCacheWarming", nil)
+}
+
+// PiCacheWarmingDesc says "Keeps the prompt cache alive at extra cost"
+// in the language the app shows.
+func PiCacheWarmingDesc() string {
+	return Catalog.Say("piCacheWarmingDesc", nil)
+}
+
+// PiCacheWarmingDesc says "Keeps the prompt cache alive at extra cost"
+// in the language of msgs.
+func (msgs Messages) PiCacheWarmingDesc() string {
+	return Catalog.Format(msgs.locale, "piCacheWarmingDesc", nil)
+}
+
+// PiWarmingStreaming says "While replying"
+// in the language the app shows.
+func PiWarmingStreaming() string {
+	return Catalog.Say("piWarmingStreaming", nil)
+}
+
+// PiWarmingStreaming says "While replying"
+// in the language of msgs.
+func (msgs Messages) PiWarmingStreaming() string {
+	return Catalog.Format(msgs.locale, "piWarmingStreaming", nil)
+}
+
+// PiWarmingIdle says "Also while idle"
+// in the language the app shows.
+func PiWarmingIdle() string {
+	return Catalog.Say("piWarmingIdle", nil)
+}
+
+// PiWarmingIdle says "Also while idle"
+// in the language of msgs.
+func (msgs Messages) PiWarmingIdle() string {
+	return Catalog.Format(msgs.locale, "piWarmingIdle", nil)
+}
+
+// PiImageResize says "Downscale images"
+// in the language the app shows.
+func PiImageResize() string {
+	return Catalog.Say("piImageResize", nil)
+}
+
+// PiImageResize says "Downscale images"
+// in the language of msgs.
+func (msgs Messages) PiImageResize() string {
+	return Catalog.Format(msgs.locale, "piImageResize", nil)
+}
+
+// PiImageResizeDesc says "Fit within 2000px before sending"
+// in the language the app shows.
+func PiImageResizeDesc() string {
+	return Catalog.Say("piImageResizeDesc", nil)
+}
+
+// PiImageResizeDesc says "Fit within 2000px before sending"
+// in the language of msgs.
+func (msgs Messages) PiImageResizeDesc() string {
+	return Catalog.Format(msgs.locale, "piImageResizeDesc", nil)
+}
+
+// PiImageBlock says "Never send images to the model"
+// in the language the app shows.
+func PiImageBlock() string {
+	return Catalog.Say("piImageBlock", nil)
+}
+
+// PiImageBlock says "Never send images to the model"
+// in the language of msgs.
+func (msgs Messages) PiImageBlock() string {
+	return Catalog.Format(msgs.locale, "piImageBlock", nil)
+}
+
+// PiTransportAuto says "Automatic"
+// in the language the app shows.
+func PiTransportAuto() string {
+	return Catalog.Say("piTransportAuto", nil)
+}
+
+// PiTransportAuto says "Automatic"
+// in the language of msgs.
+func (msgs Messages) PiTransportAuto() string {
+	return Catalog.Format(msgs.locale, "piTransportAuto", nil)
+}
+
+// PiTransportSse says "HTTP streaming (SSE)"
+// in the language the app shows.
+func PiTransportSse() string {
+	return Catalog.Say("piTransportSse", nil)
+}
+
+// PiTransportSse says "HTTP streaming (SSE)"
+// in the language of msgs.
+func (msgs Messages) PiTransportSse() string {
+	return Catalog.Format(msgs.locale, "piTransportSse", nil)
+}
+
+// PiTransportCached says "WebSocket, reused"
+// in the language the app shows.
+func PiTransportCached() string {
+	return Catalog.Say("piTransportCached", nil)
+}
+
+// PiTransportCached says "WebSocket, reused"
+// in the language of msgs.
+func (msgs Messages) PiTransportCached() string {
+	return Catalog.Format(msgs.locale, "piTransportCached", nil)
+}
+
+// PiIdleTimeout says "Idle timeout"
+// in the language the app shows.
+func PiIdleTimeout() string {
+	return Catalog.Say("piIdleTimeout", nil)
+}
+
+// PiIdleTimeout says "Idle timeout"
+// in the language of msgs.
+func (msgs Messages) PiIdleTimeout() string {
+	return Catalog.Format(msgs.locale, "piIdleTimeout", nil)
+}
+
+// PiIdleTimeoutDesc says "Disconnect after this long without data, 0 for no limit"
+// in the language the app shows.
+func PiIdleTimeoutDesc() string {
+	return Catalog.Say("piIdleTimeoutDesc", nil)
+}
+
+// PiIdleTimeoutDesc says "Disconnect after this long without data, 0 for no limit"
+// in the language of msgs.
+func (msgs Messages) PiIdleTimeoutDesc() string {
+	return Catalog.Format(msgs.locale, "piIdleTimeoutDesc", nil)
+}
+
+// PiSeconds says "s"
+// in the language the app shows.
+func PiSeconds() string {
+	return Catalog.Say("piSeconds", nil)
+}
+
+// PiSeconds says "s"
+// in the language of msgs.
+func (msgs Messages) PiSeconds() string {
+	return Catalog.Format(msgs.locale, "piSeconds", nil)
+}
+
+// PiRetry says "Auto retry"
+// in the language the app shows.
+func PiRetry() string {
+	return Catalog.Say("piRetry", nil)
+}
+
+// PiRetry says "Auto retry"
+// in the language of msgs.
+func (msgs Messages) PiRetry() string {
+	return Catalog.Format(msgs.locale, "piRetry", nil)
+}
+
+// PiRetryDesc says "Retry on rate limits and temporary errors"
+// in the language the app shows.
+func PiRetryDesc() string {
+	return Catalog.Say("piRetryDesc", nil)
+}
+
+// PiRetryDesc says "Retry on rate limits and temporary errors"
+// in the language of msgs.
+func (msgs Messages) PiRetryDesc() string {
+	return Catalog.Format(msgs.locale, "piRetryDesc", nil)
+}
+
+// PiShellPrefixExample says "e.g. source .env &&"
+// in the language the app shows.
+func PiShellPrefixExample() string {
+	return Catalog.Say("piShellPrefixExample", nil)
+}
+
+// PiShellPrefixExample says "e.g. source .env &&"
+// in the language of msgs.
+func (msgs Messages) PiShellPrefixExample() string {
+	return Catalog.Format(msgs.locale, "piShellPrefixExample", nil)
+}
+
+// PiMaxRetries says "Retry attempts"
+// in the language the app shows.
+func PiMaxRetries() string {
+	return Catalog.Say("piMaxRetries", nil)
+}
+
+// PiMaxRetries says "Retry attempts"
+// in the language of msgs.
+func (msgs Messages) PiMaxRetries() string {
+	return Catalog.Format(msgs.locale, "piMaxRetries", nil)
+}
+
+// PiThinkingBudget says "Thinking budget ({level})"
+// in the language the app shows.
+func PiThinkingBudget(level string) string {
+	return Catalog.Say("piThinkingBudget", map[string]any{"level": level})
+}
+
+// PiThinkingBudget says "Thinking budget ({level})"
+// in the language of msgs.
+func (msgs Messages) PiThinkingBudget(level string) string {
+	return Catalog.Format(msgs.locale, "piThinkingBudget", map[string]any{"level": level})
+}
+
+// PiDefaultValue says "Default"
+// in the language the app shows.
+func PiDefaultValue() string {
+	return Catalog.Say("piDefaultValue", nil)
+}
+
+// PiDefaultValue says "Default"
+// in the language of msgs.
+func (msgs Messages) PiDefaultValue() string {
+	return Catalog.Format(msgs.locale, "piDefaultValue", nil)
+}
+
+// PiCodemode says "Codemode"
+// in the language the app shows.
+func PiCodemode() string {
+	return Catalog.Say("piCodemode", nil)
+}
+
+// PiCodemode says "Codemode"
+// in the language of msgs.
+func (msgs Messages) PiCodemode() string {
+	return Catalog.Format(msgs.locale, "piCodemode", nil)
+}
+
+// PiCodemodeDesc says "How tools reach the model when Codemode is on"
+// in the language the app shows.
+func PiCodemodeDesc() string {
+	return Catalog.Say("piCodemodeDesc", nil)
+}
+
+// PiCodemodeDesc says "How tools reach the model when Codemode is on"
+// in the language of msgs.
+func (msgs Messages) PiCodemodeDesc() string {
+	return Catalog.Format(msgs.locale, "piCodemodeDesc", nil)
+}
+
+// PiCodemodeOn says "Alongside other tools"
+// in the language the app shows.
+func PiCodemodeOn() string {
+	return Catalog.Say("piCodemodeOn", nil)
+}
+
+// PiCodemodeOn says "Alongside other tools"
+// in the language of msgs.
+func (msgs Messages) PiCodemodeOn() string {
+	return Catalog.Format(msgs.locale, "piCodemodeOn", nil)
+}
+
+// PiCodemodeOnly says "Codemode only"
+// in the language the app shows.
+func PiCodemodeOnly() string {
+	return Catalog.Say("piCodemodeOnly", nil)
+}
+
+// PiCodemodeOnly says "Codemode only"
+// in the language of msgs.
+func (msgs Messages) PiCodemodeOnly() string {
+	return Catalog.Format(msgs.locale, "piCodemodeOnly", nil)
+}
+
+// PiCodemodeBudget says "Inline tool budget"
+// in the language the app shows.
+func PiCodemodeBudget() string {
+	return Catalog.Say("piCodemodeBudget", nil)
+}
+
+// PiCodemodeBudget says "Inline tool budget"
+// in the language of msgs.
+func (msgs Messages) PiCodemodeBudget() string {
+	return Catalog.Format(msgs.locale, "piCodemodeBudget", nil)
+}
+
+// PiCodemodeBudgetDesc says "Tokens for tool declarations listed inline by Codemode"
+// in the language the app shows.
+func PiCodemodeBudgetDesc() string {
+	return Catalog.Say("piCodemodeBudgetDesc", nil)
+}
+
+// PiCodemodeBudgetDesc says "Tokens for tool declarations listed inline by Codemode"
+// in the language of msgs.
+func (msgs Messages) PiCodemodeBudgetDesc() string {
+	return Catalog.Format(msgs.locale, "piCodemodeBudgetDesc", nil)
+}
+
+// PiInvalidNumber says "Enter a number of 0 or more"
+// in the language the app shows.
+func PiInvalidNumber() string {
+	return Catalog.Say("piInvalidNumber", nil)
+}
+
+// PiInvalidNumber says "Enter a number of 0 or more"
+// in the language of msgs.
+func (msgs Messages) PiInvalidNumber() string {
+	return Catalog.Format(msgs.locale, "piInvalidNumber", nil)
 }
 
 // GeneralComposerRichText says "Rich text composer"
@@ -10294,13 +10726,13 @@ func (msgs Messages) SettingsTabModels() string {
 	return Catalog.Format(msgs.locale, "settingsTabModels", nil)
 }
 
-// SettingsTabCore says "Core"
+// SettingsTabCore says "Runtime"
 // in the language the app shows.
 func SettingsTabCore() string {
 	return Catalog.Say("settingsTabCore", nil)
 }
 
-// SettingsTabCore says "Core"
+// SettingsTabCore says "Runtime"
 // in the language of msgs.
 func (msgs Messages) SettingsTabCore() string {
 	return Catalog.Format(msgs.locale, "settingsTabCore", nil)
@@ -11578,13 +12010,13 @@ func (msgs Messages) SidebarUnpinProject(name string) string {
 	return Catalog.Format(msgs.locale, "sidebarUnpinProject", map[string]any{"name": name})
 }
 
-// ProjectPin says "Pin project"
+// ProjectPin says "Pin"
 // in the language the app shows.
 func ProjectPin() string {
 	return Catalog.Say("projectPin", nil)
 }
 
-// ProjectPin says "Pin project"
+// ProjectPin says "Pin"
 // in the language of msgs.
 func (msgs Messages) ProjectPin() string {
 	return Catalog.Format(msgs.locale, "projectPin", nil)
@@ -11626,88 +12058,76 @@ func (msgs Messages) ProjectDangerZone() string {
 	return Catalog.Format(msgs.locale, "projectDangerZone", nil)
 }
 
-// ProjectDelete says "Delete project directory"
+// ProjectDelete says "Remove project"
 // in the language the app shows.
 func ProjectDelete() string {
 	return Catalog.Say("projectDelete", nil)
 }
 
-// ProjectDelete says "Delete project directory"
+// ProjectDelete says "Remove project"
 // in the language of msgs.
 func (msgs Messages) ProjectDelete() string {
 	return Catalog.Format(msgs.locale, "projectDelete", nil)
 }
 
-// ProjectDeleteDesc says "Deletes this directory's sessions in piggy and removes it from the list without touching files on disk"
+// ProjectDeleteDesc says "{count, plural, one{Deletes {count} session record. The folder on disk stays.} other{Deletes {count} session records.…"
 // in the language the app shows.
-func ProjectDeleteDesc() string {
-	return Catalog.Say("projectDeleteDesc", nil)
+func ProjectDeleteDesc(count int) string {
+	return Catalog.Say("projectDeleteDesc", map[string]any{"count": count})
 }
 
-// ProjectDeleteDesc says "Deletes this directory's sessions in piggy and removes it from the list without touching files on disk"
+// ProjectDeleteDesc says "{count, plural, one{Deletes {count} session record. The folder on disk stays.} other{Deletes {count} session records.…"
 // in the language of msgs.
-func (msgs Messages) ProjectDeleteDesc() string {
-	return Catalog.Format(msgs.locale, "projectDeleteDesc", nil)
+func (msgs Messages) ProjectDeleteDesc(count int) string {
+	return Catalog.Format(msgs.locale, "projectDeleteDesc", map[string]any{"count": count})
 }
 
-// ProjectDeleteAction says "Delete directory"
-// in the language the app shows.
-func ProjectDeleteAction() string {
-	return Catalog.Say("projectDeleteAction", nil)
-}
-
-// ProjectDeleteAction says "Delete directory"
-// in the language of msgs.
-func (msgs Messages) ProjectDeleteAction() string {
-	return Catalog.Format(msgs.locale, "projectDeleteAction", nil)
-}
-
-// ProjectDeleteFor says "Delete project {name}"
+// ProjectDeleteFor says "Remove project {name}"
 // in the language the app shows.
 func ProjectDeleteFor(name string) string {
 	return Catalog.Say("projectDeleteFor", map[string]any{"name": name})
 }
 
-// ProjectDeleteFor says "Delete project {name}"
+// ProjectDeleteFor says "Remove project {name}"
 // in the language of msgs.
 func (msgs Messages) ProjectDeleteFor(name string) string {
 	return Catalog.Format(msgs.locale, "projectDeleteFor", map[string]any{"name": name})
 }
 
-// ProjectDeleteConfirmTitle says "Delete project \"{name}\"?"
+// ProjectDeleteConfirmTitle says "Remove project “{name}”?"
 // in the language the app shows.
 func ProjectDeleteConfirmTitle(name string) string {
 	return Catalog.Say("projectDeleteConfirmTitle", map[string]any{"name": name})
 }
 
-// ProjectDeleteConfirmTitle says "Delete project \"{name}\"?"
+// ProjectDeleteConfirmTitle says "Remove project “{name}”?"
 // in the language of msgs.
 func (msgs Messages) ProjectDeleteConfirmTitle(name string) string {
 	return Catalog.Format(msgs.locale, "projectDeleteConfirmTitle", map[string]any{"name": name})
 }
 
-// ProjectDeleteConfirmSessions says "This deletes {count} sessions under \"{name}\" and removes it from piggy. Local files on disk are not touched. This can…"
+// ProjectDeleteConfirmSessions says "{count, plural, one{Its {count} session record will be deleted. This can’t be undone.\nThe folder {cwd} on disk is n…"
 // in the language the app shows.
-func ProjectDeleteConfirmSessions(count string, name string) string {
-	return Catalog.Say("projectDeleteConfirmSessions", map[string]any{"count": count, "name": name})
+func ProjectDeleteConfirmSessions(count int, cwd string) string {
+	return Catalog.Say("projectDeleteConfirmSessions", map[string]any{"count": count, "cwd": cwd})
 }
 
-// ProjectDeleteConfirmSessions says "This deletes {count} sessions under \"{name}\" and removes it from piggy. Local files on disk are not touched. This can…"
+// ProjectDeleteConfirmSessions says "{count, plural, one{Its {count} session record will be deleted. This can’t be undone.\nThe folder {cwd} on disk is n…"
 // in the language of msgs.
-func (msgs Messages) ProjectDeleteConfirmSessions(count string, name string) string {
-	return Catalog.Format(msgs.locale, "projectDeleteConfirmSessions", map[string]any{"count": count, "name": name})
+func (msgs Messages) ProjectDeleteConfirmSessions(count int, cwd string) string {
+	return Catalog.Format(msgs.locale, "projectDeleteConfirmSessions", map[string]any{"count": count, "cwd": cwd})
 }
 
-// ProjectDeleteConfirmEmpty says "This removes \"{name}\" from piggy without touching local files on disk."
+// ProjectDeleteConfirmEmpty says "The folder {cwd} on disk is not touched."
 // in the language the app shows.
-func ProjectDeleteConfirmEmpty(name string) string {
-	return Catalog.Say("projectDeleteConfirmEmpty", map[string]any{"name": name})
+func ProjectDeleteConfirmEmpty(cwd string) string {
+	return Catalog.Say("projectDeleteConfirmEmpty", map[string]any{"cwd": cwd})
 }
 
-// ProjectDeleteConfirmEmpty says "This removes \"{name}\" from piggy without touching local files on disk."
+// ProjectDeleteConfirmEmpty says "The folder {cwd} on disk is not touched."
 // in the language of msgs.
-func (msgs Messages) ProjectDeleteConfirmEmpty(name string) string {
-	return Catalog.Format(msgs.locale, "projectDeleteConfirmEmpty", map[string]any{"name": name})
+func (msgs Messages) ProjectDeleteConfirmEmpty(cwd string) string {
+	return Catalog.Format(msgs.locale, "projectDeleteConfirmEmpty", map[string]any{"cwd": cwd})
 }
 
 // ProjectDeleted says "Removed project \"{name}\""
@@ -12130,37 +12550,49 @@ func (msgs Messages) ProjectsEmpty() string {
 	return Catalog.Format(msgs.locale, "projectsEmpty", nil)
 }
 
-// ProjectsPickPrompt says "Choose a project to manage its icon, Pi overrides, and instruction files"
+// ProjectsCount says "{count, plural, one{{count} project} other{{count} projects}}"
 // in the language the app shows.
-func ProjectsPickPrompt() string {
-	return Catalog.Say("projectsPickPrompt", nil)
+func ProjectsCount(count int) string {
+	return Catalog.Say("projectsCount", map[string]any{"count": count})
 }
 
-// ProjectsPickPrompt says "Choose a project to manage its icon, Pi overrides, and instruction files"
+// ProjectsCount says "{count, plural, one{{count} project} other{{count} projects}}"
 // in the language of msgs.
-func (msgs Messages) ProjectsPickPrompt() string {
-	return Catalog.Format(msgs.locale, "projectsPickPrompt", nil)
+func (msgs Messages) ProjectsCount(count int) string {
+	return Catalog.Format(msgs.locale, "projectsCount", map[string]any{"count": count})
 }
 
-// ProjectAppearance says "Appearance and directory"
+// ProjectSessions says "{count, plural, one{{count} session} other{{count} sessions}}"
+// in the language the app shows.
+func ProjectSessions(count int) string {
+	return Catalog.Say("projectSessions", map[string]any{"count": count})
+}
+
+// ProjectSessions says "{count, plural, one{{count} session} other{{count} sessions}}"
+// in the language of msgs.
+func (msgs Messages) ProjectSessions(count int) string {
+	return Catalog.Format(msgs.locale, "projectSessions", map[string]any{"count": count})
+}
+
+// ProjectAppearance says "Appearance"
 // in the language the app shows.
 func ProjectAppearance() string {
 	return Catalog.Say("projectAppearance", nil)
 }
 
-// ProjectAppearance says "Appearance and directory"
+// ProjectAppearance says "Appearance"
 // in the language of msgs.
 func (msgs Messages) ProjectAppearance() string {
 	return Catalog.Format(msgs.locale, "projectAppearance", nil)
 }
 
-// ProjectIcon says "Project icon"
+// ProjectIcon says "Icon"
 // in the language the app shows.
 func ProjectIcon() string {
 	return Catalog.Say("projectIcon", nil)
 }
 
-// ProjectIcon says "Project icon"
+// ProjectIcon says "Icon"
 // in the language of msgs.
 func (msgs Messages) ProjectIcon() string {
 	return Catalog.Format(msgs.locale, "projectIcon", nil)
@@ -12274,30 +12706,6 @@ func (msgs Messages) ProjectIconInvalidImage() string {
 	return Catalog.Format(msgs.locale, "projectIconInvalidImage", nil)
 }
 
-// ProjectDirectory says "Working directory"
-// in the language the app shows.
-func ProjectDirectory() string {
-	return Catalog.Say("projectDirectory", nil)
-}
-
-// ProjectDirectory says "Working directory"
-// in the language of msgs.
-func (msgs Messages) ProjectDirectory() string {
-	return Catalog.Format(msgs.locale, "projectDirectory", nil)
-}
-
-// ProjectPiOverrides says "New session and Pi overrides"
-// in the language the app shows.
-func ProjectPiOverrides() string {
-	return Catalog.Say("projectPiOverrides", nil)
-}
-
-// ProjectPiOverrides says "New session and Pi overrides"
-// in the language of msgs.
-func (msgs Messages) ProjectPiOverrides() string {
-	return Catalog.Format(msgs.locale, "projectPiOverrides", nil)
-}
-
 // ProjectFollowGlobal says "Follow global"
 // in the language the app shows.
 func ProjectFollowGlobal() string {
@@ -12310,76 +12718,208 @@ func (msgs Messages) ProjectFollowGlobal() string {
 	return Catalog.Format(msgs.locale, "projectFollowGlobal", nil)
 }
 
-// ProjectToolsOverride says "Default tools override"
+// ProjectTabGeneral says "General"
 // in the language the app shows.
-func ProjectToolsOverride() string {
-	return Catalog.Say("projectToolsOverride", nil)
+func ProjectTabGeneral() string {
+	return Catalog.Say("projectTabGeneral", nil)
 }
 
-// ProjectToolsOverride says "Default tools override"
+// ProjectTabGeneral says "General"
 // in the language of msgs.
-func (msgs Messages) ProjectToolsOverride() string {
-	return Catalog.Format(msgs.locale, "projectToolsOverride", nil)
+func (msgs Messages) ProjectTabGeneral() string {
+	return Catalog.Format(msgs.locale, "projectTabGeneral", nil)
 }
 
-// ProjectToolsOverrideDesc says "Click to cycle: inherit, enable (+name), or disable (-name)"
+// ProjectGlobalValue says "Global: {value}"
 // in the language the app shows.
-func ProjectToolsOverrideDesc() string {
-	return Catalog.Say("projectToolsOverrideDesc", nil)
+func ProjectGlobalValue(value string) string {
+	return Catalog.Say("projectGlobalValue", map[string]any{"value": value})
 }
 
-// ProjectToolsOverrideDesc says "Click to cycle: inherit, enable (+name), or disable (-name)"
+// ProjectGlobalValue says "Global: {value}"
 // in the language of msgs.
-func (msgs Messages) ProjectToolsOverrideDesc() string {
-	return Catalog.Format(msgs.locale, "projectToolsOverrideDesc", nil)
+func (msgs Messages) ProjectGlobalValue(value string) string {
+	return Catalog.Format(msgs.locale, "projectGlobalValue", map[string]any{"value": value})
 }
 
-// ProjectShellPath says "Shell path"
+// ProjectNoPrefix says "None"
 // in the language the app shows.
-func ProjectShellPath() string {
-	return Catalog.Say("projectShellPath", nil)
+func ProjectNoPrefix() string {
+	return Catalog.Say("projectNoPrefix", nil)
 }
 
-// ProjectShellPath says "Shell path"
+// ProjectNoPrefix says "None"
 // in the language of msgs.
-func (msgs Messages) ProjectShellPath() string {
-	return Catalog.Format(msgs.locale, "projectShellPath", nil)
+func (msgs Messages) ProjectNoPrefix() string {
+	return Catalog.Format(msgs.locale, "projectNoPrefix", nil)
 }
 
-// ProjectShellPathDesc says "Leave empty to inherit the global shell"
+// ProjectNewSessionGroup says "New sessions"
 // in the language the app shows.
-func ProjectShellPathDesc() string {
-	return Catalog.Say("projectShellPathDesc", nil)
+func ProjectNewSessionGroup() string {
+	return Catalog.Say("projectNewSessionGroup", nil)
 }
 
-// ProjectShellPathDesc says "Leave empty to inherit the global shell"
+// ProjectNewSessionGroup says "New sessions"
 // in the language of msgs.
-func (msgs Messages) ProjectShellPathDesc() string {
-	return Catalog.Format(msgs.locale, "projectShellPathDesc", nil)
+func (msgs Messages) ProjectNewSessionGroup() string {
+	return Catalog.Format(msgs.locale, "projectNewSessionGroup", nil)
 }
 
-// ProjectShellPrefix says "Command prefix"
+// ProjectTools says "Tools"
 // in the language the app shows.
-func ProjectShellPrefix() string {
-	return Catalog.Say("projectShellPrefix", nil)
+func ProjectTools() string {
+	return Catalog.Say("projectTools", nil)
 }
 
-// ProjectShellPrefix says "Command prefix"
+// ProjectTools says "Tools"
 // in the language of msgs.
-func (msgs Messages) ProjectShellPrefix() string {
-	return Catalog.Format(msgs.locale, "projectShellPrefix", nil)
+func (msgs Messages) ProjectTools() string {
+	return Catalog.Format(msgs.locale, "projectTools", nil)
 }
 
-// ProjectShellPrefixDesc says "Prepended before every shell command in this project"
+// ProjectToolFollow says "Follow"
 // in the language the app shows.
-func ProjectShellPrefixDesc() string {
-	return Catalog.Say("projectShellPrefixDesc", nil)
+func ProjectToolFollow() string {
+	return Catalog.Say("projectToolFollow", nil)
 }
 
-// ProjectShellPrefixDesc says "Prepended before every shell command in this project"
+// ProjectToolFollow says "Follow"
 // in the language of msgs.
-func (msgs Messages) ProjectShellPrefixDesc() string {
-	return Catalog.Format(msgs.locale, "projectShellPrefixDesc", nil)
+func (msgs Messages) ProjectToolFollow() string {
+	return Catalog.Format(msgs.locale, "projectToolFollow", nil)
+}
+
+// ProjectToolDisable says "Off"
+// in the language the app shows.
+func ProjectToolDisable() string {
+	return Catalog.Say("projectToolDisable", nil)
+}
+
+// ProjectToolDisable says "Off"
+// in the language of msgs.
+func (msgs Messages) ProjectToolDisable() string {
+	return Catalog.Format(msgs.locale, "projectToolDisable", nil)
+}
+
+// ProjectFilterAll says "All"
+// in the language the app shows.
+func ProjectFilterAll() string {
+	return Catalog.Say("projectFilterAll", nil)
+}
+
+// ProjectFilterAll says "All"
+// in the language of msgs.
+func (msgs Messages) ProjectFilterAll() string {
+	return Catalog.Format(msgs.locale, "projectFilterAll", nil)
+}
+
+// ProjectFilterChanged says "Changed {count}"
+// in the language the app shows.
+func ProjectFilterChanged(count int) string {
+	return Catalog.Say("projectFilterChanged", map[string]any{"count": count})
+}
+
+// ProjectFilterChanged says "Changed {count}"
+// in the language of msgs.
+func (msgs Messages) ProjectFilterChanged(count int) string {
+	return Catalog.Format(msgs.locale, "projectFilterChanged", map[string]any{"count": count})
+}
+
+// ProjectFollowAll says "Reset all"
+// in the language the app shows.
+func ProjectFollowAll() string {
+	return Catalog.Say("projectFollowAll", nil)
+}
+
+// ProjectFollowAll says "Reset all"
+// in the language of msgs.
+func (msgs Messages) ProjectFollowAll() string {
+	return Catalog.Format(msgs.locale, "projectFollowAll", nil)
+}
+
+// ProjectRestore says "Reset"
+// in the language the app shows.
+func ProjectRestore() string {
+	return Catalog.Say("projectRestore", nil)
+}
+
+// ProjectRestore says "Reset"
+// in the language of msgs.
+func (msgs Messages) ProjectRestore() string {
+	return Catalog.Format(msgs.locale, "projectRestore", nil)
+}
+
+// ProjectNoChanges says "Nothing changed"
+// in the language the app shows.
+func ProjectNoChanges() string {
+	return Catalog.Say("projectNoChanges", nil)
+}
+
+// ProjectNoChanges says "Nothing changed"
+// in the language of msgs.
+func (msgs Messages) ProjectNoChanges() string {
+	return Catalog.Format(msgs.locale, "projectNoChanges", nil)
+}
+
+// ProjectOpenDirectory says "Open folder"
+// in the language the app shows.
+func ProjectOpenDirectory() string {
+	return Catalog.Say("projectOpenDirectory", nil)
+}
+
+// ProjectOpenDirectory says "Open folder"
+// in the language of msgs.
+func (msgs Messages) ProjectOpenDirectory() string {
+	return Catalog.Format(msgs.locale, "projectOpenDirectory", nil)
+}
+
+// ProjectFileModified says "Modified"
+// in the language the app shows.
+func ProjectFileModified() string {
+	return Catalog.Say("projectFileModified", nil)
+}
+
+// ProjectFileModified says "Modified"
+// in the language of msgs.
+func (msgs Messages) ProjectFileModified() string {
+	return Catalog.Format(msgs.locale, "projectFileModified", nil)
+}
+
+// ProjectFileDiscard says "Discard"
+// in the language the app shows.
+func ProjectFileDiscard() string {
+	return Catalog.Say("projectFileDiscard", nil)
+}
+
+// ProjectFileDiscard says "Discard"
+// in the language of msgs.
+func (msgs Messages) ProjectFileDiscard() string {
+	return Catalog.Format(msgs.locale, "projectFileDiscard", nil)
+}
+
+// ProjectFileReadHint says "Read at the start of each new session"
+// in the language the app shows.
+func ProjectFileReadHint() string {
+	return Catalog.Say("projectFileReadHint", nil)
+}
+
+// ProjectFileReadHint says "Read at the start of each new session"
+// in the language of msgs.
+func (msgs Messages) ProjectFileReadHint() string {
+	return Catalog.Format(msgs.locale, "projectFileReadHint", nil)
+}
+
+// ProjectDeleteConfirmAction says "{count, plural, one{Remove and delete {count} session} other{Remove and delete {count} sessions}}"
+// in the language the app shows.
+func ProjectDeleteConfirmAction(count int) string {
+	return Catalog.Say("projectDeleteConfirmAction", map[string]any{"count": count})
+}
+
+// ProjectDeleteConfirmAction says "{count, plural, one{Remove and delete {count} session} other{Remove and delete {count} sessions}}"
+// in the language of msgs.
+func (msgs Messages) ProjectDeleteConfirmAction(count int) string {
+	return Catalog.Format(msgs.locale, "projectDeleteConfirmAction", map[string]any{"count": count})
 }
 
 // ProjectInstructions says "Instruction files"
@@ -12392,18 +12932,6 @@ func ProjectInstructions() string {
 // in the language of msgs.
 func (msgs Messages) ProjectInstructions() string {
 	return Catalog.Format(msgs.locale, "projectInstructions", nil)
-}
-
-// ProjectFileActive says "Active"
-// in the language the app shows.
-func ProjectFileActive() string {
-	return Catalog.Say("projectFileActive", nil)
-}
-
-// ProjectFileActive says "Active"
-// in the language of msgs.
-func (msgs Messages) ProjectFileActive() string {
-	return Catalog.Format(msgs.locale, "projectFileActive", nil)
 }
 
 // ProjectFileMissing says "Not created"
@@ -13858,13 +14386,13 @@ func (msgs Messages) PiShellPrefix() string {
 	return Catalog.Format(msgs.locale, "piShellPrefix", nil)
 }
 
-// PiShellPrefixDesc says "Prepended before every shell command"
+// PiShellPrefixDesc says "Added before every command"
 // in the language the app shows.
 func PiShellPrefixDesc() string {
 	return Catalog.Say("piShellPrefixDesc", nil)
 }
 
-// PiShellPrefixDesc says "Prepended before every shell command"
+// PiShellPrefixDesc says "Added before every command"
 // in the language of msgs.
 func (msgs Messages) PiShellPrefixDesc() string {
 	return Catalog.Format(msgs.locale, "piShellPrefixDesc", nil)
@@ -18022,25 +18550,13 @@ func (msgs Messages) ComposerExtCommand() string {
 	return Catalog.Format(msgs.locale, "composerExtCommand", nil)
 }
 
-// PiRuntimeGroup says "Pi Core runtime"
-// in the language the app shows.
-func PiRuntimeGroup() string {
-	return Catalog.Say("piRuntimeGroup", nil)
-}
-
-// PiRuntimeGroup says "Pi Core runtime"
-// in the language of msgs.
-func (msgs Messages) PiRuntimeGroup() string {
-	return Catalog.Format(msgs.locale, "piRuntimeGroup", nil)
-}
-
-// PiCoreTitle says "Pi Core"
+// PiCoreTitle says "Pi"
 // in the language the app shows.
 func PiCoreTitle() string {
 	return Catalog.Say("piCoreTitle", nil)
 }
 
-// PiCoreTitle says "Pi Core"
+// PiCoreTitle says "Pi"
 // in the language of msgs.
 func (msgs Messages) PiCoreTitle() string {
 	return Catalog.Format(msgs.locale, "piCoreTitle", nil)
@@ -18070,13 +18586,13 @@ func (msgs Messages) PiUpdateRetry() string {
 	return Catalog.Format(msgs.locale, "piUpdateRetry", nil)
 }
 
-// PiRestartToApply says "Restart core to apply"
+// PiRestartToApply says "Restart to apply"
 // in the language the app shows.
 func PiRestartToApply() string {
 	return Catalog.Say("piRestartToApply", nil)
 }
 
-// PiRestartToApply says "Restart core to apply"
+// PiRestartToApply says "Restart to apply"
 // in the language of msgs.
 func (msgs Messages) PiRestartToApply() string {
 	return Catalog.Format(msgs.locale, "piRestartToApply", nil)
@@ -18130,13 +18646,13 @@ func (msgs Messages) PiStageVerifying() string {
 	return Catalog.Format(msgs.locale, "piStageVerifying", nil)
 }
 
-// PiStageRestartingCore says "Restarting the core…"
+// PiStageRestartingCore says "Restarting the runtime…"
 // in the language the app shows.
 func PiStageRestartingCore() string {
 	return Catalog.Say("piStageRestartingCore", nil)
 }
 
-// PiStageRestartingCore says "Restarting the core…"
+// PiStageRestartingCore says "Restarting the runtime…"
 // in the language of msgs.
 func (msgs Messages) PiStageRestartingCore() string {
 	return Catalog.Format(msgs.locale, "piStageRestartingCore", nil)
@@ -18154,13 +18670,13 @@ func (msgs Messages) PiRestartWarn() string {
 	return Catalog.Format(msgs.locale, "piRestartWarn", nil)
 }
 
-// PiOrManualCommand says "Or update manually with this command"
+// PiOrManualCommand says "Or run in a terminal"
 // in the language the app shows.
 func PiOrManualCommand() string {
 	return Catalog.Say("piOrManualCommand", nil)
 }
 
-// PiOrManualCommand says "Or update manually with this command"
+// PiOrManualCommand says "Or run in a terminal"
 // in the language of msgs.
 func (msgs Messages) PiOrManualCommand() string {
 	return Catalog.Format(msgs.locale, "piOrManualCommand", nil)
@@ -18226,13 +18742,13 @@ func (msgs Messages) PiTitleFailed() string {
 	return Catalog.Format(msgs.locale, "piTitleFailed", nil)
 }
 
-// PiTitleCustom says "Custom Pi Core"
+// PiTitleCustom says "Custom Pi"
 // in the language the app shows.
 func PiTitleCustom() string {
 	return Catalog.Say("piTitleCustom", nil)
 }
 
-// PiTitleCustom says "Custom Pi Core"
+// PiTitleCustom says "Custom Pi"
 // in the language of msgs.
 func (msgs Messages) PiTitleCustom() string {
 	return Catalog.Format(msgs.locale, "piTitleCustom", nil)
@@ -18262,37 +18778,25 @@ func (msgs Messages) PiTitleIdle() string {
 	return Catalog.Format(msgs.locale, "piTitleIdle", nil)
 }
 
-// PiSubAvailable says "Install the update now, or run the command below in a terminal."
-// in the language the app shows.
-func PiSubAvailable() string {
-	return Catalog.Say("piSubAvailable", nil)
-}
-
-// PiSubAvailable says "Install the update now, or run the command below in a terminal."
-// in the language of msgs.
-func (msgs Messages) PiSubAvailable() string {
-	return Catalog.Format(msgs.locale, "piSubAvailable", nil)
-}
-
-// PiSubPending says "The update is installed and verified. Restart the core to switch to it."
+// PiSubPending says "Update installed and verified. Restart the runtime to switch."
 // in the language the app shows.
 func PiSubPending() string {
 	return Catalog.Say("piSubPending", nil)
 }
 
-// PiSubPending says "The update is installed and verified. Restart the core to switch to it."
+// PiSubPending says "Update installed and verified. Restart the runtime to switch."
 // in the language of msgs.
 func (msgs Messages) PiSubPending() string {
 	return Catalog.Format(msgs.locale, "piSubPending", nil)
 }
 
-// PiSubLatest says "The running Pi Core matches the latest upstream release."
+// PiSubLatest says "Pi is up to date."
 // in the language the app shows.
 func PiSubLatest() string {
 	return Catalog.Say("piSubLatest", nil)
 }
 
-// PiSubLatest says "The running Pi Core matches the latest upstream release."
+// PiSubLatest says "Pi is up to date."
 // in the language of msgs.
 func (msgs Messages) PiSubLatest() string {
 	return Catalog.Format(msgs.locale, "piSubLatest", nil)
@@ -18370,90 +18874,6 @@ func (msgs Messages) PiSubUpdating() string {
 	return Catalog.Format(msgs.locale, "piSubUpdating", nil)
 }
 
-// PiRowCustom says "Managed outside piggy · v{version}"
-// in the language the app shows.
-func PiRowCustom(version string) string {
-	return Catalog.Say("piRowCustom", map[string]any{"version": version})
-}
-
-// PiRowCustom says "Managed outside piggy · v{version}"
-// in the language of msgs.
-func (msgs Messages) PiRowCustom(version string) string {
-	return Catalog.Format(msgs.locale, "piRowCustom", map[string]any{"version": version})
-}
-
-// PiRowAvailable says "Running v{current} · v{latest} available"
-// in the language the app shows.
-func PiRowAvailable(current string, latest string) string {
-	return Catalog.Say("piRowAvailable", map[string]any{"current": current, "latest": latest})
-}
-
-// PiRowAvailable says "Running v{current} · v{latest} available"
-// in the language of msgs.
-func (msgs Messages) PiRowAvailable(current string, latest string) string {
-	return Catalog.Format(msgs.locale, "piRowAvailable", map[string]any{"current": current, "latest": latest})
-}
-
-// PiRowLatest says "Running v{current} · up to date"
-// in the language the app shows.
-func PiRowLatest(current string) string {
-	return Catalog.Say("piRowLatest", map[string]any{"current": current})
-}
-
-// PiRowLatest says "Running v{current} · up to date"
-// in the language of msgs.
-func (msgs Messages) PiRowLatest(current string) string {
-	return Catalog.Format(msgs.locale, "piRowLatest", map[string]any{"current": current})
-}
-
-// PiRowUpdating says "Updating to v{latest}…"
-// in the language the app shows.
-func PiRowUpdating(latest string) string {
-	return Catalog.Say("piRowUpdating", map[string]any{"latest": latest})
-}
-
-// PiRowUpdating says "Updating to v{latest}…"
-// in the language of msgs.
-func (msgs Messages) PiRowUpdating(latest string) string {
-	return Catalog.Format(msgs.locale, "piRowUpdating", map[string]any{"latest": latest})
-}
-
-// PiRowPending says "v{latest} installed · restart pending"
-// in the language the app shows.
-func PiRowPending(latest string) string {
-	return Catalog.Say("piRowPending", map[string]any{"latest": latest})
-}
-
-// PiRowPending says "v{latest} installed · restart pending"
-// in the language of msgs.
-func (msgs Messages) PiRowPending(latest string) string {
-	return Catalog.Format(msgs.locale, "piRowPending", map[string]any{"latest": latest})
-}
-
-// PiRowFailed says "Running v{current} · last update failed"
-// in the language the app shows.
-func PiRowFailed(current string) string {
-	return Catalog.Say("piRowFailed", map[string]any{"current": current})
-}
-
-// PiRowFailed says "Running v{current} · last update failed"
-// in the language of msgs.
-func (msgs Messages) PiRowFailed(current string) string {
-	return Catalog.Format(msgs.locale, "piRowFailed", map[string]any{"current": current})
-}
-
-// PiRowChecking says "Running v{current} · checking…"
-// in the language the app shows.
-func PiRowChecking(current string) string {
-	return Catalog.Say("piRowChecking", map[string]any{"current": current})
-}
-
-// PiRowChecking says "Running v{current} · checking…"
-// in the language of msgs.
-func (msgs Messages) PiRowChecking(current string) string {
-	return Catalog.Format(msgs.locale, "piRowChecking", map[string]any{"current": current})
-}
-
 // PiReadyDelta says "v{version} ready"
 // in the language the app shows.
 func PiReadyDelta(version string) string {
@@ -18478,16 +18898,64 @@ func (msgs Messages) PiCustomManaged() string {
 	return Catalog.Format(msgs.locale, "piCustomManaged", nil)
 }
 
-// PiCoreUpdated says "Pi Core updated to v{version}"
+// PiCoreUpdated says "Pi updated to v{version}"
 // in the language the app shows.
 func PiCoreUpdated(version string) string {
 	return Catalog.Say("piCoreUpdated", map[string]any{"version": version})
 }
 
-// PiCoreUpdated says "Pi Core updated to v{version}"
+// PiCoreUpdated says "Pi updated to v{version}"
 // in the language of msgs.
 func (msgs Messages) PiCoreUpdated(version string) string {
 	return Catalog.Format(msgs.locale, "piCoreUpdated", map[string]any{"version": version})
+}
+
+// PiCurrentVersion says "Current {version}"
+// in the language the app shows.
+func PiCurrentVersion(version string) string {
+	return Catalog.Say("piCurrentVersion", map[string]any{"version": version})
+}
+
+// PiCurrentVersion says "Current {version}"
+// in the language of msgs.
+func (msgs Messages) PiCurrentVersion(version string) string {
+	return Catalog.Format(msgs.locale, "piCurrentVersion", map[string]any{"version": version})
+}
+
+// PiUpdateTitle says "Update Pi"
+// in the language the app shows.
+func PiUpdateTitle() string {
+	return Catalog.Say("piUpdateTitle", nil)
+}
+
+// PiUpdateTitle says "Update Pi"
+// in the language of msgs.
+func (msgs Messages) PiUpdateTitle() string {
+	return Catalog.Format(msgs.locale, "piUpdateTitle", nil)
+}
+
+// PiUpdateImmediately says "Update now"
+// in the language the app shows.
+func PiUpdateImmediately() string {
+	return Catalog.Say("piUpdateImmediately", nil)
+}
+
+// PiUpdateImmediately says "Update now"
+// in the language of msgs.
+func (msgs Messages) PiUpdateImmediately() string {
+	return Catalog.Format(msgs.locale, "piUpdateImmediately", nil)
+}
+
+// PiCustomShort says "Managed elsewhere"
+// in the language the app shows.
+func PiCustomShort() string {
+	return Catalog.Say("piCustomShort", nil)
+}
+
+// PiCustomShort says "Managed elsewhere"
+// in the language of msgs.
+func (msgs Messages) PiCustomShort() string {
+	return Catalog.Format(msgs.locale, "piCustomShort", nil)
 }
 
 // PiUpdateUnsupportedSource says "Automatic updates are unavailable for Pi source {source}"
@@ -18538,13 +19006,13 @@ func (msgs Messages) PiVerifyFailed(error string) string {
 	return Catalog.Format(msgs.locale, "piVerifyFailed", map[string]any{"error": error})
 }
 
-// PiRestartFailed says "Core restart failed: {error}"
+// PiRestartFailed says "Runtime restart failed: {error}"
 // in the language the app shows.
 func PiRestartFailed(error string) string {
 	return Catalog.Say("piRestartFailed", map[string]any{"error": error})
 }
 
-// PiRestartFailed says "Core restart failed: {error}"
+// PiRestartFailed says "Runtime restart failed: {error}"
 // in the language of msgs.
 func (msgs Messages) PiRestartFailed(error string) string {
 	return Catalog.Format(msgs.locale, "piRestartFailed", map[string]any{"error": error})

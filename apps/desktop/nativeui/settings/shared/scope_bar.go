@@ -213,16 +213,31 @@ func ViewScopePicker(ts *theme.ThemeState, host *Host, hub *session.Hub, act Act
 	}, ui.Placement{Side: ui.SideBottom, Align: s.Start, Offset: 6})
 }
 
-func ViewProjectsScopeActions(host *Host, hub *session.Hub, act Actions) {
+func ViewProjectsBack(host *Host, hub *session.Hub) bool {
+	if host.ScopeCwd.Get() == "" {
+		return false
+	}
+	back := ui.ButtonBase().Key("projects-back-all").Label(locales.SettingsBackAllProjects()).Style(
+		s.Padding(theme.Space1, theme.Space2),
+		s.Radius(theme.RadiusSM),
+		s.Gap(theme.Space1),
+		s.Align(s.Center),
+		s.Cursor(s.CursorPointer),
+		s.Hover(s.Background(theme.HoverBg)),
+	).OnClick(func() {
+		host.SelectScope(hub, "")
+	})
+	back.Children(func() {
+		theme.StaticIcon("arrow-left", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextLG))
+		ui.Text(locales.SettingsBackAllProjects()).Style(theme.Text(theme.TextLG), s.TextColor(s.Palette.TextMuted))
+	})
+	return true
+}
+
+func ViewProjectsScopeActions(host *Host, act Actions) {
 	ui.Dynamic(func() {
-		if host.ScopeCwd.Get() == "" {
-			if act.PickDirectory != nil {
-				kit.SecondaryButton(locales.SidebarAddProject()).Key("projects-add-dir").OnClick(act.PickDirectory)
-			}
-			return
+		if host.ScopeCwd.Get() == "" && act.PickDirectory != nil {
+			IconLabelButton("plus", locales.SidebarAddProject()).Key("projects-add-dir").OnClick(act.PickDirectory)
 		}
-		kit.SecondaryButton(locales.SettingsBackAllProjects()).Key("projects-back-all").OnClick(func() {
-			host.SelectScope(hub, "")
-		})
 	})
 }

@@ -3,8 +3,8 @@ package app
 import (
 	"context"
 	"net/http"
+	"slices"
 	"strings"
-	"time"
 
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
@@ -12,6 +12,17 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
 )
+
+type instructionDraft struct {
+	Text  *ui.Signal[string]
+	Base  *ui.Signal[string]
+	saved *gateway.ProjectInstructionFile
+	queue serialQueue
+}
+
+func (d *instructionDraft) dirty() bool {
+	return d.Text.Get() != d.Base.Get()
+}
 
 type State struct {
 	*shared.Host
@@ -23,13 +34,23 @@ type State struct {
 	UIFontInput          *ui.Signal[string]
 	MarkdownFontInput    *ui.Signal[string]
 	CodeFontInput        *ui.Signal[string]
-	PiProxySig           *ui.Signal[string]
-	PiShellPathSig       *ui.Signal[string]
-	PiShellPrefixSig     *ui.Signal[string]
+	revealSeen           int
+	PiAdvancedOpen       *ui.Signal[bool]
+	ProjectQuery         *ui.Signal[string]
+	ProjectTab           *ui.Signal[int]
+	ProjectFilter        *ui.Signal[int]
+	ProjectFile          *ui.Signal[int]
 	FontsRev             *ui.Signal[uint64]
-	Pi                   gateway.PiSettingsPayload
+	SkillCommands        bool
 	ProjectInstructions  []gateway.ProjectInstructionFile
-	InstructionDrafts    map[string]*ui.Signal[string]
+	instructionCwd       string
+	instructionDrafts    map[string]*instructionDraft
+	globalPi             *piStore
+	projectPi            *piStore
+	projectStores        map[string]*piStore
+	skillQueue           serialQueue
+	skillWrites          writeGate
+	instructionWrites    map[string]*writeGate
 }
 
 func NewState(host *shared.Host, prefs gateway.UserPreferences) *State {
@@ -43,14 +64,17 @@ func NewState(host *shared.Host, prefs gateway.UserPreferences) *State {
 		UIFontInput:          ui.NewSignal(prefs.UIFont),
 		MarkdownFontInput:    ui.NewSignal(prefs.MarkdownFont),
 		CodeFontInput:        ui.NewSignal(prefs.CodeFont),
-		PiProxySig:           ui.NewSignal(""),
-		PiShellPathSig:       ui.NewSignal(""),
-		PiShellPrefixSig:     ui.NewSignal(""),
+		PiAdvancedOpen:       ui.NewSignal(false),
+		ProjectQuery:         ui.NewSignal(""),
+		ProjectTab:           ui.NewSignal(0),
+		ProjectFilter:        ui.NewSignal(0),
+		ProjectFile:          ui.NewSignal(0),
 		FontsRev:             ui.NewSignal(uint64(0)),
-		InstructionDrafts: map[string]*ui.Signal[string]{
-			"agents":        ui.NewSignal(""),
-			"append-system": ui.NewSignal(""),
-		},
+		instructionDrafts:    map[string]*instructionDraft{},
+		instructionWrites:    map[string]*writeGate{},
+		globalPi:             newPiStore(globalScope),
+		projectPi:            newPiStore(""),
+		projectStores:        map[string]*piStore{},
 	}
 }
 
@@ -69,88 +93,75 @@ func (s *State) RequestDeleteProject(cwd string) {
 	s.DeleteConfirmOpen.Set(true)
 }
 
-func (s *State) syncPiSignals(resp gateway.PiSettingsPayload) {
-	s.Pi = resp
-	s.PiProxySig.Set(resp.HTTPProxy)
-	s.PiShellPathSig.Set(resp.ShellPath)
-	s.PiShellPrefixSig.Set(resp.ShellCommandPrefix)
+func (s *State) instructionDraft(cwd string, f gateway.ProjectInstructionFile) *instructionDraft {
+	key := cwd + "\x00" + f.ID
+	d, ok := s.instructionDrafts[key]
+	if !ok {
+		d = &instructionDraft{Text: ui.NewSignal(f.Content), Base: ui.NewSignal(f.Content)}
+		s.instructionDrafts[key] = d
+	}
+	return d
 }
 
-func (s *State) syncInstructionDrafts(files []gateway.ProjectInstructionFile) {
-	s.ProjectInstructions = files
-	if s.InstructionDrafts == nil {
-		s.InstructionDrafts = make(map[string]*ui.Signal[string])
+func (s *State) instructionGate(cwd string) *writeGate {
+	g, ok := s.instructionWrites[cwd]
+	if !ok {
+		g = &writeGate{}
+		s.instructionWrites[cwd] = g
 	}
-	for _, f := range files {
-		sig, ok := s.InstructionDrafts[f.ID]
-		if !ok {
-			sig = ui.NewSignal(f.Content)
-			s.InstructionDrafts[f.ID] = sig
-		} else {
-			sig.Set(f.Content)
-		}
-	}
+	return g
 }
 
-func (s *State) PatchPiSettings(hub *session.Hub, patch map[string]any) {
-	if hub.Client == nil {
-		return
-	}
-	scope := s.Scope(hub)
-	body := make(map[string]any, len(patch)+1)
-	for k, v := range patch {
-		body[k] = v
-	}
-	if scope != "global" {
-		body["scope"] = scope
-	}
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		var resp gateway.PiSettingsPayload
-		if err := hub.Client.DoJSON(ctx, http.MethodPatch, "/api/v1/platform/pi-settings", body, &resp); err != nil {
-			hub.RunUI(func() {
-				s.Toast("settings-pi", "error", locales.SettingsSavePiFailed(err.Error()), "")
-			})
-			return
-		}
-		hub.RunUI(func() {
-			s.syncPiSignals(resp)
-			if scope == "global" {
-				hub.SetHideThinkingBlock(resp.HideThinkingBlock)
+func (s *State) beginInstructionLoad(cwd string) func([]gateway.ProjectInstructionFile) {
+	fresh := s.instructionGate(cwd).mark()
+	return func(files []gateway.ProjectInstructionFile) {
+		current := fresh()
+		files = slices.Clone(files)
+		for i, f := range files {
+			d := s.instructionDraft(cwd, f)
+			if !current {
+				if d.saved != nil {
+					files[i] = *d.saved
+				}
+				continue
 			}
-			s.Toast("settings-pi", "success", locales.SettingsSaved(), locales.SettingsWrote(resp.File))
-			s.BumpData()
-		})
-	}()
+			if d.Text.Peek() == d.Base.Peek() {
+				d.Text.Set(f.Content)
+			}
+			d.Base.Set(f.Content)
+		}
+		s.instructionCwd, s.ProjectInstructions = cwd, files
+	}
 }
 
 func (s *State) SaveProjectInstruction(hub *session.Hub, cwd, id, content string) {
-	if hub.Client == nil || strings.TrimSpace(cwd) == "" {
+	if strings.TrimSpace(cwd) == "" {
 		return
 	}
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		var resp gateway.ProjectInstructionFile
-		err := hub.Client.DoJSON(ctx, http.MethodPut, "/api/v1/platform/project-instructions", map[string]any{
+	d := s.instructionDraft(cwd, gateway.ProjectInstructionFile{ID: id})
+	var resp gateway.ProjectInstructionFile
+	sendQueued(&d.queue, s.instructionGate(cwd), hub, func() {}, func(ctx context.Context, client gateway.GatewayClient) error {
+		return client.DoJSON(ctx, http.MethodPut, "/api/v1/platform/project-instructions", map[string]any{
 			"scope":   cwd,
 			"id":      id,
 			"content": content,
 		}, &resp)
-		hub.RunUI(func() {
-			if err != nil {
-				s.Toast("settings-instr", "error", err.Error(), "")
-				return
-			}
+	}, func(err error) {
+		if err != nil {
+			s.Toast("settings-instr", "error", err.Error(), "")
+			return
+		}
+		saved := resp
+		d.saved = &saved
+		d.Base.Set(content)
+		if s.instructionCwd == cwd {
 			for i := range s.ProjectInstructions {
-				if s.ProjectInstructions[i].ID == resp.ID {
-					s.ProjectInstructions[i] = resp
-					break
+				if s.ProjectInstructions[i].ID == saved.ID {
+					s.ProjectInstructions[i] = saved
 				}
 			}
-			s.Toast("settings-instr", "success", locales.SettingsSaved(), locales.SettingsWrote(resp.Path))
-			s.BumpData()
-		})
-	}()
+		}
+		s.Toast("settings-instr", "success", locales.SettingsSaved(), locales.SettingsWrote(saved.Path))
+		s.BumpData()
+	})
 }
