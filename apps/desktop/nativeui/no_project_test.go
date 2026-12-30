@@ -2,6 +2,7 @@ package nativeui
 
 import (
 	"context"
+	"fmt"
 	"sync"
 	"testing"
 	"time"
@@ -185,5 +186,41 @@ func TestComposerFooterProjectIsOnlyALabel(t *testing.T) {
 				t.Fatal("点击底栏目录不能展开侧边栏")
 			}
 		}
+	}
+}
+
+func TestSidebarFilterAddsProjectFromFooter(t *testing.T) {
+	t.Setenv("PIGGY_HOME", t.TempDir())
+	picked := make(chan struct{}, 1)
+	wb := NewWorkbench(WorkbenchOptions{PickDirectory: func() (string, error) {
+		picked <- struct{}{}
+		return "", nil
+	}})
+	wb.hub.Connected = true
+	projects := make([]string, 30)
+	for i := range projects {
+		projects[i] = fmt.Sprintf("/w/project-%02d", i)
+	}
+	wb.hub.Prefs.PinnedProjects = projects
+	wb.sidebar.Rebuild(wb.hub)
+	tt := ui.NewTester(wb.View, 1100, 720)
+	defer tt.Close()
+	tt.Frame()
+	if _, ok := tt.Find(locales.HomePickProject()); ok {
+		t.Fatal("添加项目入口应只在筛选弹窗里出现")
+	}
+	wb.sidebar.ScopeMenuOpen.Set(true)
+	wb.sidebar.ScopeSearchQuery.Set("project")
+	tt.Advance(time.Second)
+	if err := tt.Click(locales.HomePickProject()); err != nil {
+		t.Fatalf("项目很多时底部入口也必须可点: %v", err)
+	}
+	select {
+	case <-picked:
+	case <-time.After(2 * time.Second):
+		t.Fatal("点击底部入口应打开目录选择")
+	}
+	if wb.sidebar.ScopeMenuOpen.Peek() || wb.sidebar.ScopeSearchQuery.Peek() != "" {
+		t.Fatal("打开目录选择时应收起弹窗并清空搜索")
 	}
 }

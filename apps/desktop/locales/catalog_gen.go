@@ -4402,18 +4402,6 @@ func (msgs Messages) ThemeDark() string {
 	return Catalog.Format(msgs.locale, "themeDark", nil)
 }
 
-// SidebarPickFolder says "New session in a folder"
-// in the language the app shows.
-func SidebarPickFolder() string {
-	return Catalog.Say("sidebarPickFolder", nil)
-}
-
-// SidebarPickFolder says "New session in a folder"
-// in the language of msgs.
-func (msgs Messages) SidebarPickFolder() string {
-	return Catalog.Format(msgs.locale, "sidebarPickFolder", nil)
-}
-
 // SettingsTitle says "Settings"
 // in the language the app shows.
 func SettingsTitle() string {

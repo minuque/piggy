@@ -610,7 +610,6 @@
   "themeSystem": "System",
   "themeLight": "Light",
   "themeDark": "Dark",
-  "sidebarPickFolder": "New session in a folder",
   "settingsTitle": "Settings",
   "sidebarActions": "Sidebar actions",
   "sidebarUpdateTo": "Update to v{version}",

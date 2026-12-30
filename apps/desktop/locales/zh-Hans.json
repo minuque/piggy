@@ -392,7 +392,6 @@
   "themeSystem": "跟随系统",
   "themeLight": "浅色",
   "themeDark": "深色",
-  "sidebarPickFolder": "选择目录新建会话",
   "settingsTitle": "设置",
   "sidebarActions": "侧栏操作",
   "sidebarUpdateTo": "更新到 v{version}",

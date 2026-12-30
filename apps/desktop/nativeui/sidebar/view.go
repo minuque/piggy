@@ -301,7 +301,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 func viewScopeMenu(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	ui.Column().Style(style.Width(style.Fill)).Children(func() {
 		kit.PopoverSearch(st.ScopeSearchQuery, locales.SidebarSearchProjects(), locales.SidebarFilter(), "scope-search")
-		kit.PopoverList(342, func() {
+		kit.PopoverList(300, func() {
 			st.SessionsRev.Get()
 			st.IconsRev.Get()
 			dirSz := dirFontSize(ts)
@@ -438,6 +438,13 @@ func viewScopeMenu(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 				})
 			}
 		})
+		if act.HasPickDirectory && act.PickAndCreate != nil {
+			kit.PopoverFooterAction("scope-add-project", "folder-plus", locales.HomePickProject(), func() {
+				st.ScopeMenuOpen.Set(false)
+				st.ScopeSearchQuery.Set("")
+				act.PickAndCreate()
+			})
+		}
 	})
 }
 

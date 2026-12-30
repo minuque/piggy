@@ -295,11 +295,6 @@ func viewFooter(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) 
 				}
 			})
 			theme.ShortcutTooltip(ts, usageBtn, locales.UsageTitle, kit.KeybindingHint(hub.KeyFor, "piggy.usage.toggle"))
-			if act.HasPickDirectory && act.PickAndCreate != nil {
-				theme.IconButton("folder-plus", locales.SidebarPickFolder()).Key("pick-dir").OnClick(func() {
-					act.PickAndCreate()
-				})
-			}
 		}).Label(locales.SidebarActions()).Style(style.Padding(0), style.NoShrink(true))
 		ui.Spacer()
 		ui.Show(func() bool {

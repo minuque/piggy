@@ -287,23 +287,9 @@ func (w *Workbench) viewHomeProjectPopover(trigger ui.Element, activeCwd string)
 			})
 
 			if w.pickDirectory != nil {
-				ui.Divider()
-				kit.PopoverSection(func() {
-					add := ui.ButtonBase().Key("home-proj-add").Label(locales.HomePickProject()).Style(
-						kit.PopoverRow(),
-						style.Height(theme.ControlLG),
-						style.Padding(0, theme.Space2),
-						style.Cursor(style.CursorPointer),
-						style.TextColor(style.Palette.TextMuted),
-						style.Hover(style.Background(theme.HoverBg), style.TextColor(style.Palette.Text)),
-					).OnClick(func() {
-						w.homeProjectPopOpen.Set(false)
-						w.pickAndAddWorkspace()
-					})
-					add.Children(func() {
-						theme.StaticIcon("folder-plus", theme.IconMD, style.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
-						ui.Text(locales.HomePickProject()).Style(theme.Text(theme.TextMD))
-					})
+				kit.PopoverFooterAction("home-proj-add", "folder-plus", locales.HomePickProject(), func() {
+					w.homeProjectPopOpen.Set(false)
+					w.pickAndAddWorkspace()
 				})
 			}
 		})

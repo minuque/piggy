@@ -43,3 +43,20 @@ func PopoverRow() s.Attr {
 		s.Align(s.Center),
 	)
 }
+
+func PopoverFooterAction(key, icon, label string, onClick func()) {
+	ui.Divider()
+	PopoverSection(func() {
+		ui.ButtonBase().Key(key).Label(label).Style(
+			PopoverRow(),
+			s.Height(theme.ControlLG),
+			s.Padding(0, theme.Space2),
+			s.Cursor(s.CursorPointer),
+			s.TextColor(s.Palette.TextMuted),
+			s.Hover(s.Background(theme.HoverBg), s.TextColor(s.Palette.Text)),
+		).OnClick(onClick).Children(func() {
+			theme.StaticIcon(icon, theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
+			ui.Text(label).Style(theme.Text(theme.TextMD))
+		})
+	})
+}
