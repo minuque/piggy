@@ -89,37 +89,36 @@ type Figure struct {
 	leave   func(now float64)
 }
 
-func newFigure() *Figure { return &Figure{Root: &Node{Opacity: 1}, last: math.NaN()} }
+func newFigure() *Figure { return &Figure{Root: &Node{Opacity: 1}} }
 
 func (f *Figure) Move(x, y, now float64) {
 	if f.move != nil {
 		f.move(Vec2{x, y}, now)
-		f.awake = true
+		f.wake(now)
 	}
 }
 
 func (f *Figure) Leave(now float64) {
 	if f.leave != nil {
 		f.leave(now)
-		f.awake = true
+		f.wake(now)
+	}
+}
+
+func (f *Figure) wake(now float64) {
+	if !f.awake {
+		f.awake, f.last = true, now
 	}
 }
 
 func (f *Figure) Advance(now float64, reduced bool) bool {
 	f.reduced = reduced
 	if !f.awake || f.tick == nil {
-		f.last = math.NaN()
 		return false
 	}
-	dt := 0.0
-	if !math.IsNaN(f.last) {
-		dt = clamp((now-f.last)/1000, 0, 0.05)
-	}
+	dt := clamp((now-f.last)/1000, 0, 0.05)
 	f.last = now
 	f.awake = f.tick(dt, now)
-	if !f.awake {
-		f.last = math.NaN()
-	}
 	return f.awake
 }
 
