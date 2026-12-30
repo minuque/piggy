@@ -92,8 +92,7 @@ func newPhosphor() *Figure {
 	glow = still
 	f.tick(0, 0)
 
-	f.move = func(at Vec2, now float64) {
-		laptopStartClock(f, now)
+	f.move = func(at Vec2, _ float64) {
 		painting = true
 		q := cam.unproj(at[0], at[1], phosphorTile)
 		if previous == nil {
@@ -107,9 +106,6 @@ func newPhosphor() *Figure {
 		}
 		previous = &q
 	}
-	f.leave = func(now float64) {
-		laptopStartClock(f, now)
-		painting, previous = false, nil
-	}
+	f.leave = func(float64) { painting, previous = false, nil }
 	return f
 }

@@ -182,19 +182,9 @@ func newLaptop() *Figure {
 
 	yTop := p(laptopWidth/2, 0, laptopHinge+laptopDepth)[1] + 12
 	yBottom := p(laptopWidth/2, laptopDepth, 0)[1] - 12
-	f.move = func(at Vec2, now float64) {
-		laptopStartClock(f, now)
+	f.move = func(at Vec2, _ float64) {
 		hinge.t = lerp(laptopWidest, laptopShut, clamp((at[1]-yTop)/(yBottom-yTop), 0, 1))
 	}
-	f.leave = func(now float64) {
-		laptopStartClock(f, now)
-		hinge.t = laptopRest
-	}
+	f.leave = func(float64) { hinge.t = laptopRest }
 	return f
-}
-
-func laptopStartClock(f *Figure, now float64) {
-	if !f.awake {
-		f.last = now
-	}
 }

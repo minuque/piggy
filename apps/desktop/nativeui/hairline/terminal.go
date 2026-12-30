@@ -223,13 +223,7 @@ func newTerminal() *Figure {
 		line.lift.x = line.lift.t
 	}
 	f.tick(0, 0)
-	f.move = func(at Vec2, now float64) {
-		laptopStartClock(f, now)
-		retarget(hit(at))
-	}
-	f.leave = func(now float64) {
-		laptopStartClock(f, now)
-		retarget(terminalOff, 0)
-	}
+	f.move = func(at Vec2, _ float64) { retarget(hit(at)) }
+	f.leave = func(float64) { retarget(terminalOff, 0) }
 	return f
 }
