@@ -151,7 +151,7 @@ describe("piggy 持有会话时文件被外部追加", () => {
     expect(page).toHaveProperty("version")
     expect(texts(page)).toEqual(["第一句", "第一答", "外部提问", "外部回答"])
     expect(await request({ command: "prompt", sessionId: "s-1", message: "接着说" })).toMatchObject(
-      { ok: false, error: { code: "invalid_request" } },
+      { ok: false, error: { code: "session_changed_elsewhere" } },
     )
   })
 

@@ -84,6 +84,13 @@ function toMetadata(snapshot: SessionSnapshot): SessionMetadata {
   }
 }
 
+function changedElsewhere(sessionId: string): GatewayError {
+  return new GatewayError(
+    "session_changed_elsewhere",
+    `Session ${sessionId} was appended elsewhere`,
+  )
+}
+
 const PARKED_LIMIT = 5
 
 export class LiveSessions {
@@ -92,6 +99,7 @@ export class LiveSessions {
   private readonly running = new Map<string, number>()
   private readonly opening = new Map<string, Promise<LiveSession>>()
   private readonly requests = new RequestLedger()
+  private readonly takenOver = new WeakMap<ClientConnection, Set<string>>()
   private readonly watched = new Map<string, Map<ClientConnection, () => void>>()
 
   constructor(private readonly options: LiveSessionOptions) {}
@@ -169,11 +177,7 @@ export class LiveSessions {
       case "sync_history": {
         const live = this.attached(connection, command.sessionId)
 
-        if (!(await live.runtime.sync()))
-          throw new GatewayError(
-            "session_changed_elsewhere",
-            `Session ${command.sessionId} was appended elsewhere`,
-          )
+        if (!(await live.runtime.sync())) throw changedElsewhere(command.sessionId)
         this.sendHistory(connection, live, command.after)
         return { command: "sync_history", sessionId: command.sessionId }
       }
@@ -438,6 +442,7 @@ export class LiveSessions {
     }
 
     this.unpark(live.id)
+    this.takenOver.get(connection)?.delete(live.id)
     connection.sessionIds.add(live.id)
     live.connections.add(connection)
     this.sendHistory(connection, live, after)
@@ -460,6 +465,8 @@ export class LiveSessions {
   }
 
   private async detach(connection: ClientConnection, sessionId: string) {
+    this.takenOver.get(connection)?.delete(sessionId)
+
     if (!connection.sessionIds.delete(sessionId)) return
     const live = this.live.get(sessionId)
 
@@ -474,6 +481,8 @@ export class LiveSessions {
   }
 
   private attached(connection: ClientConnection, sessionId: string): LiveSession {
+    if (this.takenOver.get(connection)?.has(sessionId)) throw changedElsewhere(sessionId)
+
     if (!connection.sessionIds.has(sessionId))
       throw new GatewayError(
         "invalid_request",
@@ -771,6 +780,11 @@ export class LiveSessions {
     const { interrupted, done } = event
 
     live.unwatch()
+    for (const connection of live.connections) {
+      const taken = this.takenOver.get(connection) ?? new Set<string>()
+
+      this.takenOver.set(connection, taken.add(live.id))
+    }
     this.options.hooks?.settled(live.id, {
       aborted: false,
       pending: false,

@@ -154,9 +154,46 @@ describe("LiveSessions 外部改动", () => {
     expect(live.runningSessions()).toEqual({})
     await expect(
       live.execute(client, { command: "prompt", sessionId: "s-1", message: "x" }),
-    ).rejects.toThrow("not attached")
+    ).rejects.toThrow("appended elsewhere")
     await live.execute(client, { command: "attach_session", sessionId: "s-1" })
     expect(openSession).toHaveBeenCalledTimes(2)
+  })
+
+  it("让出途中和让出之后，原来的连接都收到 session_changed_elsewhere；重新挂载或离开后不再算", async () => {
+    const fake = fakeRuntime("idle")
+    const live = new LiveSessions({
+      service: { openSession: async () => fake.runtime, watchSession, occupy } as never,
+      broadcastServerSnapshot: vi.fn(),
+      broadcastEvent: vi.fn(),
+      reportError: vi.fn(),
+      isClosing: () => false,
+    })
+    const client = connection()
+    const stranger = connection()
+    const attach = () => live.execute(client, { command: "attach_session", sessionId: "s-1" })
+    const prompt = (from: ClientConnection) =>
+      live.execute(from, { command: "prompt", sessionId: "s-1", message: "接着说" })
+    let finish = () => {}
+    const done = new Promise<undefined>((resolve) => {
+      finish = () => resolve(undefined)
+    })
+
+    await attach()
+    fake.emit({ type: "released", interrupted: false, done })
+    await expect(prompt(client)).rejects.toMatchObject({ code: "session_changed_elsewhere" })
+
+    finish()
+    await vi.waitFor(() =>
+      expect(client.send).toHaveBeenCalledWith(
+        expect.objectContaining({ event: expect.objectContaining({ type: "session_released" }) }),
+      ),
+    )
+    await expect(prompt(client)).rejects.toMatchObject({ code: "session_changed_elsewhere" })
+    await expect(prompt(stranger)).rejects.toMatchObject({ code: "invalid_request" })
+
+    await attach()
+    await live.execute(client, { command: "detach_session", sessionId: "s-1" })
+    await expect(prompt(client)).rejects.toMatchObject({ code: "invalid_request" })
   })
 })
 
