@@ -22,8 +22,6 @@ var shimmerFrames = []ui.Keyframe{
 	{At: shimmerCycle, Value: 1},
 }
 
-var rollWidth = ui.Animate(&ui.Transition{Width: true})
-
 func RollText[V ui.StringValue, L ui.BoolValue](text V, live L, attrs ...style.Attr) ui.Element {
 	return ShimmerRow(live, func() {
 		RollingText(text, attrs...)
@@ -32,10 +30,6 @@ func RollText[V ui.StringValue, L ui.BoolValue](text V, live L, attrs ...style.A
 
 func RollingText[V ui.StringValue](text V, attrs ...style.Attr) ui.Element {
 	return ui.Text(text).Style(attrs...).ContentTransition(ui.ContentTransition{Numeric: true})
-}
-
-func WidthTransition() style.Attr {
-	return rollWidth
 }
 
 func ShimmerRow[L ui.BoolValue](live L, content func(), attrs ...style.Attr) ui.Element {

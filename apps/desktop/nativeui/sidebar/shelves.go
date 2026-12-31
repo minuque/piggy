@@ -178,7 +178,7 @@ func viewWorkingShelfRow(ts *theme.ThemeState, st *State, hub *session.Hub, act 
 						return locales.SidebarWorking() + " " + el
 					}
 					return locales.SidebarWorking()
-				}).Style(style.FontSize(func() float32 { return statusFontSize(ts) }), style.TextColor(theme.Cyan), style.FontWeight(theme.WeightMedium), style.FontFeatures("tnum"), style.NoWrap(true), kit.WidthTransition())
+				}).Style(style.FontSize(func() float32 { return statusFontSize(ts) }), style.TextColor(theme.Cyan), style.FontWeight(theme.WeightMedium), style.FontFeatures("tnum"), style.NoWrap(true))
 			})
 		})
 		ui.Row().Style(style.Width(style.Fill), style.Height(22), style.Align(style.Center)).Children(func() {
