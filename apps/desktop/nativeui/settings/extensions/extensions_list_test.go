@@ -7,6 +7,7 @@ import (
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
@@ -58,5 +59,21 @@ func TestReadmeBodyDropsTheRepeatedTitle(t *testing.T) {
 		if got := readmeBody(item, readme); got != want {
 			t.Errorf("%q → %q, want %q", readme, got, want)
 		}
+	}
+}
+
+func TestExtensionListShowsPiggyGroupOnlyWithLocalExtensions(t *testing.T) {
+	ts := theme.NewThemeState()
+	st := newTestState()
+	hub := session.NewHub(nil, "", session.HubHooks{})
+	st.Extensions.Piggy = []gateway.ExtensionItem{{Path: "f", Name: "file-mentions", Origin: "builtin", Core: true, Enabled: true}}
+	tt := newDrillTester(func() { viewExtensions(ts, st, hub, Actions{}) })
+	defer tt.Close()
+	tt.Advance(time.Second)
+	if _, ok := tt.Find(locales.ExtGroupPiggy()); ok {
+		t.Fatal("an empty Piggy extension group must not take space")
+	}
+	if _, ok := tt.Find(locales.ExtGroupBuiltin()); !ok {
+		t.Fatal("core extensions belong to the built-in group")
 	}
 }

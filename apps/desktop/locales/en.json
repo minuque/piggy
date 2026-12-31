@@ -2238,16 +2238,6 @@
   "extGroupPiggy": "Piggy Extensions",
   "extGroupPi": "From Pi",
   "extGroupBuiltin": "Built-in",
-  "extAlwaysOnDesc": "Core features need these, so they can't be turned off",
-  "extAlwaysOnCount": "{count} total",
-  "@extAlwaysOnCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "extNameSeparator": ", ",
   "extReload": "Reload",
   "extOpenFile": "Open file",
   "extCopyError": "Copy error",
@@ -2267,7 +2257,6 @@
   "extSourceBuiltin": "Built in",
   "extSourcePiggy": "Installed in Piggy",
   "extSourcePi": "Installed in Pi",
-  "extEmptyPiggy": "No Piggy extensions",
   "extEmptyPi": "No Pi extensions",
   "extTuiDisabled": "Disabled in Pi",
   "extDiagCount": "{count, plural, one {# diagnostic} other {# diagnostics}}",

@@ -1516,16 +1516,6 @@
   "extGroupPiggy": "Piggy 扩展",
   "extGroupPi": "来自 Pi",
   "extGroupBuiltin": "内置",
-  "extAlwaysOnDesc": "核心体验依赖，不能关闭",
-  "extAlwaysOnCount": "{count} 个",
-  "@extAlwaysOnCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "extNameSeparator": "、",
   "extReload": "重新加载",
   "extOpenFile": "打开文件",
   "extCopyError": "复制错误",
@@ -1545,7 +1535,6 @@
   "extSourceBuiltin": "内置",
   "extSourcePiggy": "安装在 Piggy",
   "extSourcePi": "安装在 Pi",
-  "extEmptyPiggy": "还没有 Piggy 扩展",
   "extEmptyPi": "还没有 Pi 扩展",
   "extTuiDisabled": "Pi 里已停用",
   "extDiagCount": "{count} 项诊断",

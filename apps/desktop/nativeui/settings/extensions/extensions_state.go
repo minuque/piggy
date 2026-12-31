@@ -37,7 +37,6 @@ type ExtensionsUIState struct {
 	ModelMenuOpen map[string]*ui.Signal[bool]
 	ModelFilter   map[string]*ui.Signal[string]
 
-	CoreOpen  *ui.Signal[bool]
 	Reloading *ui.Signal[bool]
 	onPage    bool
 
@@ -60,7 +59,6 @@ func newExtensionsUIState() *ExtensionsUIState {
 		ConfigDrafts:  make(map[string]*ui.Signal[string]),
 		ModelMenuOpen: make(map[string]*ui.Signal[bool]),
 		ModelFilter:   make(map[string]*ui.Signal[string]),
-		CoreOpen:      ui.NewSignal(false),
 		Reloading:     ui.NewSignal(false),
 		OverviewUI:    newExtOverviewState(),
 	}

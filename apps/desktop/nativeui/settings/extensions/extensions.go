@@ -108,22 +108,19 @@ func viewExtensionsList(ts *theme.ThemeState, st *State, hub *session.Hub, act A
 	})
 }
 
-func splitExtensions(list []gateway.ExtensionItem) (local, builtin, core []gateway.ExtensionItem) {
+func splitExtensions(list []gateway.ExtensionItem) (local, builtin []gateway.ExtensionItem) {
 	for _, item := range list {
-		switch {
-		case item.Core:
-			core = append(core, item)
-		case item.Origin == "builtin":
+		if item.Origin == "builtin" {
 			builtin = append(builtin, item)
-		default:
+		} else {
 			local = append(local, item)
 		}
 	}
-	return local, builtin, core
+	return local, builtin
 }
 
 func viewExtensionGroups(st *State, hub *session.Hub, act Actions, q string) {
-	local, builtin, core := splitExtensions(filterExtensions(st.Extensions.Piggy, q))
+	local, builtin := splitExtensions(filterExtensions(st.Extensions.Piggy, q))
 	pi := filterExtensions(st.Extensions.Pi, q)
 	rows := func(list []gateway.ExtensionItem) []func() {
 		out := make([]func(), 0, len(list))
@@ -132,21 +129,14 @@ func viewExtensionGroups(st *State, hub *session.Hub, act Actions, q string) {
 		}
 		return out
 	}
-	if q == "" || len(local) > 0 {
+	if len(local) > 0 {
 		dir := st.Extensions.PiggyDir
 		shared.Group(locales.ExtGroupPiggy(), func() {
 			openDirButton(act, kit.SmallGhostButton(""), "ext-open-dir", dir, style.Palette.TextMuted)
-		}, rows(local), locales.ExtEmptyPiggy())
+		}, rows(local), "")
 	}
 	if len(builtin) > 0 {
 		shared.Group(locales.ExtGroupBuiltin(), nil, rows(builtin), "")
-	}
-	if len(core) > 0 {
-		alwaysOn := rows(core)
-		if q == "" {
-			alwaysOn = []func(){func() { viewAlwaysOnRow(st, hub, core) }}
-		}
-		shared.Group(locales.ExtCoreBadge(), nil, alwaysOn, "")
 	}
 	if q == "" || len(pi) > 0 {
 		var trailing func()
@@ -157,38 +147,6 @@ func viewExtensionGroups(st *State, hub *session.Hub, act Actions, q string) {
 		}
 		shared.Group(locales.ExtGroupPi(), trailing, rows(pi), locales.ExtEmptyPi())
 	}
-}
-
-func viewAlwaysOnRow(st *State, hub *session.Hub, core []gateway.ExtensionItem) {
-	open := st.ExtensionsUI.CoreOpen
-	names := make([]string, len(core))
-	for i, item := range core {
-		names[i] = extDisplayTitle(item)
-	}
-	title := strings.Join(names, locales.ExtNameSeparator())
-	toggle := func() { open.Set(!open.Peek()) }
-	ui.Column().Style(style.Width(style.Fill)).Children(func() {
-		listRow("ext-always-on").Children(func() {
-			head := listRowHead("ext-always-on-head", title, toggle)
-			head.Children(func() {
-				shared.IconBox("puzzle")
-				ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(theme.Space1)).Children(func() {
-					listRowTitle(title)
-					listRowSubtitle(locales.ExtAlwaysOnDesc(), style.Palette.TextMuted)
-				})
-				rowMeta(locales.ExtAlwaysOnCount(len(core)))
-				shared.ExpandChevron(head, open.Get, theme.IconMD)
-			})
-		})
-		ui.Show(open.Get, func() {
-			ui.Column().Key("ext-always-on-list").Style(style.Width(style.Fill), shared.ExpandPanelMotion()).Children(func() {
-				for _, item := range core {
-					ui.Divider()
-					viewExtListRow(st, hub, item)
-				}
-			})
-		})
-	})
 }
 
 func filterExtensions(list []gateway.ExtensionItem, q string) []gateway.ExtensionItem {
@@ -308,11 +266,12 @@ func viewExtListRow(st *State, hub *session.Hub, e gateway.ExtensionItem) {
 		} else if counts := extCounts(e); counts != "" {
 			rowMeta(counts)
 		}
-		if !e.Core {
-			en := ui.NewSignal(e.Enabled)
-			ui.Switch(en, "").Key("ext-en:" + e.Path).Label(title).OnChange(func() {
-				toggleExtensionEnabled(st, hub, e.Path, en.Peek())
-			})
+		en := ui.NewSignal(e.Enabled)
+		sw := ui.Switch(en, "").Key("ext-en:" + e.Path).Label(title).OnChange(func() {
+			toggleExtensionEnabled(st, hub, e.Path, en.Peek())
+		})
+		if e.Core {
+			sw.Disabled(func() bool { return true }).Tooltip(locales.ExtCoreHint())
 		}
 		drillChevron("ext-go:"+e.Path, open)
 	})

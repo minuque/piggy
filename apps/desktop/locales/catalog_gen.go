@@ -16306,42 +16306,6 @@ func (msgs Messages) ExtGroupBuiltin() string {
 	return Catalog.Format(msgs.locale, "extGroupBuiltin", nil)
 }
 
-// ExtAlwaysOnDesc says "Core features need these, so they can't be turned off"
-// in the language the app shows.
-func ExtAlwaysOnDesc() string {
-	return Catalog.Say("extAlwaysOnDesc", nil)
-}
-
-// ExtAlwaysOnDesc says "Core features need these, so they can't be turned off"
-// in the language of msgs.
-func (msgs Messages) ExtAlwaysOnDesc() string {
-	return Catalog.Format(msgs.locale, "extAlwaysOnDesc", nil)
-}
-
-// ExtAlwaysOnCount says "{count} total"
-// in the language the app shows.
-func ExtAlwaysOnCount(count int) string {
-	return Catalog.Say("extAlwaysOnCount", map[string]any{"count": count})
-}
-
-// ExtAlwaysOnCount says "{count} total"
-// in the language of msgs.
-func (msgs Messages) ExtAlwaysOnCount(count int) string {
-	return Catalog.Format(msgs.locale, "extAlwaysOnCount", map[string]any{"count": count})
-}
-
-// ExtNameSeparator says ", "
-// in the language the app shows.
-func ExtNameSeparator() string {
-	return Catalog.Say("extNameSeparator", nil)
-}
-
-// ExtNameSeparator says ", "
-// in the language of msgs.
-func (msgs Messages) ExtNameSeparator() string {
-	return Catalog.Format(msgs.locale, "extNameSeparator", nil)
-}
-
 // ExtReload says "Reload"
 // in the language the app shows.
 func ExtReload() string {
@@ -16568,18 +16532,6 @@ func ExtSourcePi() string {
 // in the language of msgs.
 func (msgs Messages) ExtSourcePi() string {
 	return Catalog.Format(msgs.locale, "extSourcePi", nil)
-}
-
-// ExtEmptyPiggy says "No Piggy extensions"
-// in the language the app shows.
-func ExtEmptyPiggy() string {
-	return Catalog.Say("extEmptyPiggy", nil)
-}
-
-// ExtEmptyPiggy says "No Piggy extensions"
-// in the language of msgs.
-func (msgs Messages) ExtEmptyPiggy() string {
-	return Catalog.Format(msgs.locale, "extEmptyPiggy", nil)
 }
 
 // ExtEmptyPi says "No Pi extensions"

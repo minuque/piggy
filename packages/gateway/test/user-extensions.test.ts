@@ -160,7 +160,7 @@ else console.log(${JSON.stringify(join(root, "npm-global"))})
       [
         ["file-mentions", "builtin", true, true],
         ["context-references", "builtin", true, true],
-        ["ask", "builtin", true, true],
+        ["ask", "builtin", true, false],
         ["auto-rename", "builtin", true, false],
         ["model-tools", "builtin", true, false],
         ["board", "builtin", true, false],

@@ -23,11 +23,10 @@ function resolveBuiltinEntry(name: string): string {
   return existsSync(compiled) ? compiled : join(BUILTIN_PACKAGE, "src", name, "index.ts")
 }
 
-export const CORE_EXTENSIONS = ["file-mentions", "context-references", "ask"].map(
-  resolveBuiltinEntry,
-)
+export const CORE_EXTENSIONS = ["file-mentions", "context-references"].map(resolveBuiltinEntry)
 
 export const OPTIONAL_BUILTIN_EXTENSIONS = [
+  "ask",
   "auto-rename",
   "model-tools",
   "board",
