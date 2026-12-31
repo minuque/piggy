@@ -158,6 +158,18 @@ async function measurePanelToggle(app, out) {
 }
 
 async function measureIdle(app, out) {
+  const list = (await app.getNodes()).find((n) => n.key === "transcript-list")
+  if (list) {
+    const x = list.bounds.x + 20
+    const y = list.bounds.y + 20
+    await app.call("input", {
+      window: app.windowId,
+      events: [
+        { type: "pointerDown", x, y },
+        { type: "pointerUp", x, y },
+      ],
+    })
+  }
   await sleep(5000)
   const frames = createFrameWindow(app)
   const before = sampleProcessTree(app.pid)

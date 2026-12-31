@@ -357,11 +357,14 @@ func (s *State) selectGitFile(path string) {
 }
 
 func (s *State) RefreshGit(hub *session.Hub) {
-	s.RefreshGitSummary(hub)
-	s.LoadGitCommits(hub)
+	s.refreshGitSummary(hub, true)
 }
 
 func (s *State) RefreshGitSummary(hub *session.Hub) {
+	s.refreshGitSummary(hub, false)
+}
+
+func (s *State) refreshGitSummary(hub *session.Hub, loadCommitsAfter bool) {
 	if hub == nil || hub.Client == nil {
 		return
 	}
@@ -412,6 +415,9 @@ func (s *State) RefreshGitSummary(hub *session.Hub) {
 			}
 			s.seedGitTreeExpansion(diff)
 			benchprobe.End("panel.git")
+			if loadCommitsAfter {
+				s.LoadGitCommits(hub)
+			}
 			exp := s.GitExpanded.Peek()
 			for _, f := range diff.Files {
 				if exp.PeekHas(f.Path) {

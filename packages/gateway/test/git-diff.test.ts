@@ -114,6 +114,49 @@ describe("readGitDiff", () => {
       files: [{ path: "b.txt", added: 1, deleted: 0, untracked: false }],
     })
   })
+
+  it("支持 packed-refs、worktree、分离 HEAD 与非 Git 目录", async () => {
+    await git("update-ref", "refs/remotes/origin/main", "HEAD")
+    await git("pack-refs", "--all", "--prune")
+    await writeFile(path.join(dir, "a.txt"), "one\n")
+
+    expect(await readGitDiff(dir)).toEqual({
+      branch: "main",
+      base: "origin/main",
+      ahead: 0,
+      behind: 0,
+      files: [{ path: "a.txt", added: 0, deleted: 1, untracked: false }],
+    })
+
+    const wtDir = await mkdtemp(path.join(tmpdir(), "piggy-git-wt-"))
+    const plainDir = await mkdtemp(path.join(tmpdir(), "piggy-not-git-"))
+    try {
+      await rm(wtDir, { recursive: true, force: true })
+      await git("worktree", "add", "-q", "-b", "wt-feat", wtDir)
+      await writeFile(path.join(wtDir, "a.txt"), "one\n")
+      expect(await readGitDiff(wtDir)).toEqual({
+        branch: "wt-feat",
+        base: "origin/main",
+        ahead: 0,
+        behind: 0,
+        files: [{ path: "a.txt", added: 0, deleted: 1, untracked: false }],
+      })
+
+      await git("checkout", "-q", "--detach", "HEAD")
+      expect(await readGitDiff(dir)).toMatchObject({
+        branch: "HEAD",
+        base: "origin/main",
+        ahead: 0,
+        behind: 0,
+      })
+
+      expect(await readGitDiff(plainDir)).toBeNull()
+    } finally {
+      await git("worktree", "remove", "--force", wtDir).catch(() => {})
+      await rm(wtDir, { recursive: true, force: true })
+      await rm(plainDir, { recursive: true, force: true })
+    }
+  })
 })
 
 describe("readGitCommits & readGitFileDiff", () => {
