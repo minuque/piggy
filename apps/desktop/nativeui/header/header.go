@@ -170,7 +170,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 			kit.CutTip(ui.Box().Style(style.Grow(1), style.MinWidth(0), style.Overflow(style.ClipX))).Children(func() {
 				kit.RollText(st.Title, st.Flash,
 					style.FontSize(ts.UISize),
-					style.FontWeight(theme.WeightSemibold),
+					style.FontWeight(theme.WeightMedium),
 					style.SingleLine(true),
 					style.MinWidth(0),
 				)
