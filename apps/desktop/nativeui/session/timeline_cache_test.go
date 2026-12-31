@@ -107,7 +107,12 @@ func TestTimelineSyncMatchesFullRebuild(t *testing.T) {
 				t.Fatalf("seed %d step %d: patched items differ from a full merge", seed, step)
 			}
 			phase := h.CurrentPhase()
-			want := BuildTimelineRows(h.TranscriptItems, b.ToolStartedAt, b.FullToolOutputs, phase == "turn", b.ExternalTurn, phase == "retry")
+			var full Timeline
+			full.build(timelineInput{
+				items: h.TranscriptItems, toolStartedAt: b.ToolStartedAt, callSeenAt: b.CallSeenAt, fullOutputs: b.FullToolOutputs,
+				livePhase: phase == "turn", externalTurn: b.ExternalTurn, retrying: phase == "retry",
+			}, 0)
+			want := full.rows
 			if len(got) != len(want) {
 				t.Fatalf("seed %d step %d: %d rows, want %d", seed, step, len(got), len(want))
 			}

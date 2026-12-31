@@ -91,6 +91,7 @@ type TimelineRow struct {
 	ModelSwitch  *ModelSwitchEvent
 	Genui        *GenuiCard
 	ImageSlots   []*ImageSlot
+	LiveStep     LiveStep
 }
 
 func JoinTextParts(parts []gateway.ContentPart) string {
@@ -252,6 +253,7 @@ func (b *rowBuilder) flushTools(live bool) {
 		Timestamp:    b.start,
 		TurnStartAt:  b.turnStart,
 		ImageSlots:   b.images,
+		LiveStep:     b.liveStep(),
 	})
 }
 

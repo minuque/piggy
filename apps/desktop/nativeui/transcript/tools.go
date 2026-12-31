@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/egoist/mygo/style"
@@ -19,6 +20,7 @@ import (
 
 const (
 	toolCodeLineHeight float32 = theme.LineCompact
+	slowStepAfter              = 3 * time.Second
 )
 
 func failedCountParts(n int) (prefix, num, suffix string) {
@@ -68,6 +70,29 @@ func formatStepDuration(ms int64) string {
 
 func viewAccordionRule() {
 	ui.Box().Style(style.Width(style.Fill), style.Height(1), style.Background(theme.BorderSubtle), style.NoShrink(true))
+}
+
+func viewSlowStep(ts *theme.ThemeState, text func() string) {
+	last := ""
+	ui.Row().Style(style.Width(0), style.Grow(1), style.MinWidth(0), style.AlignSelf(style.Stretch), style.Align(style.Center)).Children(func() {
+		ui.Show(func() bool { return text() != "" }, func() {
+			kit.CutTip(ui.Text(func() string {
+				if t := text(); t != "" {
+					last = t
+				}
+				return last
+			})).Style(
+				style.Font(ts.BodyFont),
+				style.FontSize(ts.ProcessSize),
+				style.TextColor(style.Palette.TextMuted),
+				style.SingleLine(true),
+				style.MinWidth(0),
+				ui.Animate(kit.FadeTx),
+				style.Enter(style.Opacity(0)),
+				style.Exit(style.Opacity(0)),
+			)
+		})
+	})
 }
 
 func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlot) {
@@ -121,6 +146,14 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 				}
 				return ""
 			}
+			slowStep := ui.NewMemo(func() string {
+				row := slot.Row.Get()
+				if !row.Live || row.LiveStep.Text == "" || st.ActivityOverride.Get() != "" ||
+					st.ClockSig.Get()-row.LiveStep.Since < slowStepAfter.Milliseconds() {
+					return ""
+				}
+				return row.LiveStep.Text
+			})
 			var cp *ui.CollapsibleParts
 			ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(theme.Space2)).Children(func() {
 				cp = ui.CollapsibleBase(open)
@@ -140,6 +173,9 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 						}
 						if !row.Live && row.ElapsedMs > 0 {
 							ariaParts = append(ariaParts, session.FormatDurationShort(row.ElapsedMs))
+						}
+						if text := slowStep.Get(); text != "" {
+							ariaParts = append(ariaParts, text)
 						}
 						return strings.Join(ariaParts, " ")
 					}).
@@ -197,7 +233,7 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 					})
 					viewDisclosureChevron(tr, open, theme.IconMD).Style(theme.InlineIcon(ts.ProcessSize))
 				})
-				ui.Spacer()
+				viewSlowStep(ts, slowStep.Get)
 				ui.Dynamic(func() {
 					thumbs := collectToolGroupThumbs(slot.Row.Get())
 					if len(thumbs) > 0 {

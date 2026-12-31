@@ -27,6 +27,7 @@ func (b *Bucket) releaseHistory() {
 	b.HistoryReqSeq++
 	b.FullToolOutputs = make(map[string]gateway.TranscriptItem)
 	b.ToolStartedAt = make(map[string]int64)
+	b.CallSeenAt = make(map[string]int64)
 }
 
 func (h *Hub) TrimBuckets() {

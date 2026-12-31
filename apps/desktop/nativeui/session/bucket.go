@@ -66,6 +66,7 @@ type Bucket struct {
 	ExpandedTools   map[string]bool
 	ExpandedThink   map[string]bool
 	ToolStartedAt   map[string]int64
+	CallSeenAt      map[string]int64
 	FullToolOutputs map[string]gateway.TranscriptItem
 	outputsRev      uint64
 	PendingEchoes   []pendingEcho
@@ -86,6 +87,7 @@ func NewBucket(id string) *Bucket {
 		ExpandedTools:   make(map[string]bool),
 		ExpandedThink:   make(map[string]bool),
 		ToolStartedAt:   make(map[string]int64),
+		CallSeenAt:      make(map[string]int64),
 		FullToolOutputs: make(map[string]gateway.TranscriptItem),
 	}
 }
@@ -258,6 +260,13 @@ func (b *Bucket) Phase() string {
 func (b *Bucket) RecordToolStarts(items []gateway.TranscriptItem) {
 	now := time.Now().UnixMilli()
 	for _, item := range items {
+		if item.Role == "assistant" && item.Status == "streaming" {
+			for i := range item.Content {
+				if part := &item.Content[i]; part.Type == "toolCall" && b.CallSeenAt[part.ToolCallID] == 0 {
+					b.CallSeenAt[part.ToolCallID] = now
+				}
+			}
+		}
 		if item.Role == "tool" && item.Status == "running" && item.ToolCallID != "" {
 			if _, ok := b.ToolStartedAt[item.ToolCallID]; !ok {
 				started := item.Timestamp

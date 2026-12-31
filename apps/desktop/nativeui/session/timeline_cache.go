@@ -156,6 +156,7 @@ type timelineInput struct {
 	locale        string
 	items         []gateway.TranscriptItem
 	toolStartedAt map[string]int64
+	callSeenAt    map[string]int64
 	fullOutputs   map[string]gateway.TranscriptItem
 	outputsRev    uint64
 	livePhase     bool
@@ -196,7 +197,7 @@ func (t *Timeline) Sync(h *Hub, locale string) (rows []TimelineRow, kept int) {
 		in.retrying = true
 	}
 	if b := h.PeekBucket(h.ActiveSessionID); b != nil {
-		in.toolStartedAt, in.fullOutputs, in.outputsRev = b.ToolStartedAt, b.FullToolOutputs, b.outputsRev
+		in.toolStartedAt, in.callSeenAt, in.fullOutputs, in.outputsRev = b.ToolStartedAt, b.CallSeenAt, b.FullToolOutputs, b.outputsRev
 	}
 	var state *TranscriptState
 	if h.Transcript.owns(in.items) {
