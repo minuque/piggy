@@ -6,6 +6,7 @@ import (
 	"unicode"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/boardpanel"
 	"github.com/minuque/piggy/apps/desktop/nativeui/composer"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
@@ -37,10 +38,24 @@ func (w *Workbench) initBoardPanel() {
 				c.AppendBoardReference(hub, sessionID, label, text)
 			})
 		},
-		Side:   w.sideCite(),
-		Drags:  w.cites,
-		Notify: w.notices.FromHub,
+		Side:      w.sideCite(),
+		Drags:     w.cites,
+		Notify:    w.notices.FromHub,
+		CanAttach: func() bool { return w.transcript.CanAttach() },
+		Annotate: func(picture ui.ImageSource) {
+			w.annotateCapture(locales.BoardTitle(), "board", picture)
+		},
 	}
+}
+
+func (w *Workbench) annotateCapture(title, name string, picture ui.ImageSource) {
+	w.transcript.OpenCapture(picture, title, func(mimeType string, data []byte) error {
+		ext := ".png"
+		if mimeType == "image/jpeg" {
+			ext = ".jpg"
+		}
+		return w.hub.StageAttachmentChecked(name+ext, mimeType, "", data)
+	})
 }
 
 func safeFileName(name string) string {

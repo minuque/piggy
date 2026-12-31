@@ -76,6 +76,9 @@ type Actions struct {
 	Drags          *kit.CiteDrags
 	OnCitePage     func(sessionID, tabID, url, title string)
 	IsBusy         func(sessionID string) bool
+	CanAttach      func() bool
+	OnAnnotate     func(title string, picture ui.ImageSource)
+	Notify         func(kind, text string)
 }
 
 type State struct {
@@ -87,6 +90,7 @@ type State struct {
 	Rev           *ui.Signal[uint64]
 	Actions       Actions
 
+	capturing   *ui.Signal[bool]
 	mu          sync.Mutex
 	win         *mygo.Window
 	tabs        map[string][]*Tab
@@ -103,6 +107,7 @@ func NewState() *State {
 		AddressDraft:  ui.NewSignal(""),
 		Picking:       ui.NewSignal(false),
 		Rev:           ui.NewSignal(uint64(0)),
+		capturing:     ui.NewSignal(false),
 		tabs:          make(map[string][]*Tab),
 		activeBySes:   make(map[string]string),
 	}

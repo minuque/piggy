@@ -73,6 +73,26 @@ export async function runBrowserScenario(binPath) {
         for (const secret of SECRETS)
           assert.equal(snapshot.includes(secret), false, `a secret reached the model: ${snapshot}`)
         assert.equal(snapshot.match(/\[filled\]/g)?.length, 3, snapshot)
+
+        await app.pressKey("browser-annotate")
+        await app.waitForKey("annotate-done", 20_000)
+        await app.pressKey("lightbox-close")
+        await app.waitForNoKey("annotate-done")
+        assert.equal(
+          (await app.keysWithPrefix("att-preview:")).length,
+          0,
+          "closing attaches nothing",
+        )
+
+        await app.pressKey("browser-annotate")
+        await app.waitForKey("annotate-done", 20_000)
+        await app.pressKey("annotate-done")
+        await app.waitForNoKey("annotate-done", 20_000)
+        assert.equal(
+          (await app.keysWithPrefix("att-preview:")).length,
+          1,
+          "the picture is attached",
+        )
       },
     )
     console.log("e2e: 21-browser passed")

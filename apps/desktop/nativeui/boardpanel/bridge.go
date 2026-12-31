@@ -11,6 +11,7 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/protocol"
+	"github.com/minuque/piggy/apps/desktop/nativeui/boardpanel/boarddraw"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 )
 
@@ -21,6 +22,14 @@ const (
 
 //go:embed assets
 var assets embed.FS
+
+var fonts = sync.OnceValue(func() *boarddraw.Fonts {
+	files, err := fs.Sub(assets, "assets/fonts")
+	if err != nil {
+		panic(err)
+	}
+	return boarddraw.NewFonts(files)
+})
 
 var (
 	register sync.Once

@@ -8,6 +8,7 @@ import (
 	"image/jpeg"
 	"image/png"
 	"math/rand"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -700,5 +701,53 @@ func TestEncodeAnnotatedLargeOpaquePhotoUsesJPEGDirectly(t *testing.T) {
 	}
 	if _, err := png.Decode(bytes.NewReader(data)); err != nil {
 		t.Fatalf("invalid png: %v", err)
+	}
+}
+
+func TestCaptureOpensForAnnotationAndAttaches(t *testing.T) {
+	ts := theme.NewThemeState()
+	st := NewState(nil, nil)
+	type saved struct {
+		mime string
+		size int
+	}
+	got := make(chan saved, 1)
+	src := makeSolidTestBitmap(t, 200, 150, color.RGBA{R: 15, G: 25, B: 40, A: 255})
+	capture := func() {
+		st.OpenCapture(src, "页面", func(mimeType string, data []byte) error {
+			got <- saved{mimeType, len(data)}
+			return nil
+		})
+	}
+	tt := ui.NewTester(func() { viewImageLightbox(ts, st) }, 900, 700)
+	defer tt.Close()
+
+	capture()
+	eventually(t, tt, "annotating at once", func() bool {
+		_, ok := tt.Find(locales.LightboxAnnotateDrawLabel())
+		return ok
+	})
+	if _, ok := tt.Find(locales.LightboxAnnotateDone()); ok {
+		t.Fatal("截图批注的完成按钮要说明会添加到聊天")
+	}
+	if err := tt.Click(locales.LightboxClose()); err != nil {
+		t.Fatal(err)
+	}
+	eventually(t, tt, "cancelled", func() bool { return !st.LightboxOpen.Peek() })
+	if len(got) != 0 {
+		t.Fatal("a cancelled capture must not be attached")
+	}
+
+	capture()
+	eventually(t, tt, "opened again", func() bool {
+		_, ok := tt.Find(locales.LightboxAddToChat())
+		return ok
+	})
+	if err := tt.Click(locales.LightboxAddToChat()); err != nil {
+		t.Fatal(err)
+	}
+	eventually(t, tt, "attached and closed", func() bool { return !st.LightboxOpen.Peek() })
+	if out := <-got; !strings.HasPrefix(out.mime, "image/") || out.size == 0 {
+		t.Fatalf("attached = %+v", out)
 	}
 }

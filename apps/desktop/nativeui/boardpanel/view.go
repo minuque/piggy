@@ -61,6 +61,9 @@ func HeaderActions(st *State) {
 			}
 		})
 		ui.Show(func() bool { return st.Count.Get() > 0 }, func() {
+			theme.SmallIconButton("pencil", locales.LightboxAnnotate()).Key("board-annotate").
+				Disabled(func() bool { return st.Actions.CanAttach == nil || !st.Actions.CanAttach() }).
+				OnClick(st.Annotate)
 			theme.SmallIconButton("download", locales.CommonExport()).Key("board-export").Menu(func(m *ui.Menu) {
 				kit.StyleMenu(m)
 				kit.MenuItem(m, locales.BoardExportPng(), "image", st.ExportPNG)

@@ -127,6 +127,10 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 		ui.Watch(st.LightboxIndex.Get, func(_, _ int) {
 			an.exit()
 			resetView()
+			if cur := st.currentLightboxImage(); cur != nil && cur.Capture {
+				natW, natH := ui.ImageSize(cur.Source)
+				an.enter(c, natW, natH, resetView)
+			}
 		})
 
 		source := st.loadLightboxSource()
@@ -304,7 +308,13 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 			style.Height(style.Fill),
 			style.Align(style.Center),
 			style.Justify(style.Center),
-			style.Padding(func() style.Edges { return style.Pad(topSafe(), 2*theme.Space8, theme.Space5, 2*theme.Space8) }),
+			style.Padding(func() style.Edges {
+				top := topSafe()
+				if an.editing.Get() {
+					top += annotateToolbarRoom
+				}
+				return style.Pad(top, 2*theme.Space8, theme.Space5, 2*theme.Space8)
+			}),
 			style.Gap(theme.Space3),
 		).Children(func() {
 			var dragging bool
@@ -507,7 +517,7 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 			)
 		})
 
-		ui.Show(func() bool { return !an.editing.Get() }, func() {
+		ui.Show(func() bool { return !an.editing.Get() || st.capturing() }, func() {
 			ui.Row().Style(
 				style.Position(style.Absolute),
 				style.Top(func() style.Length { return style.Px(topSafe()) }),
@@ -516,7 +526,7 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 				style.Align(style.Center),
 			).Children(func() {
 				ui.Show(func() bool {
-					return st.canAnnotateLightboxImage(st.currentLightboxImage())
+					return !an.editing.Get() && st.canAnnotateLightboxImage(st.currentLightboxImage())
 				}, func() {
 					viewLightboxControlDisabled("lightbox-annotate", locales.LightboxAnnotate(), "pencil", isDiagram, func() bool {
 						return source().src == nil

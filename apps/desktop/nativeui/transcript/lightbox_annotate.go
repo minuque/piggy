@@ -79,12 +79,8 @@ func viewAnnotateToolButton(ts *theme.ThemeState, key, text, tooltip string, act
 }
 
 func annotateSwatchColors(c *ui.Context) []style.Color {
-	accent := theme.AnnotateRed
-	if c != nil && c.Theme() != nil {
-		accent = c.Theme().Resolve(style.Palette.Accent)
-	}
 	return []style.Color{
-		accent,
+		annotateAccent(c),
 		theme.AnnotateRed,
 		theme.AnnotateAmber,
 		theme.AnnotateGreen,
@@ -95,6 +91,13 @@ func annotateSwatchColors(c *ui.Context) []style.Color {
 
 func sameColor(a, b style.Color) bool {
 	return a.R == b.R && a.G == b.G && a.B == b.B && a.A == b.A
+}
+
+func annotateDoneLabel(st *State) string {
+	if st.capturing() {
+		return locales.LightboxAddToChat()
+	}
+	return locales.LightboxAnnotateDone()
 }
 
 func viewAnnotateToolbar(ts *theme.ThemeState, st *State, c *ui.Context, an *annotateSession, topSafe func() float32, source func() lightboxSource) {
@@ -129,6 +132,10 @@ func viewAnnotateToolbar(ts *theme.ThemeState, st *State, c *ui.Context, an *ann
 					OverlayShortcut(0, ui.KeyEscape, func() {
 						if an.textOpen.Peek() {
 							an.cancelText()
+							return
+						}
+						if ui.Untrack(st.capturing) {
+							st.CloseLightbox()
 							return
 						}
 						an.exit()
@@ -245,7 +252,7 @@ func viewAnnotateToolbar(ts *theme.ThemeState, st *State, c *ui.Context, an *ann
 
 						ui.ButtonBase().
 							Key("annotate-done").
-							Label(locales.LightboxAnnotateDone()).
+							Label(func() string { return annotateDoneLabel(st) }).
 							Disabled(an.saving.Get).
 							Style(
 								style.Height(theme.ControlMD),
@@ -273,7 +280,7 @@ func viewAnnotateToolbar(ts *theme.ThemeState, st *State, c *ui.Context, an *ann
 								ui.Show(an.saving.Get, func() {
 									kit.Spinner(theme.IconSM, theme.White)
 								})
-								ui.Text(locales.LightboxAnnotateDone()).Style(
+								ui.Text(func() string { return annotateDoneLabel(st) }).Style(
 									style.Font(ts.UIFont),
 									theme.Text(theme.TextSM),
 									style.FontWeight(theme.WeightSemibold),

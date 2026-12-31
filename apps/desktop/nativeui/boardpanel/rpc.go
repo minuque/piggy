@@ -2,17 +2,12 @@ package boardpanel
 
 import (
 	"context"
+	"encoding/base64"
+	"errors"
 
+	"github.com/minuque/piggy/apps/desktop/nativeui/boardpanel/boarddraw"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 )
-
-type picture struct {
-	PNG      string              `json:"png"`
-	Width    int                 `json:"width"`
-	Height   int                 `json:"height"`
-	GridStep int                 `json:"gridStep"`
-	Bounds   gateway.BoardBounds `json:"bounds"`
-}
 
 func (s *State) HandleHostRequest(req gateway.HostRequest) gateway.HostResponse {
 	call := req.Call
@@ -33,29 +28,23 @@ func (s *State) handleView(req gateway.HostRequest) gateway.HostResponse {
 		return gateway.HostResultErr(req.ID, "unavailable", err.Error())
 	}
 	s.flush(call.SessionID)
-	var out picture
-	empty := false
+	var out boarddraw.GridPicture
 	err = s.background(func(ctx context.Context) error {
-		board, err := gateway.BoardRead(ctx, client, call.SessionID)
+		board, err := s.drawing(ctx, client, call.SessionID)
 		if err != nil {
 			return err
 		}
-		if empty = board.Empty(); empty {
-			return nil
-		}
-		args := []any{call.SessionID, s.theme()}
-		if call.GridStep > 0 {
-			args = append(args, call.GridStep)
-		}
-		return s.with(ctx, func(p *page) error { return p.call(ctx, &out, "exportViewPng", args...) })
+		out, err = board.GridPNG(s.dark(), call.GridStep)
+		return err
 	})
+	if errors.Is(err, boarddraw.ErrEmpty) {
+		return gateway.HostResultErr(req.ID, "invalid_request", "The board is empty; draw something first")
+	}
 	if err != nil {
 		return gateway.HostResultErr(req.ID, "internal_error", "The board could not be drawn: "+err.Error())
 	}
-	if empty {
-		return gateway.HostResultErr(req.ID, "invalid_request", "The board is empty; draw something first")
-	}
+	region := gateway.BoardBounds(out.Region)
 	return gateway.HostResultOK(req.ID, gateway.HostCallResult{
-		Op: call.Op, PNGBase64: out.PNG, Width: out.Width, Height: out.Height, GridStep: out.GridStep, Bounds: &out.Bounds,
+		Op: call.Op, PNGBase64: base64.StdEncoding.EncodeToString(out.PNG), Width: out.Width, Height: out.Height, GridStep: out.Step, Bounds: &region,
 	})
 }

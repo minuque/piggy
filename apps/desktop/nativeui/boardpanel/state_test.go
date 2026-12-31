@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 )
@@ -117,9 +118,9 @@ func (c *fakeClient) FetchBytes(context.Context, string) ([]byte, string, error)
 func newBoard(t *testing.T) (*State, *fakeEngine, *fakeClient, *int) {
 	t.Helper()
 	st, eng, client, created := NewState(), &fakeEngine{answers: map[string]any{}, fail: map[string]error{}}, &fakeClient{elements: `[{"id":"a"}]`, rev: "r1"}, new(int)
-	var ui sync.Mutex
+	var queue sync.Mutex
 	st.Actions = Actions{
-		RunUI:  func(fn func()) { ui.Lock(); defer ui.Unlock(); fn() },
+		RunUI:  func(fn func()) { queue.Lock(); defer queue.Unlock(); fn() },
 		Client: func() gateway.JSONPort { return client },
 	}
 	st.newPage = func() (*page, error) {
@@ -242,22 +243,43 @@ func TestLoadFailureCanBeRetried(t *testing.T) {
 	eventually(t, "retry", func() bool { return st.Phase.Peek() == Ready })
 }
 
-func TestHostViewDrawsInTheBackground(t *testing.T) {
+func TestHostViewNeedsNoPage(t *testing.T) {
 	st, eng, client, created := newBoard(t)
-	eng.answers["exportViewPng"] = map[string]any{"png": "UE5H", "width": 800.0, "height": 600.0, "gridStep": 50.0, "bounds": map[string]any{"x": -100.0, "width": 400.0}}
+	client.elements = `[{"id":"a","type":"rectangle","width":160,"height":80}]`
 	res := host(st, gateway.HostCall{Op: "board.view", SessionID: "s1", GridStep: 50})
-	if !res.OK || res.Result.PNGBase64 != "UE5H" || res.Result.Width != 800 || res.Result.GridStep != 50 || res.Result.Bounds.X != -100 {
+	if !res.OK || !strings.HasPrefix(res.Result.PNGBase64, "iVBOR") || res.Result.Width != 500 || res.Result.GridStep != 50 || res.Result.Bounds.X != -50 {
 		t.Fatalf("view = %+v %+v", res.Result, res.Error)
 	}
-	if st.Open.Peek() || *created != 1 || !slices.Contains(eng.lines(), `exportViewPng("s1","light",50)`) {
-		t.Fatalf("log = %v", eng.lines())
+	if st.Open.Peek() || *created != 0 {
+		t.Fatalf("AI 看画板不该为此启动网页：pages = %d, log = %v", *created, eng.lines())
 	}
-	eventually(t, "sleep", func() bool { return slices.Contains(eng.lines(), "suspend") })
 	client.mu.Lock()
 	client.elements = "[]"
 	client.mu.Unlock()
 	if res := host(st, gateway.HostCall{Op: "board.view", SessionID: "s1"}); res.OK || res.Error.Code != "invalid_request" {
 		t.Fatalf("empty board = %+v", res)
+	}
+}
+
+func TestOpenPageSavesBeforeTheBoardIsRead(t *testing.T) {
+	st, eng, client, _ := newBoard(t)
+	client.elements = `[{"id":"a","type":"rectangle","width":160,"height":80}]`
+	annotated := make(chan ui.ImageSource, 1)
+	st.Actions.Annotate = func(picture ui.ImageSource) { annotated <- picture }
+	st.SyncSession("s1")
+	st.Show()
+	eventually(t, "ready", func() bool { return st.Phase.Peek() == Ready })
+	st.Annotate()
+	select {
+	case picture := <-annotated:
+		if w, h := ui.ImageSize(picture); w != 400 || h != 240 {
+			t.Fatalf("picture = %vx%v", w, h)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("nothing to annotate")
+	}
+	if !slices.Contains(eng.lines(), "flush()") {
+		t.Fatal("刚画的内容要先保存，截图才不会缺")
 	}
 }
 

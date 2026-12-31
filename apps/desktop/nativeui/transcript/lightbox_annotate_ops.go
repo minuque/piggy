@@ -30,6 +30,7 @@ const (
 	annotateScreenStrokeWidth float32 = 4
 	annotateScreenFontSize    float32 = 20
 	annotateScreenEraseTol    float32 = 10
+	annotateToolbarRoom       float32 = theme.ControlMD + theme.Space3 + theme.Space3
 )
 
 type annotateSession struct {
@@ -73,6 +74,15 @@ func newAnnotateSession() *annotateSession {
 	}
 }
 
+func annotateAccent(c *ui.Context) style.Color {
+	return ui.Untrack(func() style.Color {
+		if c != nil && c.Theme() != nil {
+			return c.Theme().Resolve(style.Palette.Accent)
+		}
+		return theme.AnnotateRed
+	})
+}
+
 func (a *annotateSession) bump() {
 	a.rev.Set(a.rev.Peek() + 1)
 }
@@ -96,11 +106,7 @@ func (a *annotateSession) enter(c *ui.Context, natW, natH float32, resetView fun
 	a.natW = natW
 	a.natH = natH
 	a.tool.Set(annotateDraw)
-	if c != nil && c.Theme() != nil {
-		a.color.Set(c.Theme().Resolve(style.Palette.Accent))
-	} else {
-		a.color.Set(theme.AnnotateRed)
-	}
+	a.color.Set(annotateAccent(c))
 	a.ops = nil
 	a.undoStack = nil
 	a.draftStroke = nil
@@ -390,7 +396,7 @@ func (a *annotateSession) finish(c *ui.Context, st *State, source func() lightbo
 		a.commitText()
 	}
 	ops := slices.Clone(a.ops)
-	if len(ops) == 0 {
+	if len(ops) == 0 && !ui.Untrack(st.capturing) {
 		a.exit()
 		return
 	}
@@ -455,6 +461,16 @@ func (a *annotateSession) finish(c *ui.Context, st *State, source func() lightbo
 			err := encErr
 			if err == nil {
 				err = onSave(mimeType, data)
+			}
+			if origImg.Capture {
+				if c != nil {
+					kind, title := attachNotice(err, mimeType)
+					c.AddToast(ui.Toast{Title: title, Type: kind})
+				}
+				if err == nil {
+					st.CloseLightbox()
+				}
+				return
 			}
 			if err != nil {
 				if c != nil {

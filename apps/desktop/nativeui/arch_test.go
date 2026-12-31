@@ -17,37 +17,38 @@ import (
 const nativeUIPkgPrefix = "github.com/minuque/piggy/apps/desktop/nativeui"
 
 var nativeUILayers = map[string]int{
-	"gateway":             1,
-	"theme":               1,
-	"hairline":            1,
-	"kit":                 2,
-	"session":             2,
-	"sessiontree":         3,
-	"sidebar":             3,
-	"transcript":          3,
-	"transcript/genui":    3,
-	"composer":            3,
-	"contextview":         3,
-	"board":               3,
-	"settings":            3,
-	"settings/shared":     3,
-	"settings/providers":  3,
-	"settings/mcp":        3,
-	"settings/extensions": 3,
-	"settings/app":        3,
-	"settings/archive":    3,
-	"onboarding":          3,
-	"workspace":           3,
-	"terminalpanel":       3,
-	"browserpanel":        3,
-	"boardpanel":          3,
-	"changelog":           3,
-	"header":              3,
-	"notices":             3,
-	"splash":              3,
-	"telemetry":           3,
-	"usage":               3,
-	"":                    4,
+	"gateway":              1,
+	"theme":                1,
+	"hairline":             1,
+	"kit":                  2,
+	"session":              2,
+	"sessiontree":          3,
+	"sidebar":              3,
+	"transcript":           3,
+	"transcript/genui":     3,
+	"composer":             3,
+	"contextview":          3,
+	"board":                3,
+	"settings":             3,
+	"settings/shared":      3,
+	"settings/providers":   3,
+	"settings/mcp":         3,
+	"settings/extensions":  3,
+	"settings/app":         3,
+	"settings/archive":     3,
+	"onboarding":           3,
+	"workspace":            3,
+	"terminalpanel":        3,
+	"browserpanel":         3,
+	"boardpanel":           3,
+	"boardpanel/boarddraw": 3,
+	"changelog":            3,
+	"header":               3,
+	"notices":              3,
+	"splash":               3,
+	"telemetry":            3,
+	"usage":                3,
+	"":                     4,
 }
 
 func settingsPeerAllowed(dir, rel string) bool {
@@ -63,6 +64,10 @@ func settingsPeerAllowed(dir, rel string) bool {
 
 func transcriptPeerAllowed(dir, rel string) bool {
 	return dir == "transcript" && rel == "transcript/genui"
+}
+
+func boardPeerAllowed(dir, rel string) bool {
+	return dir == "boardpanel" && rel == "boardpanel/boarddraw"
 }
 
 func nativeUILayer(dir string) (int, bool) {
@@ -119,7 +124,7 @@ func TestNativeUILayerBoundaries(t *testing.T) {
 			if dstLayer > srcLayer {
 				t.Errorf("%s (layer %d) cannot import upper layer %q (layer %d)", path, srcLayer, rel, dstLayer)
 			}
-			allowedEdge := settingsPeerAllowed(dir, rel) || transcriptPeerAllowed(dir, rel)
+			allowedEdge := settingsPeerAllowed(dir, rel) || transcriptPeerAllowed(dir, rel) || boardPeerAllowed(dir, rel)
 			if dstLayer == srcLayer && rel != dir && !allowedEdge {
 				t.Errorf("%s (layer %d, %q) cannot import peer package %q", path, srcLayer, dir, rel)
 			}

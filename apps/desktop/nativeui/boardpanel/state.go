@@ -34,6 +34,8 @@ type Actions struct {
 	Side         kit.SideCite
 	Drags        *kit.CiteDrags
 	Notify       func(kind, text string)
+	CanAttach    func() bool
+	Annotate     func(picture ui.ImageSource)
 }
 
 type State struct {
@@ -57,7 +59,7 @@ type State struct {
 	page           *page
 	users          int
 	open           bool
-	dark           bool
+	darkMode       bool
 	pageBackground string
 	session        string
 	loaded         string
@@ -200,9 +202,9 @@ func (s *State) OnBoard(summary gateway.BoardSummary) {
 
 func (s *State) SetAppearance(dark bool, background string) {
 	s.mu.Lock()
-	switched := s.dark != dark
+	switched := s.darkMode != dark
 	repainted := s.pageBackground != background
-	s.dark, s.pageBackground = dark, background
+	s.darkMode, s.pageBackground = dark, background
 	p, awake := s.page, s.users > 0
 	s.mu.Unlock()
 	if p == nil {
@@ -218,10 +220,14 @@ func (s *State) SetAppearance(dark bool, background string) {
 	}
 }
 
-func (s *State) theme() string {
+func (s *State) dark() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.dark {
+	return s.darkMode
+}
+
+func (s *State) theme() string {
+	if s.dark() {
 		return "dark"
 	}
 	return "light"

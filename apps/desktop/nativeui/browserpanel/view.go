@@ -183,6 +183,9 @@ func viewNavBar(ts *theme.ThemeState, st *State) {
 			)
 
 		navGroup(func() {
+			theme.SmallIconButton("pencil", locales.LightboxAnnotate()).Key("browser-annotate").
+				Disabled(func() bool { return !st.canAnnotate() }).
+				OnClick(st.annotatePage)
 			theme.SmallIconButton("crosshair", locales.BrowserPick()).Key("browser-pick").Style(s.Background(func() s.Color {
 				if st.Picking.Get() {
 					return theme.SelectedBg

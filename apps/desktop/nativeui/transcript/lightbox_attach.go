@@ -189,22 +189,24 @@ func (s *State) attachLightboxImage(img LightboxImage, toast func(kind, title st
 			if toast == nil {
 				return
 			}
-			switch {
-			case err == nil:
-				toast("success", locales.LightboxAddedToChat())
-			case errors.Is(err, session.ErrAttachmentDuplicate):
-				toast("warning", locales.LightboxAlreadyAttached())
-			case errors.Is(err, session.ErrAttachmentTooLarge):
-				limit := "25 MB"
-				if session.IsImageMime(mt) {
-					limit = "3 MB"
-				}
-				toast("error", locales.LightboxAttachTooLarge(limit))
-			case errors.Is(err, session.ErrAttachmentBatchFull):
-				toast("error", locales.LightboxAttachBatchFull())
-			default:
-				toast("error", locales.LightboxAttachFailed(cmp.Or(err.Error(), "unknown error")))
-			}
+			toast(attachNotice(err, mt))
 		})
 	}()
+}
+
+func attachNotice(err error, mimeType string) (kind, title string) {
+	switch {
+	case err == nil:
+		return "success", locales.LightboxAddedToChat()
+	case errors.Is(err, session.ErrAttachmentDuplicate):
+		return "warning", locales.LightboxAlreadyAttached()
+	case errors.Is(err, session.ErrAttachmentTooLarge):
+		if session.IsImageMime(mimeType) {
+			return "error", locales.LightboxAttachTooLarge("3 MB")
+		}
+		return "error", locales.LightboxAttachTooLarge("25 MB")
+	case errors.Is(err, session.ErrAttachmentBatchFull):
+		return "error", locales.LightboxAttachBatchFull()
+	}
+	return "error", locales.LightboxAttachFailed(cmp.Or(err.Error(), "unknown error"))
 }

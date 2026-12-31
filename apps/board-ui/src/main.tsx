@@ -6,7 +6,6 @@ import { createRoot } from "react-dom/client"
 import "@excalidraw/excalidraw/index.css"
 import "./main.css"
 import { bridge } from "./bridge.ts"
-import { exportGridPng, exportPlainPng } from "./export.ts"
 import type { Theme } from "./scene.ts"
 import { SceneSync } from "./sync.ts"
 
@@ -112,10 +111,6 @@ Object.assign(window, {
       await current().flush()
       return true
     },
-    exportViewPng: async (sessionId: string, theme: Theme, gridStep?: number) =>
-      exportGridPng(await bridge.scene(sessionId), themeOf(theme), gridStep),
-    exportPng: async (sessionId: string, theme: Theme) =>
-      exportPlainPng(await bridge.scene(sessionId), themeOf(theme)),
   },
 })
 

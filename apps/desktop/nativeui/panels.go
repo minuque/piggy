@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/nativeui/browserpanel"
 	"github.com/minuque/piggy/apps/desktop/nativeui/composer"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
@@ -53,8 +54,13 @@ func (w *Workbench) initHostPanels() {
 				c.AppendPageReference(hub, sessionID, tabID, pageURL, title)
 			})
 		},
-		Side:  w.sideCite(),
-		Drags: w.cites,
+		CanAttach: func() bool { return w.transcript.CanAttach() },
+		OnAnnotate: func(title string, picture ui.ImageSource) {
+			w.annotateCapture(title, "page", picture)
+		},
+		Notify: w.notices.FromHub,
+		Side:   w.sideCite(),
+		Drags:  w.cites,
 	}
 
 	w.terminal = terminalpanel.NewState()

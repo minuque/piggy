@@ -29,6 +29,37 @@ export async function sourceHash() {
   return hash.digest("hex")
 }
 
+async function fontIndex(dist) {
+  const dev = join(dist, "../dev")
+  const chunks = await Promise.all(
+    (await readdir(dev))
+      .filter((name) => name.startsWith("chunk-") && name.endsWith(".js"))
+      .map((name) => readFile(join(dev, name), "utf8")),
+  )
+  const source = chunks.find((text) => text.includes("var XiaolaiFontFaces"))
+
+  if (!source) throw new Error("Excalidraw no longer lists its font faces where build.mjs looks")
+  const files = new Map(
+    [...source.matchAll(/^var (\w+) = "\.\/fonts\/([^"]+)";$/gm)].map(([, id, file]) => [id, file]),
+  )
+  const [, shared = ""] = /var GOOGLE_FONTS_RANGES = \{(.*?)\};/s.exec(source) ?? []
+  const ranges = new Map(
+    [...shared.matchAll(/(\w+): "([^"]+)"/g)].map(([, id, range]) => [id, range]),
+  )
+  const index = {}
+
+  for (const [, id, own, name] of source.matchAll(
+    /\{\s*uri: (\w+_default)(?:,\s*descriptors: \{\s*unicodeRange: (?:"([^"]+)"|GOOGLE_FONTS_RANGES\.(\w+)))?/g,
+  )) {
+    const range = own ?? ranges.get(name)
+    const file = files.get(id)
+
+    if (!file || (name && !range)) throw new Error(`Excalidraw font ${id} is not described`)
+    ;(index[dirname(file)] ??= []).push({ file, range })
+  }
+  return index
+}
+
 const offline = {
   name: "offline",
   setup(build) {
@@ -75,9 +106,13 @@ export async function build() {
     define: { "process.env.NODE_ENV": '"production"' },
     plugins: [offline],
   })
-  const fonts = join(dirname(require.resolve("@excalidraw/excalidraw")), "fonts")
+  const dist = dirname(require.resolve("@excalidraw/excalidraw"))
 
-  await cp(fonts, join(outDir, "fonts"), { recursive: true })
+  await cp(join(dist, "fonts"), join(outDir, "fonts"), { recursive: true })
+  await writeFile(
+    join(outDir, "fonts/index.json"),
+    `${JSON.stringify(await fontIndex(dist), null, 2)}\n`,
+  )
   await cp(join(src, "index.html"), join(outDir, "index.html"))
   await writeFile(join(outDir, SOURCE_HASH_FILE), `${await sourceHash()}\n`)
 }

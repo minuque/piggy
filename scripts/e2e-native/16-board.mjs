@@ -114,6 +114,16 @@ export async function runBoardScenario(binPath) {
 
         await app.pressText("调用 1 次工具")
         await app.pressText("已画到画板 3 个元素")
+        await app.waitForText("打开画板")
+        await ask("看看画板")
+        await app.waitForText("board_view 完成", 40_000)
+        const image = viewed.content.find((part) => part.type === "image")
+        assert.ok(image, `board_view returns a picture: ${JSON.stringify(viewed.content)}`)
+        assert.match(image.mimeType, /^image\//)
+        assert.ok(image.data.length > 2_000)
+        assert.equal(JSON.stringify(viewed.details ?? {}).includes(image.data.slice(0, 60)), false)
+        await noWebview("after the agent looked at the board")
+
         await app.pressText("打开画板")
         await app.waitForKey("board-webview", 20_000)
         await app.waitForKey("board-clear")
@@ -178,24 +188,15 @@ export async function runBoardScenario(binPath) {
           )
           await app.waitForKey("board-panel")
         }
-        await app.pressKey("dock-close")
-        await app.waitForNoKey("board-panel")
 
-        await ask("看看画板")
-        await app.waitForText("board_view 完成", 40_000)
-        const image = viewed.content.find((part) => part.type === "image")
-        assert.ok(image, `board_view returns a picture: ${JSON.stringify(viewed.content)}`)
-        assert.match(image.mimeType, /^image\//)
-        assert.ok(image.data.length > 2_000)
-        assert.equal(JSON.stringify(viewed.details ?? {}).includes(image.data.slice(0, 60)), false)
-        assert.equal(
-          (await app.getNodes()).some((node) => node.key === "board-panel"),
-          false,
-          "board_view stays in the background",
-        )
+        await app.pressKey("board-annotate")
+        await app.waitForKey("annotate-done", 20_000)
+        await app.pressKey("annotate-done")
+        await app.waitForNoKey("annotate-done", 20_000)
+        const [attached] = await app.keysWithPrefix("att-rm:")
+        assert.ok(attached, "the annotated board is attached")
+        await app.pressKey(attached.key)
 
-        await app.key("Ctrl+4")
-        await app.waitForKey("board-webview", 20_000)
         if (INSPECTABLE) {
           await page.eval(`(() => {
             window.longestNap = 0

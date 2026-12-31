@@ -24,6 +24,7 @@ type LightboxImage struct {
 	MimeType   string
 	SourceKey  string
 	OnSaveEdit func(mimeType string, data []byte) error
+	Capture    bool
 }
 
 func lightboxSourceKey(raw string) string {
@@ -131,6 +132,15 @@ func (s *State) OpenLightboxFrom(images []LightboxImage, index int, origin ui.Re
 	s.LightboxImages.Set(images)
 	s.LightboxIndex.Set(index)
 	s.LightboxOpen.Set(true)
+}
+
+func (s *State) OpenCapture(source ui.ImageSource, title string, attach func(mimeType string, data []byte) error) {
+	s.OpenLightbox([]LightboxImage{{Source: source, Title: title, OnSaveEdit: attach, Capture: true}}, 0)
+}
+
+func (s *State) capturing() bool {
+	cur := s.currentLightboxImage()
+	return cur != nil && cur.Capture
 }
 
 func (s *State) CloseLightbox() {
