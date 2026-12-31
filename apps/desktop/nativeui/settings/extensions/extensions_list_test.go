@@ -77,3 +77,29 @@ func TestExtensionListShowsPiggyGroupOnlyWithLocalExtensions(t *testing.T) {
 		t.Fatal("core extensions belong to the built-in group")
 	}
 }
+
+func TestExtensionRowExpandsToolsInline(t *testing.T) {
+	ts := theme.NewThemeState()
+	st := newTestState()
+	hub := session.NewHub(nil, "", session.HubHooks{})
+	st.Extensions.Piggy = []gateway.ExtensionItem{{
+		Path: "builtin:board", Name: "board", DisplayName: "会话画板", Origin: "builtin", Enabled: true,
+		Tools: []string{"board_read", "board_add"},
+	}}
+	tt := newDrillTester(func() { viewExtensions(ts, st, hub, Actions{}) })
+	defer tt.Close()
+	tt.Frame()
+	if _, ok := tt.Find("2 个工具"); !ok {
+		t.Fatal("tool count trigger should be visible")
+	}
+	if err := tt.Click("2 个工具"); err != nil {
+		t.Fatalf("click tool count trigger: %v", err)
+	}
+	tt.Frame()
+	if st.ExtensionsUI.Expanded.Peek() != "builtin:board" || st.ExtensionsUI.ExpandedKind.Peek() != "tool" {
+		t.Fatalf("drawer not expanded: path=%q kind=%q", st.ExtensionsUI.Expanded.Peek(), st.ExtensionsUI.ExpandedKind.Peek())
+	}
+	if !tt.HasText("board_read") {
+		t.Fatal("expanded drawer should list the extension's tools")
+	}
+}

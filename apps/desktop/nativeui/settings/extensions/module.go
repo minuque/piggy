@@ -93,6 +93,7 @@ func ExtensionsModule(host *shared.Host, st *State) shared.TabModule {
 				}
 				return func() {
 					st.Extensions = resp
+					refreshExtensionDrawers(st, hub)
 					host.BumpData()
 				}, nil
 			})

@@ -22,6 +22,12 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
+type extDrawerState struct {
+	Detail  *gateway.ExtensionDetailPayload
+	Err     string
+	Loading bool
+}
+
 type ExtensionsUIState struct {
 	Query         *ui.Signal[string]
 	SelectedPath  *ui.Signal[string]
@@ -36,6 +42,11 @@ type ExtensionsUIState struct {
 	ConfigDrafts  map[string]*ui.Signal[string]
 	ModelMenuOpen map[string]*ui.Signal[bool]
 	ModelFilter   map[string]*ui.Signal[string]
+
+	Expanded     *ui.Signal[string]
+	ExpandedKind *ui.Signal[string]
+	DrawerRev    *ui.Signal[uint64]
+	drawers      map[string]*extDrawerState
 
 	Reloading *ui.Signal[bool]
 	onPage    bool
@@ -59,6 +70,10 @@ func newExtensionsUIState() *ExtensionsUIState {
 		ConfigDrafts:  make(map[string]*ui.Signal[string]),
 		ModelMenuOpen: make(map[string]*ui.Signal[bool]),
 		ModelFilter:   make(map[string]*ui.Signal[string]),
+		Expanded:      ui.NewSignal(""),
+		ExpandedKind:  ui.NewSignal(""),
+		DrawerRev:     ui.NewSignal(uint64(0)),
+		drawers:       make(map[string]*extDrawerState),
 		Reloading:     ui.NewSignal(false),
 		OverviewUI:    newExtOverviewState(),
 	}
@@ -217,6 +232,71 @@ func reloadExtensions(st *State, hub *session.Hub) {
 			if item, ok := findExtensionItem(st.Extensions, eui.SelectedPath.Peek()); ok {
 				openExtensionDetail(st, hub, item)
 			}
+		})
+	}()
+}
+
+func toggleExtensionDrawer(st *State, hub *session.Hub, extPath, kind string) {
+	eui := st.ExtensionsUI
+	if eui == nil {
+		return
+	}
+	if eui.Expanded.Peek() == extPath && eui.ExpandedKind.Peek() == kind {
+		eui.Expanded.Set("")
+		eui.ExpandedKind.Set("")
+		return
+	}
+	eui.ExpandedKind.Set(kind)
+	eui.Expanded.Set(extPath)
+	if _, ok := eui.drawers[extPath]; !ok {
+		loadExtensionDrawer(st, hub, extPath)
+	}
+}
+
+func refreshExtensionDrawers(st *State, hub *session.Hub) {
+	eui := st.ExtensionsUI
+	if eui == nil {
+		return
+	}
+	clear(eui.drawers)
+	eui.DrawerRev.Update(func(v uint64) uint64 { return v + 1 })
+	open := eui.Expanded.Peek()
+	if open == "" {
+		return
+	}
+	if _, ok := findExtensionItem(st.Extensions, open); !ok {
+		eui.Expanded.Set("")
+		eui.ExpandedKind.Set("")
+		return
+	}
+	loadExtensionDrawer(st, hub, open)
+}
+
+func loadExtensionDrawer(st *State, hub *session.Hub, extPath string) {
+	eui := st.ExtensionsUI
+	d := &extDrawerState{Loading: hub.Client != nil}
+	eui.drawers[extPath] = d
+	eui.DrawerRev.Update(func(v uint64) uint64 { return v + 1 })
+	if hub.Client == nil {
+		return
+	}
+	q := extDetailQuery(st, hub, extPath)
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
+		defer cancel()
+		var resp gateway.ExtensionDetailPayload
+		err := hub.Client.DoJSON(ctx, http.MethodGet, "/api/v1/platform/extensions/detail?"+q.Encode(), nil, &resp)
+		hub.RunUI(func() {
+			if eui.drawers[extPath] != d {
+				return
+			}
+			d.Loading = false
+			if err != nil {
+				d.Err = err.Error()
+			} else {
+				d.Detail = &resp
+			}
+			eui.DrawerRev.Update(func(v uint64) uint64 { return v + 1 })
 		})
 	}()
 }
