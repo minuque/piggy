@@ -403,7 +403,7 @@ func viewTimelineSlotWithContext(ts *theme.ThemeState, st *State, hub *session.H
 							renderMeta := func(pinned bool) {
 								row := slot.Row.Peek()
 								attrs := []style.Attr{
-									style.Gap(theme.Space2),
+									style.Gap(theme.SpaceHalf),
 									style.Align(style.Center),
 									style.Padding(theme.SpaceHalf, 0),
 									ui.Animate(kit.FadeTx),
@@ -419,7 +419,7 @@ func viewTimelineSlotWithContext(ts *theme.ThemeState, st *State, hub *session.H
 								}
 								ui.Row().Style(attrs...).Children(func() {
 									if clock := session.FormatClock(row.EndedAt(), time.Now()); clock != "" {
-										ui.Text(clock).Tooltip(session.FormatFullTime(row.EndedAt())).Style(style.FontSize(ts.ProcessSize), style.FontFeatures("tnum"), style.TextColor(style.Palette.TextMuted))
+										ui.Text(clock).Tooltip(session.FormatFullTime(row.EndedAt())).Style(style.FontSize(ts.MetaSize), style.FontFeatures("tnum"), style.TextColor(style.Palette.TextMuted), style.MarginRight(theme.Space2-theme.SpaceHalf))
 									}
 									forkEntryButton(st, hub, slot.ID, forkableEntryID(hub, row))
 									replyActionButton(st, hub, slot, row)

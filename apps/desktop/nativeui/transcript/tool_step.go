@@ -161,8 +161,8 @@ func viewToolStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *
 		ui.Show(func() bool { return stepDur.Get() != "" }, func() {
 			ui.Text(stepDur).Style(
 				style.Font(ts.BodyFont),
-				style.FontSize(func() float32 { return max(10, ts.ProcessSize()-1) }),
-				style.TextColor(style.Palette.TextMuted),
+				style.FontSize(ts.ProcessSize),
+				style.TextColor(theme.TextDim),
 				style.NoShrink(true),
 				style.FontFeatures("tnum"),
 			)

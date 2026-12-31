@@ -162,12 +162,12 @@ func viewUserContent(ts *theme.ThemeState, st *State, hub *session.Hub, slot *Ro
 		})
 		ui.Dynamic(func() {
 			row, copyText := slot.Row.Get(), body.Get().copyText
-			relTime := session.FormatRelativeTime(row.Timestamp, time.Now())
+			clock := session.FormatClock(row.Timestamp, time.Now())
 
 			entryID := forkableEntryID(hub, row)
-			if copyText != "" || relTime != "" || entryID != "" {
+			if copyText != "" || clock != "" || entryID != "" {
 				metaAttrs := []style.Attr{
-					style.Gap(theme.Space2),
+					style.Gap(theme.SpaceHalf),
 					style.Align(style.Center),
 					style.Padding(0, theme.SpaceHalf),
 					style.Opacity(0),
@@ -182,8 +182,8 @@ func viewUserContent(ts *theme.ThemeState, st *State, hub *session.Hub, slot *Ro
 						}).Key("copy:" + slot.ID)
 					}
 					forkEntryButton(st, hub, slot.ID, entryID)
-					if relTime != "" {
-						ui.Text(relTime).Style(style.FontSize(ts.ProcessSize), style.FontFeatures("tnum"), style.TextColor(style.Palette.TextMuted))
+					if clock != "" {
+						ui.Text(clock).Tooltip(session.FormatFullTime(row.Timestamp)).Style(style.FontSize(ts.MetaSize), style.FontFeatures("tnum"), style.TextColor(style.Palette.TextMuted), style.MarginLeft(theme.Space2-theme.SpaceHalf))
 					}
 				})
 			}

@@ -183,6 +183,10 @@ func (ts *ThemeState) ProcessSize() float32 {
 	return max(10, ts.MarkdownSize.Get()-1)
 }
 
+func (ts *ThemeState) MetaSize() float32 {
+	return max(11, ts.ProcessSize()-1)
+}
+
 func (ts *ThemeState) BodyLineHeight() float32 {
 	if ts.ChatMaxWidth.Get() == 0 {
 		return LineBodyWide

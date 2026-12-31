@@ -187,10 +187,10 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 					ui.Show(hasDuration, func() {
 						ui.Text(durationText).Style(
 							style.Font(ts.BodyFont),
-							style.FontSize(func() float32 { return max(10, ts.ProcessSize()-1) }),
+							style.FontSize(ts.ProcessSize),
 							style.Margin(0, 0, 0, theme.SpaceHalf),
 							style.NoShrink(true),
-							style.TextColor(style.Palette.TextMuted),
+							style.TextColor(theme.TextDim),
 							style.FontFeatures("tnum"),
 							style.NoWrap(true),
 						)
