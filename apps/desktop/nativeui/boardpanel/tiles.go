@@ -19,7 +19,7 @@ const (
 	surveyDelay  = 400 * time.Millisecond
 	stretchMax   = 4
 	workersMax   = 2
-	landingsMax  = 2
+	landingsMax  = 1
 )
 
 type tileAt struct{ col, row int }

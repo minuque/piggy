@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process"
+import { existsSync } from "node:fs"
 import { readFile, stat } from "node:fs/promises"
 import path from "node:path"
 import { promisify } from "node:util"
@@ -25,9 +26,38 @@ export interface ReadGitDiffOptions {
   ignoreWhitespace?: boolean | undefined
 }
 
-export const runGit: GitRun = async (args, cwd, timeoutMs = GIT_TIMEOUT_MS) =>
-  (
-    await execFileAsync("git", args, {
+let resolvedGitBin: string | undefined
+
+export function resolveGitBinary(): Promise<string> {
+  if (resolvedGitBin !== undefined) return Promise.resolve(resolvedGitBin)
+  if (process.platform !== "win32") {
+    resolvedGitBin = "git"
+    return Promise.resolve(resolvedGitBin)
+  }
+  const pathEnv = process.env.PATH ?? process.env.Path ?? ""
+  for (const rawDir of pathEnv.split(";")) {
+    const dir = rawDir.trim().replace(/^"(.*)"$/, "$1")
+    if (!dir) continue
+    const candidate = path.join(dir, "git.exe")
+    if (!existsSync(candidate)) continue
+    if (/\\cmd\\git\.exe$/i.test(candidate)) {
+      const direct = path.resolve(dir, "..", "mingw64", "bin", "git.exe")
+      if (existsSync(direct)) {
+        resolvedGitBin = direct
+        return Promise.resolve(resolvedGitBin)
+      }
+    }
+    resolvedGitBin = candidate
+    return Promise.resolve(resolvedGitBin)
+  }
+  resolvedGitBin = "git"
+  return Promise.resolve(resolvedGitBin)
+}
+
+export const runGit: GitRun = async (args, cwd, timeoutMs = GIT_TIMEOUT_MS) => {
+  const bin = await resolveGitBinary()
+  return (
+    await execFileAsync(bin, args, {
       cwd,
       encoding: "utf8",
       windowsHide: true,
@@ -35,9 +65,11 @@ export const runGit: GitRun = async (args, cwd, timeoutMs = GIT_TIMEOUT_MS) =>
       maxBuffer: GIT_MAX_BUFFER,
     })
   ).stdout
+}
 
 async function runGitBuffer(args: string[], cwd: string): Promise<Buffer> {
-  const { stdout } = await execFileAsync("git", args, {
+  const bin = await resolveGitBinary()
+  const { stdout } = await execFileAsync(bin, args, {
     cwd,
     encoding: "buffer",
     windowsHide: true,
@@ -111,14 +143,14 @@ interface LocalGitOk {
 
 type LocalGitState = { kind: "not-repo" } | { kind: "fallback" } | LocalGitOk
 
-async function findLocalGitDirs(
+export async function findLocalGitDirs(
   cwd: string,
-): Promise<{ gitDir: string; commonDir: string } | null> {
+): Promise<{ rootDir: string; gitDir: string; commonDir: string } | null> {
   for (let dir = path.resolve(cwd); ;) {
     const dotGit = path.join(dir, ".git")
     const info = await stat(dotGit).catch(() => null)
     if (info?.isDirectory()) {
-      return { gitDir: dotGit, commonDir: dotGit }
+      return { rootDir: dir, gitDir: dotGit, commonDir: dotGit }
     }
     if (info?.isFile()) {
       const raw = await readFile(dotGit, "utf8").catch(() => "")
@@ -127,7 +159,7 @@ async function findLocalGitDirs(
       const gitDir = path.resolve(dir, match[1].trim())
       const commonRaw = await readFile(path.join(gitDir, "commondir"), "utf8").catch(() => "")
       const commonDir = commonRaw.trim() ? path.resolve(gitDir, commonRaw.trim()) : gitDir
-      return { gitDir, commonDir }
+      return { rootDir: dir, gitDir, commonDir }
     }
     const parent = path.dirname(dir)
     if (parent === dir) return null
@@ -439,17 +471,21 @@ export async function readGitDiff(
           files: [...trackedFiles(numstat), ...untrackedFiles(untracked)],
         }
       }
-      const [mergeBaseRaw, counts, untracked] = await Promise.all([
+      const [mergeBaseRaw, counts, untracked, speculativeNumstat] = await Promise.all([
         git(["--no-optional-locks", "merge-base", remote.ref, "HEAD"], cwd).catch(() => ""),
         git(
           ["--no-optional-locks", "rev-list", "--left-right", "--count", `${remote.ref}...HEAD`],
           cwd,
         ).catch(() => "0 0"),
         git(LS_UNTRACKED_ARGS, cwd),
+        git(diffNumstatArgs(ws, remote.commit), cwd).catch(() => ""),
       ])
       const mergeBase = mergeBaseRaw.trim()
       const compareCommit = mergeBase || local.headCommit
-      const numstat = await git(diffNumstatArgs(ws, compareCommit), cwd)
+      const numstat =
+        compareCommit === remote.commit
+          ? speculativeNumstat
+          : await git(diffNumstatArgs(ws, compareCommit), cwd)
       const [behind = 0, ahead = 0] = mergeBase ? counts.trim().split(/\s+/).map(Number) : [0, 0]
       return {
         branch: local.branch,

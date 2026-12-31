@@ -40,6 +40,10 @@ func (c *sideChatClient) TranscriptPage(context.Context, string, string, string)
 	return nil, nil
 }
 
+func (c *sideChatClient) AttachSession(_ context.Context, id, _ string) (*gateway.SessionSnapshot, error) {
+	return &gateway.SessionSnapshot{ID: id, Phase: "idle", Attached: true}, nil
+}
+
 func (c *sideChatClient) WatchSession(context.Context, string) error   { return nil }
 func (c *sideChatClient) UnwatchSession(context.Context, string) error { return nil }
 func (c *sideChatClient) DetachSession(context.Context, string) error  { return nil }

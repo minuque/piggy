@@ -51,11 +51,13 @@ type Bucket struct {
 	HistoryStart    int
 	LoadingOlder    bool
 	ExternalTurn    bool
-	HistoryReady    bool
-	HistoryFailed   bool
-	HistoryError    string
-	HistoryReqSeq   int
-	Attached        bool
+	HistoryReady     bool
+	HistoryFailed    bool
+	HistoryError     string
+	HistoryReqSeq    int
+	historyPending   int
+	pendingAttachErr string
+	Attached         bool
 	ReturnedAt      int64
 	ContextUsage    *gateway.ContextUsageEstimate
 	ExtStatus       map[string]string

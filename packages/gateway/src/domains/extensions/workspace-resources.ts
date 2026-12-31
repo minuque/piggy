@@ -17,6 +17,7 @@ export interface WorkspaceResourcesOptions {
 
 export class WorkspaceResources {
   private readonly slots = new Map<string, Promise<ResourceSlot>>()
+  private readonly refills = new Map<string, ReturnType<typeof setTimeout>>()
   private disposed = false
 
   constructor(
@@ -53,20 +54,54 @@ export class WorkspaceResources {
     if (slot.taken) return createResourceLoader(key, this.options, this.events)
     slot.taken = true
 
-    if (this.slots.get(key) === pending) this.slots.delete(key)
+    if (this.slots.get(key) === pending) {
+      this.slots.delete(key)
+      this.scheduleRefill(key)
+    }
     return slot.loader
   }
 
   invalidate(workspace?: string): void {
-    if (workspace === undefined) this.slots.clear()
-    else this.slots.delete(canonicalizePath(workspace))
+    if (workspace === undefined) {
+      this.clearRefills()
+      this.slots.clear()
+    } else {
+      const key = canonicalizePath(workspace)
+      this.cancelRefill(key)
+      this.slots.delete(key)
+    }
   }
 
   async dispose(): Promise<void> {
     this.disposed = true
+    this.clearRefills()
     const pending = [...this.slots.values()]
     this.slots.clear()
     await Promise.allSettled(pending)
+  }
+
+  private scheduleRefill(key: string): void {
+    if (this.options.disabled || this.disposed || this.refills.has(key)) return
+    const timer = setTimeout(() => {
+      this.refills.delete(key)
+      if (!this.disposed && !this.slots.has(key)) {
+        void this.slot(key).catch(() => undefined)
+      }
+    }, 0)
+    timer.unref()
+    this.refills.set(key, timer)
+  }
+
+  private cancelRefill(key: string): void {
+    const timer = this.refills.get(key)
+    if (!timer) return
+    clearTimeout(timer)
+    this.refills.delete(key)
+  }
+
+  private clearRefills(): void {
+    for (const timer of this.refills.values()) clearTimeout(timer)
+    this.refills.clear()
   }
 
   private slot(cwd: string): Promise<ResourceSlot> {

@@ -126,7 +126,8 @@ func (h *Hub) SelectSession(sessionID string) {
 		return
 	}
 
-	h.loadHistory(b, sessionID, func() { h.attachAfterHistory(sessionID) })
+	h.loadHistory(b, sessionID, nil)
+	h.attachAfterHistory(sessionID)
 }
 
 func (h *Hub) attachAfterHistory(sessionID string) {
@@ -137,6 +138,7 @@ func (h *Hub) attachAfterHistory(sessionID string) {
 		snap, err := h.Client.AttachSession(ctx, sessionID, after)
 		if err != nil {
 			h.RunUI(func() {
+				cur := h.Bucket(sessionID)
 				if h.ActiveSessionID == sessionID {
 					h.LoadingSession = false
 					h.Attaching = false
@@ -145,8 +147,12 @@ func (h *Hub) attachAfterHistory(sessionID string) {
 					return
 				}
 				if h.ActiveSessionID == sessionID {
-					if !h.Bucket(sessionID).HistoryFailed {
-						h.Notify("error", locales.ErrOpenSession(err.Error()))
+					if !cur.HistoryFailed {
+						if cur.historyPending > 0 {
+							cur.pendingAttachErr = err.Error()
+						} else {
+							h.Notify("error", locales.ErrOpenSession(err.Error()))
+						}
 					}
 					h.SyncWatchedSession()
 					h.emitStateChanged()
@@ -157,6 +163,7 @@ func (h *Hub) attachAfterHistory(sessionID string) {
 		h.RunUI(func() {
 			cur := h.Bucket(sessionID)
 			cur.Attached = true
+			cur.pendingAttachErr = ""
 			if h.ActiveSessionID == sessionID {
 				h.LoadingSession = false
 				h.Attaching = false

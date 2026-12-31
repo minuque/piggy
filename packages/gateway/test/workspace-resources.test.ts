@@ -102,4 +102,17 @@ describe("WorkspaceResources.invalidate", () => {
     )
     expect(await resources.peek(workspace)).toBe(loaded)
   })
+
+  it("take 消耗槽位后自动在后台回填下一个预热 loader", async () => {
+    const { workspace, resources } = await setup()
+
+    resources.prepare(workspace)
+    const first = await resources.take(workspace)
+    expect(first).toBeDefined()
+
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    const refilled = await resources.peek(workspace)
+    expect(refilled).toBeDefined()
+    expect(refilled?.loader).not.toBe(first)
+  })
 })

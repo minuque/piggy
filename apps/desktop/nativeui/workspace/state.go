@@ -407,13 +407,15 @@ func (s *State) refreshGitSummary(hub *session.Hub, loadCommitsAfter bool) {
 			if base == "" && commit == "" {
 				s.syncGitRepo(hub, diff != nil)
 			}
+			if diff != nil {
+				s.seedGitTreeExpansion(diff)
+			}
 			s.GitDiff.Set(diff)
 			s.GitFileCacheRev.Set(s.GitFileCacheRev.Peek() + 1)
 			if diff == nil {
 				benchprobe.End("panel.git")
 				return
 			}
-			s.seedGitTreeExpansion(diff)
 			benchprobe.End("panel.git")
 			if loadCommitsAfter {
 				s.LoadGitCommits(hub)

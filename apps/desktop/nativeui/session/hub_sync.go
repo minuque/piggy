@@ -381,6 +381,9 @@ func (h *Hub) loadHistory(b *Bucket, sessionID string, then func()) {
 }
 
 func (h *Hub) fetchHistoryPage(sessionID string, reqSeq int, known, after string, then func()) {
+	if b := h.PeekBucket(sessionID); b != nil {
+		b.historyPending++
+	}
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
@@ -390,6 +393,9 @@ func (h *Hub) fetchHistoryPage(sessionID string, reqSeq int, known, after string
 				defer then()
 			}
 			cur := h.PeekBucket(sessionID)
+			if cur != nil && cur.historyPending > 0 {
+				cur.historyPending--
+			}
 			if cur == nil || cur.HistoryReqSeq != reqSeq {
 				return
 			}
@@ -398,6 +404,7 @@ func (h *Hub) fetchHistoryPage(sessionID string, reqSeq int, known, after string
 					cur.HistoryFailed = true
 					cur.HistoryError = err.Error()
 				}
+				cur.pendingAttachErr = ""
 				if h.ActiveSessionID == sessionID {
 					h.LoadingSession = false
 					h.emitStateChanged()
@@ -406,6 +413,13 @@ func (h *Hub) fetchHistoryPage(sessionID string, reqSeq int, known, after string
 			}
 			if page != nil {
 				h.applyHistoryPage(cur, sessionID, *page)
+			}
+			if cur.pendingAttachErr != "" && cur.historyPending == 0 {
+				msg := cur.pendingAttachErr
+				cur.pendingAttachErr = ""
+				if h.ActiveSessionID == sessionID {
+					h.Notify("error", locales.ErrOpenSession(msg))
+				}
 			}
 		})
 	}()
