@@ -60,11 +60,18 @@ func HeaderActions(st *State) {
 				})
 			}
 		})
-		ui.Show(st.Editing.Get, func() {
-			kit.SmallButton(kit.ButtonPrimary, locales.LightboxAnnotateDone()).Key("board-done").OnClick(st.Done)
-		})
-		ui.Show(func() bool { return st.Count.Get() > 0 && !st.Editing.Get() }, func() {
-			kit.SmallButton(kit.ButtonSecondary, locales.CommonEdit()).Key("board-edit").OnClick(st.Edit)
+		ui.Show(func() bool { return st.Count.Get() > 0 || st.Editing.Get() }, func() {
+			theme.SmallIconButtonFunc(func() string {
+				if st.Editing.Get() {
+					return "lock-open"
+				}
+				return "lock"
+			}, func() string {
+				if st.Editing.Get() {
+					return locales.LightboxAnnotateDone()
+				}
+				return locales.CommonEdit()
+			}, st.Editing.Get).Key("board-lock").OnClick(st.ToggleEditing)
 		})
 		ui.Show(func() bool { return st.Count.Get() > 0 }, func() {
 			theme.SmallIconButton("pencil", locales.LightboxAnnotate()).Key("board-annotate").

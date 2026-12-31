@@ -138,7 +138,7 @@ export async function runBoardScenario(binPath) {
         await app.waitForKey("board-canvas")
         await noWebview("while the board is only looked at")
 
-        await app.pressKey("board-edit")
+        await app.pressKey("board-lock")
         await app.waitForKey("board-webview", 20_000)
         await app.waitForNoKey("board-canvas", 20_000)
 
@@ -201,7 +201,7 @@ export async function runBoardScenario(binPath) {
           await app.waitForKey("board-panel")
         }
 
-        await app.pressKey("board-done")
+        await app.pressKey("board-lock")
         await app.waitForKey("board-canvas", 20_000)
         await app.waitForNoKey("board-webview")
 
@@ -228,7 +228,7 @@ export async function runBoardScenario(binPath) {
         await sleep(SLEEP_MS)
         await app.key("Ctrl+4")
         await app.waitForKey("board-canvas")
-        await app.pressKey("board-edit")
+        await app.pressKey("board-lock")
         await app.waitForKey("board-webview")
         if (INSPECTABLE) {
           await waitUntil(

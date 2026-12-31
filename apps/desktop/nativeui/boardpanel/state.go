@@ -155,6 +155,14 @@ func (s *State) Close() {
 	s.stopEditing()
 }
 
+func (s *State) ToggleEditing() {
+	if s.Editing.Peek() {
+		s.Done()
+		return
+	}
+	s.Edit()
+}
+
 func (s *State) Edit() {
 	if s.Editing.Peek() || !s.Open.Peek() || s.Session.Peek() == "" {
 		return
