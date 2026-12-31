@@ -64,6 +64,7 @@ func (w *Workbench) initHostPanels() {
 	}
 
 	w.terminal = terminalpanel.NewState()
+	w.composer.FocusTaken = w.renaming
 	w.terminal.Actions = terminalpanel.Actions{
 		RunUI:       w.runUI,
 		OnHostEvent: sendEvent,

@@ -87,6 +87,8 @@ func (s *State) startRename(pane *Pane) {
 	s.renamingID.Set(pane.ID)
 }
 
+func (s *State) Renaming() bool { return s.renamingID.Peek() != "" }
+
 func (s *State) tabItems() []*Pane {
 	if s.renamingID.Get() == "" {
 		return s.ActivePanes()

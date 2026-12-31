@@ -354,7 +354,7 @@ func (w *Workbench) viewMain() {
 				if w.onboarding.Active.Peek() || w.settings.Open.Peek() || w.homeProjectPopOpen.Peek() {
 					return
 				}
-				if w.sidebar.Palette.Open.Peek() || w.sidebar.ScopeMenuOpen.Peek() {
+				if w.sidebar.Palette.Open.Peek() || w.sidebar.ScopeMenuOpen.Peek() || w.renaming() {
 					return
 				}
 				if c := ui.Current(); c == nil || !w.composer.Input.Focused() && (c.FocusTakesText() || c.FocusInOverlay() || c.PopoverMenuOpen()) {

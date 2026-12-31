@@ -79,6 +79,10 @@ func (w *Workbench) printableKeyClaimed(ev ui.KeyEvent) bool {
 	return w.board != nil && w.board.HasActive() && ev.Mods == 0 && ev.Key >= ui.Key1 && ev.Key <= ui.Key9
 }
 
+func (w *Workbench) renaming() bool {
+	return w.sidebar.RenamingSessionID.Peek() != "" || w.terminal.Renaming()
+}
+
 func (w *Workbench) redirectToComposerAllowed() bool {
 	if !w.chatArea.Valid() || w.composer == nil || !w.composer.Input.Valid() {
 		return false

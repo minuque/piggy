@@ -13,7 +13,7 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-func benchComposer(b *testing.B, models int) (*theme.ThemeState, *State, *session.Hub) {
+func benchComposer(b testing.TB, models int) (*theme.ThemeState, *State, *session.Hub) {
 	b.Helper()
 	b.Setenv("PIGGY_HOME", b.TempDir())
 	hub := session.NewHub(nil, "/w/piggy", session.HubHooks{})

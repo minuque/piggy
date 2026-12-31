@@ -402,9 +402,11 @@ func buildComposerInput(ts *theme.ThemeState, st *State, hub *session.Hub, multi
 			})
 			if st.RefocusInput {
 				st.RefocusInput = false
-				st.refocusing = true
-				ed.AutoFocus()
-				ed.Focus()
+				if st.FocusTaken == nil || !st.FocusTaken() {
+					st.refocusing = true
+					ed.AutoFocus()
+					ed.Focus()
+				}
 			}
 		})
 		viewSuggestionKey(ts, st, hub, suggestion.Get, lineH, inset)

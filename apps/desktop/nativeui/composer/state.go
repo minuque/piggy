@@ -124,6 +124,7 @@ type State struct {
 	SingleLineWidth      float32
 	Input                ui.Element
 	RefocusInput         bool
+	FocusTaken           func() bool
 	refocusing           bool
 	Composing            bool
 	stopSeq              uint64
