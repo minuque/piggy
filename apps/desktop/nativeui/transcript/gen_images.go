@@ -53,7 +53,7 @@ func readyMediaItems(slot *session.ImageSlot) []genImageItem {
 				images = append(images, file)
 			}
 		}
-		entry = &session.ToolCallEntry{ToolName: entry.ToolName, Target: entry.Target, ImageFiles: images}
+		entry = &session.ToolCallEntry{Target: entry.Target, ImageFiles: images}
 	}
 	var out []genImageItem
 	for _, spec := range collectToolStepThumbs(slot.Key, entry) {
@@ -306,7 +306,8 @@ func viewGenImageTile(st *State, height func() float32, readySpecs *ui.Memo[[]To
 					}).Style(
 						theme.Text(theme.TextXS),
 						style.TextColor(style.Palette.Danger),
-						style.SingleLine(true),
+						style.MaxLines(kit.FailureLines),
+						style.TextAlign(style.Center),
 						style.MaxWidth(style.Fill),
 					)
 				})

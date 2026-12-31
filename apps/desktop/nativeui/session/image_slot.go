@@ -89,17 +89,20 @@ func (b *rowBuilder) trackImages(entry *ToolCallEntry) {
 	case call.Err != "":
 		state = ImageSlotFailed
 	}
-	if state == ImageSlotHidden || len(settled) == 0 && len(kinds) == 0 {
-		return
+	if state != ImageSlotHidden && (len(settled) > 0 || len(kinds) > 0) {
+		var slot *ImageSlot
+		if len(settled) > 0 {
+			slot = settled[0]
+			slot.State = state
+		} else {
+			slot = add(kinds[0], state)
+		}
+		slot.Files, slot.Source, slot.Err = call.Files, entry, call.Err
 	}
-	var slot *ImageSlot
-	if len(settled) > 0 {
-		slot = settled[0]
-		slot.State = state
-	} else {
-		slot = add(kinds[0], state)
+	for _, failure := range call.Failed {
+		slot := add(failure.Kind, ImageSlotFailed)
+		slot.Source, slot.Err = entry, failure.Err
 	}
-	slot.Files, slot.Source, slot.Err = call.Files, entry, call.Err
 }
 
 func (b *rowBuilder) dropImageJobs() {

@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
@@ -232,6 +233,18 @@ func TestCodemodeImageSlots(t *testing.T) {
 	run(`{"calls":[{"name":"`+mcpImageMake+`","args":"{}","status":"ok"},{"name":"`+mcpImagePoll+`","args":"{\"id\":\"img_1\"}","status":"ok"}]}`,
 		stillMaking("image", "img_1")+"\n"+imageSaved, false).
 		expect(t, "script polls to the end", ImageSlot{Key: "c:0", State: ImageSlotReady, Files: []string{`C:\out\boat.jpg`}})
+
+	sub := func(name, status string) string {
+		return `{"name":"` + name + `","args":"{}","status":"` + status + `","error":"` + map[string]string{"error": "402"}[status] + `"}`
+	}
+	mixed := func(subs ...string) string { return `{"calls":[` + strings.Join(subs, ",") + `]}` }
+	video := ImageSlot{Key: "c:1", Kind: MediaVideo, State: ImageSlotFailed, Err: "402"}
+	run(mixed(sub(mcpImageMake, "ok"), sub("mcp__magpie__magpie_image__generate_video", "error")), imageSaved, false).
+		expect(t, "video fails beside a saved image", ImageSlot{Key: "c:0", State: ImageSlotReady, Files: []string{`C:\out\boat.jpg`}}, video)
+	run(mixed(sub(mcpImageMake, "ok"), sub("mcp__magpie__magpie_image__generate_video", "error")), stillMaking("image", "img_1"), false).
+		expect(t, "video fails beside a pending image", ImageSlot{Key: "c:0", State: ImageSlotWaiting}, video)
+	run(mixed(sub(mcpImageMake, "error"), sub(mcpImageMake, "ok")), imageSaved, false).
+		expect(t, "a retry that worked", ImageSlot{Key: "c:0", State: ImageSlotReady, Files: []string{`C:\out\boat.jpg`}})
 }
 
 func TestCodemodeScreenshotStaysAnOrdinaryToolImage(t *testing.T) {

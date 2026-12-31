@@ -38,6 +38,8 @@ type MediaView struct {
 	Fill  bool
 }
 
+const FailureLines = 4
+
 var mediaInset = s.Of(s.Position(s.Absolute), s.Top(0), s.Left(0), s.Right(0), s.Bottom(0))
 
 func FormatClock(d time.Duration) string {
@@ -169,7 +171,12 @@ func mediaNotice(slim, fill bool, fn func()) ui.Element {
 func ViewMediaFailed(slim, fill bool, reason string) {
 	mediaNotice(slim, fill, func() {
 		theme.StaticIcon("circle-alert", theme.IconMD, s.Palette.Danger)
-		ui.Text(reason).Tooltip(reason).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.Danger), s.SingleLine(true), s.MinWidth(0), s.MaxWidth(s.Fill))
+		text := ui.Text(reason).Tooltip(reason).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.Danger), s.MinWidth(0), s.MaxWidth(s.Fill))
+		if slim {
+			text.Style(s.SingleLine(true))
+		} else {
+			text.Style(s.MaxLines(FailureLines), s.TextAlign(s.Center))
+		}
 	}).Style(s.BorderWidth(1), s.BorderColor(theme.Line(s.Palette.Danger)))
 }
 

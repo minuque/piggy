@@ -58,6 +58,8 @@ export class TranscriptProjection {
   }
 
   private project(event: AgentSessionEvent): TranscriptProgress | undefined {
+    if ("parentToolCallId" in event && event.parentToolCallId !== undefined) return undefined
+
     switch (event.type) {
       case "message_start":
         return this.messageProgress(event.message, "started")

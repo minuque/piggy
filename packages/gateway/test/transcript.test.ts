@@ -323,6 +323,28 @@ describe("工具执行中的进度进时间线", () => {
       },
     })
   })
+
+  it("脚本内层调用不单独进时间线，避免和外层 codemode 重复显示", () => {
+    const projection = new TranscriptProjection()
+    const nested = {
+      toolCallId: "call-code/1",
+      toolName: "mcp__magpie__magpie_image__generate_image",
+      parentToolCallId: "call-code",
+      args: { prompt: "cat" },
+    }
+
+    expect(
+      projection.progress({ type: "tool_execution_start", ...nested } as AgentSessionEvent),
+    ).toBeUndefined()
+    expect(
+      projection.progress({
+        type: "tool_execution_update",
+        ...nested,
+        partialResult: { content: [] },
+      } as AgentSessionEvent),
+    ).toBeUndefined()
+    expect(projection.executing()).toEqual([])
+  })
 })
 
 describe("回合进行中挂上会话", () => {

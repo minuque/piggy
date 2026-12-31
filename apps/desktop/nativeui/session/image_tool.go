@@ -81,6 +81,11 @@ type ImageJob struct {
 	Kind MediaKind
 }
 
+type MediaFailure struct {
+	Kind MediaKind
+	Err  string
+}
+
 type ImageCall struct {
 	Makes   []MediaKind
 	Polls   []ImageJob
@@ -88,6 +93,7 @@ type ImageCall struct {
 	Files   []string
 	Inline  bool
 	Err     string
+	Failed  []MediaFailure
 }
 
 type codemodeCall struct {
@@ -308,6 +314,8 @@ func codemodeImageCall(entry *ToolCallEntry) *ImageCall {
 	inputs := referenceImagePaths(string(entry.Input))
 	related, succeeded := false, false
 	failure := ""
+	var failed []MediaFailure
+	made := map[MediaKind]bool{}
 	for _, sub := range codemodeCalls(entry.Details) {
 		kind, makes := madeKind(sub.Name)
 		polls := imagePollRe.MatchString(sub.Name)
@@ -323,8 +331,13 @@ func codemodeImageCall(entry *ToolCallEntry) *ImageCall {
 			call.Polls = append(call.Polls, ImageJob{ID: id, Kind: polledKind(sub.Name, id)})
 		}
 		succeeded = succeeded || sub.Status == "ok"
+		made[kind] = made[kind] || makes && sub.Status == "ok"
 		if sub.Status == "error" {
-			failure = cmp.Or(failure, FirstLine(strings.TrimSpace(sub.Error)))
+			reason := FirstLine(strings.TrimSpace(sub.Error))
+			failure = cmp.Or(failure, reason)
+			if makes && !slices.ContainsFunc(failed, func(f MediaFailure) bool { return f.Kind == kind }) {
+				failed = append(failed, MediaFailure{Kind: kind, Err: reason})
+			}
 		}
 	}
 	if !related {
@@ -337,7 +350,8 @@ func codemodeImageCall(entry *ToolCallEntry) *ImageCall {
 		call.readOutput(entry.Output, inputs)
 		call.Inline = slices.Contains(call.Makes, MediaImage) && len(call.Files) == 0 && len(call.Pending) == 0 && len(entry.Images) > 0
 	}
-	if len(call.Files) == 0 && len(call.Pending) == 0 && !call.Inline {
+	call.Failed = slices.DeleteFunc(failed, func(f MediaFailure) bool { return made[f.Kind] })
+	if len(call.Failed) == 0 && len(call.Files) == 0 && len(call.Pending) == 0 && !call.Inline {
 		call.Err = failure
 	}
 	return call
