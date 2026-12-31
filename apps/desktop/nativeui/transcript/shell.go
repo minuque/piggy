@@ -15,8 +15,6 @@ import (
 
 func shellStatusLabel(it *gateway.TranscriptItem) string {
 	switch {
-	case it.Status == "running":
-		return locales.ShellRunning()
 	case it.Cancelled:
 		return locales.ShellCancelled()
 	case it.ExitCode != nil && *it.ExitCode != 0:
@@ -83,17 +81,22 @@ func viewShellRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 						style.Gap(theme.Space1),
 						style.NoShrink(true),
 					).Children(func() {
-						if running {
-							kit.Spinner(theme.IconMD, theme.Cyan).Style(theme.InlineIcon(ts.ProcessSize))
-						}
 						if it.ExcludeFromContext {
-							ui.Text(locales.ShellExcluded()+" · ").Style(
+							excluded := locales.ShellExcluded()
+							if !running {
+								excluded += " · "
+							}
+							ui.Text(excluded).Style(
 								style.Font(ts.BodyFont),
 								style.FontSize(ts.ProcessSize),
 								style.TextColor(style.Palette.TextMuted),
 								style.SingleLine(true),
 								style.NoShrink(true),
 							)
+						}
+						if running {
+							kit.Spinner(theme.IconMD, theme.Cyan).Label(locales.ShellRunning()).Style(theme.InlineIcon(ts.ProcessSize))
+							return
 						}
 						ui.Text(shellStatusLabel(it)).Style(
 							style.Font(ts.BodyFont),
@@ -108,6 +111,9 @@ func viewShellRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 				if hasToolOutput(entry) {
 					ui.Box().Style(style.Width(style.Fill), style.Height(1), style.Background(theme.BorderSubtle))
 					viewToolOutputBody(ts, st, hub, key, entry, live.Get)
+				} else if running {
+					ui.Box().Style(style.Width(style.Fill), style.Height(1), style.Background(theme.BorderSubtle))
+					viewPendingOutput(ts)
 				}
 			})
 		})
