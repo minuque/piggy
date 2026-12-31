@@ -76,6 +76,14 @@ var (
 		Opacity:   true,
 		Pose:      true,
 	}
+	LineSwapTx = &ui.Transition{
+		Animation:    ui.Animation{Duration: theme.MotionFast, Ease: ui.EaseOut},
+		ExitDuration: theme.MotionFast,
+		ExitEase:     ui.EaseIn,
+		Opacity:      true,
+		Pose:         true,
+		AfterExits:   true,
+	}
 )
 
 func reduceMotion() bool {
@@ -106,12 +114,10 @@ const lineSwapRise = 8
 
 func LineSwapMotion(entering bool) style.Attr {
 	enter, exit := []style.Attr{style.Opacity(0)}, []style.Attr{style.Opacity(0)}
-	tx := RowFadeTx
 	if !reduceMotion() {
 		enter, exit = append(enter, style.Y(lineSwapRise)), append(exit, style.Y(-lineSwapRise))
-		tx = RowEnterTx
 	}
-	attrs := []style.Attr{ui.Animate(tx), style.Exit(exit...)}
+	attrs := []style.Attr{ui.Animate(LineSwapTx), style.Exit(exit...)}
 	if entering {
 		attrs = append(attrs, style.Enter(enter...))
 	}
