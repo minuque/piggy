@@ -135,7 +135,6 @@ type State struct {
 	commitSeq        uint64
 	searchSeq        uint64
 	searchTimer      *time.Timer
-	saveTimer        *time.Timer
 	gitFeedEl        *ui.ListElement[gateway.GitDiffFile, string]
 	treeResizeRaw    float32
 }
@@ -175,15 +174,8 @@ func (s *State) SavePersisted() {
 	if err != nil {
 		return
 	}
-	s.mu.Lock()
-	if s.saveTimer != nil {
-		s.saveTimer.Stop()
-	}
-	s.saveTimer = time.AfterFunc(300*time.Millisecond, func() {
-		_ = os.MkdirAll(filepath.Dir(p), 0o755)
-		_ = os.WriteFile(p, raw, 0o644)
-	})
-	s.mu.Unlock()
+	_ = os.MkdirAll(filepath.Dir(p), 0o755)
+	_ = os.WriteFile(p, raw, 0o644)
 }
 
 func (s *State) ResizeTreeBy(dx float32) {

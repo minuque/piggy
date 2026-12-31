@@ -27,9 +27,6 @@ func Header(ts *theme.ThemeState, st *State, hub *session.Hub) {
 }
 
 func Body(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actions) {
-	ui.Watch(st.TreeWidth.Get, func(_, _ float32) {
-		st.SavePersisted()
-	})
 	ui.Column().Key("workspace-panel").Label(func() string {
 		if st.ActiveTab.Get() == TabGit {
 			return locales.WorkspaceGit()
