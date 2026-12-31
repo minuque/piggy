@@ -58,10 +58,8 @@ func viewFilesLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub, action
 		style.Height(style.Fill),
 		style.Background(style.Palette.Background),
 	).Children(func() {
-		viewRailHead(func() {
-			kit.SearchField(st.FileFilter, locales.WorkspaceFileFilterPlaceholder(), "ws-file-filter").
-				Label(locales.WorkspaceSearch()).
-				Style(style.Grow(1), style.MinWidth(0))
+		ui.Show(st.fileSearchShown, func() {
+			viewRailSearch(st.FileFilter, locales.WorkspaceFileFilterPlaceholder(), "ws-file-filter", st.closeFileSearch)
 		})
 
 		ui.Box().Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0)).Children(func() {
@@ -190,6 +188,22 @@ func viewFileTreeLabel(ts *theme.ThemeState, node *FileTreeNode, deco func() git
 			style.TextColor(func() style.Color { return status().color() }),
 			style.NoShrink(true),
 		)
+	})
+}
+
+func viewRailSearch(query *ui.Signal[string], placeholder, key string, onClose func()) {
+	viewRailHead(func() {
+		field := kit.SearchField(query, placeholder, key).
+			Label(locales.WorkspaceSearch()).
+			AutoFocus()
+		field.Style(style.Grow(1), style.MinWidth(0))
+		field.OnKey(func(k ui.KeyEvent) bool {
+			if k.Key != ui.KeyEscape || k.Mods != 0 || query.Peek() != "" {
+				return false
+			}
+			onClose()
+			return true
+		})
 	})
 }
 
@@ -468,6 +482,7 @@ func FileHeaderActions(st *State, hub *session.Hub, actions Actions) {
 				})
 			}
 		})
+		theme.SmallIconButtonFunc(func() string { return "search" }, locales.WorkspaceSearch, st.fileSearchShown).Key("ws-file-search-toggle").OnClick(st.toggleFileSearch)
 		viewFilesRefresh(st, hub)
 	}).Label(locales.WorkspaceFiles()).Style(style.Gap(theme.SpaceHalf), style.Padding(0), style.NoShrink(true))
 }

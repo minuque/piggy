@@ -106,6 +106,7 @@ type State struct {
 	GitFileCacheRev *ui.Signal[uint64]
 
 	FileFilter        *ui.Signal[string]
+	FileSearchOpen    *ui.Signal[bool]
 	FileTreeRev       *ui.Signal[uint64]
 	FileTreeExpanded  *ui.Signal[*ui.Set[string]]
 	FileSelectedPath  *ui.Signal[string]
@@ -241,6 +242,7 @@ func NewState() *State {
 		GitTreeChosen:     ui.NewSignal(""),
 		GitFileCacheRev:   ui.NewSignal(uint64(0)),
 		FileFilter:        ui.NewSignal(""),
+		FileSearchOpen:    ui.NewSignal(false),
 		FileTreeRev:       ui.NewSignal(uint64(0)),
 		FileTreeExpanded:  ui.NewSignalFunc(ui.NewSet[string](), nil),
 		FileSelectedPath:  ui.NewSignal(""),
@@ -270,6 +272,7 @@ func (s *State) SyncWorkspace(hub *session.Hub, cwd string) {
 	s.Cwd.Set(cwd)
 	s.pendingReveal = ""
 	s.closeGitSearch()
+	s.closeFileSearch()
 	s.GitBase.Set("")
 	s.GitCommit.Set("")
 	s.selectGitFile("")

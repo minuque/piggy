@@ -260,6 +260,11 @@ func TestFilesPaneFullWidthUntilFileOpens(t *testing.T) {
 	if _, ok := tt.Find(locales.SidebarResize()); ok {
 		t.Fatal("未打开文件时目录树占满全宽，不应有分栏拖条")
 	}
+	if _, ok := tt.Find(locales.WorkspaceSearch()); ok {
+		t.Fatal("目录树搜索栏默认收起，由表头搜索按钮展开")
+	}
+	st.toggleFileSearch()
+	tt.Advance(time.Second)
 	searchRect, ok := tt.Find(locales.WorkspaceSearch())
 	if !ok || searchRect.W < 800 {
 		t.Fatalf("未打开文件时目录树搜索栏应占满全宽，got rect=%+v ok=%v", searchRect, ok)

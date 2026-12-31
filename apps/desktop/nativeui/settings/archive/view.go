@@ -41,7 +41,7 @@ func viewArchive(st *State, hub *session.Hub, act shared.Actions) {
 
 func viewRail(st *State) {
 	shared.RailColumn("archive-rail", locales.SettingsTabProjects()).Children(func() {
-		ui.ScrollView().Key("archive-rail-scroll").Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
+		shared.RailScroll("archive-rail-scroll", func() {
 			ui.Column().Style(s.Width(s.Fill), s.Gap(theme.SpaceHalf)).Children(func() {
 				ui.Dynamic(func() {
 					list := st.entries.Get()

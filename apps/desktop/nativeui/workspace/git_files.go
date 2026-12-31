@@ -79,27 +79,38 @@ func (s *State) ToggleAllGitFiles(hub *session.Hub) {
 	}
 }
 
-func (s *State) gitSearchShown() bool {
-	open := s.GitSearchOpen.Get()
-	return s.GitSearchQuery.Get() != "" || open
+func searchShown(open *ui.Signal[bool], query *ui.Signal[string]) bool {
+	opened := open.Get()
+	return query.Get() != "" || opened
 }
 
-func (s *State) closeGitSearch() {
-	s.GitSearchQuery.Set("")
-	s.GitSearchOpen.Set(false)
-}
-
-func (s *State) toggleGitSearch() {
-	shown := s.GitSearchOpen.Peek() || s.GitSearchQuery.Peek() != ""
-	if shown && s.TreeOpen.Peek() {
-		s.closeGitSearch()
+func (s *State) toggleSearch(open *ui.Signal[bool], query *ui.Signal[string]) {
+	if (open.Peek() || query.Peek() != "") && s.TreeOpen.Peek() {
+		closeSearch(open, query)
 		return
 	}
-	s.GitSearchOpen.Set(true)
+	open.Set(true)
 	if !s.TreeOpen.Peek() {
 		s.toggleTree()
 	}
 }
+
+func closeSearch(open *ui.Signal[bool], query *ui.Signal[string]) {
+	query.Set("")
+	open.Set(false)
+}
+
+func (s *State) gitSearchShown() bool { return searchShown(s.GitSearchOpen, s.GitSearchQuery) }
+
+func (s *State) closeGitSearch() { closeSearch(s.GitSearchOpen, s.GitSearchQuery) }
+
+func (s *State) toggleGitSearch() { s.toggleSearch(s.GitSearchOpen, s.GitSearchQuery) }
+
+func (s *State) fileSearchShown() bool { return searchShown(s.FileSearchOpen, s.FileFilter) }
+
+func (s *State) closeFileSearch() { closeSearch(s.FileSearchOpen, s.FileFilter) }
+
+func (s *State) toggleFileSearch() { s.toggleSearch(s.FileSearchOpen, s.FileFilter) }
 
 func (s *State) CollapseAllGitFiles() {
 	s.GitExpanded.Set(ui.NewSet[string]())

@@ -206,8 +206,8 @@ func viewPiCoreTrigger(ts *theme.ThemeState, st *State, act Actions) {
 	})
 	ui.PopoverBase(trigger, st.PiPopOpen, func(panel ui.Element) {
 		panel.Style(
-			s.Width(373),
-			s.Padding(theme.Space4, theme.Space5),
+			s.Width(320),
+			s.Padding(theme.Space3, theme.Space4),
 			theme.PopoverSurface(),
 			kit.PopoverMotion(ui.SideBottom),
 			s.Overflow(s.Clip),
@@ -225,7 +225,7 @@ func viewPiUpdatePopover(ts *theme.ThemeState, st *State, act Actions, info PiUp
 			if info.Status == PiStatusAvailable {
 				title = locales.PiUpdateTitle()
 			}
-			kit.CutTip(ui.Text(title).Style(theme.Text(theme.TextXL), s.FontWeight(theme.WeightSemibold), s.MaxLines(1), s.MinWidth(0)))
+			kit.CutTip(ui.Text(title).Style(theme.Text(theme.TextLG), s.FontWeight(theme.WeightSemibold), s.MaxLines(1), s.MinWidth(0)))
 			capsuleBg, capsuleFg := s.Palette.Surface, s.Palette.TextMuted
 			if info.Status == PiStatusAvailable || info.Status == PiStatusUpdating {
 				capsuleBg, capsuleFg = theme.AccentSubtle, s.Palette.Text
@@ -257,10 +257,10 @@ func viewPiUpdatePopover(ts *theme.ThemeState, st *State, act Actions, info PiUp
 		ui.Text(locales.PiOrManualCommand()).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
 		cmd := info.ManualCommand()
 		ui.Row().Style(
-			s.Width(s.Fill), s.Padding(theme.Space2, theme.Space2, theme.Space2, theme.Space3), s.Gap(theme.Space2), s.Align(s.Center),
+			s.Width(s.Fill), s.Height(theme.ControlMD), s.Padding(0, theme.SpaceHalf, 0, theme.Space2), s.Gap(theme.Space2), s.Align(s.Center),
 			s.Radius(theme.RadiusMD), s.Background(theme.SubtleBg), s.BorderWidth(1), s.BorderColor(s.Palette.Border),
 		).Children(func() {
-			kit.CutTip(ui.Text(cmd).Style(s.Font(ts.MonoFont), theme.Text(theme.TextMD), s.TextColor(s.Palette.Text), s.MaxLines(1), s.MinWidth(0), s.Grow(1)))
+			kit.CutTip(ui.Text(cmd).Style(s.Font(ts.MonoFont), theme.Text(theme.TextSM), s.TextColor(s.Palette.Text), s.MaxLines(1), s.MinWidth(0), s.Grow(1)))
 			theme.SmallCopyIconButton(func() {
 				if act.CopyText != nil {
 					act.CopyText(cmd)
@@ -287,46 +287,46 @@ func viewPiUpdateCTA(act Actions, info PiUpdateInfo) {
 			act.PiUpdater.Restart()
 		}
 	}
-	fullWidth := s.Width(s.Fill)
+	compact := s.AlignSelf(s.Start)
 	switch info.Status {
 	case PiStatusAvailable:
-		kit.PrimaryButton(locales.PiUpdateImmediately()).Key("pi-update-now").Style(fullWidth, s.Height(theme.ControlXL)).OnClick(update)
+		kit.SmallButton(kit.ButtonPrimary, locales.PiUpdateImmediately()).Key("pi-update-now").Style(compact).OnClick(update)
 	case PiStatusError:
 		switch info.FailedAction {
 		case "check":
-			kit.PrimaryButton(locales.AboutCheck()).Key("pi-check-retry").Style(fullWidth, s.Height(theme.ControlXL)).OnClick(check)
+			kit.SmallButton(kit.ButtonPrimary, locales.AboutCheck()).Key("pi-check-retry").Style(compact).OnClick(check)
 		case "restart":
-			kit.PrimaryButton(locales.PiRestartToApply()).Key("pi-restart-retry").Style(fullWidth, s.Height(theme.ControlXL)).OnClick(restart)
+			kit.SmallButton(kit.ButtonPrimary, locales.PiRestartToApply()).Key("pi-restart-retry").Style(compact).OnClick(restart)
 		default:
-			kit.PrimaryButton(locales.PiUpdateRetry()).Key("pi-update-retry").Style(fullWidth, s.Height(theme.ControlXL)).OnClick(update)
+			kit.SmallButton(kit.ButtonPrimary, locales.PiUpdateRetry()).Key("pi-update-retry").Style(compact).OnClick(update)
 		}
 	case PiStatusPendingRestart:
-		kit.PrimaryButton(locales.PiRestartToApply()).Key("pi-restart").Style(fullWidth, s.Height(theme.ControlXL)).OnClick(restart)
+		kit.SmallButton(kit.ButtonPrimary, locales.PiRestartToApply()).Key("pi-restart").Style(compact).OnClick(restart)
 	case PiStatusUpdating:
 		btn := ui.ButtonBase().Key("pi-updating").Label(locales.PiUpdating()).Disabled(true).Style(
-			fullWidth, s.Padding(theme.Space2, theme.Space3), s.Radius(theme.RadiusMD), s.Justify(s.Center), s.Align(s.Center),
+			compact, s.Height(theme.ControlSM), s.Padding(0, theme.Space2), s.Radius(theme.RadiusMD), s.Justify(s.Center), s.Align(s.Center),
 			s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border),
 		)
 		btn.Children(func() {
 			ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-				theme.StaticIcon("rotate-cw", theme.IconMD, theme.Cyan).Style(theme.TextIcon(theme.TextLG))
-				ui.Text(locales.PiUpdating()).Style(theme.Text(theme.TextLG), s.TextColor(s.Palette.TextMuted))
+				theme.StaticIcon("rotate-cw", theme.IconSM, theme.Cyan).Style(theme.TextIcon(theme.TextSM))
+				ui.Text(locales.PiUpdating()).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
 			})
 		})
 	case PiStatusChecking:
-		kit.SecondaryButton(locales.PiChecking()).Key("pi-checking").Disabled(true).Style(fullWidth, s.Height(theme.ControlXL))
+		kit.SmallButton(kit.ButtonSecondary, locales.PiChecking()).Key("pi-checking").Disabled(true).Style(compact)
 	case PiStatusCustom:
 		btn := ui.ButtonBase().Key("pi-custom").Label(locales.PiCustomManaged()).Disabled(true).Style(
-			fullWidth, s.Padding(theme.Space2, theme.Space3), s.Radius(theme.RadiusMD), s.Justify(s.Center), s.Align(s.Center),
+			compact, s.Height(theme.ControlSM), s.Padding(0, theme.Space2), s.Radius(theme.RadiusMD), s.Justify(s.Center), s.Align(s.Center),
 			s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border),
 		)
 		btn.Children(func() {
 			ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-				theme.StaticIcon("lock", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
-				ui.Text(locales.PiCustomManaged()).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted))
+				theme.StaticIcon("lock", theme.IconSM, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextSM))
+				ui.Text(locales.PiCustomManaged()).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
 			})
 		})
 	default:
-		kit.PrimaryButton(locales.AboutCheck()).Key("pi-check").Style(fullWidth, s.Height(theme.ControlXL)).OnClick(check)
+		kit.SmallButton(kit.ButtonSecondary, locales.AboutCheck()).Key("pi-check").Style(compact).OnClick(check)
 	}
 }

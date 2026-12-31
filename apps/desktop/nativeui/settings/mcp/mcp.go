@@ -191,7 +191,7 @@ func viewMcpRail(st *State, hub *session.Hub, act Actions) {
 				})
 			})
 		}, func() {
-			ui.ScrollView().Key("mcp-rail-scroll").Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
+			shared.RailScroll("mcp-rail-scroll", func() {
 				ui.Column().Style(s.Width(s.Fill), s.Padding(0, 0, theme.Space2, 0), s.Gap(theme.SpaceHalf)).Children(func() {
 					ui.Dynamic(func() {
 						st.DataRev.Get()

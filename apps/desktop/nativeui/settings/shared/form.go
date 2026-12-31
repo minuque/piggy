@@ -96,6 +96,12 @@ func RailColumn(key, label string) ui.Element {
 	)
 }
 
+func RailScroll(key string, children func()) {
+	ui.Box().Style(s.Grow(1), s.MinHeight(0), s.Margin(0, -theme.Space2, 0, 0)).Children(func() {
+		ui.ScrollView().Key(key).Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(0, theme.Space2, 0, 0)).Children(children)
+	})
+}
+
 func RailFooter(children func()) {
 	ui.Row().Style(
 		s.Width(s.Fill),

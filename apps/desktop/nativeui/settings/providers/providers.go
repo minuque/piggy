@@ -200,7 +200,7 @@ func viewProviderRail(st *State, hub *session.Hub) {
 				})
 			})
 		}, func() {
-			ui.ScrollView().Key("provider-rail-scroll").Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
+			shared.RailScroll("provider-rail-scroll", func() {
 				ui.Column().Style(s.Width(s.Fill), s.Padding(theme.SpaceHalf, 0, theme.Space2, 0), s.Gap(theme.SpaceHalf)).Children(func() {
 					ui.Dynamic(func() {
 						st.DataRev.Get()
