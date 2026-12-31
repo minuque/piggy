@@ -26,6 +26,54 @@ func genuiItems(tool, input, details, status string) []gateway.TranscriptItem {
 	})
 }
 
+func TestRedrawnDrawingKeepsOneWaitingSlot(t *testing.T) {
+	const input = `{"elements":[{"type":"svg","id":"d","alt":"图","svg":"<svg/>"}]}`
+	const redraw = `{"redraw":true}`
+	const shown = `{"genui":{"version":1,"elements":[{"type":"svg","id":"d","alt":"图","svg":"<svg/>"}]}}`
+	waiting := func(s *imageTurn, what string, redraw bool) {
+		t.Helper()
+		slots := s.slots()
+		if len(slots) != 1 || slots[0].Key != "d1:drawing" || slots[0].Kind != MediaDrawing || slots[0].State != ImageSlotWaiting || slots[0].Redraw != redraw {
+			t.Fatalf("%s: slots = %+v", what, slots)
+		}
+	}
+	s := &imageTurn{live: true}
+	s.user("u1")
+	s.items = append(s.items, gateway.TranscriptItem{ID: "w", Role: "assistant", Status: "streaming", Timestamp: 1, Content: []gateway.ContentPart{
+		{Type: "toolCall", ToolCallID: "d1", ToolName: gateway.RenderUIToolName, Input: json.RawMessage(`{"elements":[{"type":"svg","alt":"图"}]}`)},
+	}})
+	waiting(s, "arguments still streaming", false)
+	s.items = s.items[:1]
+	s.call("d1", gateway.RenderUIToolName, input, "", "", false)
+	waiting(s, "first try is being checked", false)
+	s.items = s.items[:1]
+	for _, id := range []string{"d1", "d2"} {
+		s.call(id, gateway.RenderUIToolName, input, redraw, "Not shown", false)
+		waiting(s, id+" was sent back", true)
+		s.say("t-" + id)
+		waiting(s, "text after "+id, true)
+	}
+	s.call("d3", gateway.RenderUIToolName, `{}`, "", "", false)
+	waiting(s, "third try has no arguments yet", true)
+	s.items = s.items[:len(s.items)-2]
+	s.call("d3", gateway.RenderUIToolName, input, "", "", false)
+	waiting(s, "third try is running", true)
+
+	stopped := &imageTurn{items: s.items}
+	stopped.expect(t, "the turn was stopped")
+
+	moved := &imageTurn{live: true, items: s.items[:len(s.items)-2]}
+	moved.call("ls", "bash", `{}`, "", "ok", false)
+	moved.expect(t, "the model gave up and moved on")
+
+	s.items = s.items[:len(s.items)-2]
+	s.call("d3", gateway.RenderUIToolName, input, shown, "shown", false)
+	s.expect(t, "the drawing is shown")
+	if card := genuiRow(BuildTimelineRows(s.items, nil, nil, true, false, false)); card == nil || card.CallID != "d3" {
+		t.Fatalf("card = %+v", card)
+	}
+}
+
 func genuiRow(rows []TimelineRow) *GenuiCard {
 	for i := range rows {
 		if rows[i].Role == "genui" {

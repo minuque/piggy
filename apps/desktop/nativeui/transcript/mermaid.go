@@ -1,7 +1,6 @@
 package transcript
 
 import (
-	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
@@ -86,79 +85,14 @@ func viewMermaidErrorBlock(b *markdown.CodeBlockView, err error) {
 	})
 }
 
-func mermaidPillButton(key, icon string, label func() string, onClick func()) ui.Element {
-	b := ui.Button("").
-		Key(key).
-		Label(label).
-		Tooltip(label).
-		Style(
-			style.Padding(theme.Space1),
-			style.Radius(theme.RadiusFull),
-			style.Background(style.Transparent),
-			style.BorderWidth(0),
-			style.Cursor(style.CursorPointer),
-			style.Hover(style.Background(theme.HoverBg)),
-			style.Pressed(style.Background(style.Palette.SurfacePressed)),
-		).
-		OnClick(onClick)
-	return b.Children(func() {
-		theme.StaticIconFor(b, icon, theme.IconMD, style.Palette.TextMuted, style.Palette.Text)
-	})
-}
-
 func (s *State) viewMermaidCard(b *markdown.CodeBlockView, svgDoc *ui.SVG, showSource *ui.Signal[bool]) {
-	var box ui.Element
-	openPreview := func() {
-		s.OpenLightboxFrom([]LightboxImage{{
-			Source:  svgDoc,
-			Title:   locales.DiagramPreviewLabel(),
-			Diagram: true,
-		}}, 0, box.Bounds())
-	}
-	box = ui.Column().Group().Style(
-		style.Width(style.Fill),
-		style.Margin(theme.Space4, 0),
-		style.Padding(theme.Space8, 0, 0, 0),
-	).Role(ui.RoleGroup).Label(locales.MermaidDiagram())
-
-	box.Children(func() {
-		ui.Row().Style(
-			style.Position(style.Absolute),
-			style.Top(theme.SpaceHalf),
-			style.Right(theme.Space1),
-			style.Align(style.Center),
-			style.Gap(theme.SpaceHalf),
-			style.Padding(theme.SpaceHalf),
-			style.Radius(theme.RadiusFull),
-			style.Background(style.Palette.Background),
-			style.BorderWidth(1),
-			style.BorderColor(style.Palette.Border),
-			style.Opacity(func() float32 {
-				if showSource.Get() {
-					return 1
-				}
-				return 0
-			}),
-			style.GroupHover(style.Opacity(1)),
-			style.GroupFocusWithin(style.Opacity(1)),
-			style.FocusWithin(style.Opacity(1)),
-			ui.Animate(kit.FadeTx),
-		).Children(func() {
-			mermaidPillButton("mermaid-toggle", "code", func() string {
-				if showSource.Get() {
-					return locales.MermaidShowDiagram()
-				}
-				return locales.MermaidShowSource()
-			}, func() {
-				showSource.Update(func(v bool) bool { return !v })
-			})
-			theme.SmallCopyIconButton(func() {
-				mygo.Clipboard.WriteText(b.Code())
-			}).Key("mermaid-copy").Style(style.Radius(theme.RadiusFull))
-			mermaidPillButton("mermaid-fullscreen", "maximize-2", locales.MermaidFullscreen, openPreview)
-		})
-
-		ui.Show(showSource, func() {
+	kit.ViewDiagram(kit.Diagram{
+		Key:        "mermaid",
+		Label:      locales.MermaidDiagram(),
+		SVG:        svgDoc,
+		Source:     b.Code,
+		ShowSource: showSource,
+		ViewSource: func() {
 			ui.Box().Style(
 				style.Width(style.Fill),
 				style.Background(theme.SubtleBg),
@@ -169,33 +103,11 @@ func (s *State) viewMermaidCard(b *markdown.CodeBlockView, svgDoc *ui.SVG, showS
 			).Role(ui.RoleGroup).Label(locales.MermaidSource()).Children(func() {
 				b.Body()
 			})
-		}, func() {
-			viewMermaidDiagram(svgDoc, openPreview)
-		})
-	})
+		},
+		Open: func(origin ui.Rect) { s.openDiagram(svgDoc, locales.DiagramPreviewLabel(), origin) },
+	}).Style(style.Margin(theme.Space4, 0))
 }
 
-func viewMermaidDiagram(svgDoc *ui.SVG, onOpen func()) {
-	w, h := svgDoc.Size()
-	ui.Row().Style(
-		style.Width(style.Fill),
-		style.Justify(style.Center),
-	).Children(func() {
-		btn := ui.ButtonBase().
-			Label(locales.MermaidFullscreen()).
-			Style(
-				style.MaxWidth(style.Percent(100)),
-				style.Cursor(style.CursorZoomIn),
-				style.Radius(theme.RadiusXS),
-			).
-			OnClick(onOpen)
-		btn.Children(func() {
-			img := ui.Image(svgDoc).Fit(ui.Contain)
-			is := style.Of(style.MaxWidth(style.Percent(100)))
-			if w > 0 && h > 0 {
-				is = style.Of(is, style.Width(w), style.Height(style.Auto), style.AspectRatio(w/h))
-			}
-			img.Style(is).Label(locales.MermaidDiagram())
-		})
-	})
+func (s *State) openDiagram(svgDoc *ui.SVG, title string, origin ui.Rect) {
+	s.OpenLightboxFrom([]LightboxImage{{Source: svgDoc, Title: title, Diagram: true}}, 0, origin)
 }

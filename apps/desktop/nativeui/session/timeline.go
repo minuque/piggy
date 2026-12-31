@@ -31,6 +31,7 @@ type ToolCallEntry struct {
 	ImageFiles []string
 	ImageCall  *ImageCall
 	Genui      *GenuiCard
+	Drawing    DrawingStage
 	cutShort   bool
 	args       map[string]any
 }
@@ -469,6 +470,7 @@ func (b *rowBuilder) addTool(i int, it *gateway.TranscriptItem) {
 
 func (b *rowBuilder) addEntry(entry *ToolCallEntry, at int64) {
 	b.addStep(ToolStep{Kind: "tool", StartedAt: entry.StartedAt, EndedAt: entry.EndedAt, Tool: entry})
+	b.trackDrawing(entry)
 	b.trackImages(entry)
 	if rec, ok := b.askRecs[entry.CallID]; ok {
 		b.flushTools(false)

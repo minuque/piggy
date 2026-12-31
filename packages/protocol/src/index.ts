@@ -303,6 +303,8 @@ export {
   type GenuiElementBase,
   type GenuiGroup,
   type GenuiImage,
+  type GenuiRedrawDetails,
+  type GenuiSvg,
   type GenuiInput,
   type GenuiInputElementBase,
   type GenuiMediaElement,

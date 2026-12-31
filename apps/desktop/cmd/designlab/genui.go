@@ -129,3 +129,59 @@ func genuiAskSession() *labSession {
 		),
 	}
 }
+
+const labFlowSVG = `<svg viewBox="0 0 680 200">
+<g stroke="var(--border)" fill="var(--surface)">
+<rect x="10" y="16" width="170" height="66" rx="10"/>
+<rect x="500" y="16" width="170" height="66" rx="10"/>
+<rect x="255" y="118" width="170" height="66" rx="10"/>
+</g>
+<rect x="255" y="16" width="170" height="66" rx="10" fill="var(--accent-surface)" stroke="var(--accent)"/>
+<g stroke="var(--muted)" stroke-width="1.5" fill="none">
+<path d="M184 49H249M243 45l6 4-6 4"/>
+<path d="M429 49H494M488 45l6 4-6 4"/>
+<path d="M585 86V151H431M437 147l-6 4 6 4"/>
+</g>
+<g font-size="14" font-weight="600" text-anchor="middle">
+<text x="95" y="45">桌面端</text><text x="340" y="45">本机网关</text><text x="585" y="45">Pi</text><text x="340" y="147">会话文件</text>
+</g>
+<g font-size="13" fill="var(--muted)" text-anchor="middle">
+<text x="95" y="66">显示和输入</text><text x="340" y="66">托管会话</text><text x="585" y="66">跑任务</text><text x="340" y="168">存在本机</text>
+</g>
+</svg>`
+
+const labFixedSVG = `<svg viewBox="0 0 680 90"><rect x="10" y="12" width="140" height="60" rx="8" fill="#dbeafe" stroke="#2563eb"/><text x="80" y="47" font-size="14" fill="#1e3a8a" text-anchor="middle">固定配色</text></svg>`
+
+func genuiDrawingSession() *labSession {
+	drawing := func(id, source, check string) el {
+		out := el{"id": id, "type": "svg", "alt": "消息怎么走", "svg": source}
+		if check != "" {
+			out["check"] = check
+		}
+		return out
+	}
+	shown, shownRes := genuiPair("gd-shown", gateway.RenderUIToolName, ts(71), el{"elements": []el{drawing("flow", labFlowSVG, "")}}, nil)
+	fixed, fixedRes := genuiPair("gd-fixed", gateway.RenderUIToolName, ts(72), el{"elements": []el{drawing("fixed", labFixedSVG, "skipped")}}, nil)
+	asked, askedRes := genuiPair("gd-ask", gateway.AskWithUIToolName, ts(73), el{"question": "按这个结构改吗？", "elements": []el{
+		drawing("flow", labFlowSVG, ""),
+		{"id": "go", "type": "choice", "label": "下一步", "options": []el{{"label": "就这样改"}, {"label": "先只改网关"}}},
+	}}, el{"status": "submitted", "values": el{"go": el{"kind": "choice", "selected": []string{"就这样改"}}}})
+	surface := el{"elements": []el{drawing("flow", labFlowSVG, "")}}
+	refused, refusedRes := toolPair("gd-refused", gateway.RenderUIToolName, ts(74), surface, "Not shown: the drawing has layout problems.", false)
+	refusedRes.Details = json.RawMessage(`{"redraw":true}`)
+	again, againRes := toolPair("gd-again", gateway.RenderUIToolName, ts(75), surface, "", false)
+	againRes.Status = "running"
+	return &labSession{
+		meta:  meta("s-genui-drawing", "生成式界面：画图", labCwdMain, 2),
+		phase: "turn",
+		history: []gateway.TranscriptItem{
+			userAt("gd-u1", ts(70), "画一下消息是怎么走的"),
+			assistantAt("gd-a1", ts(71), text("一条消息会经过三处，最后存进本机的会话文件："), shown), shownRes,
+			assistantAt("gd-a2", ts(72), text("换成固定配色是这样："), fixed), fixedRes,
+			assistantAt("gd-a3", ts(73), asked), askedRes,
+			userAt("gd-u2", ts(74), "再画一版细一点的"),
+			assistantAt("gd-a4", ts(74), refused), refusedRes,
+			assistantAt("gd-a5", ts(75), again), againRes,
+		},
+	}
+}

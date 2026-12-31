@@ -38,7 +38,7 @@ func (b *rowBuilder) startedAt(tool *ToolCallEntry) int64 {
 }
 
 func (e *ToolCallEntry) showsOwnProgress() bool {
-	return e.ToolName == gateway.AskToolName || e.ToolName == gateway.AskWithUIToolName || e.ImageCall != nil
+	return e.ToolName == gateway.AskToolName || e.ToolName == gateway.AskWithUIToolName || e.ImageCall != nil || e.Drawing != DrawingNone
 }
 
 func (e *ToolCallEntry) liveText() string {

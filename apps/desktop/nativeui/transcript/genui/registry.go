@@ -61,6 +61,7 @@ func Builtins() map[string]Renderer {
 		"table":  Define(wideWidth, viewTable),
 		"chart":  Define(wideWidth, viewChart),
 		"image":  Define(narrowWidth, viewImage),
+		"svg":    Define(wideWidth, viewSVG),
 		"row":    Define(wideWidth, viewRow),
 		"group":  Define(wideWidth, viewGroup),
 		"tabs":   Define(wideWidth, viewTabs),

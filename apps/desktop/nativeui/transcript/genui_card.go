@@ -24,6 +24,7 @@ func (s *State) genuiHost(ts *theme.ThemeState, hub *session.Hub) *genui.Host {
 				SourceKey:  lightboxSourceKey(image.Key),
 			}}, 0)
 		}
+		s.genui.OpenDiagram = s.openDiagram
 		s.genui.Answering = s.genuiAnswering
 		s.genui.Respond = hub.RespondGenui
 		s.genui.Reply = func(key string, card *session.GenuiCard) {

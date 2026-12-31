@@ -68,6 +68,7 @@ type HostCall struct {
 	Scrollback    *int     `json:"scrollback,omitempty"`
 	TimeoutMs     int      `json:"timeoutMs,omitempty"`
 	GridStep      int      `json:"gridStep,omitempty"`
+	SVG           string   `json:"svg,omitempty"`
 }
 
 type HostCallResult struct {
@@ -92,6 +93,8 @@ type HostCallResult struct {
 	GridStep         int                   `json:"gridStep,omitempty"`
 	Bounds           *BoardBounds          `json:"bounds,omitempty"`
 	SelectedIDs      []string              `json:"selectedIds,omitzero"`
+	Invalid          []string              `json:"invalid,omitempty"`
+	Layout           []string              `json:"layout,omitempty"`
 }
 
 type HostRequest struct {

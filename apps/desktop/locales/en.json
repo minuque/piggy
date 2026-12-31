@@ -2905,6 +2905,10 @@
       }
     }
   },
+  "genuiDrawing": "Drawing",
+  "genuiRedrawing": "Adjusting the layout",
+  "genuiSvgUnchecked": "Layout not checked",
+  "genuiSvgRough": "Some text may be out of place",
   "genuiTable": "Table",
   "genuiChart": "Chart",
   "genuiMissing": "{count, plural, one {# required field left} other {# required fields left}}",

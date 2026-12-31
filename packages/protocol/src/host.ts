@@ -1,6 +1,6 @@
 import type { BoardHostCall, BoardHostCallResult } from "./board.js"
 
-export type HostCapability = "terminal" | "browser" | "board"
+export type HostCapability = "terminal" | "browser" | "board" | "svg"
 
 export type HostErrorCode =
   | "unavailable"
@@ -176,6 +176,7 @@ export type HostCall =
       tabId: string
     }
   | BoardHostCall
+  | { op: "svg.check"; sessionId: string; svg: string }
 
 export type HostCallResult =
   | { op: "terminal.list"; terminals: TerminalSummary[] }
@@ -200,6 +201,7 @@ export type HostCallResult =
   | { op: "browser.console"; tab: BrowserTabSummary; entries: BrowserConsoleEntry[] }
   | { op: "browser.close"; closed: boolean }
   | BoardHostCallResult
+  | { op: "svg.check"; invalid?: string[]; layout?: string[] }
 
 export type HostCallResultFor<Op extends HostCall["op"]> = Extract<HostCallResult, { op: Op }>
 
@@ -247,5 +249,6 @@ export interface HostChannels {
 
 export function hostCallCapability(call: HostCall): HostCapability {
   if (call.op.startsWith("terminal.")) return "terminal"
+  if (call.op === "svg.check") return "svg"
   return call.op.startsWith("board.") ? "board" : "browser"
 }

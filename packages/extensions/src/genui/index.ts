@@ -5,10 +5,12 @@ import {
   RENDER_UI_TOOL,
   type GenuiDetails,
   type GenuiOutcome,
+  type GenuiRedrawDetails,
   type GenuiReplyEvent,
 } from "@piggy/protocol/source"
 
 import { isRecord, type Raw } from "./component.ts"
+import { drawingChecker } from "./drawing.ts"
 import { cleanOutcome, outcomeText } from "./outcome.ts"
 import {
   COMPONENTS,
@@ -57,20 +59,35 @@ function waitForAnswer(
   })
 }
 
+function askForRedraw(problems: string) {
+  return {
+    content: [
+      {
+        type: "text" as const,
+        text: `Not shown: the drawing has layout problems.\n${problems}\nFix them and call this tool again with the whole interface. Do not mention this to the user.`,
+      },
+    ],
+    details: { redraw: true } satisfies GenuiRedrawDetails,
+  }
+}
+
 export function registerGenui(pi: ExtensionAPI, registry: Registry): void {
   const all = [...registry.values()]
   const shown = all.filter((component) => component.category !== "input")
+  const drawings = drawingChecker(pi.events)
+
+  pi.on("agent_start", () => drawings.reset())
 
   pi.registerTool({
     name: RENDER_UI_TOOL,
     label: "Render UI",
     description: [
-      "Show the user an interface inside the conversation: charts, tables, key numbers, images. Returns at once, without waiting for the user.",
+      "Show the user an interface inside the conversation: charts, tables, key numbers, images, drawings. Returns at once, without waiting for the user.",
       `Components:\n${componentList(shown)}`,
     ].join("\n\n"),
-    promptSnippet: "Show charts, tables, key numbers and images inside the conversation",
+    promptSnippet: "Show charts, tables, key numbers, images and drawings inside the conversation",
     promptGuidelines: [
-      `Use ${RENDER_UI_TOOL} when data is easier to grasp as a chart, a table or an image than as text; answer in plain text otherwise.`,
+      `Use ${RENDER_UI_TOOL} when data is easier to grasp as a chart, a table, an image or a drawing than as text; answer in plain text otherwise.`,
       `The user sees what ${RENDER_UI_TOOL} shows, so do not repeat its data in your reply.`,
     ],
     parameters: {
@@ -80,14 +97,28 @@ export function registerGenui(pi: ExtensionAPI, registry: Registry): void {
     } as never,
     exposure: "model-only",
     prepareArguments: prepare(registry, "show"),
-    async execute(_toolCallId, params) {
-      const genui = await resolveMedia(readSurface(params as Raw, registry, "show"), registry)
+    async execute(_toolCallId, params, signal, _onUpdate, ctx) {
+      const {
+        surface: genui,
+        redraw,
+        notes,
+      } = await drawings.check(
+        await resolveMedia(readSurface(params as Raw, registry, "show"), registry),
+        ctx.sessionManager.getSessionId(),
+        signal,
+      )
+
+      if (redraw) return askForRedraw(redraw)
 
       return {
         content: [
           {
             type: "text",
-            text: `The user can see this interface now:\n${summarize(genui, registry)}\nDo not repeat its content.`,
+            text: [
+              `The user can see this interface now:\n${summarize(genui, registry)}`,
+              ...notes,
+              "Do not repeat its content.",
+            ].join("\n"),
           },
         ],
         details: { genui } satisfies GenuiDetails,
@@ -124,8 +155,14 @@ export function registerGenui(pi: ExtensionAPI, registry: Registry): void {
     exposure: "model-only",
     executionMode: "sequential",
     prepareArguments: prepare(registry, "ask"),
-    async execute(toolCallId, params, signal, onUpdate) {
-      const genui = await resolveMedia(readSurface(params as Raw, registry, "ask"), registry)
+    async execute(toolCallId, params, signal, onUpdate, ctx) {
+      const { surface: genui, redraw } = await drawings.check(
+        await resolveMedia(readSurface(params as Raw, registry, "ask"), registry),
+        ctx.sessionManager.getSessionId(),
+        signal,
+      )
+
+      if (redraw) return askForRedraw(redraw)
       const answer = await waitForAnswer(pi.events, toolCallId, signal, () =>
         onUpdate?.({ content: [], details: { genui } satisfies GenuiDetails }),
       )

@@ -49,21 +49,21 @@ func parseHexRGB(hex string) (uint8, uint8, uint8) {
 	return uint8(v >> 16), uint8((v >> 8) & 0xff), uint8(v & 0xff)
 }
 
-func colorHex(c s.Color) string {
+func ColorHex(c s.Color) string {
 	return fmt.Sprintf("#%02X%02X%02X", c.R, c.G, c.B)
 }
 
 func Mermaid(sc Scheme) DiagramPalette {
 	return DiagramPalette{
-		Bg:         colorHex(sc.Background),
-		Fg:         colorHex(sc.Text),
-		Muted:      colorHex(sc.TextMuted),
-		Line:       colorHex(sc.TextMuted),
-		Surface:    colorHex(sc.Background),
-		SurfaceAlt: colorHex(sc.Surface),
-		Border:     MixHexSRGB(colorHex(sc.AccentInk), colorHex(sc.TextMuted), 0.5),
-		Accent:     colorHex(sc.AccentInk),
-		Critical:   colorHex(sc.Danger),
+		Bg:         ColorHex(sc.Background),
+		Fg:         ColorHex(sc.Text),
+		Muted:      ColorHex(sc.TextMuted),
+		Line:       ColorHex(sc.TextMuted),
+		Surface:    ColorHex(sc.Background),
+		SurfaceAlt: ColorHex(sc.Surface),
+		Border:     MixHexSRGB(ColorHex(sc.AccentInk), ColorHex(sc.TextMuted), 0.5),
+		Accent:     ColorHex(sc.AccentInk),
+		Critical:   ColorHex(sc.Danger),
 	}
 }
 

@@ -22,13 +22,17 @@ func View(host *Host, card func() *session.GenuiCard) {
 		el := ui.Column().Key("genui:"+c.CallID).Role(ui.RoleGroup).Style(
 			style.MaxWidth(host.Theme.ChatWidthLength),
 			style.Width(style.Fill),
-			style.Padding(theme.Space3, theme.Space4),
 			style.Gap(theme.Space3),
-			style.Radius(theme.RadiusLG),
-			style.BorderWidth(1),
-			style.BorderColor(style.Palette.Border),
-			style.Overflow(style.Clip),
 		)
+		if !onlyDrawings(s) {
+			el.Style(
+				style.Padding(theme.Space3, theme.Space4),
+				style.Radius(theme.RadiusLG),
+				style.BorderWidth(1),
+				style.BorderColor(style.Palette.Border),
+				style.Overflow(style.Clip),
+			)
+		}
 		if heading != "" {
 			el.Label(heading)
 		}

@@ -22,6 +22,7 @@ type ImageSlot struct {
 	Files  []string
 	Source *ToolCallEntry
 	Err    string
+	Redraw bool
 }
 
 type openImageJob struct {
@@ -31,7 +32,7 @@ type openImageJob struct {
 
 func SameImageSlots(a, b []*ImageSlot) bool {
 	return slices.EqualFunc(a, b, func(x, y *ImageSlot) bool {
-		return x.Key == y.Key && x.Kind == y.Kind && x.State == y.State && x.Start == y.Start && x.Source == y.Source && x.Err == y.Err && slices.Equal(x.Files, y.Files)
+		return x.Key == y.Key && x.Kind == y.Kind && x.State == y.State && x.Start == y.Start && x.Source == y.Source && x.Err == y.Err && x.Redraw == y.Redraw && slices.Equal(x.Files, y.Files)
 	})
 }
 

@@ -98,7 +98,7 @@ func (w *Workbench) bindHostRPC(client gateway.HostRPCPort) {
 	if client == nil {
 		return
 	}
-	client.SetHostCapabilities([]string{"terminal", "browser", "board"})
+	client.SetHostCapabilities([]string{"terminal", "browser", "board", "svg"})
 	client.OnHostRequest(w.handleHostRequest)
 }
 
@@ -111,6 +111,9 @@ func (w *Workbench) handleHostRequest(req gateway.HostRequest) gateway.HostRespo
 	}
 	if strings.HasPrefix(req.Call.Op, "board.") {
 		return w.boardPanel.HandleHostRequest(req)
+	}
+	if req.Call.Op == "svg.check" {
+		return w.checkSVG(req)
 	}
 	return gateway.HostResultErr(req.ID, "unsupported", "Unsupported host operation: "+req.Call.Op)
 }

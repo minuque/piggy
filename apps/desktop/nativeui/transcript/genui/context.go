@@ -12,15 +12,16 @@ import (
 )
 
 type Host struct {
-	Theme     *theme.ThemeState
-	Renderers map[string]Renderer
-	Locals    *Store
-	Markdown  func(key, text string)
-	OpenImage func(image kit.ImageRef, title string)
-	HoldPlace func()
-	Answering *ui.Signal[string]
-	Respond   func(callID string, outcome gateway.GenuiOutcome)
-	Reply     func(key string, card *session.GenuiCard)
+	Theme       *theme.ThemeState
+	Renderers   map[string]Renderer
+	Locals      *Store
+	Markdown    func(key, text string)
+	OpenImage   func(image kit.ImageRef, title string)
+	OpenDiagram func(svg *ui.SVG, title string, origin ui.Rect)
+	HoldPlace   func()
+	Answering   *ui.Signal[string]
+	Respond     func(callID string, outcome gateway.GenuiOutcome)
+	Reply       func(key string, card *session.GenuiCard)
 }
 
 func NewHost(ts *theme.ThemeState) *Host {

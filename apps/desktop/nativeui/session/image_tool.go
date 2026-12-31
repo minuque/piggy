@@ -45,7 +45,10 @@ const (
 	MediaImage MediaKind = iota
 	MediaSpeech
 	MediaVideo
+	MediaDrawing
 )
+
+func (k MediaKind) Pictured() bool { return k == MediaImage || k == MediaDrawing }
 
 func MediaKindOf(path string) MediaKind {
 	switch {

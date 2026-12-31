@@ -7,6 +7,7 @@ import { image } from "./components/image.ts"
 import { input } from "./components/input.ts"
 import { group, row, tabs } from "./components/layout.ts"
 import { stat } from "./components/stat.ts"
+import { svg } from "./components/svg.ts"
 import { table } from "./components/table.ts"
 import { text } from "./components/text.ts"
 import { mediaSourceSchema } from "./media.ts"
@@ -17,6 +18,7 @@ export const COMPONENTS: readonly GenuiComponent[] = [
   table,
   chart,
   image,
+  svg,
   row,
   group,
   tabs,

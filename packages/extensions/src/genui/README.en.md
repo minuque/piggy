@@ -24,16 +24,17 @@ The AI draws numbers, comparisons, and images right in the conversation, and put
 | `render_ui`   | Show an interface; input components are not allowed         | No, returns at once    |
 | `ask_with_ui` | Ask with an interface that has at least one choice or input | Yes, until you respond |
 
-| Component            | Category | Use and limits                                                                                |
-| -------------------- | -------- | --------------------------------------------------------------------------------------------- |
-| `text`               | display  | Markdown text                                                                                 |
-| `stat`               | display  | One key number, with an optional change and tone                                              |
-| `table`              | display  | Up to 12 columns × 200 rows                                                                   |
-| `chart`              | display  | Bar, line, or pie; up to 100 labels × 8 series, and a pie takes 1 series and at most 8 slices |
-| `image`              | media    | Local PNG, JPEG, GIF, or WebP up to 20 MB; `alt` is required                                  |
-| `row` `group` `tabs` | layout   | Side by side, titled section, 2–6 tabs                                                        |
-| `choice`             | input    | 2–8 options, single or multiple, required by default                                          |
-| `input`              | input    | One or more lines of text, optional by default                                                |
+| Component            | Category | Use and limits                                                                                       |
+| -------------------- | -------- | ---------------------------------------------------------------------------------------------------- |
+| `text`               | display  | Markdown text                                                                                        |
+| `stat`               | display  | One key number, with an optional change and tone                                                     |
+| `table`              | display  | Up to 12 columns × 200 rows                                                                          |
+| `chart`              | display  | Bar, line, or pie; up to 100 labels × 8 series, and a pie takes 1 series and at most 8 slices        |
+| `svg`                | display  | Drawings such as flows and structures; the desktop checks the layout and sends it back at most twice |
+| `image`              | media    | Local PNG, JPEG, GIF, or WebP up to 20 MB; `alt` is required                                         |
+| `row` `group` `tabs` | layout   | Side by side, titled section, 2–6 tabs                                                               |
+| `choice`             | input    | 2–8 options, single or multiple, required by default                                                 |
+| `input`              | input    | One or more lines of text, optional by default                                                       |
 
 One interface holds up to 40 elements, 4 levels of nesting, and 64 KB. Elements are a flat list; containers name their children by `id`. Invalid arguments fail with the element and field at fault. Nothing is guessed or cut off.
 

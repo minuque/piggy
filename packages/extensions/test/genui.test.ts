@@ -5,8 +5,10 @@ import {
   ASK_WITH_UI_TOOL,
   GENUI_LIMITS,
   GENUI_REPLY_CHANNEL,
+  HOST_CALL_CHANNEL,
   RENDER_UI_TOOL,
   type GenuiDetails,
+  type HostCallEnvelope,
 } from "@piggy/protocol/source"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
@@ -24,6 +26,7 @@ type Tool = {
     params: unknown,
     signal?: AbortSignal,
     onUpdate?: (partial: Result) => void,
+    ctx?: unknown,
   ): Promise<Result>
 }
 type ElementSchema = {
@@ -45,28 +48,48 @@ beforeAll(async () => {
 
 afterAll(() => rm(root, { recursive: true, force: true, maxRetries: 5 }))
 
-function setup() {
+type Report = { invalid?: string[]; layout?: string[] } | undefined
+
+function setup(inspect: (svg: string) => Report = () => ({})) {
   const tools: Tool[] = []
   const listeners = new Set<(data: unknown) => void>()
+  const hooks = new Map<string, () => void>()
+  const ctx = { sessionManager: { getSessionId: () => "s1" } }
   const events = {
+    emit: (channel: string, data: unknown) => {
+      expect(channel).toBe(HOST_CALL_CHANNEL)
+      const { call, respond } = data as HostCallEnvelope
+      if (call.op !== "svg.check") throw new Error(call.op)
+      const report = inspect(call.svg)
+      respond(
+        report
+          ? { ok: true, result: { op: "svg.check", ...report } }
+          : { ok: false, error: { code: "unavailable", message: "no host" } },
+      )
+    },
     on: (channel: string, fn: (data: unknown) => void) => {
       expect(channel).toBe(GENUI_REPLY_CHANNEL)
       listeners.add(fn)
       return () => listeners.delete(fn)
     },
   }
-  genui({ registerTool: (tool: Tool) => tools.push(tool), events } as never)
+  genui({
+    registerTool: (tool: Tool) => tools.push(tool),
+    on: (name: string, fn: () => void) => hooks.set(name, fn),
+    events,
+  } as never)
   const tool = (name: string) => tools.find((item) => item.name === name)!
   const call = async (
     name: string,
     params: unknown,
     signal?: AbortSignal,
     onUpdate?: (partial: Result) => void,
-  ) => tool(name).execute("call-1", tool(name).prepareArguments(params), signal, onUpdate)
+  ) => tool(name).execute("call-1", tool(name).prepareArguments(params), signal, onUpdate, ctx)
 
   return {
     tool,
     listeners,
+    startTurn: () => hooks.get("agent_start")!(),
     reply: (data: unknown) => {
       for (const fn of [...listeners]) fn(data)
     },
@@ -228,6 +251,81 @@ describe("render_ui", () => {
     await expect(image({ kind: "file", path: huge })).rejects.toThrow(
       /over the 20971520 byte limit/,
     )
+  })
+})
+
+const svg = (body = "", id = "d") => ({
+  type: "svg",
+  id,
+  alt: "消息怎么走",
+  svg: `<svg viewBox="0 0 680 200">${body}</svg>`,
+})
+
+describe("svg", () => {
+  const rough = { layout: ['"网关" is 154 wide'] }
+
+  it("排版不合格最多退回两次，第三次照常显示并告诉模型还剩什么", async () => {
+    const { render, startTurn } = setup(() => rough)
+
+    for (let turn = 0; turn < 2; turn += 1) {
+      startTurn()
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        const { content, details } = await render([svg()])
+        expect(details).toEqual({ redraw: true })
+        expect(content[0]!.text).toMatch(/^Not shown[\s\S]*- "d": "网关" is 154 wide/)
+      }
+      const { content, details } = await render([svg()])
+      expect(details.genui.elements[0]).toMatchObject({ type: "svg", check: "failed" })
+      expect(content[0]!.text).toMatch(
+        /can see this interface now[\s\S]*problems left:[\s\S]*154 wide/,
+      )
+    }
+  })
+
+  it("新一轮重新计数：上一轮放弃的图不占用这一轮的退回次数", async () => {
+    const { render, startTurn } = setup(() => rough)
+
+    await render([svg()])
+    await render([svg()])
+    startTurn()
+    expect((await render([svg()])).details).toEqual({ redraw: true })
+  })
+
+  it("合格的图不带检查标记；桌面没连上照常显示并标明没检查", async () => {
+    const checked = await setup().render([svg(), text()])
+    const offline = await setup(() => undefined).render([svg()])
+
+    expect(checked.details.genui.elements[0]).not.toHaveProperty("check")
+    expect(offline.details.genui.elements[0]).toMatchObject({ check: "skipped" })
+    expect(offline.content[0]!.text).toMatch(/could not be checked/)
+  })
+
+  it("画不了的内容直接报错，不算重画", async () => {
+    const { render } = setup(() => ({ invalid: ["remove them: filter"] }))
+
+    await expect(render([svg()])).rejects.toThrow(/"d" \(svg\): svg cannot be drawn: .*filter/)
+  })
+
+  it("提问里的图不合格时先退回，不把问题发布出去", async () => {
+    const { ask, listeners } = setup(() => rough)
+    const { result } = ask({ ...form, elements: [svg(), ...form.elements] })
+
+    expect((await result).details).toEqual({ redraw: true })
+    expect(listeners.size).toBe(0)
+  })
+
+  it.each<[string, object, RegExp]>([
+    ["没有 alt", { ...svg(), alt: "" }, /"d" \(svg\): alt is required/],
+    ["不是完整的 svg", { ...svg(), svg: "<svg viewBox='0 0 1 1'>" }, /one complete <svg>/],
+    ["外面有别的内容", { ...svg(), svg: "```<svg></svg>" }, /one complete <svg>/],
+    ["没有 viewBox", { ...svg(), svg: "<svg width='9'></svg>" }, /needs a viewBox/],
+    ["自己写检查标记", { ...svg(), check: "failed" }, /check is not a known field/],
+  ])("%s：不用问桌面就报错", async (_name, element, message) => {
+    const { render } = setup(() => {
+      throw new Error("unexpected host call")
+    })
+
+    await expect(render([element])).rejects.toThrow(message)
   })
 })
 

@@ -663,6 +663,7 @@ func fullWorld() labWorld {
 		askSession(),
 		genuiSession(),
 		genuiAskSession(),
+		genuiDrawingSession(),
 		externalSession(),
 		outdatedExtSession(),
 		retrySession(),

@@ -115,6 +115,38 @@ func TestRegisteredRendererShows(t *testing.T) {
 	}
 }
 
+func TestDrawingShowsWithoutFrameAndTellsWhatWasNotChecked(t *testing.T) {
+	picture := func(check string) string {
+		return `{"id":"d","type":"svg","alt":"消息怎么走","check":"` + check + `","svg":"<svg viewBox='0 0 300 100'><text x='20' y='50'>桌面端</text></svg>"}`
+	}
+	show := func(raw string) *ui.Tester {
+		card := &session.GenuiCard{CallID: "c", Surface: &gateway.GenuiSurface{Version: 1, Elements: elements(t, raw)}}
+		return ui.NewTester(func() { View(testHost(), func() *session.GenuiCard { return card }) }, 600, 400)
+	}
+	for check, want := range map[string]string{"skipped": "未检查排版", "failed": "有文字可能没排好"} {
+		if _, ok := show("[" + picture(check) + "]").Find(want); !ok {
+			t.Fatalf("check %q does not say %q", check, want)
+		}
+	}
+	alone, mixed := show("["+picture("")+"]"), show("["+picture("")+`,{"id":"t","type":"text","text":"说明"}]`)
+	at := func(tt *ui.Tester) float32 {
+		at, ok := tt.Find("消息怎么走")
+		if !ok {
+			t.Fatal("the drawing is missing")
+		}
+		return at.X
+	}
+	if at(alone) != 0 || at(mixed) == 0 {
+		t.Fatalf("a lone drawing sits at %v, one in a card at %v", at(alone), at(mixed))
+	}
+	broken := show(`[{"id":"d","type":"svg","alt":"坏图","svg":"<svg>"}]`)
+	for _, want := range []string{"无法显示「svg」", "坏图"} {
+		if _, ok := broken.Find(want); !ok {
+			t.Fatalf("a broken drawing does not show %q", want)
+		}
+	}
+}
+
 func TestLocalStateSurvivesUnmount(t *testing.T) {
 	raw := `[{"id":"t","type":"tabs","tabs":[{"label":"甲","children":["a"]},{"label":"乙","children":["b"]}]},{"id":"a","type":"text","text":"第一页"},{"id":"b","type":"text","text":"第二页"}]`
 	card := &session.GenuiCard{CallID: "c", Surface: &gateway.GenuiSurface{Version: 1, Elements: elements(t, raw)}}

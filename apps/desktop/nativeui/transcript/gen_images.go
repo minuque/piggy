@@ -36,6 +36,7 @@ type genImageItem struct {
 	file    string
 	spec    ToolThumbSpec
 	errText string
+	redraw  bool
 }
 
 type genThumbState struct {
@@ -72,7 +73,7 @@ func collectGeneratedImages(row session.TimelineRow) []genImageItem {
 	for _, slot := range row.ImageSlots {
 		switch slot.State {
 		case session.ImageSlotWaiting:
-			out = append(out, genImageItem{key: slot.Key, kind: genImageRunning, media: slot.Kind, since: slot.Start})
+			out = append(out, genImageItem{key: slot.Key, kind: genImageRunning, media: slot.Kind, since: slot.Start, redraw: slot.Redraw})
 		case session.ImageSlotFailed:
 			out = append(out, genImageItem{key: slot.Key, kind: genImageFailed, media: slot.Kind, errText: slot.Err})
 		case session.ImageSlotReady:
@@ -121,6 +122,11 @@ func viewWaitCaption(ts *theme.ThemeState, st *State, item *ui.Store[genImageIte
 				return locales.ToolSpeechGenerating()
 			case session.MediaVideo:
 				return locales.ToolVideoGenerating()
+			case session.MediaDrawing:
+				if item.Get().redraw {
+					return locales.GenuiRedrawing()
+				}
+				return locales.GenuiDrawing()
 			}
 			return locales.ToolImagesGenerating()
 		}).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted), style.NoWrap(true))
@@ -387,7 +393,7 @@ func viewGeneratedImagesBox(ts *theme.ThemeState, st *State, slot *RowSlot) {
 	tileH := ui.NewMemo(func() float32 {
 		images := 0
 		for _, it := range itemsMemo.Get() {
-			if it.media == session.MediaImage {
+			if it.media.Pictured() {
 				images++
 			}
 		}
@@ -408,13 +414,13 @@ func viewGeneratedImagesBox(ts *theme.ThemeState, st *State, slot *RowSlot) {
 		).Children(func() {
 			ui.ForStore(itemsMemo.Get, func(it genImageItem) string { return it.key }, func(item *ui.Store[genImageItem]) {
 				ui.Column().Style(style.Gap(theme.Space1), style.MaxWidth(style.Fill), style.Width(func() style.Length {
-					if item.Get().media == session.MediaImage {
+					if item.Get().media.Pictured() {
 						return style.Auto
 					}
 					return style.Fill
 				})).Children(func() {
 					ui.Show(func() bool { return item.Get().kind == genImageRunning }, func() { viewWaitCaption(ts, st, item) })
-					ui.Show(func() bool { return item.Get().media == session.MediaImage }, func() {
+					ui.Show(func() bool { return item.Get().media.Pictured() }, func() {
 						viewGenImageTile(st, tileH.Get, readyMemo, item)
 					}, func() { viewMediaTile(ts, st, item) })
 				})

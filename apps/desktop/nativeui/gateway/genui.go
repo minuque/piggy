@@ -77,6 +77,7 @@ type GenuiOutcome struct {
 }
 
 type GenuiDetails struct {
+	Redraw  bool          `json:"redraw,omitempty"`
 	Genui   *GenuiSurface `json:"genui,omitempty"`
 	Outcome *GenuiOutcome `json:"outcome,omitempty"`
 }

@@ -43,6 +43,7 @@ func describeGenuiTool(entry *ToolCallEntry) *ToolCallEntry {
 	}
 	entry.LiveVerb = verb()
 	entry.Genui = genuiCardOf(entry)
+	entry.Drawing = drawingStageOf(entry)
 	if entry.Genui != nil {
 		if entry.Genui.Reply != nil {
 			entry.Images = nil

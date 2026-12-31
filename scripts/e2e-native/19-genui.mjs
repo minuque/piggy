@@ -35,7 +35,20 @@ const TABLE = {
   rows: Array.from({ length: 200 }, (_, i) => [`服务编号-${i + 1}`, 100_000 + i]),
 }
 
+const drawing = (label, width) => ({
+  elements: [
+    {
+      id: "flow",
+      type: "svg",
+      alt: "请求经过网关",
+      svg: `<svg viewBox="0 0 680 100"><rect x="20" y="20" width="${width}" height="50" rx="8" fill="var(--surface)" stroke="var(--border)"/><text x="${20 + width / 2}" y="50" font-size="14" text-anchor="middle">${label}</text></svg>`,
+    },
+  ],
+})
+
 const SURFACES = {
+  cramped: drawing("把请求转发给本机网关再写入会话文件", 80),
+  drawn: drawing("本机网关", 160),
   shown: { title: "延迟对比", elements: [CHART, { ...TABLE, rows: TABLE.rows.slice(0, 3) }] },
   form: {
     title: "缓存方案",
@@ -177,6 +190,9 @@ export async function runGenuiScenario(binPath) {
       after(call("ask_with_ui", "ui-reply", SURFACES.reply)),
       after(call("ask_with_ui", "ui-skip", SURFACES.skip)),
       after(() => fauxAssistantMessage(fauxText("三个问题都处理完了"))),
+      call("render_ui", "ui-cramped", SURFACES.cramped),
+      after(call("render_ui", "ui-drawn", SURFACES.drawn)),
+      after(() => fauxAssistantMessage(fauxText("结构图画好了"))),
     ],
   })
   const env = {
@@ -282,6 +298,15 @@ export async function runGenuiScenario(binPath) {
       assert.match(seen[3].text, /skipped this form without answering/)
       await app.waitForText("已跳过")
       await app.waitForNoKey("genui-hint")
+
+      await send("画出请求怎么走")
+      await app.waitForText("结构图画好了", 15_000)
+      assert.match(seen[4].text, /^Not shown:[^]*"flow"/)
+      assert.doesNotMatch(seen[5].text, /Not shown|layout/)
+      await app.waitForKey(key("ui-drawn", "flow", "svg-toggle"))
+      assert.equal(await node(key("ui-cramped", "flow", "svg-toggle")), undefined)
+      await app.pressKey(key("ui-drawn", "flow", "svg-toggle"))
+      await app.waitForText(/viewBox="0 0 680 100"/)
     })
 
     const results = SessionManager.open(main.file)
@@ -290,8 +315,10 @@ export async function runGenuiScenario(binPath) {
       .map((entry) => entry.message)
     assert.deepEqual(
       results.map((message) => message.details.outcome?.status),
-      [undefined, "submitted", "replied", "declined"],
+      [undefined, "submitted", "replied", "declined", undefined, undefined],
     )
+    assert.deepEqual(results[4].details, { redraw: true })
+    assert.equal(results[5].details.genui.elements[0].check, undefined)
     assert.ok(JSON.stringify(results[1].details).length > 4096)
     assert.equal(results[1].details.genui.elements.find((el) => el.id === "table").rows.length, 200)
     assert.deepEqual(results[1].details.outcome.values, {
@@ -303,6 +330,14 @@ export async function runGenuiScenario(binPath) {
     await launchNativeWindow(binPath, env, async (app) => {
       await app.waitForText("界面提问会话", 20_000)
       await app.pressKey(main.id)
+      await app.waitForText("结构图画好了")
+      await app.waitForKey(key("ui-drawn", "flow", "svg-toggle"))
+      assert.equal(
+        await app
+          .getNodes()
+          .then((nodes) => nodes.some((n) => String(n.key).startsWith("genui:ui-cramped"))),
+        false,
+      )
       await app.waitForText("三个问题都处理完了")
       await app.waitForText("已跳过")
       await app.waitForText(/!先别预热，看图/)

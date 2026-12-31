@@ -97,6 +97,13 @@ export interface GenuiImage extends GenuiMediaElement {
   type: "image"
 }
 
+export interface GenuiSvg extends GenuiElementBase {
+  type: "svg"
+  svg: string
+  /** 由工具在排版检查后填写：skipped 是桌面没连上，failed 是退回次数用完仍有问题。 */
+  check?: "skipped" | "failed"
+}
+
 export interface GenuiRow extends GenuiElementBase {
   type: "row"
   children: string[]
@@ -141,6 +148,7 @@ export type GenuiElement =
   | GenuiTable
   | GenuiChart
   | GenuiImage
+  | GenuiSvg
   | GenuiRow
   | GenuiGroup
   | GenuiTabs
@@ -177,4 +185,9 @@ export interface GenuiReplyEvent {
 export interface GenuiDetails {
   genui: GenuiSurface
   outcome?: GenuiOutcome
+}
+
+/** 图没通过排版检查、退回给模型重画时的 details；界面没有展示。 */
+export interface GenuiRedrawDetails {
+  redraw: true
 }

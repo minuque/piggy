@@ -21178,6 +21178,54 @@ func (msgs Messages) GenuiShowAllRows(count int) string {
 	return Catalog.Format(msgs.locale, "genuiShowAllRows", map[string]any{"count": count})
 }
 
+// GenuiDrawing says "Drawing"
+// in the language the app shows.
+func GenuiDrawing() string {
+	return Catalog.Say("genuiDrawing", nil)
+}
+
+// GenuiDrawing says "Drawing"
+// in the language of msgs.
+func (msgs Messages) GenuiDrawing() string {
+	return Catalog.Format(msgs.locale, "genuiDrawing", nil)
+}
+
+// GenuiRedrawing says "Adjusting the layout"
+// in the language the app shows.
+func GenuiRedrawing() string {
+	return Catalog.Say("genuiRedrawing", nil)
+}
+
+// GenuiRedrawing says "Adjusting the layout"
+// in the language of msgs.
+func (msgs Messages) GenuiRedrawing() string {
+	return Catalog.Format(msgs.locale, "genuiRedrawing", nil)
+}
+
+// GenuiSvgUnchecked says "Layout not checked"
+// in the language the app shows.
+func GenuiSvgUnchecked() string {
+	return Catalog.Say("genuiSvgUnchecked", nil)
+}
+
+// GenuiSvgUnchecked says "Layout not checked"
+// in the language of msgs.
+func (msgs Messages) GenuiSvgUnchecked() string {
+	return Catalog.Format(msgs.locale, "genuiSvgUnchecked", nil)
+}
+
+// GenuiSvgRough says "Some text may be out of place"
+// in the language the app shows.
+func GenuiSvgRough() string {
+	return Catalog.Say("genuiSvgRough", nil)
+}
+
+// GenuiSvgRough says "Some text may be out of place"
+// in the language of msgs.
+func (msgs Messages) GenuiSvgRough() string {
+	return Catalog.Format(msgs.locale, "genuiSvgRough", nil)
+}
+
 // GenuiTable says "Table"
 // in the language the app shows.
 func GenuiTable() string {
