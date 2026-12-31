@@ -378,7 +378,7 @@ export async function runConversationScenario(binPath) {
         await app.key("Enter")
         await app.waitForNoText("只在本地看")
         await app.waitForText(/^piggy-42\s*$/, 15_000)
-        await app.waitForText(/^不发给模型 · $/)
+        await app.waitForText(/^不发给模型$/)
         await app.waitForText(/^完成$/)
 
         await app.focusText("消息输入框")

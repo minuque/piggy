@@ -13,14 +13,14 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-func shellStatusLabel(it *gateway.TranscriptItem) string {
+func shellFailureLabel(it *gateway.TranscriptItem) string {
 	switch {
 	case it.Cancelled:
 		return locales.ShellCancelled()
 	case it.ExitCode != nil && *it.ExitCode != 0:
 		return locales.ShellExitCode(fmt.Sprint(*it.ExitCode))
 	default:
-		return locales.ShellDone()
+		return ""
 	}
 }
 
@@ -50,7 +50,7 @@ func viewShellRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 			return
 		}
 		running := it.Status == "running"
-		failed := it.Cancelled || (it.ExitCode != nil && *it.ExitCode != 0)
+		failure := shellFailureLabel(it)
 		key := "shell:" + slot.ID
 		entry := shellToolEntry(it)
 		chatLane().Children(func() {
@@ -83,7 +83,7 @@ func viewShellRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 					).Children(func() {
 						if it.ExcludeFromContext {
 							excluded := locales.ShellExcluded()
-							if !running {
+							if failure != "" {
 								excluded += " · "
 							}
 							ui.Text(excluded).Style(
@@ -98,13 +98,16 @@ func viewShellRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 							kit.Spinner(theme.IconMD, theme.Cyan).Label(locales.ShellRunning()).Style(theme.InlineIcon(ts.ProcessSize))
 							return
 						}
-						ui.Text(shellStatusLabel(it)).Style(
+						if failure == "" {
+							theme.StaticIcon("check", theme.IconMD, style.Palette.Success).Label(locales.ShellDone()).Style(theme.InlineIcon(ts.ProcessSize))
+							return
+						}
+						ui.Text(failure).Style(
 							style.Font(ts.BodyFont),
 							style.FontSize(ts.ProcessSize),
+							style.TextColor(style.Palette.Danger),
 							style.SingleLine(true),
 							style.NoShrink(true),
-							style.When(failed, style.TextColor(style.Palette.Danger)),
-							style.When(!failed, style.TextColor(style.Palette.TextMuted)),
 						)
 					})
 				})
