@@ -185,6 +185,16 @@ func InlineIconSize(text float32) float32 {
 	return IconTier(text + 2)
 }
 
+func ListIconSize(text float32) float32 {
+	return IconTier(text + 3)
+}
+
+func ListIcon() s.Attr {
+	c := ui.Current()
+	size := func() float32 { return ListIconSize(ScalePx(c.Theme().FontSize, TextMD)) }
+	return s.Of(s.Width(size), s.Height(size))
+}
+
 func GlyphInlineIconSize(text float32) float32 {
 	return IconTier(text + 4)
 }

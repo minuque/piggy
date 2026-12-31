@@ -155,7 +155,7 @@ func viewProviderModelsPreview(ts *theme.ThemeState, prov gateway.ProviderItem) 
 							title = m.ID
 						}
 						ui.Row().Style(s.Width(s.Fill), s.Padding(theme.Space2, theme.Space4), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-							theme.ModelLogo(prov.ID, m.ID, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
+							theme.ModelLogo(prov.ID, m.ID, theme.IconMD).Style(theme.ListIcon())
 							ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf)).Children(func() {
 								kit.CutTip(ui.Text(title).Style(theme.Text(theme.TextMD), s.SingleLine(true)))
 								viewModelMeta(ts, m, title)
@@ -228,7 +228,7 @@ func viewProviderModelRow(ts *theme.ThemeState, st *State, hub *session.Hub, pro
 		ui.Row().Style(s.Width(s.Fill), s.MinHeight(func() float32 { return ts.FontPx(modelRowHeight) }), s.Padding(theme.Space2, theme.Space3, theme.Space2, theme.Space4), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 			toggle := ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space2), s.Align(s.Center), s.Cursor(s.CursorPointer)).OnClick(openParams)
 			toggle.Children(func() {
-				theme.ModelLogo(prov.ID, model.ID, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
+				theme.ModelLogo(prov.ID, model.ID, theme.IconMD).Style(theme.ListIcon())
 				ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf)).Children(func() {
 					ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 						kit.CutTip(ui.Text(title).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium), s.TextColor(titleCol), s.SingleLine(true)))

@@ -63,10 +63,10 @@ func viewProjectFilter(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		ui.Dynamic(func() {
 			val := st.Project.Get()
 			if val == "" {
-				theme.StaticIcon("folder", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
+				theme.StaticIcon("folder", theme.IconMD, s.Palette.TextMuted).Style(theme.ListIcon())
 				return
 			}
-			theme.ProjectIcon(projectIconSpec(hub, val), false, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
+			theme.ProjectIcon(projectIconSpec(hub, val), false, theme.IconMD).Style(theme.ListIcon())
 		})
 	})
 	ui.PopoverBase(trigger, open, func(panel ui.Element) {
@@ -81,7 +81,7 @@ func viewProjectFilter(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			allSelected := func() bool { return st.Project.Get() == "" }
 			if q == "" {
 				viewFilterMenuRow("usage-proj:all", locales.UsageFilterAllProjects(), "", allSelected, func() {
-					theme.StaticIcon("folder", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
+					theme.StaticIcon("folder", theme.IconMD, s.Palette.TextMuted).Style(theme.ListIcon())
 				}, func() {
 					st.Project.Set("")
 					open.Set(false)
@@ -101,7 +101,7 @@ func viewProjectFilter(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				viewFilterMenuRow("usage-proj:"+o.Value, o.Label, o.Value, func() bool {
 					return session.CanonicalProjectKey(st.Project.Get()) == session.CanonicalProjectKey(o.Value)
 				}, func() {
-					theme.ProjectIcon(projectIconSpec(hub, o.Value), false, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
+					theme.ProjectIcon(projectIconSpec(hub, o.Value), false, theme.IconMD).Style(theme.ListIcon())
 				}, func() {
 					st.Project.Set(o.Value)
 					open.Set(false)
@@ -155,10 +155,10 @@ func viewProviderFilter(ts *theme.ThemeState, st *State) {
 		ui.Dynamic(func() {
 			val := st.Provider.Get()
 			if val == "" {
-				theme.StaticIcon("layers", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
+				theme.StaticIcon("layers", theme.IconMD, s.Palette.TextMuted).Style(theme.ListIcon())
 				return
 			}
-			theme.VendorLogo(val, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
+			theme.VendorLogo(val, theme.IconMD).Style(theme.ListIcon())
 		})
 	})
 	ui.PopoverBase(trigger, open, func(panel ui.Element) {
@@ -173,7 +173,7 @@ func viewProviderFilter(ts *theme.ThemeState, st *State) {
 			allSelected := func() bool { return st.Provider.Get() == "" }
 			if q == "" {
 				viewFilterMenuRow("usage-prov:all", locales.UsageFilterAllProviders(), "", allSelected, func() {
-					theme.StaticIcon("layers", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
+					theme.StaticIcon("layers", theme.IconMD, s.Palette.TextMuted).Style(theme.ListIcon())
 				}, func() {
 					st.Provider.Set("")
 					open.Set(false)
@@ -192,7 +192,7 @@ func viewProviderFilter(ts *theme.ThemeState, st *State) {
 				}
 				matched++
 				viewFilterMenuRow("usage-prov:"+o.Value, name, "", func() bool { return st.Provider.Get() == o.Value }, func() {
-					theme.VendorLogo(o.Value, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
+					theme.VendorLogo(o.Value, theme.IconMD).Style(theme.ListIcon())
 				}, func() {
 					st.Provider.Set(o.Value)
 					open.Set(false)

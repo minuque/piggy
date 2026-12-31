@@ -508,7 +508,7 @@ func viewModelRow(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerSpec, r 
 			weight = theme.WeightMedium
 		}
 		pick.Children(func() {
-			theme.ModelLogo(m.Provider, m.ID, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
+			theme.ModelLogo(m.Provider, m.ID, theme.IconMD).Style(theme.ListIcon())
 			title := modelDisplayTitle(&m, m.ID)
 			kit.MiddleText(title, kit.IDTail(title, 12), func() s.Attr { return s.Of(s.FontSize(ts.FontPx(theme.TextMD)), s.FontWeight(weight)) }, s.TextColor(s.Palette.Text))
 		})

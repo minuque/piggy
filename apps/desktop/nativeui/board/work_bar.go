@@ -42,11 +42,11 @@ func previewWork(hub *session.Hub, it session.WorkItem, trigger ui.Element) {
 func workBarIcon(it session.WorkItem) {
 	switch {
 	case it.Kind == session.WorkTerminal || it.Kind == session.WorkBashTask:
-		theme.StaticIcon("square-terminal", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
+		theme.StaticIcon("square-terminal", theme.IconMD, s.Palette.TextMuted).Style(theme.ListIcon())
 	case it.Model != nil && (it.Model.Provider != "" || it.Model.ID != ""):
-		theme.ModelLogo(it.Model.Provider, it.Model.ID, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
+		theme.ModelLogo(it.Model.Provider, it.Model.ID, theme.IconMD).Style(theme.ListIcon())
 	default:
-		theme.StaticIcon("bot", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
+		theme.StaticIcon("bot", theme.IconMD, s.Palette.TextMuted).Style(theme.ListIcon())
 	}
 }
 

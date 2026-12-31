@@ -182,7 +182,7 @@ func viewScopePicker(host *Host, hub *session.Hub, act Actions) {
 							host.SelectScope(hub, p.Cwd)
 						})
 						pick.Children(func() {
-							theme.ProjectIcon(ProjectIconSpec(host, p.Cwd), false, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
+							theme.ProjectIcon(ProjectIconSpec(host, p.Cwd), false, theme.IconMD).Style(theme.ListIcon())
 							ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf)).Children(func() {
 								kit.CutTip(ui.Text(p.Name).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium), s.MaxLines(1)))
 								kit.CutTip(ui.Text(p.Cwd).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.MaxLines(1)))

@@ -430,7 +430,7 @@ func viewGitDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, actions 
 		})
 		head.Children(func() {
 			kit.DisclosureChevron(head, isOpen, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
-			theme.FileIcon(f.Path, false, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
+			theme.FileIcon(f.Path, false, theme.IconMD).Style(theme.ListIcon())
 			ui.Text(base).Style(
 				style.Font(ts.MonoFont),
 				theme.Text(theme.TextMD),

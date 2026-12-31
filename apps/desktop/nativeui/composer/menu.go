@@ -184,15 +184,15 @@ func viewMenuRow(ts *theme.ThemeState, st *State, hub *session.Hub, it MenuItem)
 	ui.Row().Style(s.Width(s.Fill), s.Height(menuRowHeight), s.Align(s.Center), s.Gap(theme.Space2)).Children(func() {
 		switch it.Kind {
 		case "file", "directory":
-			theme.FileIcon(it.Name, it.Kind == "directory", theme.IconMD).Style(theme.TextIcon(theme.TextMD))
+			theme.FileIcon(it.Name, it.Kind == "directory", theme.IconMD).Style(theme.ListIcon())
 			highlightedName("", it.Name, it.Query, theme.WeightMedium)
 			kit.MiddleText(it.Detail, kit.PathTail(it.Detail), func() s.Attr { return s.FontSize(ts.FontPx(theme.TextSM)) }, s.TextColor(s.Palette.TextMuted))
 		case "session":
-			theme.StaticIcon("message-square", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
+			theme.StaticIcon("message-square", theme.IconMD, s.Palette.TextMuted).Style(theme.ListIcon())
 			highlightedName("", it.Name, it.Query, theme.WeightMedium)
 			kit.CutTip(ui.Text(it.Detail).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Grow(1), s.MinWidth(0)))
 		case "model-opt":
-			theme.ModelLogo(it.Model.Provider, it.Model.ID, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
+			theme.ModelLogo(it.Model.Provider, it.Model.ID, theme.IconMD).Style(theme.ListIcon())
 			ui.Text(it.Name).Style(theme.Text(theme.TextMD), s.FontWeight(func() s.Weight {
 				if it.Active {
 					return theme.WeightSemibold

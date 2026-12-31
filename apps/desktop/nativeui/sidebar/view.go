@@ -47,7 +47,7 @@ func projectIconView(st *State, hub *session.Hub, cwd string, expanded func() bo
 		if expanded != nil {
 			isExp = expanded()
 		}
-		theme.ProjectIcon(ProjectIconSpec(hub, cwd), isExp, theme.InlineIconSize(textSize()))
+		theme.ProjectIcon(ProjectIconSpec(hub, cwd), isExp, theme.ListIconSize(textSize()))
 	})
 }
 
@@ -327,7 +327,7 @@ func viewScopeMenu(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 				})
 				allRow.Children(func() {
 					kit.CheckedIcon(allActive, func() {
-						theme.StaticIcon("folder", theme.InlineIconSize(dirSz), style.Palette.TextMuted)
+						theme.StaticIcon("folder", theme.ListIconSize(dirSz), style.Palette.TextMuted)
 					})
 					ui.Text(locales.SidebarAllProjects()).Style(style.FontSize(dirSz), style.MaxLines(1), style.Grow(1))
 				})
@@ -370,7 +370,7 @@ func viewScopeMenu(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 					})
 					pick.Children(func() {
 						kit.CheckedIcon(isChecked, func() {
-							theme.ProjectIcon(ProjectIconSpec(hub, p.Cwd), false, theme.InlineIconSize(dirSz))
+							theme.ProjectIcon(ProjectIconSpec(hub, p.Cwd), false, theme.ListIconSize(dirSz))
 						})
 						kit.CutTip(ui.Text(p.Name).Style(style.FontSize(dirSz), style.MaxLines(1), style.Grow(1), style.MinWidth(0)))
 					})

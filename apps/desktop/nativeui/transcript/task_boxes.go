@@ -155,11 +155,11 @@ func viewTaskBoxRowWithDialog(ts *theme.ThemeState, st *State, hub *session.Hub,
 			}) {
 				switch {
 				case lead.kind == session.WorkTerminal || lead.kind == session.WorkBashTask:
-					theme.StaticIcon("square-terminal", theme.IconMD, style.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
+					theme.StaticIcon("square-terminal", theme.IconMD, style.Palette.TextMuted).Style(theme.ListIcon())
 				case lead.provider != "" || lead.modelID != "":
-					theme.ModelLogo(lead.provider, lead.modelID, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
+					theme.ModelLogo(lead.provider, lead.modelID, theme.IconMD).Style(theme.ListIcon())
 				default:
-					theme.StaticIcon("bot", theme.IconMD, style.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
+					theme.StaticIcon("bot", theme.IconMD, style.Palette.TextMuted).Style(theme.ListIcon())
 				}
 			})
 			ui.Text(func() string { return itemMemo.Get().Title }).Style(

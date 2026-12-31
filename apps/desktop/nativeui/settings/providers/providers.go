@@ -278,7 +278,7 @@ func viewProviderRailRow(st *State, hub *session.Hub, prov gateway.ProviderItem)
 	})
 	btn.Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-			theme.VendorLogo(prov.ID, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
+			theme.VendorLogo(prov.ID, theme.IconMD).Style(theme.ListIcon())
 			kit.CutTip(ui.Text(prov.Name).Style(
 				s.Grow(1),
 				s.MinWidth(0),

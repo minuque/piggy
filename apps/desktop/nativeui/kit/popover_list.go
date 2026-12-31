@@ -53,12 +53,12 @@ func PopoverActionRow(key, icon, label string, onClick func()) {
 		s.Hover(s.Background(theme.HoverBg)),
 	).OnClick(onClick)
 	row.Children(func() {
-		theme.StaticIcon(icon, theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
+		theme.StaticIcon(icon, theme.IconMD, s.Palette.TextMuted).Style(theme.ListIcon())
 		ui.Text(label).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.Text), s.SingleLine(true), s.Grow(1), s.MinWidth(0))
 	})
 }
 
-const checkBadge = 12
+const checkBadge = theme.IconSM
 
 func CheckedIcon(checked func() bool, icon func()) {
 	ui.Box().Style(s.Position(s.Relative), s.NoShrink(true)).Children(func() {

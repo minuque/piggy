@@ -265,7 +265,7 @@ func (w *Workbench) viewHomeProjectPopover(trigger ui.Element, activeCwd string)
 					})
 					row.Children(func() {
 						kit.CheckedIcon(func() bool { return selected }, func() {
-							theme.ProjectIcon(sidebar.ProjectIconSpec(w.hub, proj.Cwd), false, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
+							theme.ProjectIcon(sidebar.ProjectIconSpec(w.hub, proj.Cwd), false, theme.IconMD).Style(theme.ListIcon())
 						})
 						kit.CutTip(ui.Text(proj.Name).Style(
 							theme.Text(theme.TextMD),
