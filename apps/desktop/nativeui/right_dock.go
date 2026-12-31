@@ -39,6 +39,8 @@ type dockState struct {
 	lastShown  *ui.Signal[dockView]
 	sbAutoFold bool
 	sbPinned   bool
+	memos      map[string]dockMemo
+	snap       bool
 }
 
 func newDockState() dockState {
@@ -47,6 +49,7 @@ func newDockState() dockState {
 		full:      ui.NewSignal(false),
 		frameW:    ui.NewSignal(float32(0)),
 		lastShown: ui.NewSignal(dockNone),
+		memos:     make(map[string]dockMemo),
 	}
 }
 
@@ -142,6 +145,7 @@ func (w *Workbench) closeDock() {
 }
 
 func (w *Workbench) toggleDock(v dockView) {
+	w.dock.snap = false
 	if v == dockGit && w.workspace != nil && !w.workspace.GitAvailable() {
 		v = dockFiles
 	}
@@ -273,7 +277,13 @@ func (w *Workbench) viewDockedBody(actions workspace.Actions, slotAnim *ui.Anima
 		return 0
 	}, kit.SlotAnim)
 	ui.Watch(closed.Get, func(none, _ bool) {
+		snap := w.dock.snap
+		w.dock.snap = false
 		if none {
+			if snap {
+				openAnim.Jump(0)
+				return
+			}
 			openAnim.Animate(0, kit.DockAnim)
 			return
 		}
@@ -283,6 +293,10 @@ func (w *Workbench) viewDockedBody(actions workspace.Actions, slotAnim *ui.Anima
 			} else {
 				fullAnim.Jump(0)
 			}
+		}
+		if snap {
+			openAnim.Jump(1)
+			return
 		}
 		openAnim.Animate(1, kit.DockAnim)
 	})

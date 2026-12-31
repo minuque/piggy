@@ -37,11 +37,19 @@ func (w *Workbench) buildHubHooks(opts WorkbenchOptions) session.HubHooks {
 			if id == "" || session.IsDraftSessionID(id) {
 				w.homeGreetingSeed.Update(func(v int) int { return v + 1 })
 			}
-			if w.side != nil {
-				w.followSideChat(id)
+			var restoreDock func()
+			if promoted {
+				if w.side != nil {
+					w.followSideChat(id)
+				}
+			} else {
+				restoreDock = w.leaveSessionDock(id)
 			}
 			w.sessionTree.SyncActive(w.hub)
 			w.syncHeader()
+			if restoreDock != nil {
+				restoreDock()
+			}
 			w.usage.SchedulePreloadQuotas(w.hub, 2*time.Second)
 		},
 		OnTimelineChange: func() {

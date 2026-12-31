@@ -197,7 +197,11 @@ func TestNewSideChatShowsInheritedNoticeAndTracksLifecycle(t *testing.T) {
 	}
 
 	wb.hub.SelectSession("s2")
-	wb.followSideChat("s2")
+	tt.Advance(time.Second)
+	if wb.currentDock() != dockNone {
+		t.Fatalf("the side chat belongs to the session it was opened in, got dock %v", wb.currentDock())
+	}
+	wb.openSideChat("")
 	tt.Advance(time.Second)
 	wantOther := locales.SideChatInheritedContext("第二会话")
 	if _, ok := tt.Find(wantOther); !ok {
