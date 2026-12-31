@@ -3,6 +3,7 @@ package kit
 import (
 	"encoding/csv"
 	"html"
+	"strconv"
 	"strings"
 	"time"
 
@@ -111,14 +112,90 @@ func viewTable(opts *markdown.Options, t tableData) {
 			diagramButton("table-fullscreen", "maximize-2", locales.TableFullscreen, func() { full.Set(true) })
 		})
 	})
-	Dialog(full, DialogLarge, func(ui.Element) {
+	Dialog(full, DialogLarge, func(panel ui.Element) {
+		panel.Style(style.Height(style.Auto))
 		DialogHeader("table-close", func() { full.Set(false) }, func() {
 			DialogTitle(locales.TableTitle()).Style(style.Grow(1))
 		})
-		ui.Box().Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0), style.Overflow(style.Scroll), style.Padding(theme.Space4)).Children(func() {
-			markdown.View(source, theme.NestedMarkdownOptions(opts, false))
-		})
+		viewFullTable(opts, t)
 	})
+}
+
+const (
+	tableNarrowColumn = 360
+	tableWideColumn   = 240
+)
+
+func (t tableData) columns(font float32) []ui.TableColumn {
+	columns := make([]ui.TableColumn, len(t.text[0]))
+	stretches := false
+	for i := range columns {
+		var widest float32
+		for _, row := range t.text {
+			if i < len(row) {
+				widest = max(widest, textWidth(row[i], font))
+			}
+		}
+		columns[i] = ui.TableColumn{ID: strconv.Itoa(i), Title: t.text[0][i], MinWidth: tableWideColumn}
+		if i < len(t.align) {
+			switch t.align[i] {
+			case parser.AlignCenter:
+				columns[i].Align = style.Center
+			case parser.AlignRight:
+				columns[i].Align = style.End
+			}
+		}
+		if widest <= tableNarrowColumn {
+			columns[i].Width, columns[i].MinWidth = widest+theme.Space8, 0
+			continue
+		}
+		stretches = true
+	}
+	if !stretches {
+		for i := range columns {
+			columns[i].MinWidth, columns[i].Width = columns[i].Width, 0
+		}
+	}
+	return columns
+}
+
+func textWidth(s string, font float32) float32 {
+	var width float32
+	for _, r := range s {
+		if r < 0x2E80 {
+			width += font * 0.6
+		} else {
+			width += font
+		}
+	}
+	return width
+}
+
+func viewFullTable(opts *markdown.Options, t tableData) {
+	rows := make([]int, len(t.source)-1)
+	for i := range rows {
+		rows[i] = i + 1
+	}
+	font := ui.Current().Theme().FontSize
+	if opts.Theme != nil && opts.Theme.FontSize > 0 {
+		font = opts.Theme.FontSize
+	}
+	cells := theme.NestedMarkdownOptions(opts, false)
+	table := ui.Table(rows, func(row int) int { return row }, t.columns(font), func(row, column int) {
+		if column >= len(t.source[row]) {
+			return
+		}
+		ui.Box().Style(style.Grow(1), style.MinWidth(0), style.NoWrap(false)).Children(func() {
+			source := t.source[row][column]
+			if d := parser.Parse(source); d.Len() > 1 && d.Block(1).Kind != parser.Paragraph {
+				ui.Text(source).Selectable()
+				return
+			}
+			markdown.View(source, cells)
+		})
+	}).RowHeight(0)
+	table.Rows.RowStyle(style.Of(style.BorderWidth(0, 0, 1, 0), style.BorderColor(theme.BorderSubtle)))
+	table.Label(locales.TableTitle()).Style(style.Width(style.Fill), style.MinHeight(0), style.Shrink(1))
 }
 
 func tableCopyButton(t tableData) {

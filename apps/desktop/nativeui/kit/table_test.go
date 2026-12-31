@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
 	"github.com/egoist/mygo/ui/markdown/parser"
@@ -82,5 +83,28 @@ func TestTableToolsSitOnTheTableCorner(t *testing.T) {
 			t.Errorf("%s table: tools end %.0f from the corner", name, gap)
 		}
 		tt.Close()
+	}
+}
+
+func TestFullScreenTableScrollsUnderItsHeader(t *testing.T) {
+	data := sampleData(t, "| 维度 | 说明 |\n| - | - |\n"+strings.Repeat("| 历史 | 这是一段很长很长的说明文字，用来把这一列撑开，让它占满剩下的宽度 |\n", 60)+"| 末行 | 到底了 |\n")
+	tt := ui.NewTester(func() {
+		ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() { viewFullTable(&markdown.Options{}, data) })
+	}, 1000, 600)
+	defer tt.Close()
+	tt.Advance(time.Second)
+	before, ok := tt.Find("维度")
+	if !ok {
+		t.Fatalf("no header in %q", tt.Texts())
+	}
+	for range 40 {
+		tt.Scroll(ui.Point{X: 500, Y: 400}, 0, 400)
+		tt.Advance(100 * time.Millisecond)
+	}
+	if end, ok := tt.Find("到底了"); !ok || end.Y > 600 {
+		t.Fatalf("last row is out of reach: %+v %v", end, ok)
+	}
+	if after, _ := tt.Find("维度"); after != before {
+		t.Fatalf("header moved from %+v to %+v", before, after)
 	}
 }
