@@ -64,7 +64,7 @@ func ExtensionsModule(host *shared.Host, st *State) shared.TabModule {
 				return false
 			}
 			ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center), s.MinWidth(0)).Children(func() {
-				shared.ViewDetailTitle(ts, locales.ExtBackToList(), "ext-back", extDisplayTitle(item), func() {
+				shared.ViewDetailTitle(ts, locales.ExtBackToList(), locales.ExtBackToList(), "ext-back", extDisplayTitle(item), func() {
 					st.ExtensionsUI.backToList()
 				})
 				if item.Core {
@@ -140,7 +140,7 @@ func SkillsModule(host *shared.Host, st *State) shared.TabModule {
 				return false
 			}
 			ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center), s.MinWidth(0)).Children(func() {
-				shared.ViewDetailTitle(ts, locales.SettingsTabSkills(), "skill-back", skillKind.namePrefix+row.Name, func() {
+				shared.ViewDetailTitle(ts, locales.SettingsTabSkills(), locales.SettingsTabSkills(), "skill-back", skillKind.namePrefix+row.Name, func() {
 					st.SkillsUI.backToList()
 				})
 				if !row.Own {
@@ -206,7 +206,7 @@ func PromptsModule(host *shared.Host, st *State) shared.TabModule {
 				return false
 			}
 			ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center), s.MinWidth(0)).Children(func() {
-				shared.ViewDetailTitle(ts, locales.SettingsTabPrompts(), "prompt-back", promptKind.namePrefix+row.Name, func() {
+				shared.ViewDetailTitle(ts, locales.SettingsTabPrompts(), locales.SettingsTabPrompts(), "prompt-back", promptKind.namePrefix+row.Name, func() {
 					st.PromptsUI.backToList()
 				})
 				if !row.Own {

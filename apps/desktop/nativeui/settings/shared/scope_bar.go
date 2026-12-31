@@ -33,7 +33,26 @@ func ProjectsList(hub *session.Hub, act Actions) []session.ProjectItem {
 }
 
 func HeaderSlash() {
-	ui.Text("/").Style(theme.Text(theme.TextXL), s.TextColor(s.Palette.TextMuted), s.Padding(0, theme.SpaceHalf))
+	ui.Text("/").Style(theme.Text(theme.TextLG), s.TextColor(s.Palette.TextMuted), s.Padding(0, theme.Space1, 0, theme.Space3))
+}
+
+func CrumbLink(text, label, key string, onClick func()) {
+	link := ui.ButtonBase().Key(key).Label(label).Style(
+		s.NoShrink(true),
+		s.Cursor(s.CursorPointer),
+		s.TextColor(s.Palette.TextMuted),
+		s.Hover(s.TextColor(s.Palette.Text)),
+	).OnClick(onClick)
+	link.Children(func() {
+		ui.Text(text).Style(theme.Text(theme.TextLG), s.FontWeight(theme.WeightSemibold))
+	})
+}
+
+func CrumbCurrent(title string) {
+	HeaderSlash()
+	ui.Row().Style(s.Padding(0, 0, 0, theme.Space2), s.MinWidth(0)).Children(func() {
+		kit.CutTip(kit.DialogTitle(title))
+	})
 }
 
 func ScopeHeaderSuffix(host *Host) func(*theme.ThemeState, *session.Hub, Actions) {
@@ -105,11 +124,11 @@ func viewScopePicker(host *Host, hub *session.Hub, act Actions) {
 			host.PrefsRev.Get()
 			label := allLabel
 			if cwd != "" {
-				theme.ProjectIcon(ProjectIconSpec(host, cwd), false, theme.IconMD).Style(theme.TextIcon(theme.TextXL))
+				theme.ProjectIcon(ProjectIconSpec(host, cwd), false, theme.IconMD).Style(theme.TextIcon(theme.TextLG))
 				label = session.ProjectName(cwd)
 			}
-			ui.Text(label).Style(theme.Text(theme.TextXL), s.FontWeight(theme.WeightSemibold))
-			theme.StaticIcon("chevron-down", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextXL))
+			ui.Text(label).Style(theme.Text(theme.TextLG), s.FontWeight(theme.WeightSemibold))
+			theme.StaticIcon("chevron-down", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextLG))
 		})
 	})
 
@@ -211,22 +230,15 @@ func viewScopePicker(host *Host, hub *session.Hub, act Actions) {
 }
 
 func ViewProjectsBack(host *Host, hub *session.Hub) bool {
-	if host.ScopeCwd.Get() == "" {
+	cwd := host.ScopeCwd.Get()
+	if cwd == "" {
 		return false
 	}
-	back := ui.ButtonBase().Key("projects-back-all").Label(locales.SettingsBackAllProjects()).Style(
-		s.Padding(theme.Space1, theme.Space2),
-		s.Radius(theme.RadiusSM),
-		s.Gap(theme.Space1),
-		s.Align(s.Center),
-		s.Cursor(s.CursorPointer),
-		s.Hover(s.Background(theme.HoverBg)),
-	).OnClick(func() {
-		host.SelectScope(hub, "")
-	})
-	back.Children(func() {
-		theme.StaticIcon("arrow-left", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextLG))
-		ui.Text(locales.SettingsBackAllProjects()).Style(theme.Text(theme.TextLG), s.TextColor(s.Palette.TextMuted))
+	ui.Row().Style(s.Align(s.Center), s.MinWidth(0)).Children(func() {
+		CrumbLink(locales.SettingsTabProjects(), locales.SettingsBackAllProjects(), "projects-back-all", func() {
+			host.SelectScope(hub, "")
+		})
+		CrumbCurrent(session.ProjectName(cwd))
 	})
 	return true
 }

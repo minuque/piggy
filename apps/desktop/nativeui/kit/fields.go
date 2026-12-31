@@ -28,6 +28,19 @@ func Select(selected *ui.Signal[string], options []string) ui.Element {
 		}
 	})
 	return sel.Trigger.Value(selected).Style(
+		SelectLook(),
+	).Children(func() {
+		CutTip(ui.Text(selected).Style(s.SingleLine(true), s.Grow(1), s.MinWidth(0)))
+		SelectChevron()
+	})
+}
+
+func SelectChevron() {
+	theme.StaticIcon("chevron-down", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
+}
+
+func SelectLook() s.Attr {
+	return s.Of(
 		theme.Field(),
 		s.BorderWidth(1),
 		s.Radius(theme.RadiusMD),
@@ -38,10 +51,7 @@ func Select(selected *ui.Signal[string], options []string) ui.Element {
 		s.Direction(s.Horizontal),
 		s.Align(s.Center),
 		s.NoShrink(true),
-	).Children(func() {
-		CutTip(ui.Text(selected).Style(s.SingleLine(true), s.Grow(1), s.MinWidth(0)))
-		theme.StaticIcon("chevron-down", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
-	})
+	)
 }
 
 const OptionListHeight = 280

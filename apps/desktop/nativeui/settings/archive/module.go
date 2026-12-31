@@ -26,7 +26,7 @@ func Module(host *shared.Host, st *State) shared.TabModule {
 					return ""
 				}
 				return locales.ArchiveSummary(len(list), kit.FormatSize(bytesOf(list)))
-			}).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted), s.Padding(0, theme.Space2))
+			}).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted), s.Padding(0, theme.Space2, 0, theme.Space3))
 		},
 		OnEnter: func(hub *session.Hub, quiet bool) {
 			host.Loading.Set(false)

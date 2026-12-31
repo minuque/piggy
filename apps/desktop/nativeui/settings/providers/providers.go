@@ -175,7 +175,8 @@ func viewDefaultModelPicker(st *State, hub *session.Hub, act Actions) {
 				return s.Transparent
 			}),
 		},
-		TitleSize:   theme.TextXL,
+		TitleSize:   theme.TextLG,
+		Chevron:     true,
 		TitleWeight: theme.WeightSemibold,
 	})
 }
@@ -225,30 +226,7 @@ func viewProviderRail(st *State, hub *session.Hub) {
 				})
 			})
 		})
-		shared.RailFooter(func() {
-			addBtn := ui.ButtonBase().Key("provider-add").Label(locales.ProviderAdd()).Style(
-				s.Width(s.Fill),
-				s.Height(theme.ControlLG),
-				s.Radius(theme.RadiusSM),
-				s.Gap(theme.Space1),
-				s.Align(s.Center),
-				s.Justify(s.Center),
-				s.Cursor(s.CursorPointer),
-				s.BorderWidth(1),
-				s.BorderColor(s.Palette.Border),
-				s.Hover(s.Background(theme.HoverBg)),
-				s.Background(func() s.Color {
-					if pui.Creating.Get() {
-						return theme.SelectedBg
-					}
-					return theme.SurfaceCard
-				}),
-			).OnClick(func() { startCreating(st, hub) })
-			addBtn.Children(func() {
-				theme.StaticIcon("plus", theme.IconMD, theme.AccentInk).Style(theme.TextIcon(theme.TextMD))
-				ui.Text(locales.ProviderAdd()).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium), s.TextColor(s.Palette.Text))
-			})
-		})
+		shared.RailAddButton("provider-add", locales.ProviderAdd(), pui.Creating.Get, func() { startCreating(st, hub) })
 	})
 }
 

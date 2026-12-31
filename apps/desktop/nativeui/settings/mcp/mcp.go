@@ -150,26 +150,15 @@ func viewMcpRail(st *State, hub *session.Hub, act Actions) {
 				ui.Text(fmt.Sprintf("%d", len(st.Scope.Servers))).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
 			})
 			ui.Spacer()
-			probeBtn := ui.ButtonBase().Key("mcp-probe-all").Label(locales.McpProbeAll()).Tooltip(locales.McpProbeAll()).Disabled(mui.Probing.Get).Style(
-				s.Height(theme.ControlSM),
-				s.Padding(0, theme.Space2),
-				s.Radius(theme.RadiusSM),
-				s.Gap(theme.Space1),
-				s.Align(s.Center),
-				s.Cursor(s.CursorPointer),
-				s.NoShrink(true),
-				s.Hover(s.Background(theme.HoverBg)),
-			).OnClick(func() {
+			probeBtn := kit.SquareButton(locales.McpProbeAll(), theme.ControlSM).Key("mcp-probe-all").Tooltip(locales.McpProbeAll()).Disabled(mui.Probing.Get).OnClick(func() {
 				probeMcpScope(st, hub, true)
 			})
 			probeBtn.Children(func() {
-				theme.StaticIconFor(probeBtn, "rotate-cw", theme.IconMD, s.Palette.TextMuted, s.Palette.Text).Style(theme.TextIcon(theme.TextSM))
-				ui.Text(func() string {
-					if mui.Probing.Get() {
-						return locales.McpProbing()
-					}
-					return locales.McpProbeAll()
-				}).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
+				ui.Show(mui.Probing.Get, func() {
+					kit.Spinner(theme.IconMD, theme.Cyan).Style(theme.ListIcon())
+				}, func() {
+					theme.StaticIconFor(probeBtn, "rotate-cw", theme.IconMD, s.Palette.TextMuted, s.Palette.Text).Style(theme.ListIcon())
+				})
 			})
 			ui.Dynamic(func() {
 				st.DataRev.Get()
@@ -229,34 +218,11 @@ func viewMcpRail(st *State, hub *session.Hub, act Actions) {
 				})
 			})
 		})
-		shared.RailFooter(func() {
-			addBtn := ui.ButtonBase().Key("mcp-add").Label(locales.McpAdd()).Style(
-				s.Grow(1),
-				s.Height(theme.ControlLG),
-				s.Radius(theme.RadiusSM),
-				s.Gap(theme.Space1),
-				s.Align(s.Center),
-				s.Justify(s.Center),
-				s.Cursor(s.CursorPointer),
-				s.BorderWidth(1),
-				s.BorderColor(s.Palette.Border),
-				s.Hover(s.Background(theme.HoverBg)),
-				s.Background(func() s.Color {
-					if mui.Creating.Get() {
-						return theme.SelectedBg
-					}
-					return theme.SurfaceCard
-				}),
-			).OnClick(func() {
-				resetMcpLogin(st, hub)
-				clearMcpCreateDraft(mui)
-				mui.CreateMode.Set(0)
-				mui.Creating.Set(true)
-			})
-			addBtn.Children(func() {
-				theme.StaticIcon("plus", theme.IconMD, theme.AccentInk).Style(theme.TextIcon(theme.TextMD))
-				ui.Text(locales.McpAdd()).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium), s.TextColor(s.Palette.Text))
-			})
+		shared.RailAddButton("mcp-add", locales.McpAdd(), mui.Creating.Get, func() {
+			resetMcpLogin(st, hub)
+			clearMcpCreateDraft(mui)
+			mui.CreateMode.Set(0)
+			mui.Creating.Set(true)
 		})
 	})
 }

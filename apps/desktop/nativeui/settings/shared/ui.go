@@ -1,6 +1,8 @@
 package shared
 
 import (
+	"path/filepath"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
@@ -53,4 +55,14 @@ func IconLabelButton(icon, label string) ui.Element {
 		theme.StaticIcon(icon, theme.IconMD, s.Palette.Text).Style(theme.TextIcon(theme.TextMD))
 		ui.Text(label).Style(s.SingleLine(true))
 	})
+}
+
+func PathButton(key, icon, path string, onClick func()) ui.Element {
+	name := filepath.Base(path)
+	btn := kit.SmallGhostButton("").Key(key).Label(name).Tooltip(path).Style(s.NoShrink(false), s.MinWidth(0)).OnClick(onClick)
+	btn.Children(func() {
+		theme.StaticIconFor(btn, icon, theme.IconMD, s.Palette.TextMuted, s.Palette.Text).Style(theme.ListIcon())
+		ui.Text(name).Style(s.SingleLine(true), s.MinWidth(0))
+	})
+	return btn
 }

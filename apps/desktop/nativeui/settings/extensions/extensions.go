@@ -150,9 +150,9 @@ func viewExtensionGroups(st *State, hub *session.Hub, act Actions, q string) {
 	}
 	if q == "" || len(pi) > 0 {
 		var trailing func()
-		if dir := st.Extensions.PiDir; dir != "" {
+		if dir := st.Extensions.PiDir; dir != "" && act.OpenPath != nil {
 			trailing = func() {
-				kit.CutTip(ui.Text(dir).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted), style.MaxLines(1), style.MinWidth(0)))
+				shared.PathButton("ext-pi-dir", "folder-open", dir, func() { act.OpenPath(dir) })
 			}
 		}
 		shared.Group(locales.ExtGroupPi(), trailing, rows(pi), locales.ExtEmptyPi())

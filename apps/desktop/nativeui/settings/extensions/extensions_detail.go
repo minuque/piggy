@@ -24,6 +24,9 @@ func viewExtensionDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act 
 			detail := eui.Detail
 			errMsg := extError(item, detail)
 			label, target := extLocation(item, detail)
+			if eui.DetailError.Get() == "" && (detail == nil || len(detail.Settings) > 0) {
+				label, target = "", ""
+			}
 			viewDetailMeta(ts, "ext-open-loc:"+item.Path, item.Description, label, target, act.OpenPath)
 			if errMsg != "" {
 				viewExtFailure(ts, st, hub, act, item, errMsg)
@@ -74,6 +77,9 @@ func viewExtensionDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act 
 			}
 			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 				ui.Segmented(eui.ActiveTab, locales.ExtTabConfig(), locales.ExtTabReadme()).Key("ext-tabs:" + item.Path)
+				ui.Spacer()
+				label, target := extLocation(item, detail)
+				viewDetailLocation(ts, "ext-open-loc:"+item.Path, label, target, act.OpenPath)
 			})
 			ui.DynamicOn(eui.ActiveTab.Get, func(tabIdx int) {
 				if tabIdx == 0 {
@@ -175,7 +181,7 @@ func viewExtConfigTab(ts *theme.ThemeState, st *State, hub *session.Hub, act Act
 				})
 			})
 		}
-		shared.Group(locales.ExtTabConfig(), nil, rows, "")
+		shared.Group("", nil, rows, "")
 	})
 }
 
@@ -240,15 +246,8 @@ func viewExtConfigControl(ts *theme.ThemeState, st *State, hub *session.Hub, act
 				},
 				OnThinking: func(string) {},
 				Placement:  ui.Placement{Side: ui.SideBottom, Align: s.End, Offset: 6},
-				Trigger: []s.Attr{
-					s.Width(shared.ControlWidth),
-					s.Padding(theme.Space1, theme.Space3),
-					s.Radius(theme.RadiusSM),
-					s.BorderWidth(1),
-					s.BorderColor(s.Palette.Border),
-					s.Background(s.Palette.Background),
-					s.Hover(s.Background(theme.HoverBg)),
-				},
+				Field:      true,
+				Trigger:    []s.Attr{s.Width(shared.ControlWidth)},
 				TitleSize:   theme.TextMD,
 				TitleWeight: theme.WeightRegular,
 			})

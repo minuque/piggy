@@ -43,6 +43,8 @@ type ModelPickerSpec struct {
 	Trigger      []s.Attr
 	TitleSize    float32
 	TitleWeight  s.Weight
+	Chevron      bool
+	Field        bool
 }
 
 func viewModelPicker(ts *theme.ThemeState, st *State, hub *session.Hub, openProviders func(), quotaWarning func(provider string) (string, bool), hideEffort func() bool) {
@@ -106,12 +108,19 @@ func ModelPicker(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerSpec) {
 
 	btn := ui.ButtonBase().Key(k + "model-picker").Label(ariaLabel).Tooltip(locales.ModelPickerTooltip()).
 		Style(append([]s.Attr{s.NoShrink(true), s.Cursor(s.CursorPointer)}, sp.Trigger...)...)
+	if sp.Field {
+		btn.Style(kit.SelectLook())
+	}
 	btn.Children(func() {
-		ui.Row().Style(s.Gap(theme.Space1), s.Align(s.Center)).Children(func() {
+		row := ui.Row().Style(s.Gap(theme.Space1), s.Align(s.Center), s.MinWidth(0))
+		if sp.Field {
+			row.Style(s.Grow(1), s.Gap(theme.Space2))
+		}
+		row.Children(func() {
 			ui.DynamicOn(sp.Current, func(cur gateway.ModelRef) {
 				theme.ModelLogo(cur.Provider, cur.ID, theme.IconMD).Style(theme.TextIcon(sp.TitleSize))
 			})
-			kit.CutTip(ui.Text(func() string {
+			name := kit.CutTip(ui.Text(func() string {
 				sp.Rev()
 				title, _ := modelTriggerTitle(hub, sp.Current())
 				return title
@@ -132,11 +141,20 @@ func ModelPicker(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerSpec) {
 					s.MinWidth(0),
 				).
 				ContentTransition(ui.ContentTransition{Numeric: true})
+			if sp.Field {
+				name.Style(s.Grow(1))
+			}
 			ui.Show(hasEffort, func() {
 				ui.Text(func() string { return thinkingShortLabel(sp.Thinking()) }).Key(k+"model-effort-text").
 					Style(s.FontSize(func() float32 { return ts.FontPx(sp.TitleSize) }), s.TextColor(s.Palette.TextMuted), s.MaxLines(1)).
 					ContentTransition(ui.ContentTransition{Numeric: true})
 			})
+			if sp.Field {
+				kit.SelectChevron()
+			}
+			if sp.Chevron {
+				theme.StaticIconFor(btn, "chevron-down", theme.IconMD, s.Palette.TextMuted, s.Palette.Text).Style(theme.TextIcon(sp.TitleSize))
+			}
 		})
 	})
 	btn.OnClick(func() {

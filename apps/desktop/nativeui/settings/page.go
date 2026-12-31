@@ -343,7 +343,7 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, mo
 					if mod.HeaderTitle != nil && mod.HeaderTitle(ts, hub, act) {
 						return
 					}
-					ui.Row().Style(s.Gap(theme.Space1), s.Align(s.Center), s.MinWidth(0)).Children(func() {
+					ui.Row().Style(s.Align(s.Center), s.MinWidth(0)).Children(func() {
 						kit.DialogTitle(mod.Label()).Style(s.NoShrink(true))
 						if mod.HeaderSuffix != nil {
 							mod.HeaderSuffix(ts, hub, act)

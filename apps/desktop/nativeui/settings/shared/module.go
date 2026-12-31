@@ -63,6 +63,6 @@ func PaneSearch(content func()) {
 
 func ScrollPane(key string, content func()) ui.Element {
 	return ui.ScrollView().Key(key).Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
-		ui.Column().Style(s.Width(s.Fill), PanePadding(), s.Gap(theme.Space5)).Children(content)
+		ui.Column().Style(s.Width(s.Fill), s.MinHeight(s.Percent(100)), PanePadding(), s.Gap(theme.Space5)).Children(content)
 	})
 }

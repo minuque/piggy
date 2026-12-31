@@ -8,6 +8,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
@@ -25,7 +26,7 @@ func Module(host *shared.Host, st *State) shared.TabModule {
 			if !st.UI.Creating.Get() || st.UI.DefaultInHeader.Get() {
 				return false
 			}
-			ui.Text(locales.ProviderAdd()).Style(theme.Text(theme.TextXL), s.FontWeight(theme.WeightSemibold))
+			kit.DialogTitle(locales.ProviderAdd())
 			return true
 		},
 		HeaderSuffix: func(ts *theme.ThemeState, hub *session.Hub, act shared.Actions) {

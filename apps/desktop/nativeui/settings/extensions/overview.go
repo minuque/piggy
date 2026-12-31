@@ -95,7 +95,11 @@ func viewExtOverview(ts *theme.ThemeState, eui *ExtensionsUIState, item gateway.
 	}
 	hasDocs := strings.TrimSpace(body) != "" || arch != nil
 
-	ui.Column().Key("ext-overview:"+item.Path).Style(s.Width(s.Fill), s.Gap(theme.Space5), s.NoShrink(true)).Children(func() {
+	page := ui.Column().Key("ext-overview:"+item.Path).Style(s.Width(s.Fill), s.Gap(theme.Space5), s.NoShrink(true))
+	if !hasDocs {
+		page.Style(s.Grow(1))
+	}
+	page.Children(func() {
 		if spec != nil && hasExtDemo(spec.Interactive) {
 			viewExtSection(locales.ExtOverviewTryIt(), func() {
 				viewExtOverviewInteractive(ov, item.Path, spec.Interactive)

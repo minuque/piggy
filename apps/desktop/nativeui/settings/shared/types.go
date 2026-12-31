@@ -39,6 +39,8 @@ type ModelPickerBinding struct {
 	Trigger     []style.Attr
 	TitleSize   float32
 	TitleWeight style.Weight
+	Chevron     bool
+	Field       bool
 }
 
 type Actions struct {

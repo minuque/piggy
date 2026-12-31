@@ -79,23 +79,10 @@ func docBody(raw string) string {
 	return strings.TrimPrefix(rest[end+4:], "\n")
 }
 
-func ViewDetailTitle(ts *theme.ThemeState, backLabel, backKey, title string, onBack func()) {
-	ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center), s.MinWidth(0)).Children(func() {
-		back := ui.ButtonBase().Key(backKey).Label(backLabel).Style(
-			s.Padding(theme.Space1, theme.Space2),
-			s.Radius(theme.RadiusSM),
-			s.Cursor(s.CursorPointer),
-			s.Hover(s.Background(theme.HoverBg)),
-			s.NoShrink(true),
-		).OnClick(onBack)
-		back.Children(func() {
-			ui.Row().Style(s.Gap(theme.Space1), s.Align(s.Center)).Children(func() {
-				theme.StaticIconFor(back, "chevron-left", theme.IconMD, s.Palette.TextMuted, s.Palette.Text).Style(theme.TextIcon(theme.TextLG))
-				ui.Text(backLabel).Style(theme.Text(theme.TextLG), s.FontWeight(theme.WeightMedium), s.TextColor(s.Palette.TextMuted))
-			})
-		})
-		ui.Box().Style(s.Width(1), s.Height(theme.Space5), s.Margin(0, theme.SpaceHalf), s.Background(s.Palette.Border), s.NoShrink(true))
-		kit.CutTip(ui.Text(title).Style(theme.Text(theme.TextXL), s.FontWeight(theme.WeightSemibold), s.MaxLines(1), s.MinWidth(0)))
+func ViewDetailTitle(ts *theme.ThemeState, parent, backLabel, backKey, title string, onBack func()) {
+	ui.Row().Style(s.Align(s.Center), s.MinWidth(0)).Children(func() {
+		CrumbLink(parent, backLabel, backKey, onBack)
+		CrumbCurrent(title)
 	})
 }
 

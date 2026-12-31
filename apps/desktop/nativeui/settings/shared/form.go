@@ -106,6 +106,24 @@ func RailFooter(children func()) {
 	).Children(children)
 }
 
+func RailAddButton(key, label string, active func() bool, onClick func()) {
+	RailFooter(func() {
+		btn := kit.SecondaryButton("").Key(key).Label(label).Style(
+			s.Grow(1),
+			s.Background(func() s.Color {
+				if active() {
+					return theme.SelectedBg
+				}
+				return theme.FieldBg
+			}),
+		).OnClick(onClick)
+		btn.Children(func() {
+			theme.StaticIcon("plus", theme.IconMD, s.Palette.Text).Style(theme.ListIcon())
+			ui.Text(label).Style(s.SingleLine(true))
+		})
+	})
+}
+
 func MoreMenuButton(key string, build func(m *ui.Menu)) {
 	btn := kit.SquareButton(locales.WorkspaceMore(), theme.ControlMD).Key(key)
 	btn.Children(func() {

@@ -172,13 +172,7 @@ func settingsFileLink(act Actions, file string) func() {
 		return nil
 	}
 	return func() {
-		link := ui.ButtonBase().Key("pi-settings-file").Label(locales.CommonOpenFile()).Style(
-			s.Gap(theme.Space1), s.Align(s.Center), s.MinWidth(0), s.Cursor(s.CursorPointer),
-		).OnClick(func() { act.OpenPath(file) })
-		link.Children(func() {
-			kit.CutTip(ui.Text(file).Style(theme.Text(theme.TextSM), s.TextColor(theme.AccentInk), s.MaxLines(1), s.MinWidth(0)))
-			theme.StaticIcon("external-link", theme.IconMD, theme.AccentInk).Style(theme.TextIcon(theme.TextSM))
-		})
+		shared.PathButton("pi-settings-file", "external-link", file, func() { act.OpenPath(file) })
 	}
 }
 
