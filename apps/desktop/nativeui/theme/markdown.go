@@ -32,23 +32,28 @@ func RenderMarkdownCodeBlock(b *markdown.CodeBlockView, codeFont func() string, 
 	if b.Language != "" {
 		label = "Code, " + b.Language
 	}
-	ui.Column().Style(
+	c := ui.Current()
+	ui.Column().Group().Style(
+		style.Padding(Space1, Space7, 0, Space1),
 		style.Background(CodeSurfaceBg),
 		style.BorderWidth(1),
 		style.BorderColor(BorderSubtle),
-		style.Radius(RadiusMD),
+		style.Radius(RadiusSM),
 		style.Overflow(style.Clip),
 	).Role(ui.RoleGroup).Label(label).Children(func() {
-		ui.Row().Style(style.Align(style.Center), style.Padding(fontSize*0.35, fontSize*0.4, 0, fontSize*0.85)).Children(func() {
-			ui.Text(b.Language).Style(style.FontSize(fontSize*0.8), style.TextColor(style.Palette.TextMuted)).Unselectable()
-			ui.Spacer()
-			b.CopyButton()
-		})
 		body := b.Body()
-		body.Style(style.TextColor(CodeText))
+		body.Style(style.TextColor(CodeText), style.LineHeight(LineCompact))
 		if codeFont != nil {
 			body.Style(style.Font(codeFont))
 		}
+		SmallCopyIconButton(func() { c.WriteClipboard(b.Code()) }).Disabled(b.Open).Style(
+			style.Position(style.Absolute),
+			style.Top(5),
+			style.Right(5),
+			style.Opacity(0),
+			style.GroupHover(style.Opacity(1)),
+			style.FocusWithin(style.Opacity(1)),
+		)
 	})
 }
 
@@ -77,7 +82,8 @@ func (ts *ThemeState) MarkdownTheme(t *ui.Theme) *markdown.Theme {
 	mt.TableBorder = BorderSubtle
 	mt.TableCellPadding = [2]float32{mdEm(12), mdEm(4)}
 	mt.CodeBlockBorder = BorderSubtle
-	mt.CodeBlockRadius = RadiusMD
+	mt.CodeBlockRadius = RadiusSM
+	mt.CodeBlockPadding = mdEm(Space2)
 	mt.CodeBlockBackground = CodeSurfaceBg
 	mt.CodeColors = codeColors()
 	mt.Mark = AccentSubtle
