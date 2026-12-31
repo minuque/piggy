@@ -47,6 +47,8 @@ type FileViewerState struct {
 	TargetEndLine *ui.Signal[int]
 	ImageSrc      *ui.Signal[ui.ImageSource]
 	ImageMeta     *ui.Signal[kit.PreviewImageMeta]
+	Media         *kit.MediaStage
+	MediaPath     *ui.Signal[string]
 
 	selected    *ui.Signal[fileSelection]
 	gutterHover *ui.Signal[fileGutterHover]
@@ -92,6 +94,8 @@ func NewFileViewerState() *FileViewerState {
 		TargetEndLine: ui.NewSignal(0),
 		ImageSrc:      ui.NewSignal[ui.ImageSource](nil),
 		ImageMeta:     ui.NewSignal(kit.PreviewImageMeta{}),
+		Media:         kit.NewMediaStage(),
+		MediaPath:     ui.NewSignal(""),
 		mermaidCache:  kit.NewMermaidCache(8),
 		selected:      ui.NewSignal(fileSelection{}),
 		gutterHover:   ui.NewSignal(fileGutterHover{line: -1}),
@@ -381,7 +385,7 @@ func (v *FileViewerState) openWithResolvedMode(hub *session.Hub, cwd, rawPath st
 	}
 	v.Error.Set("")
 
-	if kind == PreviewKindImage {
+	if kind == PreviewKindImage || kind == PreviewKindAudio || kind == PreviewKindVideo {
 		diskPath := resolved.target
 		if !resolved.isOutside {
 			if strings.TrimSpace(cwd) == "" {
@@ -389,6 +393,12 @@ func (v *FileViewerState) openWithResolvedMode(hub *session.Hub, cwd, rawPath st
 				return
 			}
 			diskPath = filepath.Join(cwd, filepath.FromSlash(resolved.target))
+		}
+		if kind != PreviewKindImage {
+			v.MediaPath.Set(diskPath)
+			v.Loading.Set(false)
+			v.HasData.Set(true)
+			return
 		}
 		v.Loading.Set(true)
 		reader := v.imageReader()

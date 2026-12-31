@@ -14,6 +14,7 @@ import (
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/hairline"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
+	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
@@ -27,6 +28,8 @@ const (
 	PreviewKindTable
 	PreviewKindMermaid
 	PreviewKindHTML
+	PreviewKindAudio
+	PreviewKindVideo
 )
 
 const (
@@ -55,6 +58,12 @@ func classifyFilePreview(p string) FilePreviewKind {
 		return PreviewKindMarkdown
 	case ".html", ".htm":
 		return PreviewKindHTML
+	}
+	switch session.MediaKindOf(p) {
+	case session.MediaSpeech:
+		return PreviewKindAudio
+	case session.MediaVideo:
+		return PreviewKindVideo
 	default:
 		return PreviewKindText
 	}
@@ -266,6 +275,25 @@ func viewPreviewImage(v *FileViewerState, prefix, activePath string) {
 				)
 			})
 		}
+	})
+}
+
+func viewPreviewMedia(ts *theme.ThemeState, v *FileViewerState, opts FileViewerOptions, prefix, activePath string, kind FilePreviewKind) {
+	view := kit.MediaView{Stage: v.Media, Path: v.MediaPath.Get(), Open: opts.OpenPath, Fill: true}
+	ui.Box().Key(prefix + "-media:" + activePath).Style(
+		style.Width(style.Fill),
+		style.Grow(1),
+		style.MinHeight(0),
+		style.Align(style.Center),
+		style.Justify(style.Center),
+		style.Padding(theme.Space4),
+	).Children(func() {
+		if kind == PreviewKindVideo {
+			kit.ViewVideo(ts, view)
+			return
+		}
+		ui.OnCleanup(func() { view.Stage.StopAudio(view.Path) })
+		kit.ViewAudio(ts, view)
 	})
 }
 

@@ -190,6 +190,7 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 	w.hub = session.NewHub(opts.Client, opts.DefaultCwd, w.buildHubHooks(opts))
 	w.transcript = transcript.NewState(w.hub, opts.OpenExternal)
 	w.composer.Images = w.transcript.Images
+	w.workspace.UseMediaStage(w.transcript.Media)
 	w.transcript.OnOpenFile = func(p string, line int) { w.workspace.OpenFilePreview(w.hub, p, line, 0) }
 	w.transcript.OnOpenFileRange = func(p string, line, endLine int) { w.workspace.OpenFilePreview(w.hub, p, line, endLine) }
 	w.transcript.OnOpenFilePanel = func(p string, line int) {

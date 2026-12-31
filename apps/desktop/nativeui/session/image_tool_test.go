@@ -92,7 +92,7 @@ func (s *imageTurn) expect(t *testing.T, what string, want ...ImageSlot) {
 	t.Helper()
 	got := s.slots()
 	if !slices.EqualFunc(got, want, func(g, w ImageSlot) bool {
-		return g.Key == w.Key && g.State == w.State && g.Err == w.Err && slices.Equal(g.Files, w.Files)
+		return g.Key == w.Key && g.Kind == w.Kind && g.State == w.State && g.Err == w.Err && slices.Equal(g.Files, w.Files)
 	}) {
 		t.Fatalf("%s:\n got %+v\nwant %+v", what, got, want)
 	}
@@ -139,16 +139,75 @@ func TestParallelImageJobsSettleById(t *testing.T) {
 		ImageSlot{Key: "b:0", State: ImageSlotReady, Files: []string{`C:\out\boat.jpg`}})
 }
 
-func TestVideoJobsNeverShowAnImageSlot(t *testing.T) {
+func TestAsyncVideoKeepsOneVideoSlot(t *testing.T) {
+	const (
+		makeVideo = "mcp__minimax__generate_video"
+		pollVideo = "mcp__minimax__query_video_generation"
+	)
+	for _, tc := range []struct{ name, make, poll, id, started, still, done string }{
+		{"magpie", mcpVideoMake, mcpImagePoll, `{"id":"vid_1"}`, stillMaking("video", "vid_1"), stillMaking("video", "vid_1"),
+			"Generated a video with m, saved to:\n- C:\\out\\clip.mp4\n"},
+		{"minimax", makeVideo, pollVideo, `{"task_id":"271"}`,
+			"Success. Video generation task submitted: Task ID: 271. Please use `query_video_generation` tool to check the status of the task and get the result.",
+			"Video generation task is still processing: Task ID: 271.", `Success. Video saved as: C:\out\clip.mp4`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := &imageTurn{live: true}
+			waiting := ImageSlot{Key: "v:0", Kind: MediaVideo, State: ImageSlotWaiting}
+			s.user("u1")
+			s.call("v", tc.make, `{}`, "", tc.started, false)
+			s.say("t1")
+			s.expect(t, "started", waiting)
+			s.call("p1", tc.poll, tc.id, "", "", false)
+			s.expect(t, "poll running", waiting)
+			s.items = s.items[:len(s.items)-2]
+			s.call("p1", tc.poll, tc.id, "", tc.still, false)
+			s.expect(t, "poll still pending", waiting)
+			s.call("p2", tc.poll, tc.id, "", tc.done, false)
+			s.expect(t, "done", ImageSlot{Key: "v:0", Kind: MediaVideo, State: ImageSlotReady, Files: []string{`C:\out\clip.mp4`}})
+		})
+	}
+}
+
+func TestSpeechSlotFollowsTheCall(t *testing.T) {
+	run := func(tool, output string) *imageTurn {
+		s := &imageTurn{live: true}
+		s.user("u1")
+		s.call("a", tool, `{"text":"hi","output_directory":"C:\\out"}`, "", output, false)
+		return s
+	}
+	slot := func(state ImageSlotState, err string, files ...string) ImageSlot {
+		return ImageSlot{Key: "a:0", Kind: MediaSpeech, State: state, Err: err, Files: files}
+	}
+	const eleven, minimax = "mcp__elevenlabs__text_to_speech", "mcp__minimax__text_to_audio"
+	run(eleven, "").expect(t, "running", slot(ImageSlotWaiting, ""))
+	run(eleven, `Success. File saved as: C:\my out\tts_hi.mp3. Voice used: Adam`).
+		expect(t, "done", slot(ImageSlotReady, "", `C:\my out\tts_hi.mp3`))
+	run(minimax, "Failed to generate audio: no credit").expect(t, "failed in plain text", slot(ImageSlotFailed, "Failed to generate audio: no credit"))
+	run(minimax, "Success. Audio URL: https://example.com/a.mp3").expect(t, "remote only")
+	run("mcp__elevenlabs__compose_music", `Success. File saved as: C:\out\m.mp3.`).expect(t, "music is not speech")
+}
+
+func TestSpeechAndVideoStayOutOfToolImages(t *testing.T) {
+	entry := describeTool(&ToolCallEntry{ToolName: mcpVideoMake, Output: "Generated a video with m, saved to:\n- C:\\out\\clip.mp4\n"})
+	if len(entry.ImageCall.Files) != 1 || entry.ImageTotal() != 0 {
+		t.Fatalf("files = %q, image files = %q", entry.ImageCall.Files, entry.ImageFiles)
+	}
+}
+
+func TestWaitingSlotCountsFromTheTaskStart(t *testing.T) {
 	s := &imageTurn{live: true}
 	s.user("u1")
 	s.call("v", mcpVideoMake, `{}`, "", stillMaking("video", "vid_1"), false)
 	s.say("t1")
 	s.call("p", mcpImagePoll, `{"id":"vid_1"}`, "", "", false)
-	s.expect(t, "video poll running")
-	s.items = s.items[:len(s.items)-2]
-	s.call("p", mcpImagePoll, `{"id":"vid_1"}`, "", "Generated a video with m, saved to:\n- C:\\out\\clip.mp4\n", false)
-	s.expect(t, "video done")
+	for _, row := range BuildTimelineRows(s.items, map[string]int64{"v": 5000, "p": 90000}, nil, true, false, false) {
+		for _, slot := range row.ImageSlots {
+			if slot.State == ImageSlotWaiting && slot.Start != 5000 {
+				t.Fatalf("slot starts at %d, want the making call's 5000", slot.Start)
+			}
+		}
+	}
 }
 
 func TestCodemodeImageSlots(t *testing.T) {

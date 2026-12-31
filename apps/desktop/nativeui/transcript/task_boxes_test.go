@@ -119,7 +119,7 @@ func TestGeneratedImagesExcludedFromGroupHeaderThumbs(t *testing.T) {
 				ToolName: "generate_images",
 				Images:   []gateway.ContentPart{{Type: "image", MimeType: "image/png", Data: "data:image/png;base64,BB=="}},
 
-				ImageCall: &session.ImageCall{Makes: true, Inline: true},
+				ImageCall: &session.ImageCall{Makes: []session.MediaKind{session.MediaImage}, Inline: true},
 			}},
 		},
 	}

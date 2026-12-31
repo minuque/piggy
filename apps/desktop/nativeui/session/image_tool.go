@@ -10,33 +10,80 @@ import (
 
 const (
 	imageExtPattern    = `(?:png|jpe?g|webp|gif|svg|bmp|tiff?)`
+	audioExtPattern    = `(?:mp3|wav|m4a|aac|ogg|opus|flac)`
+	videoExtPattern    = `(?:mp4|m4v|mov|webm|mkv|avi)`
+	mediaExtPattern    = `(?:` + imageExtPattern + `|` + audioExtPattern + `|` + videoExtPattern + `)`
 	codemodeImageModel = "models.generateImages"
 	maxEscapeDepth     = 3
 )
 
 var (
 	imageMakerRe      = regexp.MustCompile(`(?i)(?:^|__)generate_images?$`)
-	videoMakerRe      = regexp.MustCompile(`(?i)(?:^|__)generate_video$`)
-	imagePollRe       = regexp.MustCompile(`(?i)(?:^|__)generation_result$`)
+	videoMakerRe      = regexp.MustCompile(`(?i)(?:^|__)(?:generate|text_to|image_to)_video$`)
+	speechMakerRe     = regexp.MustCompile(`(?i)(?:^|__)(?:text_to_speech|text_to_audio|speech_to_speech|generate_speech)$`)
+	imagePollRe       = regexp.MustCompile(`(?i)(?:^|__)(?:generation_result|query_video_generation)$`)
+	videoPollRe       = regexp.MustCompile(`(?i)(?:^|__)query_video_generation$`)
+	audioFileRe       = regexp.MustCompile(`(?i)\.` + audioExtPattern + `$`)
+	videoFileRe       = regexp.MustCompile(`(?i)\.` + videoExtPattern + `$`)
 	savedBlockRe      = regexp.MustCompile(`saved to:\r?\n((?:- [^\r\n]*(?:\r?\n|$))+)`)
-	savedLineRe       = regexp.MustCompile(`(?im)^- (.+?\.` + imageExtPattern + `)(?:["'\s\\]|$)`)
+	savedLineRe       = regexp.MustCompile(`(?im)^- (.+?\.` + mediaExtPattern + `)(?:["'\s\\]|$)`)
+	savedAsRe         = regexp.MustCompile(`(?i)(?:file|video|audio) saved as:[ \t]*([^\r\n]+?\.` + mediaExtPattern + `)(?:["'\s\\.]|$)`)
 	pendingJobRe      = regexp.MustCompile(`(?s)The (\w+) is still being made.{0,600}?with id \\*"([^"\\]+)`)
+	pendingVideoRe    = regexp.MustCompile(`(?i)video generation task (?:submitted|is still processing): Task ID: ([\w-]+)`)
+	mediaFailureRe    = regexp.MustCompile(`(?i)^(?:failed to |video generation failed\b)`)
 	codemodeImageRe   = regexp.MustCompile(`\[Image saved to ([^\]]+?)(?:\s+\([^)\r\n]*\))?\]`)
 	imageURLRe        = regexp.MustCompile(`(?i)https?://\S+`)
 	imageUNCRe        = regexp.MustCompile(`(^|[\s"'(=])(?:\\\\|//)\S+`)
-	imagePathTokenRe  = regexp.MustCompile(`(?i)(?:[A-Za-z]:[\\/]|/|\.\.?[\\/]|[\w.-]+[\\/])[^\s"'` + "`" + `<>()[\]{},;*?]+\.` + imageExtPattern + `\b`)
+	imagePathTokenRe  = regexp.MustCompile(`(?i)(?:[A-Za-z]:[\\/]|/|\.\.?[\\/]|[\w.-]+[\\/])[^\s"'` + "`" + `<>()[\]{},;*?]+\.` + mediaExtPattern + `\b`)
 	referenceImagesRe = regexp.MustCompile(`(?i)reference_?images\\*["']?\s*:\s*\[([^\]]*)`)
 	unescapeText      = strings.NewReplacer(`\\`, `\`, `\n`, "\n", `\r`, "\r", `\"`, `"`)
 )
 
+type MediaKind int
+
+const (
+	MediaImage MediaKind = iota
+	MediaSpeech
+	MediaVideo
+)
+
+func MediaKindOf(path string) MediaKind {
+	switch {
+	case audioFileRe.MatchString(path):
+		return MediaSpeech
+	case videoFileRe.MatchString(path):
+		return MediaVideo
+	}
+	return MediaImage
+}
+
+func madeKind(tool string) (MediaKind, bool) {
+	switch {
+	case tool == codemodeImageModel, imageMakerRe.MatchString(tool):
+		return MediaImage, true
+	case speechMakerRe.MatchString(tool):
+		return MediaSpeech, true
+	case videoMakerRe.MatchString(tool):
+		return MediaVideo, true
+	}
+	return MediaImage, false
+}
+
+func polledKind(tool, id string) MediaKind {
+	if videoPollRe.MatchString(tool) || strings.HasPrefix(id, "vid_") {
+		return MediaVideo
+	}
+	return MediaImage
+}
+
 type ImageJob struct {
-	ID    string
-	Video bool
+	ID   string
+	Kind MediaKind
 }
 
 type ImageCall struct {
-	Makes   bool
-	Polls   []string
+	Makes   []MediaKind
+	Polls   []ImageJob
 	Pending []ImageJob
 	Files   []string
 	Inline  bool
@@ -102,6 +149,10 @@ func reportedImagePaths(output string) (paths []string, plain string, end int) {
 				end = m[1]
 			}
 		}
+		for _, m := range savedAsRe.FindAllStringSubmatchIndex(plain, -1) {
+			paths = appendImagePath(paths, plain[m[2]:m[3]])
+			end = max(end, m[1])
+		}
 		next := unescapeText.Replace(plain)
 		if len(paths) > 0 || next == plain {
 			return paths, plain, end
@@ -131,10 +182,15 @@ func referenceImagePaths(text string) []string {
 }
 
 func imageInputPaths(name, args string) []string {
-	if imageMakerRe.MatchString(name) {
+	kind, makes := madeKind(name)
+	if makes && kind == MediaImage {
 		return referenceImagePaths(args)
 	}
-	return mentionedImagePaths(args)
+	inputs := mentionedImagePaths(args)
+	if makes {
+		inputs = slices.DeleteFunc(inputs, func(path string) bool { return MediaKindOf(path) == kind })
+	}
+	return inputs
 }
 
 func withoutImagePaths(paths, inputs []string) []string {
@@ -149,29 +205,45 @@ func withoutImagePaths(paths, inputs []string) []string {
 
 func imagePollID(args string) string {
 	var in struct {
-		ID string `json:"id"`
+		ID     string `json:"id"`
+		TaskID string `json:"task_id"`
 	}
 	_ = json.Unmarshal([]byte(args), &in)
-	return strings.TrimSpace(in.ID)
+	return strings.TrimSpace(cmp.Or(in.ID, in.TaskID))
+}
+
+func pendingKind(noun string) MediaKind {
+	switch strings.ToLower(noun) {
+	case "video":
+		return MediaVideo
+	case "audio", "speech":
+		return MediaSpeech
+	}
+	return MediaImage
 }
 
 func (c *ImageCall) readOutput(output string, inputs []string) {
 	files, plain, savedEnd := reportedImagePaths(output)
 	jobs := map[string]int{}
-	for _, m := range pendingJobRe.FindAllStringSubmatchIndex(plain, -1) {
-		id := plain[m[4]:m[5]]
+	pending := func(id string, kind MediaKind, end int) {
 		if _, ok := jobs[id]; !ok {
-			c.Pending = append(c.Pending, ImageJob{ID: id, Video: strings.EqualFold(plain[m[2]:m[3]], "video")})
+			c.Pending = append(c.Pending, ImageJob{ID: id, Kind: kind})
 		}
-		jobs[id] = m[1]
+		jobs[id] = end
+	}
+	for _, m := range pendingJobRe.FindAllStringSubmatchIndex(plain, -1) {
+		pending(plain[m[4]:m[5]], pendingKind(plain[m[2]:m[3]]), m[1])
+	}
+	for _, m := range pendingVideoRe.FindAllStringSubmatchIndex(plain, -1) {
+		pending(plain[m[2]:m[3]], MediaVideo, m[1])
 	}
 	c.Pending = slices.DeleteFunc(c.Pending, func(job ImageJob) bool {
 		attempts := 0
-		if c.Makes {
+		if len(c.Makes) > 0 {
 			attempts++
 		}
-		for _, id := range c.Polls {
-			if id == job.ID {
+		for _, poll := range c.Polls {
+			if poll.ID == job.ID {
 				attempts++
 			}
 		}
@@ -189,7 +261,7 @@ func imageFailure(entry *ToolCallEntry) string {
 }
 
 func builtinImageCall(entry *ToolCallEntry) *ImageCall {
-	call := &ImageCall{Makes: true}
+	call := &ImageCall{Makes: []MediaKind{MediaImage}}
 	switch {
 	case entry.Running:
 	case entry.ImageTotal() > 0:
@@ -201,10 +273,14 @@ func builtinImageCall(entry *ToolCallEntry) *ImageCall {
 }
 
 func directImageCall(entry *ToolCallEntry) *ImageCall {
-	call := &ImageCall{Makes: imageMakerRe.MatchString(entry.ToolName)}
+	call := &ImageCall{}
+	kind, makes := madeKind(entry.ToolName)
+	if makes {
+		call.Makes = []MediaKind{kind}
+	}
 	if imagePollRe.MatchString(entry.ToolName) {
 		if id := imagePollID(string(entry.Input)); id != "" {
-			call.Polls = []string{id}
+			call.Polls = []ImageJob{{ID: id, Kind: polledKind(entry.ToolName, id)}}
 		}
 	}
 	switch {
@@ -213,9 +289,15 @@ func directImageCall(entry *ToolCallEntry) *ImageCall {
 		call.Err = imageFailure(entry)
 	default:
 		call.readOutput(entry.Output, imageInputPaths(entry.ToolName, string(entry.Input)))
-		call.Inline = len(call.Files) == 0 && len(call.Pending) == 0 && len(entry.Images) > 0
+		empty := len(call.Files) == 0 && len(call.Pending) == 0
+		call.Inline = empty && len(entry.Images) > 0
+		if text := strings.TrimSpace(entry.Output); empty && !call.Inline && mediaFailureRe.MatchString(text) {
+			call.Err = FirstLine(text)
+		}
 		for _, path := range call.Files {
-			entry.ImageFiles = appendImagePath(entry.ImageFiles, path)
+			if MediaKindOf(path) == MediaImage {
+				entry.ImageFiles = appendImagePath(entry.ImageFiles, path)
+			}
 		}
 	}
 	return call
@@ -227,19 +309,21 @@ func codemodeImageCall(entry *ToolCallEntry) *ImageCall {
 	related, succeeded := false, false
 	failure := ""
 	for _, sub := range codemodeCalls(entry.Details) {
-		makes := sub.Name == codemodeImageModel || imageMakerRe.MatchString(sub.Name)
+		kind, makes := madeKind(sub.Name)
 		polls := imagePollRe.MatchString(sub.Name)
 		inputs = append(inputs, imageInputPaths(sub.Name, sub.Args)...)
-		if !makes && !polls && !videoMakerRe.MatchString(sub.Name) {
+		if !makes && !polls {
 			continue
 		}
 		related = true
-		call.Makes = call.Makes || makes
+		if makes && !slices.Contains(call.Makes, kind) {
+			call.Makes = append(call.Makes, kind)
+		}
 		if id := imagePollID(sub.Args); polls && id != "" {
-			call.Polls = append(call.Polls, id)
+			call.Polls = append(call.Polls, ImageJob{ID: id, Kind: polledKind(sub.Name, id)})
 		}
 		succeeded = succeeded || sub.Status == "ok"
-		if sub.Status == "error" && !videoMakerRe.MatchString(sub.Name) {
+		if sub.Status == "error" {
 			failure = cmp.Or(failure, FirstLine(strings.TrimSpace(sub.Error)))
 		}
 	}
@@ -251,7 +335,7 @@ func codemodeImageCall(entry *ToolCallEntry) *ImageCall {
 	}
 	if succeeded {
 		call.readOutput(entry.Output, inputs)
-		call.Inline = call.Makes && len(call.Files) == 0 && len(call.Pending) == 0 && len(entry.Images) > 0
+		call.Inline = slices.Contains(call.Makes, MediaImage) && len(call.Files) == 0 && len(call.Pending) == 0 && len(entry.Images) > 0
 	}
 	if len(call.Files) == 0 && len(call.Pending) == 0 && !call.Inline {
 		call.Err = failure
@@ -267,8 +351,10 @@ func describeGeneratedImages(entry *ToolCallEntry) *ToolCallEntry {
 	case name == "codemode":
 		entry.ImageFiles = codemodeImagePaths(entry.Output)
 		entry.ImageCall = codemodeImageCall(entry)
-	case imageMakerRe.MatchString(name), videoMakerRe.MatchString(name), imagePollRe.MatchString(name):
-		entry.ImageCall = directImageCall(entry)
+	default:
+		if _, makes := madeKind(name); makes || imagePollRe.MatchString(name) {
+			entry.ImageCall = directImageCall(entry)
+		}
 	}
 	return entry
 }

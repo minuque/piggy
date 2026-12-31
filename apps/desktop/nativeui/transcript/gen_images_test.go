@@ -13,6 +13,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -29,7 +30,7 @@ func solidPNGDataURL(col color.RGBA) string {
 	return "data:image/png;base64," + base64.StdEncoding.EncodeToString(buf.Bytes())
 }
 
-func TestGeneratedImagesNoOuterBorderAndSmoothRevealTransition(t *testing.T) {
+func TestGeneratedImageRevealsInPlaceAndTheTimerLeaves(t *testing.T) {
 	ts := theme.NewThemeState()
 	st := NewState(nil, nil)
 	redURL := solidPNGDataURL(color.RGBA{R: 220, G: 30, B: 40, A: 255})
@@ -40,28 +41,28 @@ func TestGeneratedImagesNoOuterBorderAndSmoothRevealTransition(t *testing.T) {
 		Row: ui.NewSignalFunc(session.TimelineRow{
 			ID:         "tools:1",
 			Live:       true,
-			ImageSlots: []*session.ImageSlot{{Key: slotKey, State: session.ImageSlotWaiting}},
+			ImageSlots: []*session.ImageSlot{{Key: slotKey, State: session.ImageSlotWaiting, Start: 60_000}},
 		}, nil),
 	}
 
+	st.ClockSig.Set(67_000)
 	tt := ui.NewTester(func() {
 		ui.Box().Style().Children(func() {
 			viewGeneratedImagesBox(ts, st, slot)
 		})
-	}, 320, 160)
+	}, 640, 240)
 	defer tt.Close()
 
-	if texts := tt.Texts(); len(texts) != 0 {
-		t.Fatalf("running wait tile must not render top-right timer badge, got texts=%v", texts)
-	}
+	expectText(t, tt, locales.ToolImagesGenerating())
+	expectText(t, tt, "0:07")
 
 	for range 12 {
 		tt.Advance(25 * time.Millisecond)
 	}
 	frame := tt.Image()
 	shades := map[color.RGBA]bool{}
-	for y := range int(genImageTileH) {
-		for x := range int(genImageTileW) {
+	for y := range int(kit.MediaH) {
+		for x := range int(kit.MediaW) {
 			shades[frame.RGBAAt(x, y)] = true
 		}
 	}
@@ -98,7 +99,8 @@ func TestGeneratedImagesNoOuterBorderAndSmoothRevealTransition(t *testing.T) {
 	}
 
 	tt.Advance(60 * time.Millisecond)
-	midPx := tt.Image().RGBAAt(int(genImageTileW/2), int(genImageTileH/2))
+	center := func() color.RGBA { return tt.Image().RGBAAt(int(kit.MediaH/2), int(kit.MediaH/2)) }
+	midPx := center()
 
 	for range 30 {
 		tt.Advance(25 * time.Millisecond)
@@ -107,10 +109,13 @@ func TestGeneratedImagesNoOuterBorderAndSmoothRevealTransition(t *testing.T) {
 		}
 	}
 	finalRect, found := tt.Find(label)
-	if !found || finalRect.X != 0 || finalRect.Y != 0 || finalRect.W != genImageTileW || finalRect.H != genImageTileH {
-		t.Fatalf("outer gen-images container must have no padding/border inset: final rect=%+v", finalRect)
+	if !found || finalRect.X != 0 || finalRect.Y != 0 || finalRect.W != kit.MediaH || finalRect.H != kit.MediaH {
+		t.Fatalf("a lone square image must be %v on a side with no inset: final rect=%+v", kit.MediaH, finalRect)
 	}
-	endPx := tt.Image().RGBAAt(int(genImageTileW/2), int(genImageTileH/2))
+	if tt.HasText(locales.ToolImagesGenerating()) || tt.HasText("0:07") {
+		t.Fatalf("title and timer must leave with the wait, got %v", tt.Texts())
+	}
+	endPx := center()
 	if endPx.R < 200 || endPx.G > 60 {
 		t.Fatalf("final image pixel = %+v, want opaque red image", endPx)
 	}
@@ -134,4 +139,59 @@ func TestUnreadableGeneratedImageSaysSo(t *testing.T) {
 	tt := ui.NewTester(func() { viewGeneratedImagesBox(ts, st, slot) }, 320, 160)
 	defer tt.Close()
 	expectText(t, tt, locales.ReasonImageFile())
+}
+
+func TestSeveralImagesWrapAtOneHeight(t *testing.T) {
+	ts := theme.NewThemeState()
+	st := NewState(nil, nil)
+	var images []gateway.ContentPart
+	for range 5 {
+		images = append(images, gateway.ContentPart{Type: "image", MimeType: "image/png", Data: solidPNGDataURL(color.RGBA{R: 220, G: 30, B: 40, A: 255})})
+	}
+	entry := &session.ToolCallEntry{ToolName: "generate_images", Images: images}
+	slot := &RowSlot{ID: "tools:1", Row: ui.NewSignalFunc(session.TimelineRow{
+		ID:         "tools:1",
+		ImageSlots: []*session.ImageSlot{{Key: "draw:0", State: session.ImageSlotReady, Source: entry}},
+	}, nil)}
+	tt := ui.NewTester(func() { viewGeneratedImagesBox(ts, st, slot) }, 400, 300)
+	defer tt.Close()
+	last := locales.ImagePreviewIndex(entry.ToolName, 5)
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		tt.Advance(50 * time.Millisecond)
+		if r, ok := tt.Find(last); ok && !tt.Animating() {
+			want := ui.Rect{X: genImageManyH + theme.Space2, Y: genImageManyH + theme.Space2, W: genImageManyH, H: genImageManyH}
+			if r != want {
+				t.Fatalf("fifth image at %+v, want %+v", r, want)
+			}
+			return
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	t.Fatal("the fifth image never showed")
+}
+
+func TestSpeechAndVideoWaitAndFailInPlace(t *testing.T) {
+	ts := theme.NewThemeState()
+	st := NewState(nil, nil)
+	st.ClockSig.Set(100_000)
+	row := func(state session.ImageSlotState, err string) session.TimelineRow {
+		return session.TimelineRow{ID: "tools:1", ImageSlots: []*session.ImageSlot{
+			{Key: "a:0", Kind: session.MediaSpeech, State: state, Start: 97_000, Err: err},
+			{Key: "v:0", Kind: session.MediaVideo, State: state, Start: 25_000},
+		}}
+	}
+	slot := &RowSlot{ID: "tools:1", Row: ui.NewSignalFunc(row(session.ImageSlotWaiting, ""), nil)}
+	tt := ui.NewTester(func() { viewGeneratedImagesBox(ts, st, slot) }, 340, 320)
+	defer tt.Close()
+	for _, text := range []string{locales.ToolSpeechGenerating(), "0:03", locales.ToolVideoGenerating(), "1:15"} {
+		expectText(t, tt, text)
+	}
+	slot.Row.Set(row(session.ImageSlotFailed, "no credit"))
+	tt.Frame()
+	expectText(t, tt, "no credit")
+	expectText(t, tt, locales.ToolVideoNotGenerated())
+	if tt.HasText("1:15") {
+		t.Fatal("the timer must leave once the video failed")
+	}
 }

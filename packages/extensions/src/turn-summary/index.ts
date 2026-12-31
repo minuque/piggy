@@ -32,15 +32,30 @@ const READ_ONLY_TOOLS = new Set<string>([
   BOARD_VIEW_TOOL,
 ])
 const IMAGE_MAKER_RE = /(?:^|__)generate_images?$/i
-const IMAGE_POLL_RE = /(?:^|__)generation_result$/i
+const VIDEO_MAKER_RE = /(?:^|__)(?:generate|text_to|image_to)_video$/i
+const SPEECH_MAKER_RE =
+  /(?:^|__)(?:text_to_speech|text_to_audio|speech_to_speech|generate_speech)$/i
+const MEDIA_POLL_RE = /(?:^|__)(?:generation_result|query_video_generation)$/i
+const IMAGE_EXT = "png|jpe?g|webp|gif|svg|bmp|tiff?"
+const AUDIO_EXT = "mp3|wav|m4a|aac|ogg|opus|flac"
+const VIDEO_EXT = "mp4|m4v|mov|webm|mkv|avi"
+const MEDIA_EXT = `(?:${IMAGE_EXT}|${AUDIO_EXT}|${VIDEO_EXT})`
+const AUDIO_FILE_RE = new RegExp(String.raw`\.(?:${AUDIO_EXT})$`, "i")
+const VIDEO_FILE_RE = new RegExp(String.raw`\.(?:${VIDEO_EXT})$`, "i")
 const CODEMODE_IMAGE_MODEL = "models.generateImages"
 const MAX_ESCAPE_DEPTH = 3
 const CODEMODE_IMAGE_RE = /\[Image saved to ([^\]]+?)(?:\s+\([^)\r\n]*\))?\]/g
 const SAVED_BLOCK_RE = /saved to:\r?\n((?:- [^\r\n]*(?:\r?\n|$))+)/g
-const SAVED_LINE_RE = /^- (.+?\.(?:png|jpe?g|webp|gif|svg|bmp|tiff?))(?:["'\s\\]|$)/gim
+const SAVED_LINE_RE = new RegExp(String.raw`^- (.+?\.${MEDIA_EXT})(?:["'\s\\]|$)`, "gim")
+const SAVED_AS_RE = new RegExp(
+  String.raw`(?:file|video|audio) saved as:[ \t]*([^\r\n]+?\.${MEDIA_EXT})(?:["'\s\\.]|$)`,
+  "gi",
+)
 const REFERENCE_IMAGES_RE = /reference_?images\\*["']?\s*:\s*\[([^\]]*)/gi
-const IMAGE_PATH_TOKEN_RE =
-  /(?:[A-Za-z]:[\\/]|\/|\.\.?[\\/]|[\w.-]+[\\/])[^\s"'`<>()[\]{},;*?]+\.(?:png|jpe?g|webp|gif|svg|bmp|tiff?)\b/gi
+const IMAGE_PATH_TOKEN_RE = new RegExp(
+  String.raw`(?:[A-Za-z]:[\\/]|\/|\.\.?[\\/]|[\w.-]+[\\/])[^\s"'\x60<>()[\]{},;*?]+\.${MEDIA_EXT}\b`,
+  "gi",
+)
 
 interface TrackedFile {
   display: string
@@ -116,10 +131,26 @@ const imagePathKey = (path: string) =>
     .replace(/^\.\//, "")
     .toLowerCase()
 
+type MediaKind = "image" | "speech" | "video"
+
+function mediaKindOf(path: string): MediaKind {
+  if (AUDIO_FILE_RE.test(path)) return "speech"
+  return VIDEO_FILE_RE.test(path) ? "video" : "image"
+}
+
+function madeKind(tool: string): MediaKind | undefined {
+  if (IMAGE_MAKER_RE.test(tool)) return "image"
+  if (SPEECH_MAKER_RE.test(tool)) return "speech"
+  return VIDEO_MAKER_RE.test(tool) ? "video" : undefined
+}
+
+const returnsMedia = (tool: string) => madeKind(tool) !== undefined || MEDIA_POLL_RE.test(tool)
+
 function reportedImagePaths(output: string): string[] {
   let text = output
   for (let depth = 0; depth < MAX_ESCAPE_DEPTH; depth += 1) {
     const paths = matches(text, SAVED_BLOCK_RE).flatMap((block) => matches(block, SAVED_LINE_RE))
+    paths.push(...matches(text, SAVED_AS_RE))
     if (paths.length > 0) return paths.map(collapsePath)
     text = text.replaceAll(/\\([\\nr"])/g, (_, char: string) =>
       char === "n" ? "\n" : char === "r" ? "\r" : char,
@@ -139,8 +170,11 @@ function mentionedImagePaths(text: string): string[] {
 const referenceImagePaths = (text: string) =>
   matches(text, REFERENCE_IMAGES_RE).flatMap(mentionedImagePaths)
 
-const imageInputPaths = (name: string, args: string) =>
-  IMAGE_MAKER_RE.test(name) ? referenceImagePaths(args) : mentionedImagePaths(args)
+function imageInputPaths(name: string, args: string): string[] {
+  const kind = madeKind(name)
+  if (kind === "image") return referenceImagePaths(args)
+  return mentionedImagePaths(args).filter((path) => mediaKindOf(path) !== kind)
+}
 
 function generatedImagePaths(output: string, inputs: string[]): string[] {
   const reported = reportedImagePaths(output)
@@ -264,7 +298,8 @@ export default function turnSummary(pi: ExtensionAPI) {
     if (isBlockedArtifactPath(rawPath)) return
     const target = normalizeTarget(cwd, rawPath)
     const label = basename(target.display) || target.display
-    addArtifact({ kind: "image", label, target: target.display })
+    const kind = mediaKindOf(target.display) === "image" ? "image" : "file"
+    addArtifact({ kind, label, target: target.display })
   }
 
   pi.on("agent_start", () => {
@@ -295,7 +330,7 @@ export default function turnSummary(pi: ExtensionAPI) {
 
     const input = JSON.stringify(event.input ?? {})
     const imageInputs = imageInputPaths(event.toolName, input)
-    let madeImages = IMAGE_MAKER_RE.test(event.toolName) || IMAGE_POLL_RE.test(event.toolName)
+    let madeImages = returnsMedia(event.toolName)
     let madeInlineImages = false
     let hasBoardWriteCall = false
 
@@ -320,7 +355,7 @@ export default function turnSummary(pi: ExtensionAPI) {
             continue
           }
           if (call.name === CODEMODE_IMAGE_MODEL) madeInlineImages = true
-          if (IMAGE_MAKER_RE.test(call.name) || IMAGE_POLL_RE.test(call.name)) madeImages = true
+          if (returnsMedia(call.name)) madeImages = true
         }
       }
     }

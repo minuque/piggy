@@ -211,6 +211,11 @@ func (s *State) ResetTreeWidth() {
 	s.SavePersisted()
 }
 
+func (s *State) UseMediaStage(stage *kit.MediaStage) {
+	s.File.Media = stage
+	s.Preview.File.Media = stage
+}
+
 func NewState() *State {
 	st := &State{
 		Open:              ui.NewSignal(false),

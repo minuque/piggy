@@ -161,5 +161,72 @@
     },
     "output": "Error: could not write C:\\out\\a.png",
     "files": []
+  },
+  {
+    "name": "speech saved as a file",
+    "toolName": "mcp__elevenlabs__text_to_speech",
+    "input": {
+      "text": "hi",
+      "output_directory": "C:\\out"
+    },
+    "output": "Success. File saved as: C:\\my out\\tts_hi.mp3. Voice used: Adam",
+    "files": ["C:\\my out\\tts_hi.mp3"]
+  },
+  {
+    "name": "video saved in a list",
+    "toolName": "mcp__magpie__magpie_image__generate_video",
+    "input": {
+      "prompt": "boat",
+      "path": "C:\\out\\clip.mp4"
+    },
+    "output": "Generated a video with m, saved to:\n- C:\\out\\clip.mp4\n",
+    "files": ["C:\\out\\clip.mp4"]
+  },
+  {
+    "name": "video leaves out its first frame",
+    "toolName": "mcp__magpie__magpie_image__generate_video",
+    "input": {
+      "prompt": "boat",
+      "image": "C:\\art\\first.png"
+    },
+    "output": "{\"from\":\"C:\\\\art\\\\first.png\",\"saved\":\"C:\\\\out\\\\clip.mp4\"}",
+    "files": ["C:\\out\\clip.mp4"]
+  },
+  {
+    "name": "video poll result",
+    "toolName": "mcp__minimax__query_video_generation",
+    "input": {
+      "task_id": "271"
+    },
+    "output": "Success. Video saved as: C:\\out\\clip.mp4",
+    "files": ["C:\\out\\clip.mp4"]
+  },
+  {
+    "name": "codemode speech prints the raw result",
+    "toolName": "codemode",
+    "input": {
+      "code": "..."
+    },
+    "details": {
+      "calls": [
+        {
+          "id": "0",
+          "name": "mcp__elevenlabs__text_to_speech",
+          "args": "{\"text\":\"hi\"}",
+          "status": "ok"
+        }
+      ]
+    },
+    "output": "{\"content\":[{\"type\":\"text\",\"text\":\"Success. File saved as: C:\\\\out\\\\tts.mp3. Voice used: Adam\"}]}",
+    "files": ["C:\\out\\tts.mp3"]
+  },
+  {
+    "name": "music is not collected",
+    "toolName": "mcp__elevenlabs__compose_music",
+    "input": {
+      "prompt": "calm"
+    },
+    "output": "Success. File saved as: C:\\out\\m.mp3.",
+    "files": []
   }
 ]

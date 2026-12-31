@@ -59,6 +59,7 @@ export const LAB_SHELL_PAGES = new Set([
   "settings",
   "tags",
   "states",
+  "media",
   "numbers",
   "overflow",
   "notices",

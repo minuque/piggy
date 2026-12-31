@@ -16,7 +16,9 @@ const (
 
 type ImageSlot struct {
 	Key    string
+	Kind   MediaKind
 	State  ImageSlotState
+	Start  int64
 	Files  []string
 	Source *ToolCallEntry
 	Err    string
@@ -29,7 +31,7 @@ type openImageJob struct {
 
 func SameImageSlots(a, b []*ImageSlot) bool {
 	return slices.EqualFunc(a, b, func(x, y *ImageSlot) bool {
-		return x.Key == y.Key && x.State == y.State && x.Source == y.Source && x.Err == y.Err && slices.Equal(x.Files, y.Files)
+		return x.Key == y.Key && x.Kind == y.Kind && x.State == y.State && x.Start == y.Start && x.Source == y.Source && x.Err == y.Err && slices.Equal(x.Files, y.Files)
 	})
 }
 
@@ -39,8 +41,9 @@ func (b *rowBuilder) trackImages(entry *ToolCallEntry) {
 		return
 	}
 	made := 0
-	add := func(state ImageSlotState) *ImageSlot {
-		slot := &ImageSlot{Key: entry.CallID + ":" + strconv.Itoa(made), State: state}
+	start := b.startedAt(entry)
+	add := func(kind MediaKind, state ImageSlotState) *ImageSlot {
+		slot := &ImageSlot{Key: entry.CallID + ":" + strconv.Itoa(made), Kind: kind, State: state, Start: start}
 		made++
 		b.images = append(b.images, slot)
 		return slot
@@ -48,10 +51,15 @@ func (b *rowBuilder) trackImages(entry *ToolCallEntry) {
 	known := func(id string) bool {
 		return slices.ContainsFunc(b.imageJobs, func(job openImageJob) bool { return job.id == id })
 	}
-	fresh := call.Makes || slices.ContainsFunc(call.Polls, func(id string) bool { return !known(id) })
+	kinds := slices.Clone(call.Makes)
+	for _, poll := range call.Polls {
+		if !known(poll.ID) && !slices.Contains(kinds, poll.Kind) {
+			kinds = append(kinds, poll.Kind)
+		}
+	}
 	if entry.Running {
-		if fresh {
-			add(ImageSlotWaiting)
+		for _, kind := range kinds {
+			add(kind, ImageSlotWaiting)
 		}
 		return
 	}
@@ -59,24 +67,19 @@ func (b *rowBuilder) trackImages(entry *ToolCallEntry) {
 	var settled []*ImageSlot
 	b.imageJobs = slices.DeleteFunc(b.imageJobs, func(job openImageJob) bool {
 		waiting := slices.ContainsFunc(call.Pending, func(p ImageJob) bool { return p.ID == job.id })
-		if waiting || !slices.Contains(call.Polls, job.id) {
+		polled := slices.ContainsFunc(call.Polls, func(p ImageJob) bool { return p.ID == job.id })
+		if waiting || !polled {
 			return false
 		}
-		if job.slot != nil {
-			job.slot.State = ImageSlotHidden
-			settled = append(settled, job.slot)
-		}
+		job.slot.State = ImageSlotHidden
+		settled = append(settled, job.slot)
 		return true
 	})
 	for _, job := range call.Pending {
 		if known(job.ID) {
 			continue
 		}
-		open := openImageJob{id: job.ID}
-		if !job.Video {
-			open.slot = add(ImageSlotWaiting)
-		}
-		b.imageJobs = append(b.imageJobs, open)
+		b.imageJobs = append(b.imageJobs, openImageJob{id: job.ID, slot: add(job.Kind, ImageSlotWaiting)})
 	}
 
 	state := ImageSlotHidden
@@ -86,7 +89,7 @@ func (b *rowBuilder) trackImages(entry *ToolCallEntry) {
 	case call.Err != "":
 		state = ImageSlotFailed
 	}
-	if state == ImageSlotHidden || len(settled) == 0 && !fresh {
+	if state == ImageSlotHidden || len(settled) == 0 && len(kinds) == 0 {
 		return
 	}
 	var slot *ImageSlot
@@ -94,16 +97,14 @@ func (b *rowBuilder) trackImages(entry *ToolCallEntry) {
 		slot = settled[0]
 		slot.State = state
 	} else {
-		slot = add(state)
+		slot = add(kinds[0], state)
 	}
 	slot.Files, slot.Source, slot.Err = call.Files, entry, call.Err
 }
 
 func (b *rowBuilder) dropImageJobs() {
 	for _, job := range b.imageJobs {
-		if job.slot != nil {
-			job.slot.State = ImageSlotHidden
-		}
+		job.slot.State = ImageSlotHidden
 	}
 	b.imageJobs = nil
 }

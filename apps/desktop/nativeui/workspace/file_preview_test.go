@@ -35,6 +35,8 @@ func TestClassifyFilePreviewByExtension(t *testing.T) {
 		{"README.md", PreviewKindMarkdown, true},
 		{"index.html", PreviewKindHTML, false},
 		{"page.htm", PreviewKindHTML, false},
+		{"voice.MP3", PreviewKindAudio, false},
+		{"clip.mp4", PreviewKindVideo, false},
 		{"main.go", PreviewKindText, false},
 	}
 	for _, tc := range cases {

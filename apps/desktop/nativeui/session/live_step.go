@@ -23,14 +23,18 @@ func (b *rowBuilder) liveStep() LiveStep {
 		if tool == nil || !tool.Running || tool.showsOwnProgress() {
 			continue
 		}
-		started, seen := b.in.toolStartedAt[tool.CallID], b.in.callSeenAt[tool.CallID]
-		since := cmp.Or(started, seen, tool.StartedAt)
-		if seen > 0 {
-			since = min(since, seen)
-		}
-		return LiveStep{Text: tool.liveText(), Since: since, Added: tool.Added, Removed: tool.Removed}
+		return LiveStep{Text: tool.liveText(), Since: b.startedAt(tool), Added: tool.Added, Removed: tool.Removed}
 	}
 	return LiveStep{}
+}
+
+func (b *rowBuilder) startedAt(tool *ToolCallEntry) int64 {
+	started, seen := b.in.toolStartedAt[tool.CallID], b.in.callSeenAt[tool.CallID]
+	since := cmp.Or(started, seen, tool.StartedAt)
+	if seen > 0 {
+		since = min(since, seen)
+	}
+	return since
 }
 
 func (e *ToolCallEntry) showsOwnProgress() bool {

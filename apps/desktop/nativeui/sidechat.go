@@ -43,6 +43,7 @@ func (w *Workbench) initSideChat(opts WorkbenchOptions) {
 	main, view := w.transcript, side.transcript
 	view.Side = true
 	view.Images = main.Images
+	view.Media = main.Media
 	view.OnOpenFile = main.OnOpenFile
 	view.OnOpenFileRange = main.OnOpenFileRange
 	view.OnOpenFilePanel = main.OnOpenFilePanel

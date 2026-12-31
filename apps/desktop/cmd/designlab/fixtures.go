@@ -666,6 +666,7 @@ func fullWorld() labWorld {
 		externalSession(),
 		outdatedExtSession(),
 		retrySession(),
+		mediaSession(),
 		compactingSession(),
 		contextNearSession(),
 		contextOverSession(),

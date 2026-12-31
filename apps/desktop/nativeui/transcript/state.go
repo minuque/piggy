@@ -89,6 +89,7 @@ type State struct {
 	lightboxToastID   string
 	hub               *session.Hub
 	Images            *kit.ImageStore
+	Media             *kit.MediaStage
 	openExternal      func(string)
 	mermaidCache      *kit.MermaidCache
 	diffCache         map[string]*diffCacheEntry
@@ -174,6 +175,7 @@ func NewState(hub *session.Hub, openExternal func(string)) *State {
 		attachingLight:   ui.NewSignal(false),
 		hub:              hub,
 		Images:           kit.NewImageStore(),
+		Media:            kit.NewMediaStage(),
 		openExternal:     openExternal,
 		mermaidCache:     kit.NewMermaidCache(kit.DefaultMermaidCacheCap),
 		diffCache:        make(map[string]*diffCacheEntry),

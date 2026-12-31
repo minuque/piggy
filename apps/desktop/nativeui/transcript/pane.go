@@ -92,6 +92,7 @@ func (s *State) createPane(id string) *SessionPane {
 }
 
 func (s *State) setActivePane(p *SessionPane) {
+	s.Media.Release()
 	s.activePane = p
 	s.ActivePaneID.Set(p.ID)
 	s.ActivePaneSig.Set(p)

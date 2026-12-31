@@ -82,6 +82,10 @@ func ViewFileViewer(ts *theme.ThemeState, v *FileViewerState, opts FileViewerOpt
 				viewPreviewImage(v, prefix, activePath)
 				return
 			}
+			if kind == PreviewKindAudio || kind == PreviewKindVideo {
+				viewPreviewMedia(ts, v, opts, prefix, activePath, kind)
+				return
+			}
 			content := v.Content.Get()
 			fallbackReason := ""
 			if kind != PreviewKindHTML && !v.SourceMode.Get() {

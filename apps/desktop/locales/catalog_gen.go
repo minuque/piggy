@@ -7354,6 +7354,126 @@ func (msgs Messages) ToolImagesNotGenerated() string {
 	return Catalog.Format(msgs.locale, "toolImagesNotGenerated", nil)
 }
 
+// ToolSpeechGenerating says "Generating speech"
+// in the language the app shows.
+func ToolSpeechGenerating() string {
+	return Catalog.Say("toolSpeechGenerating", nil)
+}
+
+// ToolSpeechGenerating says "Generating speech"
+// in the language of msgs.
+func (msgs Messages) ToolSpeechGenerating() string {
+	return Catalog.Format(msgs.locale, "toolSpeechGenerating", nil)
+}
+
+// ToolSpeechNotGenerated says "Speech not generated"
+// in the language the app shows.
+func ToolSpeechNotGenerated() string {
+	return Catalog.Say("toolSpeechNotGenerated", nil)
+}
+
+// ToolSpeechNotGenerated says "Speech not generated"
+// in the language of msgs.
+func (msgs Messages) ToolSpeechNotGenerated() string {
+	return Catalog.Format(msgs.locale, "toolSpeechNotGenerated", nil)
+}
+
+// ToolVideoGenerating says "Generating video"
+// in the language the app shows.
+func ToolVideoGenerating() string {
+	return Catalog.Say("toolVideoGenerating", nil)
+}
+
+// ToolVideoGenerating says "Generating video"
+// in the language of msgs.
+func (msgs Messages) ToolVideoGenerating() string {
+	return Catalog.Format(msgs.locale, "toolVideoGenerating", nil)
+}
+
+// ToolVideoNotGenerated says "Video not generated"
+// in the language the app shows.
+func ToolVideoNotGenerated() string {
+	return Catalog.Say("toolVideoNotGenerated", nil)
+}
+
+// ToolVideoNotGenerated says "Video not generated"
+// in the language of msgs.
+func (msgs Messages) ToolVideoNotGenerated() string {
+	return Catalog.Format(msgs.locale, "toolVideoNotGenerated", nil)
+}
+
+// MediaPlay says "Play"
+// in the language the app shows.
+func MediaPlay() string {
+	return Catalog.Say("mediaPlay", nil)
+}
+
+// MediaPlay says "Play"
+// in the language of msgs.
+func (msgs Messages) MediaPlay() string {
+	return Catalog.Format(msgs.locale, "mediaPlay", nil)
+}
+
+// MediaPause says "Pause"
+// in the language the app shows.
+func MediaPause() string {
+	return Catalog.Say("mediaPause", nil)
+}
+
+// MediaPause says "Pause"
+// in the language of msgs.
+func (msgs Messages) MediaPause() string {
+	return Catalog.Format(msgs.locale, "mediaPause", nil)
+}
+
+// MediaProgress says "Playback position"
+// in the language the app shows.
+func MediaProgress() string {
+	return Catalog.Say("mediaProgress", nil)
+}
+
+// MediaProgress says "Playback position"
+// in the language of msgs.
+func (msgs Messages) MediaProgress() string {
+	return Catalog.Format(msgs.locale, "mediaProgress", nil)
+}
+
+// MediaMute says "Mute"
+// in the language the app shows.
+func MediaMute() string {
+	return Catalog.Say("mediaMute", nil)
+}
+
+// MediaMute says "Mute"
+// in the language of msgs.
+func (msgs Messages) MediaMute() string {
+	return Catalog.Format(msgs.locale, "mediaMute", nil)
+}
+
+// MediaUnmute says "Unmute"
+// in the language the app shows.
+func MediaUnmute() string {
+	return Catalog.Say("mediaUnmute", nil)
+}
+
+// MediaUnmute says "Unmute"
+// in the language of msgs.
+func (msgs Messages) MediaUnmute() string {
+	return Catalog.Format(msgs.locale, "mediaUnmute", nil)
+}
+
+// MediaOpenExternal says "Open in system player"
+// in the language the app shows.
+func MediaOpenExternal() string {
+	return Catalog.Say("mediaOpenExternal", nil)
+}
+
+// MediaOpenExternal says "Open in system player"
+// in the language of msgs.
+func (msgs Messages) MediaOpenExternal() string {
+	return Catalog.Format(msgs.locale, "mediaOpenExternal", nil)
+}
+
 // ToolClassified says "Classified"
 // in the language the app shows.
 func ToolClassified() string {
@@ -7676,6 +7796,18 @@ func ReasonImageFile() string {
 // in the language of msgs.
 func (msgs Messages) ReasonImageFile() string {
 	return Catalog.Format(msgs.locale, "reasonImageFile", nil)
+}
+
+// ReasonMediaFile says "the file is no longer there"
+// in the language the app shows.
+func ReasonMediaFile() string {
+	return Catalog.Say("reasonMediaFile", nil)
+}
+
+// ReasonMediaFile says "the file is no longer there"
+// in the language of msgs.
+func (msgs Messages) ReasonMediaFile() string {
+	return Catalog.Format(msgs.locale, "reasonMediaFile", nil)
 }
 
 // ReasonOffline says "the gateway is not connected"

@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"time"
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -15,8 +16,8 @@ import (
 )
 
 const (
-	genImageTileW float32 = 120
-	genImageTileH float32 = 90
+	genImageManyH  float32 = 120
+	genImageAspect         = kit.MediaW / kit.MediaH
 )
 
 type genImageItemKind int
@@ -30,6 +31,9 @@ const (
 type genImageItem struct {
 	key     string
 	kind    genImageItemKind
+	media   session.MediaKind
+	since   int64
+	file    string
 	spec    ToolThumbSpec
 	errText string
 }
@@ -40,15 +44,27 @@ type genThumbState struct {
 	done bool
 }
 
-func genImageThumbs(slot *session.ImageSlot) []ToolThumbSpec {
-	if len(slot.Files) == 0 {
-		return collectToolStepThumbs(slot.Key, slot.Source)
+func readyMediaItems(slot *session.ImageSlot) []genImageItem {
+	entry := slot.Source
+	if len(slot.Files) > 0 {
+		var images []string
+		for _, file := range slot.Files {
+			if session.MediaKindOf(file) == session.MediaImage {
+				images = append(images, file)
+			}
+		}
+		entry = &session.ToolCallEntry{ToolName: entry.ToolName, Target: entry.Target, ImageFiles: images}
 	}
-	return collectToolStepThumbs(slot.Key, &session.ToolCallEntry{
-		ToolName:   slot.Source.ToolName,
-		Target:     slot.Source.Target,
-		ImageFiles: slot.Files,
-	})
+	var out []genImageItem
+	for _, spec := range collectToolStepThumbs(slot.Key, entry) {
+		out = append(out, genImageItem{kind: genImageReady, spec: spec})
+	}
+	for _, file := range slot.Files {
+		if kind := session.MediaKindOf(file); kind != session.MediaImage {
+			out = append(out, genImageItem{kind: genImageReady, media: kind, file: file})
+		}
+	}
+	return out
 }
 
 func collectGeneratedImages(row session.TimelineRow) []genImageItem {
@@ -56,16 +72,16 @@ func collectGeneratedImages(row session.TimelineRow) []genImageItem {
 	for _, slot := range row.ImageSlots {
 		switch slot.State {
 		case session.ImageSlotWaiting:
-			out = append(out, genImageItem{key: slot.Key, kind: genImageRunning})
+			out = append(out, genImageItem{key: slot.Key, kind: genImageRunning, media: slot.Kind, since: slot.Start})
 		case session.ImageSlotFailed:
-			out = append(out, genImageItem{key: slot.Key, kind: genImageFailed, errText: slot.Err})
+			out = append(out, genImageItem{key: slot.Key, kind: genImageFailed, media: slot.Kind, errText: slot.Err})
 		case session.ImageSlotReady:
-			for i, spec := range genImageThumbs(slot) {
-				key := slot.Key
+			for i, item := range readyMediaItems(slot) {
+				item.key = slot.Key
 				if i > 0 {
-					key = fmt.Sprintf("%s:%d", slot.Key, i)
+					item.key = fmt.Sprintf("%s:%d", slot.Key, i)
 				}
-				out = append(out, genImageItem{key: key, kind: genImageReady, spec: spec})
+				out = append(out, item)
 			}
 		}
 	}
@@ -88,7 +104,69 @@ func sameToolThumbSpecs(a, b []ToolThumbSpec) bool {
 	return slices.Equal(a, b)
 }
 
-func viewGenImageTile(st *State, readySpecs *ui.Memo[[]ToolThumbSpec], item *ui.Store[genImageItem]) {
+func fitGenImage(src ui.ImageSource, height float32) (float32, float32) {
+	w, h := ui.ImageSize(src)
+	if w <= 0 || h <= 0 {
+		return height * genImageAspect, height
+	}
+	scale := min(kit.MediaW/w, height/h)
+	return w * scale, h * scale
+}
+
+func viewWaitCaption(ts *theme.ThemeState, st *State, item *ui.Store[genImageItem]) {
+	ui.Row().Style(style.Gap(theme.Space2), style.Align(style.Center)).Children(func() {
+		ui.Text(func() string {
+			switch item.Get().media {
+			case session.MediaSpeech:
+				return locales.ToolSpeechGenerating()
+			case session.MediaVideo:
+				return locales.ToolVideoGenerating()
+			}
+			return locales.ToolImagesGenerating()
+		}).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted), style.NoWrap(true))
+		ui.Show(func() bool { return item.Get().since > 0 }, func() {
+			ui.Text(func() string {
+				return kit.FormatClock(time.Duration(st.ClockSig.Get()-item.Get().since) * time.Millisecond)
+			}).Style(
+				style.Font(ts.MonoFont()),
+				theme.Text(theme.TextXS),
+				style.FontFeatures("tnum"),
+				style.TextColor(style.Palette.TextMuted),
+			)
+		})
+	})
+}
+
+func viewMediaTile(ts *theme.ThemeState, st *State, item *ui.Store[genImageItem]) {
+	ui.Dynamic(func() {
+		it := item.Get()
+		speech := it.media == session.MediaSpeech
+		switch it.kind {
+		case genImageRunning:
+			if speech {
+				kit.ViewSpeechWait()
+			} else {
+				kit.ViewVideoWait()
+			}
+		case genImageFailed:
+			reason := locales.ToolVideoNotGenerated()
+			if speech {
+				reason = locales.ToolSpeechNotGenerated()
+			}
+			kit.ViewMediaFailed(speech, false, cmp.Or(it.errText, reason))
+		default:
+			disk, _ := resolveArtifactDiskPath(ui.Untrack(st.activeCwd), it.file)
+			view := kit.MediaView{Stage: st.Media, Path: disk, Open: st.OpenPath}
+			if speech {
+				kit.ViewAudio(ts, view)
+			} else {
+				kit.ViewVideo(ts, view)
+			}
+		}
+	})
+}
+
+func viewGenImageTile(st *State, height func() float32, readySpecs *ui.Memo[[]ToolThumbSpec], item *ui.Store[genImageItem]) {
 	tileKey := item.Peek().key
 	inset := style.Of(
 		style.Position(style.Absolute),
@@ -172,11 +250,22 @@ func viewGenImageTile(st *State, readySpecs *ui.Memo[[]ToolThumbSpec], item *ui.
 	}
 
 	hovered := ui.NewSignal(false)
+	tileSize := ui.NewMemo(func() ui.Size {
+		h := height()
+		if src := thumbSrc(); src != nil && item.Get().kind == genImageReady {
+			w, h := fitGenImage(src, h)
+			return ui.Size{Width: w, Height: h}
+		}
+		return ui.Size{Width: h * genImageAspect, Height: h}
+	})
+	tileW := func() style.Length { return style.Px(tileSize.Get().Width) }
+	tileH := func() style.Length { return style.Px(tileSize.Get().Height) }
 
 	ui.Show(tileVisible, func() {
 		ui.Box().Key("gen-tile:"+tileKey).Style(
-			style.Width(genImageTileW),
-			style.Height(genImageTileH),
+			style.Width(tileW),
+			style.MaxWidth(style.Fill),
+			style.Height(tileH),
 			style.Radius(theme.RadiusMD),
 			style.Background(style.Palette.Surface),
 			style.Overflow(style.Clip),
@@ -255,9 +344,9 @@ func viewGenImageTile(st *State, readySpecs *ui.Memo[[]ToolThumbSpec], item *ui.
 						st.OpenLightboxFrom(st.lightboxImages(ready), idx, btn.Bounds())
 					}).
 					Children(func() {
-						ui.Image(thumbSrc).Fit(ui.Cover).Style(
-							style.Width(genImageTileW),
-							style.Height(genImageTileH),
+						ui.Image(thumbSrc).Fit(ui.Contain).Style(
+							style.Width(style.Fill),
+							style.Height(style.Fill),
 						)
 					})
 				ui.Box().PassThrough(true).Style(
@@ -287,24 +376,47 @@ func viewGeneratedImagesBox(ts *theme.ThemeState, st *State, slot *RowSlot) {
 		items := itemsMemo.Get()
 		var ready []ToolThumbSpec
 		for _, it := range items {
-			if it.kind == genImageReady {
+			if it.kind == genImageReady && it.media == session.MediaImage {
 				ready = append(ready, it.spec)
 			}
 		}
 		return ready
 	}, sameToolThumbSpecs)
 
+	tileH := ui.NewMemo(func() float32 {
+		images := 0
+		for _, it := range itemsMemo.Get() {
+			if it.media == session.MediaImage {
+				images++
+			}
+		}
+		if images > 1 {
+			return genImageManyH
+		}
+		return kit.MediaH
+	})
+
 	ui.Show(func() bool { return len(itemsMemo.Get()) > 0 }, func() {
 		ui.Row().Key("gen-images:"+slot.ID).Style(
 			style.Width(style.Fill),
 			style.Gap(theme.Space2),
 			style.Wrap(true),
-			style.Align(style.Center),
+			style.Align(style.End),
 			ui.Animate(kit.ImageRevealTx),
 			style.Enter(style.Opacity(0)),
 		).Children(func() {
 			ui.ForStore(itemsMemo.Get, func(it genImageItem) string { return it.key }, func(item *ui.Store[genImageItem]) {
-				viewGenImageTile(st, readyMemo, item)
+				ui.Column().Style(style.Gap(theme.Space1), style.MaxWidth(style.Fill), style.Width(func() style.Length {
+					if item.Get().media == session.MediaImage {
+						return style.Auto
+					}
+					return style.Fill
+				})).Children(func() {
+					ui.Show(func() bool { return item.Get().kind == genImageRunning }, func() { viewWaitCaption(ts, st, item) })
+					ui.Show(func() bool { return item.Get().media == session.MediaImage }, func() {
+						viewGenImageTile(st, tileH.Get, readyMemo, item)
+					}, func() { viewMediaTile(ts, st, item) })
+				})
 			})
 		})
 	})

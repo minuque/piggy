@@ -157,6 +157,7 @@ func (sh *labShell) buildPages() []labPage {
 		labPage{key: "settings", group: "输入", title: "设置行", parts: settingParts()},
 		labPage{key: "tags", group: "数据", title: "徽标", parts: []labPart{{"语义颜色（kit.Tag）", st.partTags}, {"Diff 芯片（kit.DiffChip）", st.partDiff}}},
 		labPage{key: "states", group: "数据", title: "状态图标", parts: []labPart{{"会话状态（kit.StateIcon）", st.partStates}, {"AI 生图等待（kit.ImageWaitCanvas）", st.partImageWait}}},
+		labPage{key: "media", group: "数据", title: "语音与视频", parts: []labPart{{"生成等待（kit.ViewSpeechWait / ViewVideoWait）", st.partMediaWait}, {"播放（kit.ViewAudio / ViewVideo）", st.partMediaPlayer}, {"失败与放不了（kit.ViewMediaFailed）", st.partMediaTrouble}}},
 		labPage{key: "numbers", group: "数据", title: "动态文字", parts: numberParts(st)},
 		labPage{key: "overflow", group: "数据", title: "文字省略", parts: overflowParts()},
 		labPage{key: "notices", group: "反馈", title: "通知条", parts: []labPart{{"三种级别（kit.TrayNoticeRow）", st.partNotices}}},
