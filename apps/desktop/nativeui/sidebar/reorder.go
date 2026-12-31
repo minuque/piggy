@@ -30,7 +30,7 @@ func isPinnedSection(r RowItem) bool {
 func pinnedSectionEnd(rows []RowItem) int {
 	end := 0
 	for i, r := range rows {
-		if isPinnedSection(r) {
+		if isPinnedSection(r) || (end == i && i > 0 && r.Indent > 0) {
 			end = i + 1
 		}
 	}

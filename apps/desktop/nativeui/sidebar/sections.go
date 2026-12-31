@@ -156,10 +156,34 @@ func topAncestor(parents map[string]string, id string) string {
 	}
 }
 
-func (s *State) orderFolderWithForks(b folderBuilder, group []gateway.SessionMetadata) []RowItem {
+func splitPinnedForks(pinned, active []gateway.SessionMetadata) (tree, rest []gateway.SessionMetadata) {
+	parents := make(map[string]string, len(active))
+	for _, sess := range active {
+		parents[sess.ID] = sess.ParentSessionID
+	}
+	roots := make(map[string]bool, len(pinned))
+	for _, sess := range pinned {
+		roots[sess.ID] = true
+		parents[sess.ID] = ""
+	}
+	tree = slices.Clone(pinned)
+	for _, sess := range active {
+		if roots[topAncestor(parents, sess.ID)] {
+			tree = append(tree, sess)
+		} else {
+			rest = append(rest, sess)
+		}
+	}
+	return tree, rest
+}
+
+func (s *State) orderFolderWithForks(b folderBuilder, group []gateway.SessionMetadata, pinned map[string]bool) []RowItem {
 	parents := make(map[string]string, len(group))
 	for _, sess := range group {
 		parents[sess.ID] = sess.ParentSessionID
+		if pinned[sess.ID] {
+			parents[sess.ID] = ""
+		}
 	}
 	var roots []gateway.SessionMetadata
 	childrenByRoot := make(map[string][]gateway.SessionMetadata)
@@ -175,7 +199,7 @@ func (s *State) orderFolderWithForks(b folderBuilder, group []gateway.SessionMet
 	for _, root := range roots {
 		kids := childrenByRoot[root.ID]
 		extra := s.childRows(b, root.ID)
-		r := makeSessionRow(b.hub, root, false)
+		r := makeSessionRow(b.hub, root, pinned[root.ID])
 		r.HasChildren = len(kids)+len(extra) > 0
 		out = append(out, r)
 		if !r.HasChildren || s.foldedOutside(b.activePath, root.ID) {
@@ -270,11 +294,16 @@ func (s *State) Rebuild(hub *session.Hub) {
 
 func (s *State) buildFolderRows(hub *session.Hub, pinned, active []gateway.SessionMetadata) []RowItem {
 	nextRows := make([]RowItem, 0, len(pinned)+len(active)+8)
+	builder := newFolderBuilder(hub)
 	if len(pinned) > 0 {
-		nextRows = append(nextRows, RowItem{Kind: "header", Count: len(pinned)})
+		isPinned := make(map[string]bool, len(pinned))
 		for _, sess := range pinned {
-			nextRows = append(nextRows, makeSessionRow(hub, sess, true))
+			isPinned[sess.ID] = true
 		}
+		var tree []gateway.SessionMetadata
+		tree, active = splitPinnedForks(pinned, active)
+		nextRows = append(nextRows, RowItem{Kind: "header", Count: len(pinned)})
+		nextRows = append(nextRows, s.orderFolderWithForks(builder, tree, isPinned)...)
 	}
 
 	projectRank := make(map[string]int64)
@@ -332,9 +361,8 @@ func (s *State) buildFolderRows(hub *session.Hub, pinned, active []gateway.Sessi
 		return strings.Compare(a, b)
 	})
 
-	builder := newFolderBuilder(hub)
 	for _, name := range projects {
-		ordered := s.orderFolderWithForks(builder, byProject[name])
+		ordered := s.orderFolderWithForks(builder, byProject[name], nil)
 		collapsed := s.IsCollapsed(name)
 		cwd := projectCwd[name]
 		nextRows = append(nextRows, RowItem{

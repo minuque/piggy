@@ -230,9 +230,8 @@ func viewFolderSessionRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 	s := item.Session
 	hovered := ui.NewSignal(false)
 	isActive := func() bool { return st.SelectedSel.Is(s.ID) }
-	showProjectIcon := item.Pinned && !item.HasChildren
 	leftPad := func() float32 {
-		if item.HasChildren || showProjectIcon {
+		if item.HasChildren || item.Pinned {
 			return theme.Space2
 		}
 		return titleIndent(ts)
@@ -292,7 +291,7 @@ func viewFolderSessionRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 				)
 			})
 		}
-		if showProjectIcon {
+		if item.Pinned {
 			projectIconView(st, hub, s.ProjectDir(), nil, func() float32 { return dirFontSize(ts) })
 		}
 		if item.Indent > 0 {
