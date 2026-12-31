@@ -206,14 +206,17 @@ func extensionScopeFixture() gateway.ExtensionScopePayload {
 		Piggy: []gateway.ExtensionItem{
 			{Path: `C:\Users\lab\.piggy\extensions\deploy\index.ts`, Name: "deploy", DisplayName: "Deploy", Description: "一键部署到预发与生产环境", Source: "local", Origin: "piggy", Enabled: true, Loaded: true, Configurable: true, Commands: []string{"deploy", "rollback"}, Tools: []string{"deploy_status"}},
 			{Path: `C:\Users\lab\.piggy\extensions\release-notes.ts`, Name: "release-notes", Description: "根据提交生成发布说明", Source: "local", Origin: "piggy", Enabled: true, Error: "TypeError: cannot read properties of undefined (reading 'tag')\n    at release-notes.ts:42:17"},
-			{Path: "builtin:file-mentions", Name: "file-mentions", DisplayName: "@ 文件引用", Description: "解析消息中的 @ 文件和目录引用并附带上下文", Source: "piggy", Origin: "builtin", Core: true, Enabled: true, Loaded: true},
-			{Path: "builtin:context-references", Name: "context-references", DisplayName: "上下文引用", Description: "解析回复、会话、终端、浏览器与画板引用并提供历史检索工具", Source: "piggy", Origin: "builtin", Core: true, Enabled: true, Loaded: true, Tools: []string{"context_search", "context_read", "context_handoff"}},
-			{Path: "builtin:ask", Name: "ask", DisplayName: "提问板", Description: "让模型向你发起结构化单选、多选与自由输入提问", Source: "piggy", Origin: "builtin", Enabled: true, Loaded: true, Tools: []string{"ask_user_question"}},
-			{Path: "builtin:auto-rename", Name: "auto-rename", DisplayName: "自动命名会话", Description: "首轮回复后按内容为会话命名", Source: "builtin", Origin: "builtin", Enabled: true, Loaded: true, Configurable: true},
-			{Path: "builtin:terminal", Name: "terminal", DisplayName: "终端", Description: "让模型在原生终端里运行常驻与交互式程序", Source: "builtin", Origin: "builtin", Experimental: true, Enabled: true, Loaded: true, Tools: []string{"terminal_open", "terminal_send", "terminal_read", "terminal_capture", "terminal_list", "terminal_close"}},
-			{Path: "builtin:subagent", Name: "subagent", DisplayName: "子代理", Description: "让模型把工作分给独立会话里的子代理，你可以随时打开并插话", Source: "builtin", Origin: "builtin", Experimental: true, Enabled: true, Loaded: true, Tools: []string{"subagent_spawn", "subagent_send", "subagent_answer", "subagent_stop", "subagent_list"}},
-			{Path: "builtin:model-tools", Name: "model-tools", DisplayName: "模型工具", Description: "让模型调用你已登录的生图模型和分类模型：画图、改图，或给一段内容做判断", Source: "builtin", Origin: "builtin", Enabled: true, Loaded: true, Tools: []string{"model_list", "generate_images", "classify"}},
-			{Path: "builtin:board", Name: "board", DisplayName: "会话画板", Description: "给每个会话一块 Excalidraw 画板，你和模型一起画", Source: "builtin", Origin: "builtin", Enabled: true, Loaded: true, Tools: []string{"board_read", "board_add", "board_update", "board_remove", "board_view"}},
+			{Path: "builtin:file-mentions", Name: "file-mentions", DisplayName: "@ 文件引用", Description: "写消息时顺手 @ 个文件，把内容夹在信封里一起交给 AI。", Source: "piggy", Origin: "builtin", Core: true, Enabled: true, Loaded: true},
+			{Path: "builtin:context-references", Name: "context-references", DisplayName: "上下文引用", Description: "引用其他会话或旧原话；压缩后找回，或带摘要交接。", Source: "piggy", Origin: "builtin", Core: true, Enabled: true, Loaded: true, Tools: []string{"context_search", "context_read", "context_handoff"}},
+			{Path: "builtin:ask", Name: "ask", DisplayName: "提问", Description: "拿不准时先弹出选择卡，等你拍板再继续。", Source: "piggy", Origin: "builtin", Enabled: true, Loaded: true, Tools: []string{"ask_user_question"}},
+			{Path: "builtin:auto-rename", Name: "auto-rename", DisplayName: "自动重命名会话", Description: "首轮聊完自动起个短标题，不覆盖手动命名。", Source: "builtin", Origin: "builtin", Enabled: true, Loaded: true, Configurable: true},
+			{Path: "builtin:model-tools", Name: "model-tools", DisplayName: "模型工具", Description: "调用已登录的生图和分类模型，画图、改图或做判断。", Source: "builtin", Origin: "builtin", Enabled: true, Loaded: true, Tools: []string{"model_list", "generate_images", "classify"}},
+			{Path: "builtin:board", Name: "board", DisplayName: "会话画板", Description: "每个会话一块可共同编辑的 Excalidraw 白板。", Source: "builtin", Origin: "builtin", Enabled: true, Loaded: true, Tools: []string{"board_read", "board_add", "board_update", "board_remove", "board_view"}},
+			{Path: "builtin:genui", Name: "genui", DisplayName: "生成式UI", Description: "在对话里直接画图表、表格和图片，带图的提问也能一起答。", Source: "builtin", Origin: "builtin", Enabled: true, Loaded: true, Tools: []string{"render_ui", "ask_with_ui"}},
+			{Path: "builtin:prompt-suggestion", Name: "prompt-suggestion", DisplayName: "下一句建议", Description: "回复结束后在空输入框给出下一句，按 Tab 填入。", Source: "builtin", Origin: "builtin", Enabled: true, Loaded: true, Configurable: true},
+			{Path: "builtin:turn-summary", Name: "turn-summary", DisplayName: "本轮产物", Description: "每轮结束汇总本轮生成的文件、图片和画板。", Source: "builtin", Origin: "builtin", Enabled: true, Loaded: true},
+			{Path: "builtin:terminal", Name: "terminal", DisplayName: "终端", Description: "在原生终端标签页跑常驻或交互式程序，随时接手。", Source: "builtin", Origin: "builtin", Experimental: true, Enabled: true, Loaded: true, Tools: []string{"terminal_open", "terminal_send", "terminal_read", "terminal_capture", "terminal_list", "terminal_close"}},
+			{Path: "builtin:subagent", Name: "subagent", DisplayName: "子代理", Description: "把大任务拆给独立会话里的子代理并行做，可旁观插话。", Source: "builtin", Origin: "builtin", Experimental: true, Enabled: true, Loaded: true, Tools: []string{"subagent_spawn", "subagent_send", "subagent_answer", "subagent_stop", "subagent_list"}},
 		},
 		Pi: []gateway.ExtensionItem{
 			{Path: `C:\Users\lab\.pi\agent\extensions\lint.ts`, Name: "lint", Description: "保存后运行 lint 并回报问题", Source: "local", Origin: "pi", PiEnabled: &piOff, Enabled: true, Loaded: true, Tools: []string{"lint_run", "lint_fix"}, Diagnostics: []gateway.ExtensionDiagnostic{{API: "ctx.ui.setFooter", Count: 3, Note: "TUI only"}, {API: "ctx.ui.custom", Count: 1}}},
@@ -255,7 +258,7 @@ func extensionDetailFixtures() map[string]gateway.ExtensionDetailPayload {
 			},
 		},
 		"builtin:ask": {
-			Readme: "# 提问板\n\n在需要用户决策时弹出结构化单选、多选或自由输入卡片。\n\n![提问板流程](./diagram.svg)\n\n## 何时会用到\n\n当任务存在多个合理分支且无法从代码推断时，模型会调用 `ask_user_question` 贴在输入卡上方收集你的确认。\n\n<details>\n<summary>工具参数与返回结构</summary>\n\n- `questions`: 1-4 个问题，每个包含 `question`、`options`、`is_multi_select`\n- 用户提交后，结果以结构化 JSON 返回给模型继续执行\n\n</details>\n",
+			Readme: "# 提问\n\n在需要用户决策时弹出结构化单选、多选或自由输入卡片。\n\n![提问板流程](./diagram.svg)\n\n## 何时会用到\n\n当任务存在多个合理分支且无法从代码推断时，模型会调用 `ask_user_question` 贴在输入卡上方收集你的确认。\n\n<details>\n<summary>工具参数与返回结构</summary>\n\n- `questions`: 1-4 个问题，每个包含 `question`、`options`、`is_multi_select`\n- 用户提交后，结果以结构化 JSON 返回给模型继续执行\n\n</details>\n",
 			Overview: &gateway.ExtensionOverview{
 				Summary: "把模糊的确认问题收拢成结构化提问板，点选即可继续，避免反复来回文字拉扯。",
 				Interactive: &gateway.ExtensionOverviewInteractive{
@@ -346,7 +349,7 @@ func extensionDetailFixtures() map[string]gateway.ExtensionDetailPayload {
 			},
 		},
 		"builtin:auto-rename": {
-			Readme:   "# 自动命名会话\n\n首轮回复完成后，根据对话主题自动生成简短的会话标题。",
+			Readme:   "# 自动重命名会话\n\n首轮回复完成后，根据对话主题自动生成简短的会话标题。",
 			Loaded:   true,
 			Settings: []gateway.ExtensionSettingField{{Key: "model", Type: "model", Title: "命名模型"}},
 		},
@@ -392,6 +395,22 @@ func extensionDetailFixtures() map[string]gateway.ExtensionDetailPayload {
 				{Name: "board_remove", Description: "删除指定画板图元"},
 				{Name: "board_view", Description: "截取画板预览图"},
 			},
+		},
+		"builtin:genui": {
+			Readme: "# 生成式UI\n\n数字、对比和图片直接画在对话里；问题光靠文字说不清时，把图和选项放在一起问你。",
+			Loaded: true,
+			Tools: []gateway.ExtensionCapability{
+				{Name: "render_ui", Description: "在对话流里展示图表、表格、数字、图片或 SVG"},
+				{Name: "ask_with_ui", Description: "把图和选项放在一起提问，等用户回应"},
+			},
+		},
+		"builtin:prompt-suggestion": {
+			Readme: "# 下一句建议\n\n回复结束后，空输入框里会用灰字写好你最可能发的下一句，按 Tab 填入。",
+			Loaded: true,
+		},
+		"builtin:turn-summary": {
+			Readme: "# 本轮产物\n\n每轮回复结束后，自动汇总 AI 在本轮显式编辑或生成的文件、图片与画板。",
+			Loaded: true,
 		},
 		`C:\Users\lab\.pi\agent\extensions\lint.ts`: {
 			Loaded: true,
