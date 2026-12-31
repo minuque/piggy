@@ -34,7 +34,6 @@ var errorReasons = []struct {
 	{regexp.MustCompile(`no element ".*" on the board`), locales.ReasonBoardNoElement},
 	{regexp.MustCompile(`^The board changed since it was read`), locales.ReasonBoardChanged},
 	{regexp.MustCompile(`the board page did not start|the board window is not attached`), locales.ReasonBoardStart},
-	{regexp.MustCompile(`^Mermaid could not be converted`), locales.ReasonMermaid},
 	{regexp.MustCompile(`has no credentials for`), locales.ReasonNoCredentials},
 	{regexp.MustCompile(`^No (?:image|classifier) model|^Model \S+ is unavailable`), locales.ReasonNoModel},
 	{regexp.MustCompile(`does not accept (?:reference )?images`), locales.ReasonNoReferenceImages},

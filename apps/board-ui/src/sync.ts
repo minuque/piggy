@@ -89,14 +89,6 @@ export class SceneSync {
     return this.run(() => this.push())
   }
 
-  reveal(ids: readonly string[]): void {
-    const wanted = new Set(ids)
-    const elements = this.api.getSceneElements().filter((item) => wanted.has(item.id))
-
-    if (elements.length > 0)
-      this.api.scrollToContent(elements, { fitToViewport: true, viewportZoomFactor: 0.8 })
-  }
-
   private run<T>(task: () => Promise<T>): Promise<T> {
     const done = this.queue.then(task)
 

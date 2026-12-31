@@ -89,10 +89,7 @@ func (c *labClient) boardRoute(method, path string, body, out any) error {
 	}
 	changed := method != http.MethodGet
 	if changed {
-		if method == http.MethodPut {
-			b.elements = nil
-		}
-		b.elements, b.files = append(b.elements, in.Elements...), in.Files
+		b.elements, b.files = in.Elements, in.Files
 		b.rev++
 	}
 	board := b.board(sessionID)
@@ -107,8 +104,6 @@ func (c *labClient) boardRoute(method, path string, body, out any) error {
 		res = map[string]any{"summary": summary}
 	case "GET elements":
 		res = map[string]any{"elements": b.slim(strings.ReplaceAll(strings.TrimPrefix(query, "ids="), "%2C", ","))}
-	case "POST elements":
-		res = gateway.BoardApplied{Rev: board.Rev, ElementCount: summary.ElementCount}
 	}
 	c.mu.Unlock()
 	if changed {

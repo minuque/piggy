@@ -9,8 +9,6 @@ import {
   BOARD_BATCH_MAX,
   BOARD_FILL_STYLES,
   BOARD_GRID_STEP,
-  BOARD_MERMAID_MAX,
-  BOARD_MERMAID_TOOL,
   BOARD_READ_TOOL,
   BOARD_REMOVE_TOOL,
   BOARD_SHAPES,
@@ -264,46 +262,6 @@ export default function board(pi: ExtensionAPI) {
             total: elementCount,
             ...(cleared ? { clear: true } : {}),
           },
-        },
-      }
-    },
-  })
-
-  register<{ code: string; replace?: boolean }>({
-    name: BOARD_MERMAID_TOOL,
-    label: "Mermaid to board",
-    description:
-      "Turn Mermaid code into editable shapes on this session's board. Flowcharts, sequence, class, ER and state diagrams become shapes; other kinds may be placed as a picture. It is placed beside what is already there.",
-    promptSnippet: "Lay out a Mermaid diagram on this session's whiteboard",
-    properties: {
-      code: { type: "string", minLength: 1, maxLength: BOARD_MERMAID_MAX },
-      replace: { type: "boolean", description: "Replace everything on the board. Default false" },
-    },
-    required: ["code"],
-    async run({ code, replace = false }, { sessionId, signal }) {
-      const { elements, files } = await callHost<"board.mermaid">(
-        pi.events,
-        { op: "board.mermaid", sessionId, code },
-        { ...HOST, signal },
-      )
-      const { rev, elementCount, ids } = await callGateway<"board.apply_elements">(
-        pi.events,
-        {
-          op: "board.apply_elements",
-          sessionId,
-          elements,
-          ...(files ? { files } : {}),
-          replace,
-        },
-        signal,
-      )
-
-      return {
-        content: text(
-          `Placed ${ids.length} elements. Read their ids with ${BOARD_READ_TOOL}.\nrev: ${JSON.stringify(rev)}`,
-        ),
-        details: {
-          subject: { count: ids.length, total: elementCount, ...(replace ? { replace } : {}) },
         },
       }
     },

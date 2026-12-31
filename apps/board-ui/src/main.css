@@ -8,6 +8,7 @@ body,
 }
 
 .excalidraw .default-sidebar-trigger,
-.excalidraw .layer-ui__library {
+.excalidraw .layer-ui__library,
+.excalidraw .dropdown-menu [data-testid="toolbar-laser"] ~ :is(div, button) {
   display: none;
 }

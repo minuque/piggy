@@ -65,11 +65,6 @@ func (w *Workbench) openBoard() {
 	w.openDock(dockBoard)
 }
 
-func (w *Workbench) editMermaid(source string) {
-	w.openBoard()
-	w.boardPanel.ImportMermaid(w.boardSession(), source)
-}
-
 func (w *Workbench) viewBoardDot() {
 	ui.Dynamic(func() {
 		if w.boardPanel.Count.Get() > 0 {

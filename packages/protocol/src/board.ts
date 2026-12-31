@@ -2,7 +2,6 @@ export const BOARD_READ_TOOL = "board_read"
 export const BOARD_ADD_TOOL = "board_add"
 export const BOARD_UPDATE_TOOL = "board_update"
 export const BOARD_REMOVE_TOOL = "board_remove"
-export const BOARD_MERMAID_TOOL = "board_mermaid"
 export const BOARD_VIEW_TOOL = "board_view"
 export const BOARD_READ_TOOLS = [BOARD_READ_TOOL, BOARD_VIEW_TOOL] as const
 export const BOARD_TOOLS = [
@@ -10,13 +9,11 @@ export const BOARD_TOOLS = [
   BOARD_ADD_TOOL,
   BOARD_UPDATE_TOOL,
   BOARD_REMOVE_TOOL,
-  BOARD_MERMAID_TOOL,
   BOARD_VIEW_TOOL,
 ] as const
 export const BOARD_ELEMENTS_MAX = 5_000
 export const BOARD_BATCH_MAX = 500
 export const BOARD_TEXT_MAX = 20_000
-export const BOARD_MERMAID_MAX = 50_000
 export const BOARD_GRID_STEP = 100
 
 export const BOARD_SHAPES = [
@@ -146,14 +143,6 @@ export type BoardCall =
       clear?: boolean
       expectedRev?: string
     }
-  | {
-      op: "board.apply_elements"
-      sessionId: string
-      elements: BoardElement[]
-      files?: Record<string, unknown>
-      replace?: boolean
-      expectedRev?: string
-    }
 
 export type BoardCallResult =
   | { op: "board.read"; exists: boolean; rev: string; elements: BoardSlimElement[] }
@@ -167,7 +156,6 @@ export type BoardCallResult =
     }
   | { op: "board.update"; rev: string; elementCount: number; updated: string[] }
   | { op: "board.remove"; rev: string; elementCount: number; removed: string[] }
-  | { op: "board.apply_elements"; rev: string; elementCount: number; ids: string[] }
 
 export interface BoardBounds {
   x: number
@@ -178,7 +166,6 @@ export interface BoardBounds {
 
 export type BoardHostCall =
   | { op: "board.view"; sessionId: string; gridStep?: number }
-  | { op: "board.mermaid"; sessionId: string; code: string }
   | { op: "board.selection"; sessionId: string }
 
 export type BoardHostCallResult =
@@ -190,7 +177,6 @@ export type BoardHostCallResult =
       gridStep: number
       bounds: BoardBounds
     }
-  | { op: "board.mermaid"; elements: BoardElement[]; files?: Record<string, unknown> }
   | { op: "board.selection"; selectedIds: string[] }
 
 export function isBoardSessionId(value: unknown): value is string {

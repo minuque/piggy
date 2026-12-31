@@ -7102,18 +7102,6 @@ func (msgs Messages) BoardLoading() string {
 	return Catalog.Format(msgs.locale, "boardLoading", nil)
 }
 
-// BoardEditMermaid says "Edit on board"
-// in the language the app shows.
-func BoardEditMermaid() string {
-	return Catalog.Say("boardEditMermaid", nil)
-}
-
-// BoardEditMermaid says "Edit on board"
-// in the language of msgs.
-func (msgs Messages) BoardEditMermaid() string {
-	return Catalog.Format(msgs.locale, "boardEditMermaid", nil)
-}
-
 // ErrBoardCite says "Couldn't add the selection: {error}"
 // in the language the app shows.
 func ErrBoardCite(error string) string {
@@ -7148,18 +7136,6 @@ func ErrBoardExport(error string) string {
 // in the language of msgs.
 func (msgs Messages) ErrBoardExport(error string) string {
 	return Catalog.Format(msgs.locale, "errBoardExport", map[string]any{"error": error})
-}
-
-// ErrBoardMermaid says "Couldn't put the diagram on the board: {error}"
-// in the language the app shows.
-func ErrBoardMermaid(error string) string {
-	return Catalog.Say("errBoardMermaid", map[string]any{"error": error})
-}
-
-// ErrBoardMermaid says "Couldn't put the diagram on the board: {error}"
-// in the language of msgs.
-func (msgs Messages) ErrBoardMermaid(error string) string {
-	return Catalog.Format(msgs.locale, "errBoardMermaid", map[string]any{"error": error})
 }
 
 // ToolBoardRead says "Read board"
@@ -7268,30 +7244,6 @@ func ToolBoardCleared() string {
 // in the language of msgs.
 func (msgs Messages) ToolBoardCleared() string {
 	return Catalog.Format(msgs.locale, "toolBoardCleared", nil)
-}
-
-// ToolBoardMermaid says "Placed Mermaid on board"
-// in the language the app shows.
-func ToolBoardMermaid() string {
-	return Catalog.Say("toolBoardMermaid", nil)
-}
-
-// ToolBoardMermaid says "Placed Mermaid on board"
-// in the language of msgs.
-func (msgs Messages) ToolBoardMermaid() string {
-	return Catalog.Format(msgs.locale, "toolBoardMermaid", nil)
-}
-
-// ToolBoardMermaiding says "Placing Mermaid on board"
-// in the language the app shows.
-func ToolBoardMermaiding() string {
-	return Catalog.Say("toolBoardMermaiding", nil)
-}
-
-// ToolBoardMermaiding says "Placing Mermaid on board"
-// in the language of msgs.
-func (msgs Messages) ToolBoardMermaiding() string {
-	return Catalog.Format(msgs.locale, "toolBoardMermaiding", nil)
 }
 
 // ToolBoardViewed says "Looked at board"
@@ -7676,18 +7628,6 @@ func ReasonBoardStart() string {
 // in the language of msgs.
 func (msgs Messages) ReasonBoardStart() string {
 	return Catalog.Format(msgs.locale, "reasonBoardStart", nil)
-}
-
-// ReasonMermaid says "this Mermaid diagram could not be converted"
-// in the language the app shows.
-func ReasonMermaid() string {
-	return Catalog.Say("reasonMermaid", nil)
-}
-
-// ReasonMermaid says "this Mermaid diagram could not be converted"
-// in the language of msgs.
-func (msgs Messages) ReasonMermaid() string {
-	return Catalog.Format(msgs.locale, "reasonMermaid", nil)
 }
 
 // ReasonNoCredentials says "sign in to this provider first"

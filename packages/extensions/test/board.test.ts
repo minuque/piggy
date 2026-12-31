@@ -144,24 +144,6 @@ describe("会话画板扩展", () => {
     expect(cleared.details).toEqual({ subject: { count: 2, total: 0, clear: true } })
   })
 
-  it("Mermaid 先由窗口转成元素，再交给网关落盘；转换失败不落盘", async () => {
-    const elements = [{ id: "m", type: "rectangle" }]
-    const h = harness({ rev: "r2", elementCount: 1, ids: ["m"] }, { elements })
-    const placed = await h.run("board_mermaid", { code: "graph TD; A-->B" })
-
-    expect(h.calls).toEqual([
-      { op: "board.mermaid", sessionId: "s-1", code: "graph TD; A-->B" },
-      { op: "board.apply_elements", sessionId: "s-1", elements, replace: false },
-    ])
-    expect(placed.details).toEqual({ subject: { count: 1, total: 1 } })
-    const broken = harness({}, { code: "invalid_request", message: "Parse error on line 1" })
-
-    await expect(broken.run("board_mermaid", { code: "?" })).rejects.toThrow(
-      "Board invalid_request: Parse error on line 1",
-    )
-    expect(broken.calls).toHaveLength(1)
-  })
-
   it("看画板返回图片块，details 不含 base64；窗口没连上时说清楚", async () => {
     const h = harness(
       {},

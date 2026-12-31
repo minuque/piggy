@@ -171,38 +171,3 @@ func (s *State) ExportPNG() {
 		return base64.StdEncoding.DecodeString(encoded)
 	})
 }
-
-func (s *State) ImportMermaid(sessionID, code string) {
-	client, err := s.port()
-	if sessionID == "" || err != nil {
-		return
-	}
-	s.Show()
-	go func() {
-		err := s.background(func(ctx context.Context) error {
-			var out drawing
-			if err := s.convert(ctx, code, &out); err != nil {
-				return err
-			}
-			applied, err := gateway.BoardApply(ctx, client, sessionID, out.Elements, out.Files)
-			if err != nil {
-				return err
-			}
-			s.loadMu.Lock()
-			defer s.loadMu.Unlock()
-			s.mu.Lock()
-			live := s.open && s.loaded == sessionID
-			s.mu.Unlock()
-			if !live {
-				return nil
-			}
-			return s.with(ctx, func(p *page) error {
-				if err := p.call(ctx, nil, "refresh", applied.Rev); err != nil {
-					return err
-				}
-				return p.call(ctx, nil, "reveal", applied.IDs)
-			})
-		})
-		s.report(err, func(e string) string { return locales.ErrBoardMermaid(e) })
-	}()
-}

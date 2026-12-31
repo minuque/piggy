@@ -71,7 +71,7 @@
 
   <rect width="760" height="320" rx="16" class="bg"/>
   <text x="32" y="38" class="title">Session Board — Shared Editable Excalidraw Canvas</text>
-  <text x="32" y="58" class="subtitle">Real shapes you can drag &amp; reword · Mermaid conversion · coordinate-grid vision for layout checks</text>
+  <text x="32" y="58" class="subtitle">Real shapes you can drag &amp; reword · coordinate-grid vision for layout checks</text>
 
   <!-- Left: You -->
   <rect x="32" y="114" width="124" height="100" rx="12" class="cyan-box"/>
@@ -110,8 +110,7 @@
   <rect x="602" y="96" width="126" height="172" rx="12" class="accent-box"/>
   <text x="665" y="130" text-anchor="middle" class="label accent-text">AI Agent</text>
   <text x="665" y="156" text-anchor="middle" class="small mono">board_add</text>
-  <text x="665" y="176" text-anchor="middle" class="small mono">board_mermaid</text>
-  <text x="665" y="196" text-anchor="middle" class="small mono">board_update</text>
+  <text x="665" y="180" text-anchor="middle" class="small mono">board_update</text>
   <text x="665" y="224" text-anchor="middle" class="small mono green-text">board_read</text>
   <text x="665" y="244" text-anchor="middle" class="small mono green-text">board_view</text>
 

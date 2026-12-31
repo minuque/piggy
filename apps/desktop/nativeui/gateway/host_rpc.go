@@ -1,7 +1,5 @@
 package gateway
 
-import "encoding/json"
-
 type HostError struct {
 	Code    string `json:"code"`
 	Message string `json:"message"`
@@ -70,7 +68,6 @@ type HostCall struct {
 	Scrollback    *int     `json:"scrollback,omitempty"`
 	TimeoutMs     int      `json:"timeoutMs,omitempty"`
 	GridStep      int      `json:"gridStep,omitempty"`
-	Code          string   `json:"code,omitempty"`
 }
 
 type HostCallResult struct {
@@ -94,8 +91,6 @@ type HostCallResult struct {
 	Height           int                   `json:"height,omitempty"`
 	GridStep         int                   `json:"gridStep,omitempty"`
 	Bounds           *BoardBounds          `json:"bounds,omitempty"`
-	Elements         json.RawMessage       `json:"elements,omitempty"`
-	Files            json.RawMessage       `json:"files,omitempty"`
 	SelectedIDs      []string              `json:"selectedIds,omitzero"`
 }
 

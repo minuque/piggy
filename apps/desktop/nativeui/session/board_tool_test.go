@@ -18,7 +18,6 @@ func TestDescribeBoardTools(t *testing.T) {
 		{"board_update", `{"patches":[{"id":"a"}]}`, `{"subject":{"count":1,"total":4}}`, locales.ToolBoardUpdated(), locales.BoardCount(1), `{"patches":[{"id":"a"}]}`},
 		{"board_remove", `{"ids":["a","b"]}`, ``, locales.ToolBoardRemoved(), locales.BoardCount(2), `{"ids":["a","b"]}`},
 		{"board_remove", `{"clear":true}`, `{"subject":{"count":9,"clear":true}}`, locales.ToolBoardCleared(), "", `{"clear":true}`},
-		{"board_mermaid", `{"code":" graph TD; A-->B "}`, `{"subject":{"count":3}}`, locales.ToolBoardMermaid(), locales.BoardCount(3), "graph TD; A-->B"},
 		{"board_view", `{"gridStep":50}`, `{"subject":{"width":800}}`, locales.ToolBoardViewed(), "", ""},
 	}
 	for _, c := range cases {

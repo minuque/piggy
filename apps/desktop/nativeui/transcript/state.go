@@ -59,51 +59,51 @@ func newRowSlot(r session.TimelineRow) *RowSlot {
 }
 
 type State struct {
-	paneSeq          uint64
-	panes            map[string]*SessionPane
-	paneOrder        []*SessionPane
-	activePane       *SessionPane
-	PanesSig         *ui.Signal[[]*SessionPane]
-	ActivePaneID     *ui.Signal[string]
-	ActivePaneSig    *ui.Signal[*SessionPane]
-	LoadingSig       *ui.Signal[bool]
-	ActiveID         *ui.Signal[string]
-	HistoryFailed    *ui.Signal[bool]
-	HistoryError     *ui.Signal[string]
-	OlderLoading     *ui.Signal[bool]
-	expandRev        *ui.Signal[uint64]
-	taskRev          *ui.Signal[uint64]
-	Activity         *ui.Signal[*gateway.SessionActivity]
-	ActivityLabel    *ui.Signal[string]
-	ActivityOverride *ui.Signal[string]
-	ExtWorking       *ui.Signal[string]
-	AwaitingTurn     *ui.Signal[bool]
-	ClockRunning     *ui.Signal[bool]
-	ClockSig         *ui.Signal[int64]
-	LightboxOpen     *ui.Signal[bool]
-	ForkOpen         *ui.Signal[bool]
-	forkEntryID      string
-	LightboxImages   *ui.Signal[[]LightboxImage]
-	LightboxIndex    *ui.Signal[int]
-	LightboxOrigin   ui.Rect
-	lightboxToastID  string
-	hub              *session.Hub
-	Images           *kit.ImageStore
-	openExternal     func(string)
-	mermaidCache     *kit.MermaidCache
-	diffCache        map[string]*diffCacheEntry
-	codeCache        map[string]*codeCacheEntry
-	mdFontRev        *ui.Signal[uint64]
-	MDOpts           markdown.Options
-	UserMDOpts       markdown.Options
-	uiCtx            *ui.Context
-	mdDark           bool
-	mdUIFont         string
-	mdUISize         float32
-	mdLineHeight     float32
-	mdCodeFont       string
-	mdCodeSize       float32
-	mdThemeReady     bool
+	paneSeq           uint64
+	panes             map[string]*SessionPane
+	paneOrder         []*SessionPane
+	activePane        *SessionPane
+	PanesSig          *ui.Signal[[]*SessionPane]
+	ActivePaneID      *ui.Signal[string]
+	ActivePaneSig     *ui.Signal[*SessionPane]
+	LoadingSig        *ui.Signal[bool]
+	ActiveID          *ui.Signal[string]
+	HistoryFailed     *ui.Signal[bool]
+	HistoryError      *ui.Signal[string]
+	OlderLoading      *ui.Signal[bool]
+	expandRev         *ui.Signal[uint64]
+	taskRev           *ui.Signal[uint64]
+	Activity          *ui.Signal[*gateway.SessionActivity]
+	ActivityLabel     *ui.Signal[string]
+	ActivityOverride  *ui.Signal[string]
+	ExtWorking        *ui.Signal[string]
+	AwaitingTurn      *ui.Signal[bool]
+	ClockRunning      *ui.Signal[bool]
+	ClockSig          *ui.Signal[int64]
+	LightboxOpen      *ui.Signal[bool]
+	ForkOpen          *ui.Signal[bool]
+	forkEntryID       string
+	LightboxImages    *ui.Signal[[]LightboxImage]
+	LightboxIndex     *ui.Signal[int]
+	LightboxOrigin    ui.Rect
+	lightboxToastID   string
+	hub               *session.Hub
+	Images            *kit.ImageStore
+	openExternal      func(string)
+	mermaidCache      *kit.MermaidCache
+	diffCache         map[string]*diffCacheEntry
+	codeCache         map[string]*codeCacheEntry
+	mdFontRev         *ui.Signal[uint64]
+	MDOpts            markdown.Options
+	UserMDOpts        markdown.Options
+	uiCtx             *ui.Context
+	mdDark            bool
+	mdUIFont          string
+	mdUISize          float32
+	mdLineHeight      float32
+	mdCodeFont        string
+	mdCodeSize        float32
+	mdThemeReady      bool
 	OnOpenFile        func(path string, line int)
 	OnOpenFileRange   func(path string, line, endLine int)
 	OnOpenFilePanel   func(path string, line int)
@@ -111,24 +111,23 @@ type State struct {
 	OnOpenGitPanel    func(path string)
 	IsGitRepo         func() bool
 	OnOpenDir         func(path string)
-	OnOpenAttachment func(path string)
-	OnAttachFile     func(path string)
-	OnCiteFile       func(path string, dir bool)
-	OpenPath         func(path string)
-	RevealPath       func(path string)
-	CanAttach        func() bool
-	attachingLight   *ui.Signal[bool]
-	OnOpenTerminal   func(id string)
-	HasTerminal      func(id string) bool
-	ReadTerminalMeta func(id string) (session.TerminalSnapshot, bool)
-	ReadTerminal     func(id string) (session.TerminalSnapshot, bool)
-	OpenURL          func(url string)
-	OnOpenSession    func(id string)
-	OnOpenBoard      func()
-	OnEditMermaid    func(source string)
-	FindSubagent     func(session.SubagentSubject) string
-	HasSessions      func() bool
-	CanAnnotate      func() bool
+	OnOpenAttachment  func(path string)
+	OnAttachFile      func(path string)
+	OnCiteFile        func(path string, dir bool)
+	OpenPath          func(path string)
+	RevealPath        func(path string)
+	CanAttach         func() bool
+	attachingLight    *ui.Signal[bool]
+	OnOpenTerminal    func(id string)
+	HasTerminal       func(id string) bool
+	ReadTerminalMeta  func(id string) (session.TerminalSnapshot, bool)
+	ReadTerminal      func(id string) (session.TerminalSnapshot, bool)
+	OpenURL           func(url string)
+	OnOpenSession     func(id string)
+	OnOpenBoard       func()
+	FindSubagent      func(session.SubagentSubject) string
+	HasSessions       func() bool
+	CanAnnotate       func() bool
 	noteState
 	revealState
 	taskPreview    taskPreviewState

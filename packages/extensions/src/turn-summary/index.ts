@@ -5,7 +5,6 @@ import { promisify } from "node:util"
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent"
 import {
   BOARD_ADD_TOOL,
-  BOARD_MERMAID_TOOL,
   BOARD_READ_TOOL,
   BOARD_UPDATE_TOOL,
   BOARD_VIEW_TOOL,
@@ -23,7 +22,7 @@ const MAX_ITEMS = 30
 const MAX_LINE_COUNT_BYTES = 1024 * 1024
 const GIT_TIMEOUT_MS = 2_000
 const FILE_TOOLS = new Set(["edit", "write"])
-const BOARD_WRITE_TOOLS = new Set<string>([BOARD_ADD_TOOL, BOARD_UPDATE_TOOL, BOARD_MERMAID_TOOL])
+const BOARD_WRITE_TOOLS = new Set<string>([BOARD_ADD_TOOL, BOARD_UPDATE_TOOL])
 const READ_ONLY_TOOLS = new Set<string>([
   "read",
   "grep",

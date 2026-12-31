@@ -5,7 +5,6 @@ import { join } from "node:path"
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent"
 import {
   BOARD_ADD_TOOL,
-  BOARD_MERMAID_TOOL,
   BOARD_READ_TOOL,
   BOARD_UPDATE_TOOL,
   BOARD_VIEW_TOOL,
@@ -148,7 +147,6 @@ describe("turn-summary", () => {
     })
     await h.emit("tool_result", { toolName: BOARD_ADD_TOOL, input: {}, isError: false })
     await h.emit("tool_result", { toolName: BOARD_UPDATE_TOOL, input: {}, isError: false })
-    await h.emit("tool_result", { toolName: BOARD_MERMAID_TOOL, input: {}, isError: false })
     await h.emit("agent_end")
 
     expect(h.sendMessage).toHaveBeenCalledTimes(1)

@@ -213,7 +213,7 @@ func extensionScopeFixture() gateway.ExtensionScopePayload {
 			{Path: "builtin:terminal", Name: "terminal", DisplayName: "终端工具", Description: "让模型在原生终端里运行常驻与交互式程序", Source: "builtin", Origin: "builtin", Experimental: true, Enabled: true, Loaded: true, Tools: []string{"terminal_open", "terminal_send", "terminal_read", "terminal_capture", "terminal_list", "terminal_close"}},
 			{Path: "builtin:subagent", Name: "subagent", DisplayName: "子代理", Description: "让模型把工作分给独立会话里的子代理，你可以随时打开并插话", Source: "builtin", Origin: "builtin", Experimental: true, Enabled: true, Loaded: true, Tools: []string{"subagent_spawn", "subagent_send", "subagent_answer", "subagent_stop", "subagent_list"}},
 			{Path: "builtin:model-tools", Name: "model-tools", DisplayName: "模型工具", Description: "让模型调用你已登录的生图模型和分类模型：画图、改图，或给一段内容做判断", Source: "builtin", Origin: "builtin", Enabled: true, Loaded: true, Tools: []string{"model_list", "generate_images", "classify"}},
-			{Path: "builtin:board", Name: "board", DisplayName: "会话画板", Description: "给每个会话一块 Excalidraw 画板，你和模型一起画", Source: "builtin", Origin: "builtin", Enabled: true, Loaded: true, Tools: []string{"board_read", "board_add", "board_update", "board_remove", "board_mermaid", "board_view"}},
+			{Path: "builtin:board", Name: "board", DisplayName: "会话画板", Description: "给每个会话一块 Excalidraw 画板，你和模型一起画", Source: "builtin", Origin: "builtin", Enabled: true, Loaded: true, Tools: []string{"board_read", "board_add", "board_update", "board_remove", "board_view"}},
 		},
 		Pi: []gateway.ExtensionItem{
 			{Path: `C:\Users\lab\.pi\agent\extensions\lint.ts`, Name: "lint", Description: "保存后运行 lint 并回报问题", Source: "local", Origin: "pi", PiEnabled: &piOff, Enabled: true, Loaded: true, Tools: []string{"lint_run", "lint_fix"}, Diagnostics: []gateway.ExtensionDiagnostic{{API: "ctx.ui.setFooter", Count: 3, Note: "TUI only"}, {API: "ctx.ui.custom", Count: 1}}},
@@ -383,14 +383,13 @@ func extensionDetailFixtures() map[string]gateway.ExtensionDetailPayload {
 			},
 		},
 		"builtin:board": {
-			Readme: "# 会话画板\n\n为每个会话提供一块 Excalidraw 协作画板，支持 Mermaid 导入与图元增删改。",
+			Readme: "# 会话画板\n\n为每个会话提供一块 Excalidraw 协作画板，支持图元增删改。",
 			Loaded: true,
 			Tools: []gateway.ExtensionCapability{
 				{Name: "board_read", Description: "读取当前画板图元"},
 				{Name: "board_add", Description: "向画板新增图元"},
 				{Name: "board_update", Description: "更新已有画板图元"},
 				{Name: "board_remove", Description: "删除指定画板图元"},
-				{Name: "board_mermaid", Description: "将 Mermaid 图表写入画板"},
 				{Name: "board_view", Description: "截取画板预览图"},
 			},
 		},

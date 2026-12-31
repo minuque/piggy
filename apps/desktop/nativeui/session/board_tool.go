@@ -2,7 +2,6 @@ package session
 
 import (
 	"encoding/json"
-	"strings"
 
 	"github.com/minuque/piggy/apps/desktop/locales"
 )
@@ -17,16 +16,14 @@ type boardInput struct {
 	Patches  []json.RawMessage `json:"patches"`
 	IDs      []string          `json:"ids"`
 	Clear    bool              `json:"clear"`
-	Code     string            `json:"code"`
 }
 
 var boardVerbs = map[string][2]func() string{
-	"board_read":    {locales.ToolBoardRead, locales.ToolBoardReading},
-	"board_add":     {locales.ToolBoardAdded, locales.ToolBoardAdding},
-	"board_update":  {locales.ToolBoardUpdated, locales.ToolBoardUpdating},
-	"board_remove":  {locales.ToolBoardRemoved, locales.ToolBoardRemoving},
-	"board_mermaid": {locales.ToolBoardMermaid, locales.ToolBoardMermaiding},
-	"board_view":    {locales.ToolBoardViewed, locales.ToolBoardViewing},
+	"board_read":   {locales.ToolBoardRead, locales.ToolBoardReading},
+	"board_add":    {locales.ToolBoardAdded, locales.ToolBoardAdding},
+	"board_update": {locales.ToolBoardUpdated, locales.ToolBoardUpdating},
+	"board_remove": {locales.ToolBoardRemoved, locales.ToolBoardRemoving},
+	"board_view":   {locales.ToolBoardViewed, locales.ToolBoardViewing},
 }
 
 func boardInputOf(entry *ToolCallEntry) boardInput {
@@ -53,8 +50,6 @@ func BoardToolOf(entry *ToolCallEntry) (BoardSubject, bool) {
 
 func BoardInputText(entry *ToolCallEntry) string {
 	switch entry.ToolName {
-	case "board_mermaid":
-		return strings.TrimSpace(boardInputOf(entry).Code)
 	case "board_add", "board_update", "board_remove":
 		return string(entry.Input)
 	}

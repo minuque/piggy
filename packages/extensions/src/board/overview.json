@@ -50,48 +50,8 @@
         }
       },
       {
-        "id": "bd-mermaid",
-        "label": { "zh": "2. Mermaid 铺图", "en": "2. Mermaid import" },
-        "title": {
-          "zh": "board_mermaid 把流程图变成可拖拽的图形",
-          "en": "board_mermaid turns diagrams into draggable shapes"
-        },
-        "description": {
-          "zh": "流程图、时序图、类图、ER 图、状态图可转为真图元，默认摆在已有内容旁边不覆盖。",
-          "en": "Flowcharts, sequence, class, ER, and state diagrams become editable shapes beside existing content."
-        },
-        "preview": {
-          "kind": "board",
-          "header": { "zh": "board_mermaid · 非破坏追加", "en": "board_mermaid · non-destructive" },
-          "badge": { "zh": "已转换", "en": "IMPORTED" },
-          "badgeTone": "cyan",
-          "lines": [
-            {
-              "text": {
-                "zh": "已有草图  |  新铺开的 Mermaid 节点与连线",
-                "en": "Existing sketch  |  Generated Mermaid shapes"
-              },
-              "meta": "replace: false",
-              "tone": "cyan",
-              "selected": true
-            },
-            {
-              "text": {
-                "zh": "单次 Mermaid 代码上限 50,000 字符",
-                "en": "Up to 50,000 chars of Mermaid code"
-              },
-              "tone": "neutral"
-            }
-          ],
-          "actionHint": {
-            "zh": "转换需要桌面窗口保持连接；之后可用 board_read 读真实 id",
-            "en": "Needs desktop window connected; call board_read for generated IDs"
-          }
-        }
-      },
-      {
         "id": "bd-view",
-        "label": { "zh": "3. 看网格自查", "en": "3. Grid vision" },
+        "label": { "zh": "2. 看网格自查", "en": "2. Grid vision" },
         "title": {
           "zh": "board_view 给 AI 一张带坐标刻度的截图",
           "en": "board_view shares a grid-labeled layout snapshot"
@@ -134,7 +94,7 @@
       "kind": "actions",
       "header": { "zh": "模拟共画操作", "en": "Try board actions" },
       "prompt": {
-        "zh": "点一个按钮，体验 AI 在画板上的三种常用操作：",
+        "zh": "点一个按钮，体验 AI 在画板上的两种常用操作：",
         "en": "Click an action to preview what happens on the whiteboard:"
       },
       "options": [
@@ -174,43 +134,8 @@
           ]
         },
         {
-          "id": "board-mermaid",
-          "label": { "zh": "② AI 用 board_mermaid 一键铺图", "en": "2. Import with board_mermaid" },
-          "description": {
-            "zh": "流程图转可编辑图元 · 不覆盖旧图",
-            "en": "Mermaid to shapes · non-destructive"
-          },
-          "resultTitle": {
-            "zh": "Mermaid 已转换为可编辑图形",
-            "en": "Mermaid laid out as editable shapes"
-          },
-          "resultText": {
-            "zh": "默认放在已有内容旁边（replace: false），不覆盖你的草图；AI 可接着用 board_read 查看生成的 id。",
-            "en": "Placed beside existing drawings (replace: false) so nothing is overwritten. Call board_read for generated IDs."
-          },
-          "resultTone": "cyan",
-          "previewLines": [
-            {
-              "text": {
-                "zh": "Placed 12 elements beside existing sketch",
-                "en": "Placed 12 elements beside existing sketch"
-              },
-              "meta": "mermaid",
-              "tone": "cyan",
-              "selected": true
-            },
-            {
-              "text": {
-                "zh": "支持 flowchart / sequence / class / er / state",
-                "en": "Supports flowchart / sequence / class / er / state"
-              },
-              "tone": "neutral"
-            }
-          ]
-        },
-        {
           "id": "board-view",
-          "label": { "zh": "③ AI 用 board_view 看坐标网格图", "en": "3. Inspect with board_view" },
+          "label": { "zh": "② AI 用 board_view 看坐标网格图", "en": "2. Inspect with board_view" },
           "description": {
             "zh": "gridStep: 100 · 对齐 x / y",
             "en": "gridStep: 100 · matches x / y"
@@ -252,12 +177,12 @@
       "en": "Co-drawing & inspection loop"
     },
     "caption": {
-      "zh": "看图和转 Mermaid 需要桌面窗口开着；只读会话仅开放 board_read 与 board_view。",
-      "en": "Viewing and Mermaid conversion need the desktop window open; read-only sessions get board_read and board_view."
+      "zh": "看图需要桌面窗口开着；只读会话仅开放 board_read 与 board_view。",
+      "en": "Viewing needs the desktop window open; read-only sessions get board_read and board_view."
     },
     "mermaid": {
-      "zh": "flowchart LR\n  U[\"用户\"] -->|\"拖拽与选中\"| B[\"boards/会话.excalidraw\"]\n  A[\"AI 代理\"] -->|\"board_add / board_mermaid\"| B\n  B -->|\"board_read\"| A\n  B -->|\"board_view 网格截图\"| A\n  A -->|\"board_update 精调\"| B",
-      "en": "flowchart LR\n  U[\"User\"] -->|\"Drag & select\"| B[\"boards/session.excalidraw\"]\n  A[\"AI Agent\"] -->|\"board_add / board_mermaid\"| B\n  B -->|\"board_read\"| A\n  B -->|\"board_view grid PNG\"| A\n  A -->|\"board_update polish\"| B"
+      "zh": "flowchart LR\n  U[\"用户\"] -->|\"拖拽与选中\"| B[\"boards/会话.excalidraw\"]\n  A[\"AI 代理\"] -->|\"board_add\"| B\n  B -->|\"board_read\"| A\n  B -->|\"board_view 网格截图\"| A\n  A -->|\"board_update 精调\"| B",
+      "en": "flowchart LR\n  U[\"User\"] -->|\"Drag & select\"| B[\"boards/session.excalidraw\"]\n  A[\"AI Agent\"] -->|\"board_add\"| B\n  B -->|\"board_read\"| A\n  B -->|\"board_view grid PNG\"| A\n  A -->|\"board_update polish\"| B"
     }
   },
   "highlights": [

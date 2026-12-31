@@ -261,22 +261,10 @@ func TestHostViewDrawsInTheBackground(t *testing.T) {
 	}
 }
 
-func TestHostMermaidAndDispatchBounds(t *testing.T) {
-	st, eng, _, created := newBoard(t)
-	if res := host(st, gateway.HostCall{Op: "board.mermaid", SessionID: "s1", Code: " "}); res.OK || *created != 0 {
-		t.Fatalf("blank code = %+v", res)
-	}
+func TestHostDispatchBounds(t *testing.T) {
+	st, _, _, _ := newBoard(t)
 	if res := host(st, gateway.HostCall{Op: "board.erase", SessionID: "s1"}); res.OK || res.Error.Code != "unsupported" {
 		t.Fatalf("unknown op = %+v", res)
-	}
-	eng.answers["convertMermaid"] = map[string]any{"elements": []any{map[string]any{"id": "m"}}, "files": map[string]any{}}
-	res := host(st, gateway.HostCall{Op: "board.mermaid", SessionID: "s1", Code: "graph TD; A-->B"})
-	if !res.OK || string(res.Result.Elements) != `[{"id":"m"}]` {
-		t.Fatalf("mermaid = %+v %+v", res.Result, res.Error)
-	}
-	eng.fail["convertMermaid"] = errors.New("Parse error")
-	if res := host(st, gateway.HostCall{Op: "board.mermaid", SessionID: "s1", Code: "?"}); res.OK || !strings.Contains(res.Error.Message, "Parse error") {
-		t.Fatalf("broken code = %+v", res)
 	}
 	st.Actions.Client = func() gateway.JSONPort { return nil }
 	if res := host(st, gateway.HostCall{Op: "board.view", SessionID: "s1"}); res.OK || res.Error.Code != "unavailable" {

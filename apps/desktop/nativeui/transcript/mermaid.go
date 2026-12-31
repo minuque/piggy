@@ -1,8 +1,6 @@
 package transcript
 
 import (
-	"strings"
-
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -154,14 +152,6 @@ func (s *State) viewMermaidCard(b *markdown.CodeBlockView, svgDoc *ui.SVG, showS
 			}, func() {
 				showSource.Update(func(v bool) bool { return !v })
 			})
-			if s.OnEditMermaid != nil {
-				theme.SmallIconButton("palette", locales.BoardEditMermaid()).
-					Key("mermaid-edit").
-					Style(style.Radius(theme.RadiusFull)).
-					OnClick(func() {
-						s.OnEditMermaid(kit.NormalizeMermaidSource(b.Language, strings.TrimSpace(b.Code())))
-					})
-			}
 			theme.SmallCopyIconButton(func() {
 				mygo.Clipboard.WriteText(b.Code())
 			}).Key("mermaid-copy").Style(style.Radius(theme.RadiusFull))

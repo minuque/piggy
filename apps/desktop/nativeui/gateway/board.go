@@ -62,12 +62,6 @@ type BoardSaveResult struct {
 
 func (r BoardSaveResult) Conflict() bool { return r.Status == "conflict" }
 
-type BoardApplied struct {
-	Rev          string   `json:"rev"`
-	ElementCount int      `json:"elementCount"`
-	IDs          []string `json:"ids"`
-}
-
 type BoardBounds struct {
 	X      float64 `json:"x"`
 	Y      float64 `json:"y"`
@@ -106,11 +100,5 @@ func BoardElements(ctx context.Context, c JSONPort, sessionID string, ids []stri
 func BoardSave(ctx context.Context, c JSONPort, sessionID string, scene BoardScene) (BoardSaveResult, error) {
 	var out BoardSaveResult
 	err := c.DoJSON(ctx, http.MethodPut, boardPath+url.PathEscape(sessionID), scene, &out)
-	return out, err
-}
-
-func BoardApply(ctx context.Context, c JSONPort, sessionID string, elements, files json.RawMessage) (BoardApplied, error) {
-	var out BoardApplied
-	err := c.DoJSON(ctx, http.MethodPost, boardPath+url.PathEscape(sessionID)+"/elements", map[string]json.RawMessage{"elements": elements, "files": files}, &out)
 	return out, err
 }

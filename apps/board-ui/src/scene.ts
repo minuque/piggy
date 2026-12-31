@@ -17,7 +17,7 @@ export interface SceneInput {
 
 export type SceneElement = OrderedExcalidrawElement
 
-export async function loadFonts(elements: readonly SceneElement[]): Promise<void> {
+async function loadFonts(elements: readonly SceneElement[]): Promise<void> {
   const texts = elements.filter((item) => item.type === "text")
 
   if (texts.length === 0) return

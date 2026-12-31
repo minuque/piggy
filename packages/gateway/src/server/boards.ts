@@ -90,9 +90,5 @@ export function boardCalls(store: SessionBoardsStore): GatewayHandlers {
       op,
       ...(await run(store.remove(sessionId, ids, clear === true, expectedRev))),
     }),
-    "board.apply_elements": async ({ op, sessionId, ...input }) => ({
-      op,
-      ...(await run(store.applyElements(sessionId, input, "agent"))),
-    }),
   }
 }

@@ -47,12 +47,7 @@ export async function runBoardScenario(binPath) {
         content: [{ type: "text", text: "画个流程" }],
         timestamp: Date.now() - 60_000,
       })
-      mgr.appendMessage(
-        assistantMsg(
-          [{ type: "text", text: "流程如下\n\n```mermaid\nflowchart LR\n  甲 --> 乙\n```\n" }],
-          Date.now() - 50_000,
-        ),
-      )
+      mgr.appendMessage(assistantMsg([{ type: "text", text: "流程如下" }], Date.now() - 50_000))
     },
   })
   const file = join(sandbox.piggyHome, "boards", `${seeded.id}.excalidraw`)
@@ -199,16 +194,8 @@ export async function runBoardScenario(binPath) {
           "board_view stays in the background",
         )
 
-        const before = (await shapes("rectangle")).length
-        await app.pressKey("mermaid-edit")
+        await app.key("Ctrl+4")
         await app.waitForKey("board-webview", 20_000)
-        await waitUntil(
-          async () => (await shapes("rectangle")).length === before + 2,
-          "the Mermaid diagram becomes shapes",
-        )
-        const ids = (await elements()).map((item) => item.id)
-        assert.equal(new Set(ids).size, ids.length)
-
         if (INSPECTABLE) {
           await page.eval(`(() => {
             window.longestNap = 0

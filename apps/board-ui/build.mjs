@@ -14,6 +14,8 @@ export const SOURCE_HASH_FILE = "source-hash"
 const LOCALES = /[\\/]locales[\\/](?!en-|zh-CN-)[^\\/]+\.js$/
 const REMOTE_FONTS = /https:\/\/esm\.sh\//g
 const LOCAL_FONTS = "piggy-board://localhost/"
+const NO_MERMAID =
+  'export const parseMermaidToExcalidraw = async () => { throw new Error("Mermaid import is off") }'
 
 export async function sourceHash() {
   const hash = createHash("sha256")
@@ -30,9 +32,11 @@ export async function sourceHash() {
 const offline = {
   name: "offline",
   setup(build) {
-    const mermaid = require.resolve("@excalidraw/mermaid-to-excalidraw")
-
-    build.onResolve({ filter: /^@excalidraw\/mermaid-to-excalidraw$/ }, () => ({ path: mermaid }))
+    build.onResolve({ filter: /^@excalidraw\/mermaid-to-excalidraw$/ }, () => ({
+      path: "off",
+      namespace: "mermaid",
+    }))
+    build.onLoad({ filter: /.*/, namespace: "mermaid" }, () => ({ contents: NO_MERMAID }))
     build.onResolve({ filter: /[\\/]locales[\\/]/ }, (args) => {
       const path = resolve(args.resolveDir, args.path)
 

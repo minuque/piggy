@@ -256,7 +256,6 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 	}
 	w.transcript.OnOpenSession = w.hub.SelectSession
 	w.transcript.OnOpenBoard = w.openBoard
-	w.transcript.OnEditMermaid = w.editMermaid
 	w.transcript.FindSubagent = func(subject session.SubagentSubject) string {
 		w.sidebar.SessionsRev.Get()
 		return w.hub.SubagentFor(w.activeSessionID.Get(), subject)
