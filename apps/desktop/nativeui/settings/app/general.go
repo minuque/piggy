@@ -7,7 +7,6 @@ import (
 	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
-	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
@@ -42,7 +41,7 @@ func viewLanguage() {
 	}
 	idx := ui.NewSignal(max(0, slices.Index(tags, mygo.App.ChosenLocale())))
 	shared.Row("row-language", locales.GeneralLanguage(), "", func() {
-		kit.Segmented(idx, labels...).Key("pref-language").OnChange(func() {
+		ui.Segmented(idx, labels...).Key("pref-language").OnChange(func() {
 			mygo.App.SetLocale(tags[idx.Peek()])
 		})
 	})

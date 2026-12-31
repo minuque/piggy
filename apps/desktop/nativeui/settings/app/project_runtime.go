@@ -227,7 +227,7 @@ func viewProjectRuntime(ts *theme.ThemeState, st *State, hub *session.Hub, cwd s
 	count := projectOverrideCount(data)
 	ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 		changed := locales.ProjectFilterChanged(count)
-		kit.Segmented(st.ProjectFilter, locales.ProjectFilterAll(), changed).Key("proj-filter").Label(locales.ProjectFilterAll())
+		ui.Segmented(st.ProjectFilter, locales.ProjectFilterAll(), changed).Key("proj-filter").Label(locales.ProjectFilterAll())
 		ui.Spacer()
 		if count > 0 {
 			kit.SmallGhostButton(locales.ProjectFollowAll()).Key("proj-follow-all").OnClick(func() {
@@ -316,7 +316,7 @@ func viewProjectTool(ts *theme.ThemeState, st *State, hub *session.Hub, name str
 		}
 		ui.Spacer()
 		selected := ui.NewSignal(slices.Index(toolStates, state))
-		kit.Segmented(selected, locales.ProjectToolFollow(), locales.CommonEnabled(), locales.ProjectToolDisable()).
+		ui.Segmented(selected, locales.ProjectToolFollow(), locales.CommonEnabled(), locales.ProjectToolDisable()).
 			Key("proj-tool:" + name).Label(name).OnChange(func() {
 			st.patchPi(hub, st.projectPi, toolPatch(name, toolStates[selected.Peek()]), nil)
 		})

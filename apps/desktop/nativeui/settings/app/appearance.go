@@ -79,7 +79,7 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 	shared.Group(locales.AppearanceThemeLayout(), nil, []func(){
 		func() {
 			shared.Row("row-theme", locales.AppearanceMode(), locales.AppearanceModeDesc(), func() {
-				kit.Segmented(modeIdx, locales.ThemeSystem(), locales.ThemeLight(), locales.ThemeDark()).Key("pref-theme").OnChange(func() {
+				ui.Segmented(modeIdx, locales.ThemeSystem(), locales.ThemeLight(), locales.ThemeDark()).Key("pref-theme").OnChange(func() {
 					idx := modeIdx.Peek()
 					if idx >= 0 && idx < len(themeModeValues) {
 						next := themeModeValues[idx]
@@ -119,7 +119,7 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 	shared.Group(locales.WorkspaceChat(), nil, []func(){
 		func() {
 			shared.Row("row-sidebar-mode", locales.AppearanceSidebarMode(), locales.AppearanceSidebarModeDesc(), func() {
-				kit.Segmented(sidebarModeIdx, locales.SidebarModeFolders(), locales.SidebarModeInbox()).Key("pref-sidebar-mode").OnChange(func() {
+				ui.Segmented(sidebarModeIdx, locales.SidebarModeFolders(), locales.SidebarModeInbox()).Key("pref-sidebar-mode").OnChange(func() {
 					idx := sidebarModeIdx.Peek()
 					if idx >= 0 && idx < len(sidebarModeValues) {
 						next := sidebarModeValues[idx]

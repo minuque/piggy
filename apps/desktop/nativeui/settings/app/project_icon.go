@@ -64,7 +64,7 @@ func mimeForIconExt(path string) string {
 func viewIconPickerPopover(st *State, hub *session.Hub, act Actions, cwd string) {
 	ui.Column().Style(s.Width(316), s.Padding(theme.Space3), s.Gap(theme.Space2)).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
-			kit.Segmented(st.IconPopTab, locales.ProjectIconTabGlyph(), locales.ProjectIconTabEmoji()).Key("proj-icon-tab")
+			ui.Segmented(st.IconPopTab, locales.ProjectIconTabGlyph(), locales.ProjectIconTabEmoji()).Key("proj-icon-tab")
 			ui.Spacer()
 			kit.SecondaryButton(locales.CommonResetDefault()).Key("proj-icon-reset").Style(s.Padding(theme.Space1, theme.Space2), theme.Text(theme.TextSM)).OnClick(func() {
 				st.IconPopOpen.Set(false)

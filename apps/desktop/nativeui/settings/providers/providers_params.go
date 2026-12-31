@@ -211,7 +211,7 @@ func viewModelParamsPage(ts *theme.ThemeState, st *State, hub *session.Hub, prov
 			}
 			selIdx := ui.NewSignal(slices.Index(thinkingLevels, d.ThinkingLevel.Peek()))
 			ui.Row().Style(s.Width(s.Fill)).Children(func() {
-				kit.Segmented(selIdx,
+				ui.Segmented(selIdx,
 					locales.ProviderLevelOff(), locales.ProviderLevelMinimal(), locales.ProviderLevelLow(), locales.ProviderLevelMedium(),
 					locales.ProviderLevelHigh(), locales.ProviderLevelXHigh(), locales.ProviderLevelMax(),
 				).Key("mparams-thinking:" + model.ID).Label(locales.ThinkingLevel()).Style(theme.Text(theme.TextSM)).OnChange(func() {
