@@ -188,7 +188,7 @@ func ViewDocReader(ts *theme.ThemeState, act Actions, cache *DocEditorCache, key
 			ui.ScrollView().Key(key+":md-scroll").Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0)).Children(func() {
 				ui.Box().Style(s.Width(s.Fill), s.Padding(theme.Space3, theme.Space4)).Children(func() {
 					ui.Dynamic(func() {
-						markdown.View(docBody(content), ts.MarkdownOptions(c.Theme()))
+						markdown.View(docBody(content), kit.TableTools(ts.MarkdownOptions(c.Theme())))
 					})
 				})
 			})

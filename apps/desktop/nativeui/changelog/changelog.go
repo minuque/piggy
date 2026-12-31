@@ -146,7 +146,7 @@ func View(ts *theme.ThemeState, st *State, current func() string) {
 				ui.ScrollView().Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill)).Children(func() {
 					ui.Box().Style(s.Width(s.Fill), s.Padding(theme.Space2, theme.Space8, theme.Space8, theme.Space6)).Children(func() {
 						ui.Dynamic(func() {
-							markdown.View(selected().notes, ts.MarkdownOptions(ui.Current().Theme()))
+							markdown.View(selected().notes, kit.TableTools(ts.MarkdownOptions(ui.Current().Theme())))
 						})
 					})
 				})

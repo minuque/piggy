@@ -361,7 +361,7 @@ func viewPreviewDetail(ts *theme.ThemeState, u *gateway.ContextUsageEstimate, it
 					case m == detailModeSource:
 						ui.Text(it.Content).Selectable().Style(s.Width(s.Fill), s.Font(ts.MonoFont), s.FontSize(func() float32 { return ts.CodeSize.Get() }), s.LineHeight(theme.CodeLineHeight))
 					default:
-						opts := ts.MarkdownOptions(ui.Current().Theme())
+						opts := kit.TableTools(ts.MarkdownOptions(ui.Current().Theme()))
 						opts.WrapCode = true
 						markdown.View(previewMarkdown(it), opts).Style(s.Width(s.Fill))
 					}

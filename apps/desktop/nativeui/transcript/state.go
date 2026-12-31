@@ -203,6 +203,8 @@ func NewState(hub *session.Hub, openExternal func(string)) *State {
 		},
 	}
 	st.UserMDOpts = st.userMarkdownOptions()
+	kit.TableTools(&st.MDOpts)
+	kit.TableTools(&st.UserMDOpts)
 	return st
 }
 

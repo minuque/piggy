@@ -98,3 +98,15 @@ func (ts *ThemeState) MarkdownTheme(t *ui.Theme) *markdown.Theme {
 func (ts *ThemeState) MarkdownOptions(t *ui.Theme) *markdown.Options {
 	return &markdown.Options{CodeBlock: ts.MarkdownCodeBlock, Theme: ts.MarkdownTheme(t)}
 }
+
+func NestedMarkdownOptions(parent *markdown.Options, shareSelection bool) *markdown.Options {
+	return &markdown.Options{
+		Theme:          parent.Theme,
+		ShareSelection: shareSelection,
+		OnLink:         parent.OnLink,
+		LinkMenu:       parent.LinkMenu,
+		LinkColor:      parent.LinkColor,
+		LinkIcon:       parent.LinkIcon,
+		LoadImage:      parent.LoadImage,
+	}
+}

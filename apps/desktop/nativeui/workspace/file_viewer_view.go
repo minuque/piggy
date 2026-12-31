@@ -94,7 +94,7 @@ func ViewFileViewer(ts *theme.ThemeState, v *FileViewerState, opts FileViewerOpt
 					ui.ScrollView().Key(prefix + "-md:" + activePath).Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0)).Children(func() {
 						ui.Box().Style(style.Width(style.Fill), style.Padding(theme.Space4, theme.Space5)).Children(func() {
 							ui.Dynamic(func() {
-								mdOpts := ts.MarkdownOptions(c.Theme())
+								mdOpts := kit.TableTools(ts.MarkdownOptions(c.Theme()))
 								if opts.OnLink != nil {
 									mdOpts.OnLink = opts.OnLink
 								}

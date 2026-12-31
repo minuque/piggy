@@ -1438,18 +1438,6 @@ func (msgs Messages) UserMessageShowLess() string {
 	return Catalog.Format(msgs.locale, "userMessageShowLess", nil)
 }
 
-// CommonClear says "Clear"
-// in the language the app shows.
-func CommonClear() string {
-	return Catalog.Say("commonClear", nil)
-}
-
-// CommonClear says "Clear"
-// in the language of msgs.
-func (msgs Messages) CommonClear() string {
-	return Catalog.Format(msgs.locale, "commonClear", nil)
-}
-
 // ComposerPlaceholderBoard says "Finish the choice above first…"
 // in the language the app shows.
 func ComposerPlaceholderBoard() string {
@@ -4016,6 +4004,78 @@ func MermaidFullscreen() string {
 // in the language of msgs.
 func (msgs Messages) MermaidFullscreen() string {
 	return Catalog.Format(msgs.locale, "mermaidFullscreen", nil)
+}
+
+// TableTitle says "Table"
+// in the language the app shows.
+func TableTitle() string {
+	return Catalog.Say("tableTitle", nil)
+}
+
+// TableTitle says "Table"
+// in the language of msgs.
+func (msgs Messages) TableTitle() string {
+	return Catalog.Format(msgs.locale, "tableTitle", nil)
+}
+
+// TableCopy says "Copy table"
+// in the language the app shows.
+func TableCopy() string {
+	return Catalog.Say("tableCopy", nil)
+}
+
+// TableCopy says "Copy table"
+// in the language of msgs.
+func (msgs Messages) TableCopy() string {
+	return Catalog.Format(msgs.locale, "tableCopy", nil)
+}
+
+// TableCopyMarkdown says "Copy as Markdown"
+// in the language the app shows.
+func TableCopyMarkdown() string {
+	return Catalog.Say("tableCopyMarkdown", nil)
+}
+
+// TableCopyMarkdown says "Copy as Markdown"
+// in the language of msgs.
+func (msgs Messages) TableCopyMarkdown() string {
+	return Catalog.Format(msgs.locale, "tableCopyMarkdown", nil)
+}
+
+// TableCopyCSV says "Copy as CSV"
+// in the language the app shows.
+func TableCopyCSV() string {
+	return Catalog.Say("tableCopyCSV", nil)
+}
+
+// TableCopyCSV says "Copy as CSV"
+// in the language of msgs.
+func (msgs Messages) TableCopyCSV() string {
+	return Catalog.Format(msgs.locale, "tableCopyCSV", nil)
+}
+
+// TableCopyRich says "Copy as table (Excel, docs)"
+// in the language the app shows.
+func TableCopyRich() string {
+	return Catalog.Say("tableCopyRich", nil)
+}
+
+// TableCopyRich says "Copy as table (Excel, docs)"
+// in the language of msgs.
+func (msgs Messages) TableCopyRich() string {
+	return Catalog.Format(msgs.locale, "tableCopyRich", nil)
+}
+
+// TableFullscreen says "View full screen"
+// in the language the app shows.
+func TableFullscreen() string {
+	return Catalog.Say("tableFullscreen", nil)
+}
+
+// TableFullscreen says "View full screen"
+// in the language of msgs.
+func (msgs Messages) TableFullscreen() string {
+	return Catalog.Format(msgs.locale, "tableFullscreen", nil)
 }
 
 // DiagramPreviewLabel says "Diagram preview"

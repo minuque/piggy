@@ -29,28 +29,7 @@ func ViewDiagram(d Diagram) ui.Element {
 }
 
 func viewDiagramTools(d Diagram, open func()) {
-	ui.Row().Style(
-		style.Position(style.Absolute),
-		style.Top(theme.SpaceHalf),
-		style.Right(theme.Space1),
-		style.Align(style.Center),
-		style.Gap(theme.SpaceHalf),
-		style.Padding(theme.SpaceHalf),
-		style.Radius(theme.RadiusFull),
-		style.Background(style.Palette.Background),
-		style.BorderWidth(1),
-		style.BorderColor(style.Palette.Border),
-		style.Opacity(func() float32 {
-			if d.ShowSource.Get() {
-				return 1
-			}
-			return 0
-		}),
-		style.GroupHover(style.Opacity(1)),
-		style.GroupFocusWithin(style.Opacity(1)),
-		style.FocusWithin(style.Opacity(1)),
-		ui.Animate(FadeTx),
-	).Children(func() {
+	hoverTools(d.ShowSource.Get, func() {
 		diagramButton(d.Key+"-toggle", "code", func() string {
 			if d.ShowSource.Get() {
 				return locales.MermaidShowDiagram()
@@ -66,20 +45,49 @@ func viewDiagramTools(d Diagram, open func()) {
 	})
 }
 
+func hoverTools(pinned func() bool, tools func()) {
+	ui.Row().Style(
+		style.Position(style.Absolute),
+		style.Top(theme.SpaceHalf),
+		style.Right(theme.Space1),
+		style.Align(style.Center),
+		style.Gap(theme.SpaceHalf),
+		style.Padding(theme.SpaceHalf),
+		style.Radius(theme.RadiusFull),
+		style.Background(style.Palette.Background),
+		style.BorderWidth(1),
+		style.BorderColor(style.Palette.Border),
+		style.Opacity(func() float32 {
+			if pinned() {
+				return 1
+			}
+			return 0
+		}),
+		style.GroupHover(style.Opacity(1)),
+		style.GroupFocusWithin(style.Opacity(1)),
+		style.FocusWithin(style.Opacity(1)),
+		ui.Animate(FadeTx),
+	).Children(tools)
+}
+
+func pillStyle() style.Attr {
+	return style.Of(
+		style.Padding(theme.Space1),
+		style.Radius(theme.RadiusFull),
+		style.Background(style.Transparent),
+		style.BorderWidth(0),
+		style.Cursor(style.CursorPointer),
+		style.Hover(style.Background(theme.HoverBg)),
+		style.Pressed(style.Background(style.Palette.SurfacePressed)),
+	)
+}
+
 func diagramButton(key, icon string, label func() string, onClick func()) {
 	b := ui.Button("").
 		Key(key).
 		Label(label).
 		Tooltip(label).
-		Style(
-			style.Padding(theme.Space1),
-			style.Radius(theme.RadiusFull),
-			style.Background(style.Transparent),
-			style.BorderWidth(0),
-			style.Cursor(style.CursorPointer),
-			style.Hover(style.Background(theme.HoverBg)),
-			style.Pressed(style.Background(style.Palette.SurfacePressed)),
-		).
+		Style(pillStyle()).
 		OnClick(onClick)
 	b.Children(func() {
 		theme.StaticIconFor(b, icon, theme.IconMD, style.Palette.TextMuted, style.Palette.Text)
