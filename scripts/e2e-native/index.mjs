@@ -23,6 +23,7 @@ const [
   { runSuggestionScenario },
   { runGenuiScenario },
   { runSidechatScenario },
+  { runBrowserScenario },
   { ensureArtifacts, runWithDeadline },
   { runLiveApiSmokeScenario },
 ] = await Promise.all([
@@ -42,6 +43,7 @@ const [
   import("./18-suggestion.mjs"),
   import("./19-genui.mjs"),
   import("./20-sidechat.mjs"),
+  import("./21-browser.mjs"),
   import("./harness.mjs"),
   import("./smoke-live-api.mjs"),
 ])
@@ -66,10 +68,11 @@ const scenarios = [
   ["18-suggestion", runSuggestionScenario],
   ["19-genui", runGenuiScenario],
   ["20-sidechat", runSidechatScenario],
+  ["21-browser", runBrowserScenario],
   ["smoke-live-api", runLiveApiSmokeScenario],
 ]
 
-const EXCLUSIVE = ["08-typing-guard", "06-terminal", "11-background", "16-board"]
+const EXCLUSIVE = ["08-typing-guard", "06-terminal", "11-background", "16-board", "21-browser"]
 const SCENARIO_TIMEOUT_MS = 300_000
 const concurrency = Math.max(1, Math.floor(Number(process.env.PIGGY_E2E_CONCURRENCY)) || 2)
 const failures = []

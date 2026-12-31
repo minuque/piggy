@@ -200,6 +200,7 @@ func buildActionScript(p pageActionParams) string {
       }
       return norm(el.innerText || el.textContent || el.getAttribute("title") || "");
     };
+    const secret = (el) => el.type === "password" || /password|one-time-code|cc-(number|csc)/.test(el.autocomplete || "");
     const lines = [];
     const maxLines = 320;
     const walk = (node, depth) => {
@@ -222,7 +223,7 @@ func buildActionScript(p pageActionParams) string {
         if (node instanceof HTMLInputElement && (node.type === "checkbox" || node.type === "radio")) {
           parts.push(node.checked ? "[checked]" : "[unchecked]");
         } else if ((node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement) && node.value) {
-          parts.push("value=" + quote(node.value, 60));
+          parts.push(secret(node) ? "[filled]" : "value=" + quote(node.value, 60));
         }
         if (node.disabled) parts.push("[disabled]");
         if (interactive.has(role)) parts.push("[ref=" + refOf(node) + "]");
