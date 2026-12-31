@@ -261,7 +261,7 @@ func loginProgress(st *State, act Actions, login loginState) {
 	if status != "" {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 			if login.phase == "running" {
-				ringSpinner(theme.IconMD, theme.Cyan).Style(theme.TextIcon(theme.TextMD))
+				kit.Spinner(theme.IconMD, theme.Cyan).Label(locales.OnboardingInstallingLabel()).Style(theme.TextIcon(theme.TextMD))
 			} else {
 				ui.Box().Style(s.Width(7), s.Height(7), s.Radius(theme.RadiusXS), s.Background(col))
 			}
@@ -459,7 +459,7 @@ func pingButton(st *State, act Actions, p gateway.ProviderItem) {
 		s.NoShrink(true),
 	).OnClick(func() { connectProvider(st, act, p) }).Children(func() {
 		if ping.phase == "running" {
-			ringSpinner(theme.IconMD, theme.Cyan).Style(theme.TextIcon(theme.TextMD))
+			kit.Spinner(theme.IconMD, theme.Cyan).Label(locales.OnboardingInstallingLabel()).Style(theme.TextIcon(theme.TextMD))
 		} else {
 			theme.StaticIcon("zap", theme.IconMD, iconCol).Style(theme.TextIcon(theme.TextMD))
 		}

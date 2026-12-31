@@ -2,7 +2,6 @@ package onboarding
 
 import (
 	"fmt"
-	"math"
 	"os"
 	"slices"
 	"strings"
@@ -130,7 +129,7 @@ func runtimeCheckRow(act Actions, rt RuntimeStatus, item RuntimeCheck) {
 		ui.Box().Style(s.Margin(theme.SpaceHalf, 0, 0, 0), s.NoShrink(true)).Children(func() {
 			switch {
 			case active:
-				ringSpinner(theme.IconLG, theme.Cyan).Style(theme.TextIcon(theme.TextLG))
+				kit.Spinner(theme.IconLG, theme.Cyan).Label(locales.OnboardingInstallingLabel()).Style(theme.TextIcon(theme.TextLG))
 			case item.OK:
 				theme.StaticIcon("check", theme.IconMD, s.Palette.Success).Style(theme.TextIcon(theme.TextLG))
 			default:
@@ -410,34 +409,5 @@ func projectRowButton(st *State, act Actions, row projectRow, active bool) {
 		if row.sessions > 0 {
 			ui.Text(locales.OnboardingSessionCount(row.sessions)).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
 		}
-	})
-}
-
-func ringSpinner(size float32, col s.Color) ui.Element {
-	return ui.Box().Label(locales.OnboardingInstallingLabel()).Style(s.Width(size), s.Height(size), s.NoShrink(true)).Draw(func(p *ui.Painter, r ui.Rect) {
-		cx := r.X + r.W/2
-		cy := r.Y + r.H/2
-		rad := min(r.W, r.H)/2 - 1.5
-		if rad <= 1 {
-			return
-		}
-		p.StrokePath((&ui.Path{}).Circle(cx, cy, rad), 1.8, col.Alpha(0.22))
-		const period = 900.0
-		start := -math.Pi / 2
-		if !p.ReduceMotion() {
-			start += float64(p.Now().UnixMilli()%int64(period)) / period * math.Pi * 2
-			p.RepaintAfter(33 * time.Millisecond)
-		}
-		arc := &ui.Path{}
-		for i := range 15 {
-			a := start + math.Pi*0.72*float64(i)/14
-			x, y := cx+rad*float32(math.Cos(a)), cy+rad*float32(math.Sin(a))
-			if i == 0 {
-				arc.MoveTo(x, y)
-			} else {
-				arc.LineTo(x, y)
-			}
-		}
-		p.StrokePath(arc.Cap(ui.RoundCap), 1.8, col)
 	})
 }

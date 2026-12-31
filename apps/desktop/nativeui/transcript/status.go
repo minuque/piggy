@@ -150,12 +150,13 @@ func turnClockText(st *State, slot *RowSlot) string {
 }
 
 func viewTurnActivitySpinner(ts *theme.ThemeState, st *State) {
-	kit.SpinnerFunc(theme.IconMD, func() style.Color {
-		if st.IsRetrying() {
-			return style.Palette.Warning
+	ui.DynamicOn(st.IsRetrying, func(retrying bool) {
+		color := theme.Cyan
+		if retrying {
+			color = style.Palette.Warning
 		}
-		return theme.Cyan
-	}).Style(theme.InlineIcon(ts.ProcessSize))
+		kit.Spinner(theme.IconMD, color).Style(theme.InlineIcon(ts.ProcessSize))
+	})
 }
 
 func viewTurnActivityContent(ts *theme.ThemeState, st *State, slot *RowSlot) {
