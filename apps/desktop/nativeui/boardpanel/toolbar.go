@@ -10,31 +10,6 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-func floatingBar() s.Attr {
-	return s.Of(
-		s.Align(s.Center),
-		s.Gap(theme.SpaceHalf),
-		s.Padding(theme.SpaceHalf),
-		s.Radius(theme.RadiusMD),
-		s.Background(s.Palette.Background),
-		s.BorderWidth(1),
-		s.BorderColor(s.Palette.Border),
-	)
-}
-
-func barDivider() {
-	ui.Box().Style(s.Width(1), s.Height(theme.IconLG), s.Background(s.Palette.Border), s.NoShrink(true))
-}
-
-func pressedFill(on func() bool) s.Attr {
-	return s.Background(func() s.Color {
-		if on() {
-			return theme.HoverBg
-		}
-		return s.Transparent
-	})
-}
-
 func viewTools(st *State) {
 	tools := []struct{ tool, icon, label string }{
 		{toolSelect, "cursor", locales.BoardToolSelect()},
@@ -54,16 +29,16 @@ func viewTools(st *State) {
 		s.Right(0),
 		s.Justify(s.Center),
 	).Children(func() {
-		ui.Row().Key("board-tools").Style(floatingBar()).Children(func() {
+		ui.Row().Key("board-tools").Style(kit.FloatingBar()).Children(func() {
 			for _, it := range tools {
 				on := func() bool { return st.tool.Get() == it.tool }
-				theme.SmallIconButtonFunc(func() string { return it.icon }, func() string { return it.label }, on).
-					Key("board-tool:" + it.tool).Style(pressedFill(on)).OnClick(func() { st.pickTool(it.tool) })
+				theme.IconButtonFunc(func() string { return it.icon }, func() string { return it.label }, on).
+					Key("board-tool:" + it.tool).Style(kit.PressedFill(on)).OnClick(func() { st.pickTool(it.tool) })
 			}
-			barDivider()
-			theme.SmallIconButton("undo-2", locales.CommonUndo()).Key("board-undo").
+			kit.FloatingBarDivider()
+			theme.IconButton("undo-2", locales.CommonUndo()).Key("board-undo").
 				Disabled(func() bool { return !st.can((*boardedit.Sheet).CanUndo) }).OnClick(st.Undo)
-			theme.SmallIconButton("redo-2", locales.BoardRedo()).Key("board-redo").
+			theme.IconButton("redo-2", locales.BoardRedo()).Key("board-redo").
 				Disabled(func() bool { return !st.can((*boardedit.Sheet).CanRedo) }).OnClick(st.Redo)
 		})
 	})
@@ -84,7 +59,7 @@ func viewStyles(st *State) {
 			s.Position(s.Absolute),
 			s.Left(theme.Space3),
 			s.Bottom(theme.Space3),
-			floatingBar(),
+			kit.FloatingBar(),
 		).Children(func() {
 			current := func() look { return now.Get().now }
 			if t.stroke {
@@ -128,7 +103,7 @@ func viewStyles(st *State) {
 				iconPopover("board-size", "text-size", locales.BoardFontSize(), func() { fontSizes(st, current) })
 			}
 			if t.link != "" {
-				theme.SmallIconButton("external-link", locales.BoardOpenLink()).Key("board-link").OnClick(func() {
+				theme.IconButton("external-link", locales.BoardOpenLink()).Key("board-link").OnClick(func() {
 					if st.Actions.OpenExternal != nil {
 						st.Actions.OpenExternal(t.link)
 					}
@@ -148,12 +123,12 @@ func popover(button ui.Element, body func()) {
 }
 
 func iconPopover(key, icon, label string, body func()) {
-	popover(theme.SmallIconButton(icon, label).Key(key), body)
+	popover(theme.IconButton(icon, label).Key(key), body)
 }
 
 func colorButton(key, label string, filled bool, current func() string, body func()) {
 	button := ui.ButtonBase().Key(key).Label(label).Tooltip(label).Style(
-		s.Padding(theme.Space1),
+		s.Padding(theme.IconButtonPad),
 		s.Radius(theme.RadiusSM),
 		s.Cursor(s.CursorPointer),
 		s.Hover(s.Background(theme.HoverBg)),
@@ -164,7 +139,7 @@ func colorButton(key, label string, filled bool, current func() string, body fun
 
 func colorDot(raw func() string, filled bool) {
 	c := ui.Current()
-	dot := ui.Box().Style(s.Width(theme.IconLG), s.Height(theme.IconLG), s.NoShrink(true)).Draw(func(p *ui.Painter, r ui.Rect) {
+	dot := ui.Box().Style(s.Width(theme.IconXL), s.Height(theme.IconXL), s.NoShrink(true)).Draw(func(p *ui.Painter, r ui.Rect) {
 		value := raw()
 		clear := value == "" || value == "transparent"
 		if filled {
@@ -188,7 +163,7 @@ func optionStyle(on func() bool) s.Attr {
 		s.Radius(theme.RadiusSM),
 		s.Cursor(s.CursorPointer),
 		s.Justify(s.Center),
-		pressedFill(on),
+		kit.PressedFill(on),
 		s.Hover(s.Background(theme.HoverBg)),
 	)
 }

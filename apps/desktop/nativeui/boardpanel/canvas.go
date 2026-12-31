@@ -10,6 +10,7 @@ import (
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/boardpanel/boarddraw"
 	"github.com/minuque/piggy/apps/desktop/nativeui/boardpanel/boardedit"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
@@ -159,9 +160,9 @@ func viewDrawing(st *State) {
 		s.Position(s.Absolute),
 		s.Right(theme.Space3),
 		s.Bottom(theme.Space3),
-		floatingBar(),
+		kit.FloatingBar(),
 	).Children(func() {
-		theme.SmallIconButton("minus", locales.ZoomOut()).Key("board-zoom-out").OnClick(step(1 / zoomStep))
+		theme.IconButton("minus", locales.ZoomOut()).Key("board-zoom-out").OnClick(step(1 / zoomStep))
 		ui.ButtonBase().Key("board-zoom-reset").Label(locales.ZoomReset()).Tooltip(locales.ZoomReset()).Style(
 			s.Padding(theme.SpaceHalf, theme.Space1),
 			s.MinWidth(theme.ControlXL),
@@ -173,8 +174,8 @@ func viewDrawing(st *State) {
 			ui.Text(func() string {
 				cam := st.cameraFor(st.camera.Get(), st.Drawing.Get(), size.Get())
 				return fmt.Sprintf("%.0f%%", cam.zoom*100)
-			}).Style(theme.Text(theme.TextSM), s.FontFeatures("tnum"), s.TextColor(s.Palette.TextMuted))
+			}).Style(theme.Text(theme.TextMD), s.FontFeatures("tnum"), s.TextColor(s.Palette.TextMuted))
 		})
-		theme.SmallIconButton("plus", locales.ZoomIn()).Key("board-zoom-in").OnClick(step(zoomStep))
+		theme.IconButton("plus", locales.ZoomIn()).Key("board-zoom-in").OnClick(step(zoomStep))
 	})
 }

@@ -232,6 +232,7 @@ func ScrollToEndButton(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		style.BorderWidth(1),
 		style.BorderColor(style.Palette.Border),
 		style.Background(theme.SurfaceCard),
+		style.Hover(style.Background(style.Palette.SurfaceHover)),
 		style.Shadow(theme.ShadowTooltip),
 	}
 	pill = append(pill,
@@ -250,7 +251,6 @@ func ScrollToEndButton(ts *theme.ThemeState, st *State, hub *session.Hub) {
 					style.Gap(theme.Space2),
 					style.Align(style.Center),
 					style.Cursor(style.CursorPointer),
-					style.Hover(style.Background(theme.HoverBg)),
 				)...).
 				OnClick(st.ScrollToEnd)
 			btn.Children(func() {

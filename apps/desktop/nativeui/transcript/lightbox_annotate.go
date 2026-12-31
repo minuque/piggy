@@ -12,8 +12,6 @@ import (
 )
 
 var (
-	annotateArrowGlyph  = ui.MustParsePath("M7 17 L17 7 M7 7 L17 7 L17 17").Cap(ui.RoundCap).Join(ui.RoundJoin)
-	annotateTextGlyph   = ui.MustParsePath("M5 7 L5 5 L19 5 L19 7 M9 19 L15 19 M12 5 L12 19").Cap(ui.RoundCap).Join(ui.RoundJoin)
 	annotateEraserGlyph = ui.MustParsePath("M7 21 L20 8 L14 2 L3 13 L11 21 Z M7 21 L20 21 M9 7 L15 13").Cap(ui.RoundCap).Join(ui.RoundJoin)
 )
 
@@ -31,49 +29,29 @@ func annotateScaledIcon(path *ui.Path, size float32, col style.Color) ui.Element
 	})
 }
 
-func viewAnnotateToolButton(ts *theme.ThemeState, key, text, tooltip string, active func() bool, icon func(col style.Color), onClick func()) {
+func viewAnnotateToolButton(key, label string, active func() bool, icon func(col style.Color), onClick func()) {
 	b := ui.ButtonBase().
 		Key(key).
-		Label(tooltip).
-		Tooltip(tooltip).
+		Label(label).
+		Tooltip(label).
 		Style(
+			style.Width(theme.ControlMD),
 			style.Height(theme.ControlMD),
-			style.Padding(0, theme.Space2+2),
-			style.Gap(theme.Space1+2),
-			style.Radius(theme.RadiusMD),
+			style.Radius(theme.RadiusSM),
 			style.Align(style.Center),
 			style.Justify(style.Center),
 			style.Cursor(style.CursorPointer),
-			style.Background(func() style.Color {
-				if active() {
-					return theme.MediaHover
-				}
-				return style.Transparent
-			}),
-			style.BorderWidth(1),
-			style.BorderColor(func() style.Color {
-				if active() {
-					return theme.MediaLine
-				}
-				return style.Transparent
-			}),
-			style.Hover(style.Background(theme.MediaPanelHover)),
+			kit.PressedFill(active),
+			style.Hover(style.Background(theme.HoverBg)),
 		).
 		OnClick(onClick)
 	b.Children(func() {
 		ui.DynamicOn(active, func(on bool) {
-			col := theme.MediaTextMuted
+			col := style.Palette.TextMuted
 			if on {
-				col = theme.MediaText
+				col = theme.AccentInk
 			}
 			icon(col)
-			ui.Text(text).Style(
-				style.Font(ts.UIFont),
-				theme.Text(theme.TextSM),
-				style.FontWeight(theme.WeightMedium),
-				style.TextColor(col),
-				style.SingleLine(true),
-			)
 		})
 	})
 }
@@ -140,41 +118,32 @@ func viewAnnotateToolbar(ts *theme.ThemeState, st *State, c *ui.Context, an *ann
 						}
 						an.exit()
 					}).
-					Style(
-						style.Align(style.Center),
-						style.Gap(theme.Space2),
-						style.Padding(theme.Space1+2, theme.Space2),
-						style.Radius(theme.RadiusLG),
-						style.Background(theme.MediaPanel),
-						style.BorderWidth(1),
-						style.BorderColor(theme.MediaLine),
-						style.Shadow(theme.ShadowDialog),
-					).
+					Style(kit.FloatingBar(), style.Shadow(theme.ShadowDialog)).
 					Children(func() {
 						ui.Row().Style(style.Align(style.Center), style.Gap(theme.SpaceHalf)).Children(func() {
-							viewAnnotateToolButton(ts, "annotate-tool-draw", locales.LightboxAnnotateDrawLabel(), locales.LightboxAnnotateDraw(), func() bool {
+							viewAnnotateToolButton("annotate-tool-draw", locales.LightboxAnnotateDraw(), func() bool {
 								return an.tool.Get() == annotateDraw
 							}, func(col style.Color) {
-								theme.Glyph("pencil", theme.IconMD, col)
+								theme.Glyph("pen", theme.IconXL, col)
 							}, func() { an.selectTool(annotateDraw) })
-							viewAnnotateToolButton(ts, "annotate-tool-arrow", locales.LightboxAnnotateArrowLabel(), locales.LightboxAnnotateArrow(), func() bool {
+							viewAnnotateToolButton("annotate-tool-arrow", locales.LightboxAnnotateArrow(), func() bool {
 								return an.tool.Get() == annotateArrow
 							}, func(col style.Color) {
-								annotateScaledIcon(annotateArrowGlyph, theme.IconMD, col)
+								theme.Glyph("arrow-up-right", theme.IconXL, col)
 							}, func() { an.selectTool(annotateArrow) })
-							viewAnnotateToolButton(ts, "annotate-tool-text", locales.LightboxAnnotateTextLabel(), locales.LightboxAnnotateText(), func() bool {
+							viewAnnotateToolButton("annotate-tool-text", locales.LightboxAnnotateText(), func() bool {
 								return an.tool.Get() == annotateText
 							}, func(col style.Color) {
-								annotateScaledIcon(annotateTextGlyph, theme.IconMD, col)
+								theme.Glyph("type", theme.IconXL, col)
 							}, func() { an.selectTool(annotateText) })
-							viewAnnotateToolButton(ts, "annotate-tool-erase", locales.LightboxAnnotateEraseLabel(), locales.LightboxAnnotateErase(), func() bool {
+							viewAnnotateToolButton("annotate-tool-erase", locales.LightboxAnnotateErase(), func() bool {
 								return an.tool.Get() == annotateErase
 							}, func(col style.Color) {
-								annotateScaledIcon(annotateEraserGlyph, theme.IconMD, col)
+								annotateScaledIcon(annotateEraserGlyph, theme.IconXL, col)
 							}, func() { an.selectTool(annotateErase) })
 						})
 
-						ui.Box().Style(style.Width(1), style.Height(theme.IconLG), style.Background(theme.MediaLine))
+						kit.FloatingBarDivider()
 
 						ui.Row().Style(style.Align(style.Center), style.Gap(theme.Space1)).Children(func() {
 							for idx, swatch := range annotateSwatchColors(c) {
@@ -183,8 +152,8 @@ func viewAnnotateToolbar(ts *theme.ThemeState, st *State, c *ui.Context, an *ann
 									Key(fmt.Sprintf("annotate-color:%d", idx)).
 									Label(fmt.Sprintf("%02X%02X%02X", col.R, col.G, col.B)).
 									Style(
-										style.Width(theme.ControlSM),
-										style.Height(theme.ControlSM),
+										style.Width(theme.ControlMD),
+										style.Height(theme.ControlMD),
 										style.Radius(theme.RadiusFull),
 										style.Align(style.Center),
 										style.Justify(style.Center),
@@ -195,60 +164,32 @@ func viewAnnotateToolbar(ts *theme.ThemeState, st *State, c *ui.Context, an *ann
 											}
 											return 0
 										}),
-										style.BorderColor(theme.MediaText),
+										style.BorderColor(style.Palette.Text),
 									).
 									OnClick(func() { an.selectColor(col) }).
 									Children(func() {
 										ui.Box().Style(
-											style.Width(theme.IconMD+2),
-											style.Height(theme.IconMD+2),
+											style.Width(theme.IconXL),
+											style.Height(theme.IconXL),
 											style.Radius(theme.RadiusFull),
 											style.Background(col),
 											style.BorderWidth(1),
-											style.BorderColor(theme.MediaLine),
+											style.BorderColor(style.Palette.Border),
 										)
 									})
 							}
 						})
 
-						ui.Box().Style(style.Width(1), style.Height(theme.IconLG), style.Background(theme.MediaLine))
+						kit.FloatingBarDivider()
 
 						canUndo := func() bool {
 							an.rev.Get()
 							return len(an.undoStack) > 0 && !an.saving.Get()
 						}
-						undoBtn := ui.ButtonBase().
+						theme.IconButton("undo-2", locales.CommonUndo()).
 							Key("annotate-undo").
-							Label(locales.CommonUndo()).
-							Tooltip(locales.CommonUndo()).
 							Disabled(func() bool { return !canUndo() }).
-							Style(
-								style.Height(theme.ControlMD),
-								style.Padding(0, theme.Space2+2),
-								style.Gap(theme.Space1+2),
-								style.Radius(theme.RadiusMD),
-								style.Align(style.Center),
-								style.Justify(style.Center),
-								style.Cursor(style.CursorPointer),
-								style.Hover(style.Background(theme.MediaPanelHover)),
-								style.Opacity(func() float32 {
-									if canUndo() {
-										return 1
-									}
-									return 0.42
-								}),
-							).
 							OnClick(an.undo)
-						undoBtn.Children(func() {
-							theme.GlyphFor(undoBtn, "undo-2", theme.IconMD, theme.MediaText)
-							ui.Text(locales.CommonUndo()).Style(
-								style.Font(ts.UIFont),
-								theme.Text(theme.TextSM),
-								style.FontWeight(theme.WeightMedium),
-								style.TextColor(theme.MediaText),
-								style.SingleLine(true),
-							)
-						})
 
 						ui.ButtonBase().
 							Key("annotate-done").

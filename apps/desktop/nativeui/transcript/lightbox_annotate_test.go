@@ -724,7 +724,7 @@ func TestCaptureOpensForAnnotationAndAttaches(t *testing.T) {
 
 	capture()
 	eventually(t, tt, "annotating at once", func() bool {
-		_, ok := tt.Find(locales.LightboxAnnotateDrawLabel())
+		_, ok := tt.Find(locales.LightboxAnnotateDraw())
 		return ok
 	})
 	if _, ok := tt.Find(locales.LightboxAnnotateDone()); ok {
