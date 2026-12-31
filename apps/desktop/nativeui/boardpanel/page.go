@@ -176,16 +176,16 @@ func (s *State) sleep(p *page) {
 	}
 }
 
-func (s *State) flush(sessionID string) {
+func (s *State) flush(sessionID string) error {
 	s.mu.Lock()
 	p, live := s.page, s.loaded == sessionID && s.users > 0
 	s.mu.Unlock()
 	if p == nil || !live {
-		return
+		return nil
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), flushLimit)
 	defer cancel()
-	_ = p.call(ctx, nil, "flush")
+	return p.call(ctx, nil, "flush")
 }
 
 func (s *State) recreate(old *page) {
@@ -198,7 +198,7 @@ func (s *State) recreate(old *page) {
 	s.mu.Unlock()
 	s.runUI(func() {
 		s.shown.Set(nil)
-		if s.Open.Peek() {
+		if s.Editing.Peek() {
 			s.present()
 		}
 	})
@@ -227,6 +227,6 @@ func (s *State) FlushSync() {
 	sessionID := s.loaded
 	s.mu.Unlock()
 	if sessionID != "" {
-		s.flush(sessionID)
+		_ = s.flush(sessionID)
 	}
 }

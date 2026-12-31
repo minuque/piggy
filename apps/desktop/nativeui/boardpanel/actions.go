@@ -71,7 +71,7 @@ func (s *State) CiteSelection(dest kit.CiteDest) {
 		return
 	}
 	go func() {
-		s.flush(sessionID)
+		_ = s.flush(sessionID)
 		var elements []gateway.BoardElement
 		err := s.background(func(ctx context.Context) error {
 			var err error
@@ -98,7 +98,7 @@ func (s *State) Clear() {
 		return
 	}
 	go func() {
-		s.flush(sessionID)
+		_ = s.flush(sessionID)
 		err := s.background(func(ctx context.Context) error {
 			board, err := gateway.BoardRead(ctx, client, sessionID)
 			for range clearTries {
@@ -131,7 +131,7 @@ func (s *State) export(ext, filter string, produce func(ctx context.Context, cli
 		name = s.Actions.FileName(sessionID)
 	}
 	go func() {
-		s.flush(sessionID)
+		_ = s.flush(sessionID)
 		var data []byte
 		err := s.background(func(ctx context.Context) error {
 			var err error
@@ -181,7 +181,7 @@ func (s *State) Annotate() {
 		return
 	}
 	go func() {
-		s.flush(sessionID)
+		_ = s.flush(sessionID)
 		var picture *ui.Bitmap
 		err := s.background(func(ctx context.Context) error {
 			board, err := s.drawing(ctx, client, sessionID)

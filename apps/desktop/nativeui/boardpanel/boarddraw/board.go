@@ -25,6 +25,7 @@ type item struct {
 	arrow  *element
 	origin point
 	center point
+	box    Box
 	hole   *Box
 }
 
@@ -188,6 +189,8 @@ func (b *Board) item(el *element) item {
 	it := item{el: el, frame: b.frameOf(el), origin: point{el.x, el.y}}
 	box := b.absoluteCoords(el, nil)
 	it.center = point{box.cx, box.cy}
+	edges := b.elementBounds(el)
+	it.box = Box{edges[0], edges[1], edges[2] - edges[0], edges[3] - edges[1]}
 	if container := b.container(el); el.kind == elementTypeText && container != nil && container.kind == elementTypeArrow {
 		it.origin = point{box.x1, box.y1}
 	}
@@ -256,10 +259,13 @@ func pathOf(ops []roughOp) *ui.Path {
 	return path
 }
 
-func (b *Board) Draw(p *ui.Painter, dark bool) {
+func (b *Board) Draw(p *ui.Painter, dark bool, view Box) {
 	t := typesetter{fonts: b.setter.fonts, shape: p.ShapeText}
 	for i := range b.items {
 		it := &b.items[i]
+		if !it.box.grown(paintReach + it.el.strokeWidth*4).meets(view) {
+			continue
+		}
 		draw := func() { b.drawItem(p, t, it, dark) }
 		if it.frame != nil && b.scene.frameEnabled && b.scene.frameClip {
 			p.Clip(rectOf(it.frame.x, it.frame.y, it.frame.width, it.frame.height), frameRadius, draw)
@@ -309,10 +315,9 @@ func (b *Board) drawItem(p *ui.Painter, t typesetter, it *item, dark bool) {
 		}
 	}
 	if it.hole != nil {
-		box := b.elementBounds(el)
-		reach := 100 + el.strokeWidth*2
+		area := it.box.grown(100 + el.strokeWidth*2)
 		clip := new(ui.Path).FillRule(ui.EvenOdd)
-		addRect(clip, rectOf(box[0]-reach, box[1]-reach, box[2]-box[0]+reach*2, box[3]-box[1]+reach*2))
+		addRect(clip, rectOf(area.X, area.Y, area.Width, area.Height))
 		addRect(clip, rectOf(it.hole.X, it.hole.Y, it.hole.Width, it.hole.Height))
 		p.ClipPath(clip, body)
 		return
@@ -335,10 +340,8 @@ func (b *Board) drawFrame(p *ui.Painter, el *element, pen ink) {
 func (b *Board) render(region Box, scale float64, dark bool, over func(p *ui.Painter)) *image.RGBA {
 	w, h := int(math.Ceil(region.Width)), int(math.Ceil(region.Height))
 	return ui.RenderDraw(w, h, float32(scale), func(p *ui.Painter, r ui.Rect) {
-		paper := ink{dark: dark, opacity: 1}
-		p.Fill(r, paper.color(defaultViewBackground, defaultViewBackground), 0)
-		p.Fill(r, paper.color(b.scene.viewBackground, defaultViewBackground), 0)
-		p.Transform(ui.Translation(float32(-region.X), float32(-region.Y)), func() { b.Draw(p, dark) })
+		b.Paper(p, r, dark)
+		p.Transform(ui.Translation(float32(-region.X), float32(-region.Y)), func() { b.Draw(p, dark, region) })
 		if over != nil {
 			over(p)
 		}

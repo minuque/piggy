@@ -93,9 +93,9 @@ const current = () => {
 
 Object.assign(window, {
   piggyBoard: {
-    async loadScene(sessionId: string, theme: Theme) {
+    async loadScene(sessionId: string, theme: Theme, selected: string[]) {
       applyTheme(themeOf(theme))
-      await current().load(sessionId)
+      await current().load(sessionId, selected)
       await painted()
       return true
     },

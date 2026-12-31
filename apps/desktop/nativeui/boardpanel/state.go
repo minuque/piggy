@@ -3,11 +3,13 @@ package boardpanel
 import (
 	"context"
 	"errors"
+	"slices"
 	"sync"
 	"time"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
+	"github.com/minuque/piggy/apps/desktop/nativeui/boardpanel/boarddraw"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 )
@@ -46,12 +48,19 @@ type State struct {
 	Selected     *ui.Signal[int]
 	Phase        *ui.Signal[Phase]
 	ErrText      *ui.Signal[string]
+	Editing      *ui.Signal[bool]
+	Drawing      *ui.Signal[*boarddraw.Board]
 	Actions      Actions
 
+	camera   *ui.Signal[camera]
+	picked   *ui.Signal[*selection]
 	shown    *ui.Signal[*page]
 	client   gateway.JSONPort
 	createMu sync.Mutex
 	loadMu   sync.Mutex
+	drawMu   sync.Mutex
+	drawn    string
+	edits    int
 
 	mu             sync.Mutex
 	win            *mygo.Window
@@ -59,11 +68,12 @@ type State struct {
 	page           *page
 	users          int
 	open           bool
+	editing        bool
 	darkMode       bool
 	pageBackground string
 	session        string
 	loaded         string
-	selection      selection
+	selection      *selection
 }
 
 type selection struct {
@@ -80,6 +90,10 @@ func NewState() *State {
 		Selected:     ui.NewSignal(0),
 		Phase:        ui.NewSignal(Loading),
 		ErrText:      ui.NewSignal(""),
+		Editing:      ui.NewSignal(false),
+		Drawing:      ui.NewSignal[*boarddraw.Board](nil),
+		camera:       ui.NewSignal(camera{}),
+		picked:       ui.NewSignal[*selection](nil),
 		shown:        ui.NewSignal[*page](nil),
 	}
 	s.newPage = s.newWebPage
@@ -125,7 +139,6 @@ func (s *State) Show() {
 	s.Open.Set(true)
 	s.mu.Lock()
 	s.open = true
-	s.users++
 	s.mu.Unlock()
 	s.present()
 }
@@ -139,7 +152,52 @@ func (s *State) Close() {
 	s.mu.Lock()
 	s.open = false
 	s.mu.Unlock()
+	s.stopEditing()
+}
+
+func (s *State) Edit() {
+	if s.Editing.Peek() || !s.Open.Peek() || s.Session.Peek() == "" {
+		return
+	}
+	s.edits++
+	s.Editing.Set(true)
+	s.mu.Lock()
+	s.editing = true
+	s.users++
+	s.mu.Unlock()
+	s.Phase.Set(Loading)
+	s.present()
+}
+
+func (s *State) Done() {
+	if !s.Editing.Peek() {
+		return
+	}
+	sessionID, edit := s.Session.Peek(), s.edits
+	go func() {
+		if err := s.flush(sessionID); err != nil {
+			s.report(err, func(text string) string { return text })
+			return
+		}
+		s.draw(sessionID, edit)
+	}()
+}
+
+func (s *State) stopEditing() {
+	if !s.Editing.Peek() {
+		return
+	}
+	s.Editing.Set(false)
+	s.mu.Lock()
+	s.editing = false
+	s.mu.Unlock()
 	s.release()
+}
+
+func (s *State) editingNow() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.editing
 }
 
 func (s *State) SyncSession(sessionID string) {
@@ -150,7 +208,11 @@ func (s *State) SyncSession(sessionID string) {
 	}
 	s.client = client
 	if changed {
+		s.stopEditing()
 		s.Session.Set(sessionID)
+		s.Drawing.Set(nil)
+		s.drawn = ""
+		s.camera.Set(camera{})
 		s.Count.Set(0)
 		s.Selected.Set(0)
 		s.ClearConfirm.Set(false)
@@ -191,8 +253,12 @@ func (s *State) OnBoard(summary gateway.BoardSummary) {
 	s.Count.Set(summary.ElementCount)
 	s.mu.Lock()
 	p := s.page
-	live := s.open && s.loaded == summary.SessionID
+	open, editing := s.open, s.editing
+	live := editing && s.loaded == summary.SessionID
 	s.mu.Unlock()
+	if open && !editing {
+		go s.draw(summary.SessionID, 0)
+	}
 	if live && p != nil {
 		go func() {
 			_ = s.background(func(ctx context.Context) error { return p.call(ctx, nil, "refresh", summary.Rev) })
@@ -244,27 +310,89 @@ func (s *State) present() {
 	if sessionID == "" {
 		return
 	}
-	s.mu.Lock()
-	ready := s.loaded == sessionID
-	s.mu.Unlock()
-	if !ready || s.Phase.Peek() == Failed {
+	if s.Editing.Peek() {
+		s.mu.Lock()
+		ready := s.loaded == sessionID
+		s.mu.Unlock()
+		if !ready || s.Phase.Peek() == Failed {
+			s.Phase.Set(Loading)
+		}
+		go s.load(sessionID)
+		return
+	}
+	if s.drawn != sessionID || s.Phase.Peek() == Failed {
 		s.Phase.Set(Loading)
 	}
-	go s.load(sessionID)
+	go s.draw(sessionID, 0)
+}
+
+func (s *State) draw(sessionID string, finished int) {
+	s.drawMu.Lock()
+	defer s.drawMu.Unlock()
+	s.mu.Lock()
+	wanted := s.open && s.session == sessionID && s.editing == (finished > 0)
+	s.mu.Unlock()
+	if !wanted {
+		return
+	}
+	var board *boarddraw.Board
+	client, err := s.port()
+	if err == nil {
+		err = s.background(func(ctx context.Context) error {
+			var err error
+			board, err = s.drawing(ctx, client, sessionID)
+			return err
+		})
+	}
+	if errors.Is(err, boarddraw.ErrEmpty) {
+		board, err = nil, nil
+	}
+	s.runUI(func() {
+		if s.Session.Peek() != sessionID || s.Editing.Peek() && finished != s.edits {
+			return
+		}
+		s.stopEditing()
+		if err != nil {
+			s.ErrText.Set(err.Error())
+			s.Phase.Set(Failed)
+			return
+		}
+		if board == nil {
+			s.camera.Set(camera{})
+		}
+		s.drawn = sessionID
+		s.Drawing.Set(board)
+		s.keepSelected(sessionID, board)
+		s.Phase.Set(Ready)
+	})
+}
+
+func (s *State) keepSelected(sessionID string, board *boarddraw.Board) {
+	ids := s.selectedIDs(sessionID)
+	kept := slices.DeleteFunc(slices.Clone(ids), func(id string) bool {
+		if board == nil {
+			return true
+		}
+		_, ok := board.ElementBox(id)
+		return !ok
+	})
+	if len(kept) != len(ids) {
+		s.setSelection(sessionID, kept)
+	}
 }
 
 func (s *State) load(sessionID string) {
 	s.loadMu.Lock()
 	defer s.loadMu.Unlock()
 	s.mu.Lock()
-	wanted := s.open && s.session == sessionID
+	wanted := s.editing && s.session == sessionID
 	s.mu.Unlock()
 	if !wanted {
 		return
 	}
 	err := s.background(func(ctx context.Context) error {
 		return s.with(ctx, func(p *page) error {
-			if err := p.call(ctx, nil, "loadScene", sessionID, s.theme()); err != nil {
+			if err := p.call(ctx, nil, "loadScene", sessionID, s.theme(), s.selectedIDs(sessionID)); err != nil {
 				return err
 			}
 			s.mu.Lock()
@@ -274,7 +402,7 @@ func (s *State) load(sessionID string) {
 		})
 	})
 	s.runUI(func() {
-		if s.Session.Peek() != sessionID {
+		if s.Session.Peek() != sessionID || !s.Editing.Peek() {
 			return
 		}
 		if err != nil {
@@ -288,10 +416,12 @@ func (s *State) load(sessionID string) {
 
 func (s *State) setSelection(sessionID string, ids []string) {
 	s.mu.Lock()
-	s.selection = selection{sessionID: sessionID, ids: ids}
+	picked := &selection{sessionID: sessionID, ids: ids}
+	s.selection = picked
 	s.mu.Unlock()
 	s.runUI(func() {
 		if s.Session.Peek() == sessionID {
+			s.picked.Set(picked)
 			s.Selected.Set(len(ids))
 		}
 	})
@@ -300,7 +430,7 @@ func (s *State) setSelection(sessionID string, ids []string) {
 func (s *State) selectedIDs(sessionID string) []string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.selection.sessionID != sessionID {
+	if s.selection == nil || s.selection.sessionID != sessionID {
 		return []string{}
 	}
 	return append([]string{}, s.selection.ids...)

@@ -125,10 +125,22 @@ export async function runBoardScenario(binPath) {
         await noWebview("after the agent looked at the board")
 
         await app.pressText("打开画板")
-        await app.waitForKey("board-webview", 20_000)
+        await app.waitForKey("board-canvas", 20_000)
         await app.waitForKey("board-clear")
         await app.waitForKey("board-export")
-        await app.waitForNoKey("board-toolbar")
+        await app.pressKey("board-canvas")
+        await app.waitForKey("board-cite")
+        await app.pressKey("board-zoom-in")
+        await app.pressKey("board-zoom-reset")
+        await gw.gateway.boards.add(seeded.id, [
+          { type: "ellipse", id: "seen", x: 0, y: 160, label: "查看中" },
+        ])
+        await app.waitForKey("board-canvas")
+        await noWebview("while the board is only looked at")
+
+        await app.pressKey("board-edit")
+        await app.waitForKey("board-webview", 20_000)
+        await app.waitForNoKey("board-canvas", 20_000)
 
         if (INSPECTABLE) {
           page = await connectWebview(debugPort, "piggy-board")
@@ -189,6 +201,10 @@ export async function runBoardScenario(binPath) {
           await app.waitForKey("board-panel")
         }
 
+        await app.pressKey("board-done")
+        await app.waitForKey("board-canvas", 20_000)
+        await app.waitForNoKey("board-webview")
+
         await app.pressKey("board-annotate")
         await app.waitForKey("annotate-done", 20_000)
         await app.pressKey("annotate-done")
@@ -211,6 +227,8 @@ export async function runBoardScenario(binPath) {
         await app.waitForNoKey("board-panel")
         await sleep(SLEEP_MS)
         await app.key("Ctrl+4")
+        await app.waitForKey("board-canvas")
+        await app.pressKey("board-edit")
         await app.waitForKey("board-webview")
         if (INSPECTABLE) {
           await waitUntil(

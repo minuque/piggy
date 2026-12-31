@@ -33,9 +33,12 @@ export class SceneSync {
 
   constructor(private readonly api: ExcalidrawImperativeAPI) {}
 
-  load(sessionId: string): Promise<void> {
+  load(sessionId: string, selected: string[]): Promise<void> {
     return this.run(async () => {
-      if (sessionId === this.sessionId) return this.pull()
+      if (sessionId === this.sessionId) {
+        await this.pull()
+        return this.select(selected)
+      }
       await this.push().catch(() => undefined)
       const scene = await bridge.scene(sessionId)
       const elements = await prepareElements(scene.elements)
@@ -60,6 +63,18 @@ export class SceneSync {
       if (elements.length > 0)
         this.api.scrollToContent(elements, { fitToViewport: true, viewportZoomFactor: 0.8 })
       else this.api.updateScene({ appState: { scrollX: 0, scrollY: 0 } })
+      this.select(selected)
+    })
+  }
+
+  private select(ids: string[]): void {
+    this.selected = [...ids].sort().join()
+    this.api.updateScene({
+      appState: {
+        selectedElementIds: Object.fromEntries(ids.map((id) => [id, true as const])),
+        selectedGroupIds: {},
+      },
+      captureUpdate: CaptureUpdateAction.NEVER,
     })
   }
 

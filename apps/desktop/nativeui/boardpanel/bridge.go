@@ -137,7 +137,9 @@ func (s *State) bridge(p *page, route string, w http.ResponseWriter, r *http.Req
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
-		s.setSelection(in.SessionID, in.SelectedIDs)
+		if s.editingNow() {
+			s.setSelection(in.SessionID, in.SelectedIDs)
+		}
 		reply(struct{}{}, nil)
 	case "link":
 		var in struct {

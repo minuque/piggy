@@ -168,13 +168,18 @@ func TestOnePageServesEverySessionAndSleepsWhenClosed(t *testing.T) {
 	eng.refuse = 2
 	st.SyncSession("s1")
 	st.Show()
-	eventually(t, "s1", func() bool { return slices.Contains(eng.lines(), `loadScene("s1","light")`) })
+	st.Edit()
+	eventually(t, "s1", func() bool { return slices.Contains(eng.lines(), `loadScene("s1","light",[])`) })
 	st.SyncSession("s2")
+	if st.Editing.Peek() {
+		t.Fatal("another session opens for viewing")
+	}
+	st.Edit()
 	eventually(t, "s2", func() bool {
-		return slices.Contains(eng.lines(), `loadScene("s2","light")`) && st.Phase.Peek() == Ready
+		return slices.Contains(eng.lines(), `loadScene("s2","light",[])`) && st.Phase.Peek() == Ready
 	})
 	if slices.Contains(eng.lines(), "suspend") {
-		t.Fatal("the page must stay awake while the board is open")
+		t.Fatal("the page must stay awake while the board is edited")
 	}
 	st.Close()
 	eventually(t, "sleep", func() bool { return slices.Contains(eng.lines(), "suspend") })
@@ -184,9 +189,10 @@ func TestOnePageServesEverySessionAndSleepsWhenClosed(t *testing.T) {
 		t.Fatalf("order = %v", lines)
 	}
 	st.Show()
+	st.Edit()
 	eventually(t, "reload", func() bool {
 		tail := eng.lines()[suspend:]
-		return slices.Contains(tail, "resume") && slices.Contains(tail, `loadScene("s2","light")`)
+		return slices.Contains(tail, "resume") && slices.Contains(tail, `loadScene("s2","light",[])`)
 	})
 	if *created != 1 {
 		t.Fatalf("pages = %d, want 1", *created)
@@ -197,6 +203,7 @@ func TestReopeningWhileFallingAsleepWakesThePage(t *testing.T) {
 	st, eng, _, _ := newBoard(t)
 	st.SyncSession("s1")
 	st.Show()
+	st.Edit()
 	eventually(t, "ready", func() bool { return st.Phase.Peek() == Ready })
 	eng.mu.Lock()
 	eng.block = make(chan struct{})
@@ -204,6 +211,7 @@ func TestReopeningWhileFallingAsleepWakesThePage(t *testing.T) {
 	st.Close()
 	eventually(t, "low", func() bool { return slices.Contains(eng.lines(), "low") })
 	st.Show()
+	st.Edit()
 	close(eng.block)
 	eventually(t, "awake", func() bool {
 		lines := eng.lines()
@@ -216,6 +224,7 @@ func TestAgentChangesReachTheOpenBoardOnly(t *testing.T) {
 	st, eng, _, _ := newBoard(t)
 	st.SyncSession("s1")
 	st.Show()
+	st.Edit()
 	eventually(t, "ready", func() bool { return st.Phase.Peek() == Ready })
 	st.OnBoard(gateway.BoardSummary{SessionID: "s2", Rev: "other", ElementCount: 7})
 	st.OnBoard(gateway.BoardSummary{SessionID: "s1", Rev: "r5", ElementCount: 3})
@@ -232,6 +241,7 @@ func TestLoadFailureCanBeRetried(t *testing.T) {
 	eng.fail["loadScene"] = errors.New("bridge scene: 502")
 	st.SyncSession("s1")
 	st.Show()
+	st.Edit()
 	eventually(t, "failure", func() bool { return st.Phase.Peek() == Failed })
 	if st.ErrText.Peek() != "bridge scene: 502" {
 		t.Fatalf("error = %q", st.ErrText.Peek())
@@ -268,6 +278,7 @@ func TestOpenPageSavesBeforeTheBoardIsRead(t *testing.T) {
 	st.Actions.Annotate = func(picture ui.ImageSource) { annotated <- picture }
 	st.SyncSession("s1")
 	st.Show()
+	st.Edit()
 	eventually(t, "ready", func() bool { return st.Phase.Peek() == Ready })
 	st.Annotate()
 	select {
@@ -339,6 +350,7 @@ func TestClearRetriesAfterAConflict(t *testing.T) {
 
 func TestBridgeSavesAndReportsConflicts(t *testing.T) {
 	st, eng, client, _ := newBoard(t)
+	st.SyncSession("s1")
 	p := &page{engine: eng, ready: make(chan struct{})}
 	send := func(method, route, body string) (int, string) {
 		path, _, _ := strings.Cut(route, "?")
@@ -355,6 +367,17 @@ func TestBridgeSavesAndReportsConflicts(t *testing.T) {
 	}
 	if code, body := send("GET", "scene?session=s1", ""); code != 200 || !strings.Contains(body, `"elements":[{"id":"a"}]`) {
 		t.Fatalf("scene = %d %s", code, body)
+	}
+	st.Selected.Set(0)
+	send("POST", "select", `{"sessionId":"s1","selectedIds":["a"]}`)
+	if st.Selected.Peek() != 0 {
+		t.Fatal("网页退出编辑后迟到的选区不能盖掉原生选区")
+	}
+	st.Open.Set(true)
+	st.Edit()
+	send("POST", "select", `{"sessionId":"s1","selectedIds":["a"]}`)
+	if st.Selected.Peek() != 1 {
+		t.Fatal("the page's selection was lost")
 	}
 	var opened []string
 	st.Actions.OpenExternal = func(url string) { opened = append(opened, url) }

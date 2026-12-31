@@ -35,8 +35,8 @@ func View(st *State) {
 }
 
 func (st *State) HasActions() bool {
-	selected := st.Selected.Get()
-	return st.Count.Get() > 0 || selected > 0
+	selected, editing := st.Selected.Get(), st.Editing.Get()
+	return st.Count.Get() > 0 || selected > 0 || editing
 }
 
 func HeaderActions(st *State) {
@@ -59,6 +59,12 @@ func HeaderActions(st *State) {
 					},
 				})
 			}
+		})
+		ui.Show(st.Editing.Get, func() {
+			kit.SmallButton(kit.ButtonPrimary, locales.LightboxAnnotateDone()).Key("board-done").OnClick(st.Done)
+		})
+		ui.Show(func() bool { return st.Count.Get() > 0 && !st.Editing.Get() }, func() {
+			kit.SmallButton(kit.ButtonSecondary, locales.CommonEdit()).Key("board-edit").OnClick(st.Edit)
 		})
 		ui.Show(func() bool { return st.Count.Get() > 0 }, func() {
 			theme.SmallIconButton("pencil", locales.LightboxAnnotate()).Key("board-annotate").
@@ -116,11 +122,26 @@ func viewCanvas(st *State) {
 			})
 			return
 		}
-		if p := st.shown.Get(); p != nil && p.native != nil {
-			ui.WebView(p.native).Key("board-webview").Style(s.Width(s.Fill), s.Height(s.Fill))
+		editing, loading, drawn := st.Editing.Get(), st.Phase.Get() == Loading, st.Drawing.Get() != nil
+		if editing {
+			if p := st.shown.Get(); p != nil && p.native != nil {
+				ui.WebView(p.native).Key("board-webview").Style(s.Width(s.Fill), s.Height(s.Fill))
+			}
 		}
-		if st.Phase.Get() == Loading {
+		switch {
+		case drawn && (loading || !editing):
+			viewDrawing(st)
+		case loading:
 			viewLoading()
+		case !editing:
+			kit.EmptyState(kit.EmptyStateSpec{
+				Key:     "board-blank",
+				Size:    kit.EmptyPage,
+				Kind:    kit.EmptyFirstUse,
+				Figure:  hairline.Phosphor,
+				Title:   locales.BoardNoSession(),
+				Primary: &kit.EmptyAction{Label: locales.CommonEdit(), Key: "board-edit", OnClick: st.Edit},
+			})
 		}
 	})
 }
