@@ -44,6 +44,8 @@ func (e *ToolCallEntry) showsOwnProgress() bool {
 func (e *ToolCallEntry) liveText() string {
 	verb, target := e.LiveVerb, e.Target
 	switch {
+	case e.Writing:
+		target = ""
 	case e.Variant == "command":
 		target = commandGist(stringField(e.Args(), "command", "cmd", "script"))
 	case verb == liveToolVerb(e.Variant, e.ToolName):

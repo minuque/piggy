@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/plugins/loading"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
@@ -164,7 +165,24 @@ func viewToolInput(ts *theme.ThemeState, key string, text string, command bool, 
 	})
 }
 
+func viewPendingOutput(ts *theme.ThemeState) {
+	ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center), style.Padding(theme.Space3)).Children(func() {
+		loading.Leap(loading.Options{Color: style.Palette.TextMuted}).Style(theme.InlineIcon(ts.ProcessSize), style.NoShrink(true))
+	})
+}
+
 func viewToolCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string, entry *session.ToolCallEntry, live func() *session.ToolCallEntry) {
+	if entry.Writing {
+		ui.Box().Style(
+			style.Width(style.Fill),
+			style.Radius(theme.RadiusSM),
+			style.BorderWidth(1),
+			style.BorderColor(theme.BorderSubtle),
+		).Children(func() {
+			viewPendingOutput(ts)
+		})
+		return
+	}
 	if tryViewCodeOrDiffCard(ts, st, hub, key, entry, live) {
 		return
 	}
@@ -195,7 +213,8 @@ func viewToolCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string,
 		}
 	}
 	output := hasToolOutput(entry)
-	if inputText == "" && len(calls) == 0 && !output {
+	pending := entry.Running && !output
+	if inputText == "" && len(calls) == 0 && !output && !pending {
 		return
 	}
 	ui.Column().Style(
@@ -214,11 +233,14 @@ func viewToolCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string,
 			}
 			viewCodemodeCalls(ts, calls)
 		}
-		if output && (inputText != "" || len(calls) > 0) {
+		if (output || pending) && (inputText != "" || len(calls) > 0) {
 			viewAccordionRule()
 		}
 		if output {
 			viewToolOutputBody(ts, st, hub, key, entry, live)
+		}
+		if pending {
+			viewPendingOutput(ts)
 		}
 		viewOpenTerminal(st, key, entry)
 		viewSubagentFooter(st, key, entry)

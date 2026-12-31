@@ -20,6 +20,7 @@ type ToolCallEntry struct {
 	Output     string
 	IsError    bool
 	Running    bool
+	Writing    bool
 	Truncated  bool
 	ItemID     string
 	Added      int
@@ -415,6 +416,7 @@ func (b *rowBuilder) addCall(i int, it *gateway.TranscriptItem, part *gateway.Co
 	unresolved := pending && it.Status != "aborted" && it.Status != "error"
 	call.running = unresolved && b.canRun(i)
 	call.cutShort = pending && (!unresolved || b.orphaned(i))
+	call.writing = call.running && res == nil && it.Status == "streaming" && part == &it.Content[len(it.Content)-1]
 	if b.inLiveTurn(i) {
 		b.liveTurn = true
 	}

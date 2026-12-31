@@ -63,6 +63,7 @@ func sameToolMeta(a, b *session.ToolCallEntry) bool {
 		a.Path == b.Path &&
 		a.IsError == b.IsError &&
 		a.Running == b.Running &&
+		a.Writing == b.Writing &&
 		a.Truncated == b.Truncated &&
 		a.ItemID == b.ItemID &&
 		a.ImageTotal() == b.ImageTotal() &&

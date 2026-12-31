@@ -12,6 +12,9 @@ import (
 )
 
 func toolStepSummary(entry *session.ToolCallEntry) string {
+	if entry.Writing {
+		return ""
+	}
 	summary := entry.Target
 	if summary == "" || summary == entry.ToolName {
 		summary = ""
@@ -23,7 +26,7 @@ func toolStepSummary(entry *session.ToolCallEntry) string {
 }
 
 func toolStepFilePath(entry *session.ToolCallEntry) string {
-	if entry == nil || entry.Variant == "command" {
+	if entry == nil || entry.Writing || entry.Variant == "command" {
 		return ""
 	}
 	switch strings.ToLower(strings.TrimSpace(entry.ToolName)) {

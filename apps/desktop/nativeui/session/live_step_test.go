@@ -2,6 +2,7 @@ package session
 
 import (
 	"encoding/json"
+	"slices"
 	"testing"
 
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
@@ -10,7 +11,7 @@ import (
 func liveStepOf(calls []gateway.ContentPart, results []gateway.TranscriptItem, seen, started map[string]int64) LiveStep {
 	items := []gateway.TranscriptItem{
 		{ID: "u", Role: "user", Timestamp: 1, Content: []gateway.ContentPart{{Type: "text", Text: "做"}}},
-		{ID: "a", Role: "assistant", Status: "streaming", Timestamp: 10, Content: calls},
+		{ID: "a", Role: "assistant", Status: "complete", Timestamp: 10, Content: calls},
 	}
 	var t Timeline
 	t.build(timelineInput{items: append(items, results...), livePhase: true, callSeenAt: seen, toolStartedAt: started}, 0)
@@ -63,5 +64,25 @@ func TestLiveStepCountsFromTheFirstSightOfTheLatestUnfinishedCall(t *testing.T) 
 	b.RecordToolStarts([]gateway.TranscriptItem{{Role: "assistant", Status: "streaming", Content: calls}})
 	if b.CallSeenAt["a"] == 0 || b.CallSeenAt["b"] == 0 {
 		t.Fatalf("a call must be timed from when it starts streaming, got %v", b.CallSeenAt)
+	}
+}
+
+func TestOnlyTheCallStillBeingWrittenIsAPlaceholder(t *testing.T) {
+	items := []gateway.TranscriptItem{{ID: "a1", Role: "assistant", Status: "streaming", Content: []gateway.ContentPart{
+		{Type: "toolCall", ToolCallID: "c1", ToolName: "bash", Input: json.RawMessage(`{"command":"pwd"}`)},
+		{Type: "toolCall", ToolCallID: "c2", ToolName: "codemode", Input: json.RawMessage(`{"code":"awa"}`)},
+	}}}
+	timeline := Timeline{}
+	timeline.build(timelineInput{items: items, livePhase: true}, 0)
+	var writing []bool
+	for _, row := range timeline.rows {
+		for _, step := range row.Steps {
+			if step.Tool != nil {
+				writing = append(writing, step.Tool.Writing)
+			}
+		}
+	}
+	if !slices.Equal(writing, []bool{false, true}) {
+		t.Fatalf("writing = %v, want only the last call of the streaming message", writing)
 	}
 }
