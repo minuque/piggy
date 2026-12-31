@@ -11,6 +11,14 @@ func PinButton(key, label string, side float32, pinned bool, onClick func()) {
 	if pinned {
 		rest = theme.AccentInk
 	}
+	pinButton(key, label, side, pinned, rest, onClick)
+}
+
+func UnpinButton(key, label string, side float32, onClick func()) {
+	pinButton(key, label, side, true, s.Palette.TextMuted, onClick)
+}
+
+func pinButton(key, label string, side float32, pinned bool, rest s.Color, onClick func()) {
 	hovered := ui.NewSignal(false)
 	btn := SquareButton(label, side).Key(key).Tooltip("").Style(s.Hover(s.Background(s.Palette.Border))).OnClick(onClick)
 	btn.OnHover(hovered.Set)

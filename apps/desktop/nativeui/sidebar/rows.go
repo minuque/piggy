@@ -43,7 +43,7 @@ func rowAction(icon, label string) ui.Element {
 		style.Justify(style.Center),
 		style.Align(style.Center),
 	)
-	return b.Children(func() { theme.MutedGlyphFor(b, icon, theme.IconLG) })
+	return b.Children(func() { theme.StaticIconFor(b, icon, theme.IconLG, style.Palette.TextMuted, style.Palette.Text) })
 }
 
 func stopRowAction(label string) ui.Element {
@@ -178,8 +178,10 @@ func viewGroupHeader(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 					)
 				})
 			})
-			if row.Pinned {
-				theme.StaticIcon("pin", theme.IconMD, style.Palette.TextMuted).Style(theme.InlineIcon(func() float32 { return dirFontSize(ts) }))
+			if row.Pinned && act.TogglePinnedProject != nil {
+				kit.UnpinButton("header-unpin:"+row.Cwd, locales.SidebarUnpinProject(row.Label), theme.ControlSM, func() {
+					act.TogglePinnedProject(row.Cwd)
+				})
 			}
 			ui.Show(func() bool { return isCollapsed() && row.HiddenState != "" }, func() {
 				if ic, col := kit.StateIcon(row.HiddenState); ic != "" {
