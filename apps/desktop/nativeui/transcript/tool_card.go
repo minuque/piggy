@@ -2,6 +2,8 @@ package transcript
 
 import (
 	"encoding/json"
+	"maps"
+	"slices"
 	"strings"
 
 	"github.com/egoist/mygo"
@@ -134,14 +136,37 @@ func viewToolOutputBody(ts *theme.ThemeState, st *State, hub *session.Hub, key s
 	})
 }
 
-func viewToolInput(ts *theme.ThemeState, key, text string, lang *syntax.Language) {
+func commandInput(args map[string]any) (string, []ui.Span) {
+	for _, k := range []string{"command", "cmd", "script"} {
+		command, _ := args[k].(string)
+		if command = strings.TrimSpace(command); command == "" {
+			continue
+		}
+		spans := shellCommandSpans(clip(command, 4000))
+		for _, name := range slices.Sorted(maps.Keys(args)) {
+			if name == k {
+				continue
+			}
+			value, ok := args[name].(string)
+			if !ok {
+				raw, _ := json.Marshal(args[name])
+				value = string(raw)
+			}
+			spans = append(spans, ui.Span{Text: "\n" + name + ": " + clip(value, 4000), Style: style.TextColor(style.Palette.TextMuted)})
+		}
+		return command, spans
+	}
+	return "", nil
+}
+
+func viewToolInput(ts *theme.ThemeState, key, text string, spans []ui.Span) {
 	ui.Box().Group().Style(
 		style.Width(style.Fill),
 		style.Background(theme.CodeSurfaceBg),
 	).Children(func() {
 		kit.ScrollFadeY(200, theme.CodeSurfaceBg, func() {
 			ui.Box().Style(style.Width(style.Fill), style.Padding(theme.Space2, theme.Space9, theme.Space2, theme.Space3)).Children(func() {
-				viewCodeText(ts, highlightSpans(lang, clip(text, 4000), style.Palette.Text))
+				viewCodeText(ts, spans)
 			})
 		})
 		hoverCopyButton("copyin:"+key, text, style.Position(style.Absolute), style.Top(5), style.Right(5))
@@ -170,13 +195,16 @@ func viewToolCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string,
 		return
 	}
 	inputText := ""
-	var lang *syntax.Language
+	var spans []ui.Span
 	code, calls, scripted := session.CodemodeOf(entry)
-	switch {
+	switch command, commandSpans := commandInput(entry.Args()); {
 	case scripted && code != "":
-		inputText, lang = code, jsLang
+		inputText, spans = code, highlightSpans(jsLang, clip(code, 4000), style.Palette.Text)
+	case entry.Variant == "command" && command != "":
+		inputText, spans = command, commandSpans
 	case hasInput(entry.Input):
-		inputText, lang = prettyText(string(entry.Input)), jsonLang
+		inputText = prettyText(string(entry.Input))
+		spans = highlightSpans(jsonLang, clip(inputText, 4000), style.Palette.Text)
 	}
 	output := hasToolOutput(entry)
 	pending := entry.Running && !output
@@ -191,7 +219,7 @@ func viewToolCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string,
 		style.Overflow(style.Clip),
 	).Children(func() {
 		if inputText != "" {
-			viewToolInput(ts, key, inputText, lang)
+			viewToolInput(ts, key, inputText, spans)
 		}
 		if len(calls) > 0 {
 			if inputText != "" {

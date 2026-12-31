@@ -11,13 +11,16 @@ import (
 )
 
 func TestExpandedToolCardShowsTheArgumentsAsTheToolGotThem(t *testing.T) {
-	cases := []struct{ tool, variant, input string }{
-		{"bash", "command", `{"command":"pnpm test","timeout":120}`},
-		{"grep", "search", `{"path":"src","pattern":"needle"}`},
-		{"subagent_spawn", "tool", `{"name":"reviewer","task":"review","model":"opus"}`},
-		{"terminal_open", "tool", `{"command":"pnpm dev","title":"site"}`},
-		{"board_view", "tool", `{"gridStep":50}`},
-		{"generate_images", "tool", `{"prompt":"lighthouse","size":"1024"}`},
+	cases := []struct {
+		tool, variant, input string
+		want                 []string
+	}{
+		{"bash", "command", `{"command":"pnpm test","timeout":120}`, []string{"$ pnpm test", "timeout: 120"}},
+		{"grep", "search", `{"path":"src","pattern":"needle"}`, []string{`"path"`, `"pattern"`}},
+		{"subagent_spawn", "tool", `{"name":"reviewer","task":"review","model":"opus"}`, []string{`"name"`, `"task"`, `"model"`}},
+		{"terminal_open", "tool", `{"command":"pnpm dev","title":"site"}`, []string{`"command"`, `"title"`}},
+		{"board_view", "tool", `{"gridStep":50}`, []string{`"gridStep"`}},
+		{"generate_images", "tool", `{"prompt":"lighthouse","size":"1024"}`, []string{`"prompt"`, `"size"`}},
 	}
 	for _, c := range cases {
 		ts := theme.NewThemeState()
@@ -27,13 +30,9 @@ func TestExpandedToolCardShowsTheArgumentsAsTheToolGotThem(t *testing.T) {
 			viewToolCard(ts, st, nil, "k", entry, func() *session.ToolCallEntry { return entry })
 		}, 640, 480)
 		shown := strings.Join(tt.Texts(), "\n")
-		var args map[string]any
-		if err := json.Unmarshal(entry.Input, &args); err != nil {
-			t.Fatal(err)
-		}
-		for name := range args {
-			if !strings.Contains(shown, `"`+name+`"`) {
-				t.Errorf("%s card hides argument %q: %q", c.tool, name, shown)
+		for _, want := range c.want {
+			if !strings.Contains(shown, want) {
+				t.Errorf("%s card hides argument %s: %q", c.tool, want, shown)
 			}
 		}
 		tt.Close()
