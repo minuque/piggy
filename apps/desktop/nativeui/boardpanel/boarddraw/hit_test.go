@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"image"
 	"image/draw"
+	"sync"
 	"testing"
 )
 
@@ -38,5 +39,27 @@ func TestDrawingAPartSkipsNothingThatShows(t *testing.T) {
 	draw.Draw(want, want.Rect, whole, image.Pt(160, 60), draw.Src)
 	if !bytes.Equal(want.Pix, part.Pix) {
 		t.Fatal("视口裁剪漏画了看得见的元素")
+	}
+}
+
+func TestTilesJoinIntoTheWholePicture(t *testing.T) {
+	b := open(t, hitScene)
+	const side, cols, rows = 100, 6, 3
+	joined := image.NewRGBA(image.Rect(0, 0, side*cols, side*rows))
+	var wg sync.WaitGroup
+	for row := range rows {
+		for col := range cols {
+			wg.Go(func() {
+				at := image.Rect(col*side, row*side, (col+1)*side, (row+1)*side)
+				draw.Draw(joined, at, b.Tile(col, row, side, 1, false), image.Point{}, draw.Src)
+			})
+		}
+	}
+	wg.Wait()
+	whole := b.render(Box{0, 0, side * cols, side * rows}, 1, false, nil)
+	for i := range whole.Pix {
+		if d := int(whole.Pix[i]) - int(joined.Pix[i]); d > 2 || d < -2 {
+			t.Fatalf("图块接缝处和整张图不一致：(%d, %d)", i/4%(side*cols), i/4/(side*cols))
+		}
 	}
 }

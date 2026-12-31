@@ -47,8 +47,8 @@ func (c camera) zoomed(factor, x, y float64) camera {
 
 func (c camera) moved(dx, dy float64) camera { return camera{c.zoom, c.x + dx, c.y + dy} }
 
-func (c camera) region(size ui.Size) boarddraw.Box {
-	return boarddraw.Box{X: -c.x / c.zoom, Y: -c.y / c.zoom, Width: float64(size.Width) / c.zoom, Height: float64(size.Height) / c.zoom}
+func (c camera) snapped(scale float64) camera {
+	return camera{c.zoom, math.Round(c.x*scale) / scale, math.Round(c.y*scale) / scale}
 }
 
 func (st *State) cameraFor(cam camera, board *boarddraw.Board, size ui.Size) camera {
@@ -87,6 +87,7 @@ func viewDrawing(st *State) {
 	stage := ui.Box().Key("board-canvas").Role(ui.RoleImage).Label(locales.BoardTitle())
 	size := stage.Size()
 	look := func() camera { return st.cameraFor(st.camera.Peek(), st.Drawing.Peek(), size.Peek()) }
+	cache := newTileCache(c, func() { stage.Repaint() })
 	dragging := ui.NewSignal(false)
 	var pressed, last ui.Point
 	var button int
@@ -112,10 +113,9 @@ func viewDrawing(st *State) {
 		}
 		dark := c.Theme().Dark
 		shown := ui.Size{Width: r.W, Height: r.H}
-		cam := st.cameraFor(st.camera.Peek(), board, shown)
+		cam := st.cameraFor(st.camera.Peek(), board, shown).snapped(float64(p.Scale()))
 		board.Paper(p, r, dark)
-		view := ui.Scaling(float32(cam.zoom), float32(cam.zoom)).Then(ui.Translation(r.X+float32(cam.x), r.Y+float32(cam.y)))
-		p.Transform(view, func() { board.Draw(p, dark, cam.region(shown)) })
+		cache.paint(p, r, board, cam, dark)
 		for _, id := range st.selectedIDs(st.Session.Peek()) {
 			if box, ok := board.ElementBox(id); ok {
 				p.Border(ui.Rect{

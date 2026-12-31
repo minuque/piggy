@@ -16,12 +16,14 @@ const [
   scenarios,
   { aggregate },
   { displayRefreshHz },
+  { runBoard },
 ] = await Promise.all([
   import("../e2e-native/harness.mjs"),
   import("./fixtures.mjs"),
   import("./scenarios.mjs"),
   import("./metrics.mjs"),
   import("./measure.mjs"),
+  import("./board.mjs"),
 ])
 
 const { values: args } = parseArgs({
@@ -76,7 +78,8 @@ try {
     await restore()
     const flow = await scenarios.runInteractive(binPath, sandbox)
     if (!flow.scrolled) console.warn("bench: 滚动后仍停在底部，滚动指标可能无效")
-    results.push({ startup, flow })
+    const board = await runBoard(binPath)
+    results.push({ startup, flow, board })
   }
 } finally {
   await rm(buildDir, { recursive: true, force: true, maxRetries: 5 })

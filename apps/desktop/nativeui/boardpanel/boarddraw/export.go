@@ -58,8 +58,14 @@ func (b *Board) GridPNG(dark bool, step int) (GridPicture, error) {
 }
 
 func (b *Board) Image(dark bool, sideMax int) *image.RGBA {
+	picture, _ := b.Overview(dark, sideMax)
+	return picture
+}
+
+func (b *Board) Overview(dark bool, sideMax int) (*image.RGBA, Box) {
 	region := Box{b.bounds.X - plainMargin, b.bounds.Y - plainMargin, b.bounds.Width + plainMargin*2, b.bounds.Height + plainMargin*2}
-	return b.render(region, min(scaleMax, float64(sideMax)/max(region.Width, region.Height)), dark, nil)
+	region.Width, region.Height = math.Ceil(region.Width), math.Ceil(region.Height)
+	return b.render(region, min(scaleMax, float64(sideMax)/max(region.Width, region.Height)), dark, nil), region
 }
 
 func (b *Board) PNG(dark bool) ([]byte, error) {
@@ -97,4 +103,13 @@ func drawGrid(p *ui.Painter, region Box, scale, step float64, dark bool) {
 			label(region.Y+y, 4*pixel, y+4*pixel)
 		}
 	}
+}
+
+func (b *Board) Tile(col, row, side int, scale float64, dark bool) *image.RGBA {
+	left, top, unit := float64(col*side), float64(row*side), float64(side)/scale
+	return ui.RenderDraw(side, side, 1, func(p *ui.Painter, r ui.Rect) {
+		b.Paper(p, r, dark)
+		view := ui.Scaling(float32(scale), float32(scale)).Then(ui.Translation(float32(-left), float32(-top)))
+		p.Transform(view, func() { b.Draw(p, dark, Box{left / scale, top / scale, unit, unit}) })
+	})
 }
