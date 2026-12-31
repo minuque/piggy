@@ -60,14 +60,6 @@ func TestDescribeToolReadsInputAndSubject(t *testing.T) {
 	}
 }
 
-func TestModelToolInputText(t *testing.T) {
-	for tool, want := range map[string]string{"generate_images": "灯塔", "classify": `{"prompt":" 灯塔 "}`, "model_list": ""} {
-		if got := ModelToolInputText(&ToolCallEntry{ToolName: tool, Input: json.RawMessage(`{"prompt":" 灯塔 "}`)}); got != want {
-			t.Fatalf("%s = %q", tool, got)
-		}
-	}
-}
-
 func TestCodemodeAndAskRowsSummarizeInsteadOfDumpingInput(t *testing.T) {
 	cases := []struct{ tool, input, details, target string }{
 		{"codemode", `{"code":"// @options: {}\nawait tools.read({})"}`, ``, "await tools.read({})"},

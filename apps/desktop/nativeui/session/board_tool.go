@@ -48,14 +48,6 @@ func BoardToolOf(entry *ToolCallEntry) (BoardSubject, bool) {
 	return subject, true
 }
 
-func BoardInputText(entry *ToolCallEntry) string {
-	switch entry.ToolName {
-	case "board_add", "board_update", "board_remove":
-		return string(entry.Input)
-	}
-	return ""
-}
-
 func describeBoardTool(entry *ToolCallEntry) *ToolCallEntry {
 	subject, ok := BoardToolOf(entry)
 	if !ok {

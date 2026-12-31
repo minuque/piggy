@@ -64,16 +64,6 @@ func ModelToolOf(entry *ToolCallEntry) (ModelToolSubject, bool) {
 	return subject, true
 }
 
-func ModelToolInputText(entry *ToolCallEntry) string {
-	switch entry.ToolName {
-	case "generate_images":
-		return strings.TrimSpace(modelToolInputOf(entry).Prompt)
-	case "classify":
-		return string(entry.Input)
-	}
-	return ""
-}
-
 func (e *ToolCallEntry) ImageTotal() int {
 	return max(len(e.Images), len(e.ImageFiles))
 }

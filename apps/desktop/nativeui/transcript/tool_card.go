@@ -24,15 +24,6 @@ var (
 	shellColors = markdown.DefaultCodeColors()
 )
 
-func toolCommandText(entry *session.ToolCallEntry) string {
-	for _, k := range []string{"command", "cmd", "script"} {
-		if s, ok := entry.Args()[k].(string); ok && strings.TrimSpace(s) != "" {
-			return strings.TrimSpace(s)
-		}
-	}
-	return ""
-}
-
 func textLanguage(text, path string) *syntax.Language {
 	trimmed := strings.TrimSpace(text)
 	switch {
@@ -143,22 +134,14 @@ func viewToolOutputBody(ts *theme.ThemeState, st *State, hub *session.Hub, key s
 	})
 }
 
-func viewToolInput(ts *theme.ThemeState, key string, text string, command bool, lang *syntax.Language) {
+func viewToolInput(ts *theme.ThemeState, key, text string, lang *syntax.Language) {
 	ui.Box().Group().Style(
 		style.Width(style.Fill),
 		style.Background(theme.CodeSurfaceBg),
 	).Children(func() {
 		kit.ScrollFadeY(200, theme.CodeSurfaceBg, func() {
 			ui.Box().Style(style.Width(style.Fill), style.Padding(theme.Space2, theme.Space9, theme.Space2, theme.Space3)).Children(func() {
-				shown := clip(text, 4000)
-				switch {
-				case command:
-					viewCodeText(ts, shellCommandSpans(shown))
-				case lang != nil:
-					viewCodeText(ts, highlightSpans(lang, shown, style.Palette.Text))
-				default:
-					viewCodeText(ts, highlightSpans(textLanguage(shown, ""), shown, style.Palette.TextMuted))
-				}
+				viewCodeText(ts, highlightSpans(lang, clip(text, 4000), style.Palette.Text))
 			})
 		})
 		hoverCopyButton("copyin:"+key, text, style.Position(style.Absolute), style.Top(5), style.Right(5))
@@ -186,31 +169,14 @@ func viewToolCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string,
 	if tryViewCodeOrDiffCard(ts, st, hub, key, entry, live) {
 		return
 	}
-	withInput := hasInput(entry.Input)
-	inputText, command := "", false
+	inputText := ""
 	var lang *syntax.Language
 	code, calls, scripted := session.CodemodeOf(entry)
-	if scripted && code != "" {
+	switch {
+	case scripted && code != "":
 		inputText, lang = code, jsLang
-	} else if _, terminal := session.TerminalOf(entry); terminal {
-		inputText, command = session.TerminalInputText(entry)
-	} else if _, subagent := session.SubagentOf(entry); subagent {
-		inputText = session.SubagentInputText(entry)
-	} else if _, drawn := session.BoardToolOf(entry); drawn {
-		inputText = prettyText(session.BoardInputText(entry))
-	} else if _, model := session.ModelToolOf(entry); model {
-		inputText = prettyText(session.ModelToolInputText(entry))
-	} else if entry.Variant == "command" {
-		if cmdText := toolCommandText(entry); cmdText != "" {
-			inputText, command = cmdText, true
-		} else if withInput {
-			inputText = prettyText(string(entry.Input))
-		}
-	} else if withInput || (entry.Variant == "read" && entry.Path != "") {
-		inputText = entry.Path
-		if inputText == "" {
-			inputText = prettyText(string(entry.Input))
-		}
+	case hasInput(entry.Input):
+		inputText, lang = prettyText(string(entry.Input)), jsonLang
 	}
 	output := hasToolOutput(entry)
 	pending := entry.Running && !output
@@ -225,7 +191,7 @@ func viewToolCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string,
 		style.Overflow(style.Clip),
 	).Children(func() {
 		if inputText != "" {
-			viewToolInput(ts, key, inputText, command, lang)
+			viewToolInput(ts, key, inputText, lang)
 		}
 		if len(calls) > 0 {
 			if inputText != "" {

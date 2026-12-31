@@ -11,22 +11,19 @@ import (
 
 func TestDescribeBoardTools(t *testing.T) {
 	cases := []struct {
-		name, input, details, target, text string
+		name, input, details, target string
 	}{
-		{"board_read", `{}`, `{"subject":{"count":3,"selected":1}}`, locales.BoardCount(3), ""},
-		{"board_add", `{"elements":[{"type":"text"},{"type":"arrow"}]}`, ``, locales.BoardCount(2), `{"elements":[{"type":"text"},{"type":"arrow"}]}`},
-		{"board_update", `{"patches":[{"id":"a"}]}`, `{"subject":{"count":1,"total":4}}`, locales.BoardCount(1), `{"patches":[{"id":"a"}]}`},
-		{"board_remove", `{"ids":["a","b"]}`, ``, locales.BoardCount(2), `{"ids":["a","b"]}`},
-		{"board_remove", `{"clear":true}`, `{"subject":{"count":9,"clear":true}}`, "", `{"clear":true}`},
-		{"board_view", `{"gridStep":50}`, `{"subject":{"width":800}}`, "", ""},
+		{"board_read", `{}`, `{"subject":{"count":3,"selected":1}}`, locales.BoardCount(3)},
+		{"board_add", `{"elements":[{"type":"text"},{"type":"arrow"}]}`, ``, locales.BoardCount(2)},
+		{"board_update", `{"patches":[{"id":"a"}]}`, `{"subject":{"count":1,"total":4}}`, locales.BoardCount(1)},
+		{"board_remove", `{"ids":["a","b"]}`, ``, locales.BoardCount(2)},
+		{"board_remove", `{"clear":true}`, `{"subject":{"count":9,"clear":true}}`, ""},
+		{"board_view", `{"gridStep":50}`, `{"subject":{"width":800}}`, ""},
 	}
 	for _, c := range cases {
 		entry := describeTool(&ToolCallEntry{ToolName: c.name, Input: json.RawMessage(c.input), Details: json.RawMessage(c.details)})
 		if entry.Target != c.target || entry.LiveVerb == "" {
 			t.Errorf("%s: %q (live %q)", c.name, entry.Target, entry.LiveVerb)
-		}
-		if got := BoardInputText(entry); got != c.text {
-			t.Errorf("%s input = %q", c.name, got)
 		}
 	}
 	if _, ok := BoardToolOf(&ToolCallEntry{ToolName: "read"}); ok {
