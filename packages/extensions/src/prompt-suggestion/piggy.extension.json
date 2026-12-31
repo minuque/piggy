@@ -1,7 +1,7 @@
 {
   "displayName": {
     "zh": "下一句建议",
-    "en": "Next Message Suggestions"
+    "en": "Next message suggestions"
   },
   "description": {
     "zh": "回复结束后在空输入框给出下一句建议，按 Tab 填入；每轮会多调用一次模型",

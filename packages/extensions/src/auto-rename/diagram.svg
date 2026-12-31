@@ -67,7 +67,7 @@
 
   <rect class="canvas" width="760" height="320" rx="14"/>
 
-  <text x="32" y="34" class="title">Auto-rename Sessions · Clear Titles on Turn One</text>
+  <text x="32" y="34" class="title">Auto-rename sessions · Clear titles on turn one</text>
   <text x="32" y="53" class="sub">Runs quietly in the background · Never overwrites manual names · /auto-rename anytime</text>
 
   <rect x="32" y="84" width="194" height="74" rx="12" class="card-accent"/>

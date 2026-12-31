@@ -210,7 +210,7 @@ func extensionScopeFixture() gateway.ExtensionScopePayload {
 			{Path: "builtin:context-references", Name: "context-references", DisplayName: "上下文引用", Description: "解析回复、会话、终端、浏览器与画板引用并提供历史检索工具", Source: "piggy", Origin: "builtin", Core: true, Enabled: true, Loaded: true, Tools: []string{"context_search", "context_read", "context_handoff"}},
 			{Path: "builtin:ask", Name: "ask", DisplayName: "提问板", Description: "让模型向你发起结构化单选、多选与自由输入提问", Source: "piggy", Origin: "builtin", Enabled: true, Loaded: true, Tools: []string{"ask_user_question"}},
 			{Path: "builtin:auto-rename", Name: "auto-rename", DisplayName: "自动命名会话", Description: "首轮回复后按内容为会话命名", Source: "builtin", Origin: "builtin", Enabled: true, Loaded: true, Configurable: true},
-			{Path: "builtin:terminal", Name: "terminal", DisplayName: "终端工具", Description: "让模型在原生终端里运行常驻与交互式程序", Source: "builtin", Origin: "builtin", Experimental: true, Enabled: true, Loaded: true, Tools: []string{"terminal_open", "terminal_send", "terminal_read", "terminal_capture", "terminal_list", "terminal_close"}},
+			{Path: "builtin:terminal", Name: "terminal", DisplayName: "终端", Description: "让模型在原生终端里运行常驻与交互式程序", Source: "builtin", Origin: "builtin", Experimental: true, Enabled: true, Loaded: true, Tools: []string{"terminal_open", "terminal_send", "terminal_read", "terminal_capture", "terminal_list", "terminal_close"}},
 			{Path: "builtin:subagent", Name: "subagent", DisplayName: "子代理", Description: "让模型把工作分给独立会话里的子代理，你可以随时打开并插话", Source: "builtin", Origin: "builtin", Experimental: true, Enabled: true, Loaded: true, Tools: []string{"subagent_spawn", "subagent_send", "subagent_answer", "subagent_stop", "subagent_list"}},
 			{Path: "builtin:model-tools", Name: "model-tools", DisplayName: "模型工具", Description: "让模型调用你已登录的生图模型和分类模型：画图、改图，或给一段内容做判断", Source: "builtin", Origin: "builtin", Enabled: true, Loaded: true, Tools: []string{"model_list", "generate_images", "classify"}},
 			{Path: "builtin:board", Name: "board", DisplayName: "会话画板", Description: "给每个会话一块 Excalidraw 画板，你和模型一起画", Source: "builtin", Origin: "builtin", Enabled: true, Loaded: true, Tools: []string{"board_read", "board_add", "board_update", "board_remove", "board_view"}},
@@ -351,7 +351,7 @@ func extensionDetailFixtures() map[string]gateway.ExtensionDetailPayload {
 			Settings: []gateway.ExtensionSettingField{{Key: "model", Type: "model", Title: "命名模型"}},
 		},
 		"builtin:terminal": {
-			Readme: "# 终端工具\n\n让模型在原生终端面板中启动、读取并管理常驻或交互式进程。",
+			Readme: "# 终端\n\n让模型在原生终端面板中启动、读取并管理常驻或交互式进程。",
 			Loaded: true,
 			Tools: []gateway.ExtensionCapability{
 				{Name: "terminal_open", Description: "打开新终端并运行命令"},

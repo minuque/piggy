@@ -1,8 +1,8 @@
-# Auto-rename Sessions
+# Auto-rename sessions
 
 Automatically gives untitled chats a crisp, readable title on the first turn so your sidebar stays scannable — and **never overwrites a title you set manually**.
 
-![Auto-rename Sessions](./diagram.svg)
+![Auto-rename sessions](./diagram.svg)
 
 ## How you use it
 

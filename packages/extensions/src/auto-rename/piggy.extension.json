@@ -1,7 +1,7 @@
 {
   "displayName": {
     "zh": "自动重命名会话",
-    "en": "Auto-rename Sessions"
+    "en": "Auto-rename sessions"
   },
   "description": {
     "zh": "在首轮对话自动为无标题会话生成简洁标题，不覆盖手动命名",

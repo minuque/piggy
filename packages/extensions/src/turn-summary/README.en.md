@@ -1,8 +1,8 @@
-# Turn Summary
+# Turn summary
 
 After each turn, summarizes the files, images, and board updates explicitly produced by AI tools in a single compact card. Plain chat and read-only turns stay silent.
 
-![Turn Summary](./diagram.svg)
+![Turn summary](./diagram.svg)
 
 ## How you use it
 

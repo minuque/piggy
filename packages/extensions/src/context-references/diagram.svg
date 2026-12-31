@@ -71,7 +71,7 @@
 
   <rect class="canvas" width="760" height="320" rx="14"/>
 
-  <text x="32" y="34" class="title">Context Tools · Quote, Recover &amp; Hand Off Safely</text>
+  <text x="32" y="34" class="title">Context references · Quote, recover &amp; hand off safely</text>
   <text x="32" y="53" class="sub">Read other sessions without editing · Search compacted history · Start fresh while keeping everything</text>
 
   <rect x="32" y="84" width="188" height="74" rx="12" class="card-cyan"/>

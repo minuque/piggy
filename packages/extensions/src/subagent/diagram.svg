@@ -66,7 +66,7 @@
   </defs>
 
   <rect width="760" height="340" rx="16" class="bg"/>
-  <text x="32" y="38" class="title">Subagents — Parallel Helpers With Auto Reports</text>
+  <text x="32" y="38" class="title">Subagents — Parallel helpers with auto reports</text>
   <text x="32" y="58" class="subtitle">Spawn fresh or forked helpers · least-privilege tools · zero polling · open or stop any helper directly</text>
 
   <!-- Col 0: Main Session -->

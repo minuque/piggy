@@ -84,7 +84,7 @@ func genuiSession() *labSession {
 	}}, nil)
 	failedCall, failedRes := toolPair("gx-failed", gateway.RenderUIToolName, ts(73), el{"title": "坏数据", "elements": []el{}}, "elements: at least one element is required", true)
 	return &labSession{
-		meta: meta("s-genui", "生成式界面：图表与表格", labCwdMain, 2),
+		meta: meta("s-genui", "生成式UI：图表与表格", labCwdMain, 2),
 		history: []gateway.TranscriptItem{
 			userAt("gx-u1", ts(70), "把上半年的数据画出来"),
 			assistantAt("gx-a1", ts(71), text("先看总体趋势。"), charts), chartsRes,
@@ -121,7 +121,7 @@ func genuiAskSession() *labSession {
 	waiting, waitingRes := genuiPair("ga-waiting", gateway.AskWithUIToolName, ts(78), genuiAskSurface("过期时间定多久？"), nil)
 	waitingRes.Status = "running"
 	return &labSession{
-		meta:  withAwaiting(meta("s-genui-ask", "生成式界面：提问卡片各状态", labCwdMain, 2)),
+		meta:  withAwaiting(meta("s-genui-ask", "生成式UI：提问卡片各状态", labCwdMain, 2)),
 		phase: "turn",
 		history: append(history,
 			assistantAt("ga-a-lost", ts(77), call("ga-lost", gateway.AskWithUIToolName, genuiAskSurface("网关重启前问到一半的问题"))),
@@ -172,7 +172,7 @@ func genuiDrawingSession() *labSession {
 	again, againRes := toolPair("gd-again", gateway.RenderUIToolName, ts(75), surface, "", false)
 	againRes.Status = "running"
 	return &labSession{
-		meta:  meta("s-genui-drawing", "生成式界面：画图", labCwdMain, 2),
+		meta:  meta("s-genui-drawing", "生成式UI：画图", labCwdMain, 2),
 		phase: "turn",
 		history: []gateway.TranscriptItem{
 			userAt("gd-u1", ts(70), "画一下消息是怎么走的"),

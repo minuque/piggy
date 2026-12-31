@@ -66,7 +66,7 @@
 
   <rect class="canvas" width="760" height="320" rx="14"/>
 
-  <text x="32" y="34" class="title">Turn Summary · Explicit Tool Outputs</text>
+  <text x="32" y="34" class="title">Turn summary · Explicit tool outputs</text>
   <text x="32" y="53" class="sub">No bash scanning · No full-repo snapshot · Silent on read-only turns</text>
 
   <rect x="32" y="78" width="176" height="54" rx="10" class="card-accent"/>

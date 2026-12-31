@@ -67,7 +67,7 @@
   </defs>
 
   <rect width="760" height="320" rx="16" class="bg"/>
-  <text x="32" y="38" class="title">Ask — Pause and Confirm Before Guessing</text>
+  <text x="32" y="38" class="title">Ask — Pause and confirm before guessing</text>
   <text x="32" y="58" class="subtitle">Up to 4 crisp questions above the composer · answers return directly to the AI turn</text>
 
   <!-- Step 1: AI pauses -->

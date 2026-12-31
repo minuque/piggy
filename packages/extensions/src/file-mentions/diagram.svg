@@ -66,7 +66,7 @@
 
   <rect class="canvas" width="760" height="320" rx="14"/>
 
-  <text x="32" y="34" class="title">File Mentions · Auto-Attach Files with @path</text>
+  <text x="32" y="34" class="title">File mentions · Auto-attach files with @path</text>
   <text x="32" y="53" class="sub">Zero extra tools · Relative workspace paths only · Guards against huge, binary &amp; escaped files</text>
 
   <rect x="32" y="84" width="194" height="164" rx="12" class="card-accent"/>

@@ -1,8 +1,8 @@
-# Context tools
+# Context references
 
 Quote other sessions read-only, recover exact words after compaction, or hand off to a fresh context with a summary — without deleting a single message.
 
-![Context tools](./diagram.svg)
+![Context references](./diagram.svg)
 
 ## Try asking the AI
 

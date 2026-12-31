@@ -70,7 +70,7 @@
   </defs>
 
   <rect width="760" height="320" rx="16" class="bg"/>
-  <text x="32" y="38" class="title">Session Board — Shared Editable Excalidraw Canvas</text>
+  <text x="32" y="38" class="title">Session board — Shared editable Excalidraw canvas</text>
   <text x="32" y="58" class="subtitle">Real shapes you can drag &amp; reword · coordinate-grid vision for layout checks</text>
 
   <!-- Left: You -->

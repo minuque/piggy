@@ -67,7 +67,7 @@
 
   <rect class="canvas" width="760" height="320" rx="14"/>
 
-  <text x="32" y="34" class="title">Model Tools · Signed-in Image &amp; Classifier Models</text>
+  <text x="32" y="34" class="title">Model tools · Signed-in image &amp; classifier models</text>
   <text x="32" y="53" class="sub">No extra keys or URLs · Images saved locally without overwriting · Read-only skips image generation</text>
 
   <rect x="32" y="84" width="168" height="164" rx="12" class="card-accent"/>

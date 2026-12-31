@@ -66,7 +66,7 @@
 
   <rect class="canvas" width="760" height="320" rx="14"/>
 
-  <text x="32" y="34" class="title">Terminal Tools · Shared Native Desktop Terminals</text>
+  <text x="32" y="34" class="title">Terminal · Shared native desktop terminals</text>
   <text x="32" y="53" class="sub">Background tabs · Smart wait without polling · Auto-wake when an agent process crashes</text>
 
   <rect x="32" y="84" width="166" height="164" rx="12" class="card-accent"/>

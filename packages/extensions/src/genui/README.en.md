@@ -1,8 +1,8 @@
-# Interface
+# GenUI
 
 The AI draws numbers, comparisons, and images right in the conversation, and puts the picture next to the choices when a question needs more than words.
 
-![Interface](./diagram.svg)
+![GenUI](./diagram.svg)
 
 ## How it helps
 

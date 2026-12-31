@@ -1,8 +1,8 @@
-# Terminal tools
+# Terminal
 
 Run long-lived servers, watchers, and interactive REPLs in native desktop terminal tabs — always visible, and ready for you to take over anytime.
 
-![Terminal tools](./diagram.svg)
+![Terminal](./diagram.svg)
 
 ## Try asking the AI
 

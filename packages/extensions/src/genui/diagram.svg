@@ -67,7 +67,7 @@
   </defs>
 
   <rect width="760" height="320" rx="16" class="bg"/>
-  <text x="32" y="38" class="title">GenUI — Show It, Then Ask</text>
+  <text x="32" y="38" class="title">GenUI — Show it, then ask</text>
   <text x="32" y="58" class="subtitle">Native charts, tables and forms in the conversation · data only, no scripts</text>
 
   <rect x="32" y="108" width="152" height="106" rx="12" class="accent-box"/>

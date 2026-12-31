@@ -16546,13 +16546,13 @@ func (msgs Messages) ExtCommands() string {
 	return Catalog.Format(msgs.locale, "extCommands", nil)
 }
 
-// ExtBuiltinAutoRename says "Auto-rename Sessions"
+// ExtBuiltinAutoRename says "Auto-rename sessions"
 // in the language the app shows.
 func ExtBuiltinAutoRename() string {
 	return Catalog.Say("extBuiltinAutoRename", nil)
 }
 
-// ExtBuiltinAutoRename says "Auto-rename Sessions"
+// ExtBuiltinAutoRename says "Auto-rename sessions"
 // in the language of msgs.
 func (msgs Messages) ExtBuiltinAutoRename() string {
 	return Catalog.Format(msgs.locale, "extBuiltinAutoRename", nil)
@@ -16582,49 +16582,49 @@ func (msgs Messages) ExtBuiltinBoard() string {
 	return Catalog.Format(msgs.locale, "extBuiltinBoard", nil)
 }
 
-// ExtBuiltinGenui says "Interface"
+// ExtBuiltinGenui says "GenUI"
 // in the language the app shows.
 func ExtBuiltinGenui() string {
 	return Catalog.Say("extBuiltinGenui", nil)
 }
 
-// ExtBuiltinGenui says "Interface"
+// ExtBuiltinGenui says "GenUI"
 // in the language of msgs.
 func (msgs Messages) ExtBuiltinGenui() string {
 	return Catalog.Format(msgs.locale, "extBuiltinGenui", nil)
 }
 
-// ExtBuiltinPromptSuggestion says "Next Message Suggestions"
+// ExtBuiltinPromptSuggestion says "Next message suggestions"
 // in the language the app shows.
 func ExtBuiltinPromptSuggestion() string {
 	return Catalog.Say("extBuiltinPromptSuggestion", nil)
 }
 
-// ExtBuiltinPromptSuggestion says "Next Message Suggestions"
+// ExtBuiltinPromptSuggestion says "Next message suggestions"
 // in the language of msgs.
 func (msgs Messages) ExtBuiltinPromptSuggestion() string {
 	return Catalog.Format(msgs.locale, "extBuiltinPromptSuggestion", nil)
 }
 
-// ExtBuiltinTurnSummary says "Turn Summary"
+// ExtBuiltinTurnSummary says "Turn summary"
 // in the language the app shows.
 func ExtBuiltinTurnSummary() string {
 	return Catalog.Say("extBuiltinTurnSummary", nil)
 }
 
-// ExtBuiltinTurnSummary says "Turn Summary"
+// ExtBuiltinTurnSummary says "Turn summary"
 // in the language of msgs.
 func (msgs Messages) ExtBuiltinTurnSummary() string {
 	return Catalog.Format(msgs.locale, "extBuiltinTurnSummary", nil)
 }
 
-// ExtBuiltinTerminal says "Terminal tools"
+// ExtBuiltinTerminal says "Terminal"
 // in the language the app shows.
 func ExtBuiltinTerminal() string {
 	return Catalog.Say("extBuiltinTerminal", nil)
 }
 
-// ExtBuiltinTerminal says "Terminal tools"
+// ExtBuiltinTerminal says "Terminal"
 // in the language of msgs.
 func (msgs Messages) ExtBuiltinTerminal() string {
 	return Catalog.Format(msgs.locale, "extBuiltinTerminal", nil)
