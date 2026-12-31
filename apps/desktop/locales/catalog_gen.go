@@ -5386,25 +5386,13 @@ func (msgs Messages) ExternalTurnNotice() string {
 	return Catalog.Format(msgs.locale, "externalTurnNotice", nil)
 }
 
-// ExternalTurnFork says "Fork a copy"
-// in the language the app shows.
-func ExternalTurnFork() string {
-	return Catalog.Say("externalTurnFork", nil)
-}
-
-// ExternalTurnFork says "Fork a copy"
-// in the language of msgs.
-func (msgs Messages) ExternalTurnFork() string {
-	return Catalog.Format(msgs.locale, "externalTurnFork", nil)
-}
-
-// ComposerPlaceholderExternal says "Read-only here. Fork a copy to type"
+// ComposerPlaceholderExternal says "Read-only here"
 // in the language the app shows.
 func ComposerPlaceholderExternal() string {
 	return Catalog.Say("composerPlaceholderExternal", nil)
 }
 
-// ComposerPlaceholderExternal says "Read-only here. Fork a copy to type"
+// ComposerPlaceholderExternal says "Read-only here"
 // in the language of msgs.
 func (msgs Messages) ComposerPlaceholderExternal() string {
 	return Catalog.Format(msgs.locale, "composerPlaceholderExternal", nil)

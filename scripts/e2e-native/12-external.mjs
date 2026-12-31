@@ -31,6 +31,7 @@ export async function runExternalScenario(binPath) {
       const before = await readFile(file)
       await app.clickText(SESSION)
       await app.waitForText(NOTICE)
+      await app.waitForNoText(/打开会话失败/)
       assert.deepEqual(await readFile(file), before, "跟随外部会话时不应写文件")
 
       pi.appendMessage(assistantMsg(text("外部第一步"), Date.now(), "toolUse"))
@@ -48,14 +49,6 @@ export async function runExternalScenario(binPath) {
       pi.appendMessage(assistantMsg(text("外部追答"), Date.now()))
       await app.waitForText("外部追答")
       await app.waitForNoText(NOTICE)
-
-      pi.appendMessage(ask("外部又来了"))
-      await app.waitForText("外部又来了")
-      await app.waitForText(NOTICE)
-      const original = await readFile(file)
-      await app.pressKey("external-fork")
-      await app.waitForNoText(NOTICE)
-      assert.deepEqual(await readFile(file), original, "分叉不应改动原会话")
     })
   } finally {
     await gw.stop()

@@ -304,7 +304,7 @@ func (c *WSGatewayClient) request(ctx context.Context, command map[string]any) (
 		}
 		if !msg.OK {
 			if msg.Error != nil {
-				return nil, fmt.Errorf("%s: %s", msg.Error.Code, msg.Error.Message)
+				return nil, msg.Error
 			}
 			return nil, errors.New("gateway command failed")
 		}

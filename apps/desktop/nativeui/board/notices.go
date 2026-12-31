@@ -8,23 +8,20 @@ import (
 
 func NoticeSources(st *State, hub *session.Hub) []kit.NoticeSource {
 	return []kit.NoticeSource{
-		externalTurnNotice(st, hub),
+		externalTurnNotice(st),
 		outdatedExtensionsNotice(st, hub),
 	}
 }
 
-func externalTurnNotice(st *State, hub *session.Hub) kit.NoticeSource {
+func externalTurnNotice(st *State) kit.NoticeSource {
 	return func() (kit.DockNotice, bool) {
 		if !st.external.Get() {
 			return kit.DockNotice{}, false
 		}
 		return kit.DockNotice{
-			Tone:        kit.NoticeInfo,
-			Icon:        "eye",
-			Message:     locales.ExternalTurnNotice(),
-			ActionLabel: locales.ExternalTurnFork(),
-			ActionKey:   "external-fork",
-			OnAction:    func() { hub.ForkSession("") },
+			Tone:    kit.NoticeInfo,
+			Icon:    "eye",
+			Message: locales.ExternalTurnNotice(),
 		}, true
 	}
 }

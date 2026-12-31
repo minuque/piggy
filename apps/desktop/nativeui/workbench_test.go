@@ -194,7 +194,7 @@ func TestDockNoticeSources(t *testing.T) {
 			if n, ok := src(); ok {
 				keys = append(keys, n.ActionKey)
 				busy[n.ActionKey] = n.ActionBusy
-				if n.OnAction == nil {
+				if n.ActionKey != "" && n.OnAction == nil {
 					t.Fatalf("%s offers no action", n.ActionKey)
 				}
 			}
@@ -216,7 +216,7 @@ func TestDockNoticeSources(t *testing.T) {
 	wb.board.SyncHub(wb.hub)
 	wb.connError.Set("连接已断开")
 	wb.board.Outdated.Set(board.Outdated{Show: true})
-	want("all", "banner-retry", "external-fork", "ext-reload")
+	want("all", "banner-retry", "", "ext-reload")
 
 	wb.board.Outdated.Set(board.Outdated{Show: true, Busy: true})
 	if _, busy := shown(); !busy["ext-reload"] {
