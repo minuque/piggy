@@ -106,9 +106,36 @@ func drawGrid(p *ui.Painter, region Box, scale, step float64, dark bool) {
 }
 
 func (b *Board) Tile(col, row, side int, scale float64, dark bool) *image.RGBA {
+	if !b.clear {
+		return b.tileOn(col, row, side, scale, dark, b.Paper)
+	}
+	on := func(shade uint8) *image.RGBA {
+		return b.tileOn(col, row, side, scale, dark, func(p *ui.Painter, r ui.Rect, _ bool) {
+			p.Fill(r, theme.ContentColor(shade, shade, shade, 1), 0)
+		})
+	}
+	return seeThrough(on(0), on(255))
+}
+
+func seeThrough(black, white *image.RGBA) *image.RGBA {
+	for i := 0; i < len(black.Pix); i += 4 {
+		gap := 255
+		for c := range 3 {
+			gap = min(gap, int(white.Pix[i+c])-int(black.Pix[i+c]))
+		}
+		alpha := uint8(255 - max(gap, 0))
+		black.Pix[i+3] = alpha
+		for c := range 3 {
+			black.Pix[i+c] = min(black.Pix[i+c], alpha)
+		}
+	}
+	return black
+}
+
+func (b *Board) tileOn(col, row, side int, scale float64, dark bool, paper func(*ui.Painter, ui.Rect, bool)) *image.RGBA {
 	left, top, unit := float64(col*side), float64(row*side), float64(side)/scale
 	return ui.RenderDraw(side, side, 1, func(p *ui.Painter, r ui.Rect) {
-		b.Paper(p, r, dark)
+		paper(p, r, dark)
 		view := ui.Scaling(float32(scale), float32(scale)).Then(ui.Translation(float32(-left), float32(-top)))
 		p.Transform(view, func() { b.Draw(p, dark, Box{left / scale, top / scale, unit, unit}) })
 	})

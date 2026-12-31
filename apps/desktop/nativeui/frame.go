@@ -97,7 +97,7 @@ func (w *Workbench) viewFrame(slotAnim *ui.Animated) {
 	})
 	ui.Effect(func() {
 		dark := c.Theme().Dark
-		w.boardPanel.SetAppearance(dark, theme.DiagramBackground(theme.ActiveScheme(dark)))
+		w.boardPanel.SetAppearance(dark)
 	})
 	slotW := slotAnim.Get
 

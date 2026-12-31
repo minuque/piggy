@@ -7,9 +7,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
+	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/boardpanel/boarddraw"
+	"github.com/minuque/piggy/apps/desktop/nativeui/boardpanel/boardedit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 )
@@ -38,6 +39,9 @@ type Actions struct {
 	Notify       func(kind, text string)
 	CanAttach    func() bool
 	Annotate     func(picture ui.ImageSource)
+	ReadText     func() string
+	ReadImage    func() []byte
+	WriteText    func(text string)
 }
 
 type State struct {
@@ -52,28 +56,21 @@ type State struct {
 	Drawing      *ui.Signal[*boarddraw.Board]
 	Actions      Actions
 
-	camera   *ui.Signal[camera]
-	picked   *ui.Signal[*selection]
-	shown    *ui.Signal[*page]
-	client   gateway.JSONPort
-	createMu sync.Mutex
-	loadMu   sync.Mutex
-	drawMu   sync.Mutex
-	drawn    string
-	edits    int
+	camera  *ui.Signal[camera]
+	picked  *ui.Signal[*selection]
+	tool    *ui.Signal[string]
+	history *ui.Signal[int]
+	look    *ui.Signal[look]
+	client  gateway.JSONPort
+	loading int
+	settle  func()
 
-	mu             sync.Mutex
-	win            *mygo.Window
-	newPage        func() (*page, error)
-	page           *page
-	users          int
-	open           bool
-	editing        bool
-	darkMode       bool
-	pageBackground string
-	session        string
-	loaded         string
-	selection      *selection
+	mu        sync.Mutex
+	open      bool
+	darkMode  bool
+	session   string
+	selection *selection
+	books     map[string]*book
 }
 
 type selection struct {
@@ -82,7 +79,7 @@ type selection struct {
 }
 
 func NewState() *State {
-	s := &State{
+	return &State{
 		Open:         ui.NewSignal(false),
 		ClearConfirm: ui.NewSignal(false),
 		Session:      ui.NewSignal(""),
@@ -94,17 +91,11 @@ func NewState() *State {
 		Drawing:      ui.NewSignal[*boarddraw.Board](nil),
 		camera:       ui.NewSignal(camera{}),
 		picked:       ui.NewSignal[*selection](nil),
-		shown:        ui.NewSignal[*page](nil),
+		tool:         ui.NewSignal(toolSelect),
+		history:      ui.NewSignal(0),
+		look:         ui.NewSignal(defaultLook),
+		books:        map[string]*book{},
 	}
-	s.newPage = s.newWebPage
-	serve(s)
-	return s
-}
-
-func (s *State) SetWindow(win *mygo.Window) {
-	s.mu.Lock()
-	s.win = win
-	s.mu.Unlock()
 }
 
 func (s *State) runUI(fn func()) {
@@ -123,6 +114,20 @@ func (s *State) port() (gateway.JSONPort, error) {
 	}
 	return nil, errOffline
 }
+
+func (s *State) background(work func(context.Context) error) error {
+	ctx, cancel := context.WithTimeout(context.Background(), requestLimit)
+	defer cancel()
+	return work(ctx)
+}
+
+func (s *State) book(sessionID string) *book {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.books[sessionID]
+}
+
+func (s *State) current() *book { return s.book(s.Session.Peek()) }
 
 func (s *State) Toggle() {
 	if s.Open.Peek() {
@@ -152,60 +157,37 @@ func (s *State) Close() {
 	s.mu.Lock()
 	s.open = false
 	s.mu.Unlock()
-	s.stopEditing()
+	s.leave()
 }
 
 func (s *State) ToggleEditing() {
 	if s.Editing.Peek() {
-		s.Done()
+		s.leave()
 		return
 	}
 	s.Edit()
 }
 
 func (s *State) Edit() {
-	if s.Editing.Peek() || !s.Open.Peek() || s.Session.Peek() == "" {
-		return
+	if s.Open.Peek() && s.current() != nil && s.Phase.Peek() == Ready {
+		s.tool.Set(toolSelect)
+		s.Editing.Set(true)
 	}
-	s.edits++
-	s.Editing.Set(true)
-	s.mu.Lock()
-	s.editing = true
-	s.users++
-	s.mu.Unlock()
-	s.Phase.Set(Loading)
-	s.present()
 }
 
-func (s *State) Done() {
-	if !s.Editing.Peek() {
-		return
+func (s *State) Settle() {
+	if s.settle != nil {
+		s.settle()
 	}
-	sessionID, edit := s.Session.Peek(), s.edits
-	go func() {
-		if err := s.flush(sessionID); err != nil {
-			s.report(err, func(text string) string { return text })
-			return
-		}
-		s.draw(sessionID, edit)
-	}()
 }
 
-func (s *State) stopEditing() {
-	if !s.Editing.Peek() {
-		return
-	}
+func (s *State) leave() {
+	s.Settle()
 	s.Editing.Set(false)
-	s.mu.Lock()
-	s.editing = false
-	s.mu.Unlock()
-	s.release()
-}
-
-func (s *State) editingNow() bool {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.editing
+	s.tool.Set(toolSelect)
+	if b := s.current(); b != nil {
+		go s.save(b)
+	}
 }
 
 func (s *State) SyncSession(sessionID string) {
@@ -216,13 +198,13 @@ func (s *State) SyncSession(sessionID string) {
 	}
 	s.client = client
 	if changed {
-		s.stopEditing()
+		s.leave()
 		s.Session.Set(sessionID)
 		s.Drawing.Set(nil)
-		s.drawn = ""
 		s.camera.Set(camera{})
 		s.Count.Set(0)
 		s.Selected.Set(0)
+		s.picked.Set(nil)
 		s.ClearConfirm.Set(false)
 	}
 	s.mu.Lock()
@@ -240,16 +222,16 @@ func (s *State) refreshCount(sessionID string) {
 		return
 	}
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), requestLimit)
-		defer cancel()
-		summary, err := gateway.BoardSummaryOf(ctx, client, sessionID)
-		if err != nil {
-			return
-		}
-		s.runUI(func() {
-			if s.Session.Peek() == sessionID {
-				s.Count.Set(summary.ElementCount)
+		_ = s.background(func(ctx context.Context) error {
+			summary, err := gateway.BoardSummaryOf(ctx, client, sessionID)
+			if err == nil {
+				s.runUI(func() {
+					if s.Session.Peek() == sessionID && s.Drawing.Peek() == nil {
+						s.Count.Set(summary.ElementCount)
+					}
+				})
 			}
+			return err
 		})
 	}()
 }
@@ -258,40 +240,23 @@ func (s *State) OnBoard(summary gateway.BoardSummary) {
 	if summary.SessionID != s.Session.Peek() {
 		return
 	}
-	s.Count.Set(summary.ElementCount)
-	s.mu.Lock()
-	p := s.page
-	open, editing := s.open, s.editing
-	live := editing && s.loaded == summary.SessionID
-	s.mu.Unlock()
-	if open && !editing {
-		go s.draw(summary.SessionID, 0)
+	b := s.current()
+	if b == nil {
+		s.Count.Set(summary.ElementCount)
+		return
 	}
-	if live && p != nil {
-		go func() {
-			_ = s.background(func(ctx context.Context) error { return p.call(ctx, nil, "refresh", summary.Rev) })
-		}()
+	b.mu.Lock()
+	known := b.rev == summary.Rev
+	b.mu.Unlock()
+	if !known {
+		go s.pull(b)
 	}
 }
 
-func (s *State) SetAppearance(dark bool, background string) {
+func (s *State) SetAppearance(dark bool) {
 	s.mu.Lock()
-	switched := s.darkMode != dark
-	repainted := s.pageBackground != background
-	s.darkMode, s.pageBackground = dark, background
-	p, awake := s.page, s.users > 0
+	s.darkMode = dark
 	s.mu.Unlock()
-	if p == nil {
-		return
-	}
-	if repainted && p.paint != nil {
-		p.paint(background)
-	}
-	if switched && awake {
-		go func() {
-			_ = s.background(func(ctx context.Context) error { return p.call(ctx, nil, "setTheme", s.theme()) })
-		}()
-	}
 }
 
 func (s *State) dark() bool {
@@ -300,139 +265,226 @@ func (s *State) dark() bool {
 	return s.darkMode
 }
 
-func (s *State) theme() string {
-	if s.dark() {
-		return "dark"
-	}
-	return "light"
-}
-
-func (s *State) background(work func(context.Context) error) error {
-	ctx, cancel := context.WithTimeout(context.Background(), requestLimit)
-	defer cancel()
-	return work(ctx)
-}
-
 func (s *State) present() {
 	sessionID := s.Session.Peek()
 	if sessionID == "" {
 		return
 	}
-	if s.Editing.Peek() {
-		s.mu.Lock()
-		ready := s.loaded == sessionID
-		s.mu.Unlock()
-		if !ready || s.Phase.Peek() == Failed {
-			s.Phase.Set(Loading)
-		}
-		go s.load(sessionID)
+	if b := s.current(); b != nil {
+		s.redraw(b)
+		go s.pull(b)
 		return
 	}
-	if s.drawn != sessionID || s.Phase.Peek() == Failed {
-		s.Phase.Set(Loading)
-	}
-	go s.draw(sessionID, 0)
-}
-
-func (s *State) draw(sessionID string, finished int) {
-	s.drawMu.Lock()
-	defer s.drawMu.Unlock()
-	s.mu.Lock()
-	wanted := s.open && s.session == sessionID && s.editing == (finished > 0)
-	s.mu.Unlock()
-	if !wanted {
-		return
-	}
-	var board *boarddraw.Board
+	s.Phase.Set(Loading)
+	s.loading++
+	turn := s.loading
 	client, err := s.port()
-	if err == nil {
-		err = s.background(func(ctx context.Context) error {
-			var err error
-			board, err = s.drawing(ctx, client, sessionID)
-			return err
-		})
-	}
-	if errors.Is(err, boarddraw.ErrEmpty) {
-		board, err = nil, nil
-	}
-	s.runUI(func() {
-		if s.Session.Peek() != sessionID || s.Editing.Peek() && finished != s.edits {
-			return
-		}
-		s.stopEditing()
-		if err != nil {
-			s.ErrText.Set(err.Error())
-			s.Phase.Set(Failed)
-			return
-		}
-		if board == nil {
-			s.camera.Set(camera{})
-		}
-		s.drawn = sessionID
-		s.Drawing.Set(board)
-		s.keepSelected(sessionID, board)
-		s.Phase.Set(Ready)
-	})
-}
-
-func (s *State) keepSelected(sessionID string, board *boarddraw.Board) {
-	ids := s.selectedIDs(sessionID)
-	kept := slices.DeleteFunc(slices.Clone(ids), func(id string) bool {
-		if board == nil {
-			return true
-		}
-		_, ok := board.ElementBox(id)
-		return !ok
-	})
-	if len(kept) != len(ids) {
-		s.setSelection(sessionID, kept)
-	}
-}
-
-func (s *State) load(sessionID string) {
-	s.loadMu.Lock()
-	defer s.loadMu.Unlock()
-	s.mu.Lock()
-	wanted := s.editing && s.session == sessionID
-	s.mu.Unlock()
-	if !wanted {
-		return
-	}
-	err := s.background(func(ctx context.Context) error {
-		return s.with(ctx, func(p *page) error {
-			if err := p.call(ctx, nil, "loadScene", sessionID, s.theme(), s.selectedIDs(sessionID)); err != nil {
+	go func() {
+		var b *book
+		var board *boarddraw.Board
+		if err == nil {
+			err = s.background(func(ctx context.Context) error {
+				read, err := gateway.BoardRead(ctx, client, sessionID)
+				if err != nil {
+					return err
+				}
+				read.SessionID = sessionID
+				if b, err = newBook(read); err != nil {
+					return err
+				}
+				board, err = boarddraw.Compose(b.content(b.doc()), fonts(), nil)
 				return err
+			})
+		}
+		s.runUI(func() {
+			if s.Session.Peek() != sessionID || s.loading != turn {
+				return
+			}
+			if err != nil {
+				s.fail(err)
+				return
 			}
 			s.mu.Lock()
-			s.loaded = sessionID
+			s.books[sessionID] = b
 			s.mu.Unlock()
-			return nil
+			s.show(b, board)
 		})
-	})
-	s.runUI(func() {
-		if s.Session.Peek() != sessionID || !s.Editing.Peek() {
-			return
+	}()
+}
+
+func (s *State) fail(err error) {
+	s.Editing.Set(false)
+	s.ErrText.Set(err.Error())
+	s.Phase.Set(Failed)
+}
+
+func (s *State) redraw(b *book) {
+	if s.current() != b {
+		return
+	}
+	board, err := boarddraw.Compose(b.content(b.doc()), fonts(), s.Drawing.Peek())
+	if err != nil {
+		s.fail(err)
+		return
+	}
+	s.show(b, board)
+}
+
+func (s *State) show(b *book, board *boarddraw.Board) {
+	doc := b.doc()
+	s.Drawing.Set(board)
+	s.Count.Set(len(doc.Roots()))
+	if doc.Len() == 0 && !s.Editing.Peek() {
+		s.camera.Set(camera{})
+	}
+	ids := s.selectedIDs(b.sessionID)
+	kept := slices.DeleteFunc(slices.Clone(ids), func(id string) bool { return !doc.Has(id) })
+	if len(kept) != len(ids) {
+		s.setSelection(b.sessionID, kept)
+	}
+	s.history.Set(s.history.Peek() + 1)
+	s.Phase.Set(Ready)
+}
+
+func (s *State) change(work func(*boardedit.Edit)) {
+	b := s.current()
+	if b == nil {
+		return
+	}
+	next := b.doc().Edit(work)
+	board, err := boarddraw.Compose(b.content(next), fonts(), s.Drawing.Peek())
+	if err != nil {
+		s.report(err, func(text string) string { return locales.ErrBoardPaste(text) })
+		return
+	}
+	b.mu.Lock()
+	changed := b.sheet.Commit(next)
+	b.mu.Unlock()
+	if changed {
+		s.show(b, board)
+		s.saveLater(b)
+	}
+}
+
+func (s *State) saveLater(b *book) { b.later(saveDelay, func() { s.save(b) }) }
+
+func (s *State) Undo() { s.step((*boardedit.Sheet).Undo) }
+func (s *State) Redo() { s.step((*boardedit.Sheet).Redo) }
+
+func (s *State) step(move func(*boardedit.Sheet) bool) {
+	b := s.current()
+	if b == nil {
+		return
+	}
+	s.Settle()
+	b.mu.Lock()
+	changed := move(b.sheet)
+	b.mu.Unlock()
+	if changed {
+		s.redraw(b)
+		s.saveLater(b)
+	}
+}
+
+func (s *State) can(ask func(*boardedit.Sheet) bool) bool {
+	s.history.Get()
+	b := s.current()
+	if b == nil {
+		return false
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return ask(b.sheet)
+}
+
+func (s *State) save(b *book) {
+	err := s.push(b, requestLimit)
+	b.mu.Lock()
+	told := b.failed
+	b.failed = err != nil
+	b.mu.Unlock()
+	if err == nil {
+		s.forget(b)
+		return
+	}
+	if !told {
+		s.report(err, func(text string) string { return locales.ErrBoardSave(text) })
+	}
+	b.later(retryDelay, func() { s.save(b) })
+}
+
+func (s *State) push(b *book, limit time.Duration) error {
+	if !b.dirty() {
+		return nil
+	}
+	client, err := s.port()
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), limit)
+	defer cancel()
+	merged, err := b.save(ctx, client)
+	if merged {
+		s.runUI(func() { s.redraw(b) })
+	}
+	return err
+}
+
+func (s *State) forget(b *book) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if b.sessionID != s.session && s.books[b.sessionID] == b {
+		delete(s.books, b.sessionID)
+	}
+}
+
+func (s *State) pull(b *book) {
+	client, err := s.port()
+	if err != nil {
+		return
+	}
+	_ = s.background(func(ctx context.Context) error {
+		changed, err := b.pull(ctx, client)
+		if changed && err == nil {
+			s.runUI(func() { s.redraw(b) })
+			if b.dirty() {
+				s.saveLater(b)
+			}
 		}
-		if err != nil {
-			s.ErrText.Set(err.Error())
-			s.Phase.Set(Failed)
-			return
-		}
-		s.Phase.Set(Ready)
+		return err
 	})
+}
+
+func (s *State) flush(sessionID string) error {
+	if b := s.book(sessionID); b != nil {
+		return s.push(b, flushLimit)
+	}
+	return nil
+}
+
+func (s *State) FlushSync() {
+	s.mu.Lock()
+	books := make([]*book, 0, len(s.books))
+	for _, b := range s.books {
+		books = append(books, b)
+	}
+	s.mu.Unlock()
+	var wait sync.WaitGroup
+	for _, b := range books {
+		wait.Go(func() { _ = s.push(b, flushLimit) })
+	}
+	wait.Wait()
 }
 
 func (s *State) setSelection(sessionID string, ids []string) {
-	s.mu.Lock()
 	picked := &selection{sessionID: sessionID, ids: ids}
+	s.mu.Lock()
 	s.selection = picked
 	s.mu.Unlock()
-	s.runUI(func() {
-		if s.Session.Peek() == sessionID {
-			s.picked.Set(picked)
-			s.Selected.Set(len(ids))
-		}
-	})
+	if s.Session.Peek() == sessionID {
+		s.picked.Set(picked)
+		s.Selected.Set(len(ids))
+	}
 }
 
 func (s *State) selectedIDs(sessionID string) []string {

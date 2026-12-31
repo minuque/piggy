@@ -16,11 +16,22 @@ func (b Box) meets(o Box) bool {
 	return b.X <= o.X+o.Width && o.X <= b.X+b.Width && b.Y <= o.Y+o.Height && o.Y <= b.Y+b.Height
 }
 
+func (b Box) Meets(o Box) bool { return b.meets(o) }
+
+func (b Box) union(o Box) Box {
+	x, y := min(b.X, o.X), min(b.Y, o.Y)
+	return Box{x, y, max(b.X+b.Width, o.X+o.Width) - x, max(b.Y+b.Height, o.Y+o.Height) - y}
+}
+
 func (b Box) contains(p point) bool {
 	return p[0] >= b.X && p[0] <= b.X+b.Width && p[1] >= b.Y && p[1] <= b.Y+b.Height
 }
 
 func (b *Board) Bounds() Box { return b.bounds }
+
+func (b *Board) Len() int { return len(b.items) }
+
+func (b *Board) SamePaper(o *Board) bool { return b.scene.viewBackground == o.scene.viewBackground }
 
 func (b *Board) Paper(p *ui.Painter, r ui.Rect, dark bool) {
 	paper := ink{dark: dark, opacity: 1}

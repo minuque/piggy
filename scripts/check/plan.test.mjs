@@ -111,8 +111,8 @@ describe("planSteps", () => {
 })
 
 describe("listSteps", () => {
-  it("测试按依赖顺序排，未登记的包按字母排最后，画板测试归脚本测试", () => {
-    const names = ["zeta", "gateway", "board-ui", "desktop", "alpha", "extensions"]
+  it("测试按依赖顺序排，未登记的包按字母排最后", () => {
+    const names = ["zeta", "gateway", "desktop", "alpha", "extensions"]
     const steps = listSteps([...names, "environment", "protocol"].map((name) => pkg(name)))
 
     assert.deepEqual(

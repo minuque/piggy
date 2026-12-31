@@ -7054,6 +7054,378 @@ func (msgs Messages) BoardClearConfirm() string {
 	return Catalog.Format(msgs.locale, "boardClearConfirm", nil)
 }
 
+// BoardOpenLink says "Open link"
+// in the language the app shows.
+func BoardOpenLink() string {
+	return Catalog.Say("boardOpenLink", nil)
+}
+
+// BoardOpenLink says "Open link"
+// in the language of msgs.
+func (msgs Messages) BoardOpenLink() string {
+	return Catalog.Format(msgs.locale, "boardOpenLink", nil)
+}
+
+// BoardRedo says "Redo"
+// in the language the app shows.
+func BoardRedo() string {
+	return Catalog.Say("boardRedo", nil)
+}
+
+// BoardRedo says "Redo"
+// in the language of msgs.
+func (msgs Messages) BoardRedo() string {
+	return Catalog.Format(msgs.locale, "boardRedo", nil)
+}
+
+// BoardToolSelect says "Select"
+// in the language the app shows.
+func BoardToolSelect() string {
+	return Catalog.Say("boardToolSelect", nil)
+}
+
+// BoardToolSelect says "Select"
+// in the language of msgs.
+func (msgs Messages) BoardToolSelect() string {
+	return Catalog.Format(msgs.locale, "boardToolSelect", nil)
+}
+
+// BoardToolRectangle says "Rectangle"
+// in the language the app shows.
+func BoardToolRectangle() string {
+	return Catalog.Say("boardToolRectangle", nil)
+}
+
+// BoardToolRectangle says "Rectangle"
+// in the language of msgs.
+func (msgs Messages) BoardToolRectangle() string {
+	return Catalog.Format(msgs.locale, "boardToolRectangle", nil)
+}
+
+// BoardToolDiamond says "Diamond"
+// in the language the app shows.
+func BoardToolDiamond() string {
+	return Catalog.Say("boardToolDiamond", nil)
+}
+
+// BoardToolDiamond says "Diamond"
+// in the language of msgs.
+func (msgs Messages) BoardToolDiamond() string {
+	return Catalog.Format(msgs.locale, "boardToolDiamond", nil)
+}
+
+// BoardToolEllipse says "Ellipse"
+// in the language the app shows.
+func BoardToolEllipse() string {
+	return Catalog.Say("boardToolEllipse", nil)
+}
+
+// BoardToolEllipse says "Ellipse"
+// in the language of msgs.
+func (msgs Messages) BoardToolEllipse() string {
+	return Catalog.Format(msgs.locale, "boardToolEllipse", nil)
+}
+
+// BoardToolArrow says "Arrow"
+// in the language the app shows.
+func BoardToolArrow() string {
+	return Catalog.Say("boardToolArrow", nil)
+}
+
+// BoardToolArrow says "Arrow"
+// in the language of msgs.
+func (msgs Messages) BoardToolArrow() string {
+	return Catalog.Format(msgs.locale, "boardToolArrow", nil)
+}
+
+// BoardToolLine says "Line"
+// in the language the app shows.
+func BoardToolLine() string {
+	return Catalog.Say("boardToolLine", nil)
+}
+
+// BoardToolLine says "Line"
+// in the language of msgs.
+func (msgs Messages) BoardToolLine() string {
+	return Catalog.Format(msgs.locale, "boardToolLine", nil)
+}
+
+// BoardToolText says "Text"
+// in the language the app shows.
+func BoardToolText() string {
+	return Catalog.Say("boardToolText", nil)
+}
+
+// BoardToolText says "Text"
+// in the language of msgs.
+func (msgs Messages) BoardToolText() string {
+	return Catalog.Format(msgs.locale, "boardToolText", nil)
+}
+
+// BoardToolPen says "Pen"
+// in the language the app shows.
+func BoardToolPen() string {
+	return Catalog.Say("boardToolPen", nil)
+}
+
+// BoardToolPen says "Pen"
+// in the language of msgs.
+func (msgs Messages) BoardToolPen() string {
+	return Catalog.Format(msgs.locale, "boardToolPen", nil)
+}
+
+// BoardToolFrame says "Frame"
+// in the language the app shows.
+func BoardToolFrame() string {
+	return Catalog.Say("boardToolFrame", nil)
+}
+
+// BoardToolFrame says "Frame"
+// in the language of msgs.
+func (msgs Messages) BoardToolFrame() string {
+	return Catalog.Format(msgs.locale, "boardToolFrame", nil)
+}
+
+// BoardStroke says "Stroke color"
+// in the language the app shows.
+func BoardStroke() string {
+	return Catalog.Say("boardStroke", nil)
+}
+
+// BoardStroke says "Stroke color"
+// in the language of msgs.
+func (msgs Messages) BoardStroke() string {
+	return Catalog.Format(msgs.locale, "boardStroke", nil)
+}
+
+// BoardFill says "Fill"
+// in the language the app shows.
+func BoardFill() string {
+	return Catalog.Say("boardFill", nil)
+}
+
+// BoardFill says "Fill"
+// in the language of msgs.
+func (msgs Messages) BoardFill() string {
+	return Catalog.Format(msgs.locale, "boardFill", nil)
+}
+
+// BoardLine says "Line style"
+// in the language the app shows.
+func BoardLine() string {
+	return Catalog.Say("boardLine", nil)
+}
+
+// BoardLine says "Line style"
+// in the language of msgs.
+func (msgs Messages) BoardLine() string {
+	return Catalog.Format(msgs.locale, "boardLine", nil)
+}
+
+// BoardFontSize says "Font size"
+// in the language the app shows.
+func BoardFontSize() string {
+	return Catalog.Say("boardFontSize", nil)
+}
+
+// BoardFontSize says "Font size"
+// in the language of msgs.
+func (msgs Messages) BoardFontSize() string {
+	return Catalog.Format(msgs.locale, "boardFontSize", nil)
+}
+
+// BoardColorNone says "No fill"
+// in the language the app shows.
+func BoardColorNone() string {
+	return Catalog.Say("boardColorNone", nil)
+}
+
+// BoardColorNone says "No fill"
+// in the language of msgs.
+func (msgs Messages) BoardColorNone() string {
+	return Catalog.Format(msgs.locale, "boardColorNone", nil)
+}
+
+// BoardFillSolid says "Solid"
+// in the language the app shows.
+func BoardFillSolid() string {
+	return Catalog.Say("boardFillSolid", nil)
+}
+
+// BoardFillSolid says "Solid"
+// in the language of msgs.
+func (msgs Messages) BoardFillSolid() string {
+	return Catalog.Format(msgs.locale, "boardFillSolid", nil)
+}
+
+// BoardFillHachure says "Hachure"
+// in the language the app shows.
+func BoardFillHachure() string {
+	return Catalog.Say("boardFillHachure", nil)
+}
+
+// BoardFillHachure says "Hachure"
+// in the language of msgs.
+func (msgs Messages) BoardFillHachure() string {
+	return Catalog.Format(msgs.locale, "boardFillHachure", nil)
+}
+
+// BoardFillCross says "Cross-hatch"
+// in the language the app shows.
+func BoardFillCross() string {
+	return Catalog.Say("boardFillCross", nil)
+}
+
+// BoardFillCross says "Cross-hatch"
+// in the language of msgs.
+func (msgs Messages) BoardFillCross() string {
+	return Catalog.Format(msgs.locale, "boardFillCross", nil)
+}
+
+// BoardWidthThin says "Thin"
+// in the language the app shows.
+func BoardWidthThin() string {
+	return Catalog.Say("boardWidthThin", nil)
+}
+
+// BoardWidthThin says "Thin"
+// in the language of msgs.
+func (msgs Messages) BoardWidthThin() string {
+	return Catalog.Format(msgs.locale, "boardWidthThin", nil)
+}
+
+// BoardWidthBold says "Medium"
+// in the language the app shows.
+func BoardWidthBold() string {
+	return Catalog.Say("boardWidthBold", nil)
+}
+
+// BoardWidthBold says "Medium"
+// in the language of msgs.
+func (msgs Messages) BoardWidthBold() string {
+	return Catalog.Format(msgs.locale, "boardWidthBold", nil)
+}
+
+// BoardWidthExtra says "Thick"
+// in the language the app shows.
+func BoardWidthExtra() string {
+	return Catalog.Say("boardWidthExtra", nil)
+}
+
+// BoardWidthExtra says "Thick"
+// in the language of msgs.
+func (msgs Messages) BoardWidthExtra() string {
+	return Catalog.Format(msgs.locale, "boardWidthExtra", nil)
+}
+
+// BoardDashSolid says "Solid line"
+// in the language the app shows.
+func BoardDashSolid() string {
+	return Catalog.Say("boardDashSolid", nil)
+}
+
+// BoardDashSolid says "Solid line"
+// in the language of msgs.
+func (msgs Messages) BoardDashSolid() string {
+	return Catalog.Format(msgs.locale, "boardDashSolid", nil)
+}
+
+// BoardDashDashed says "Dashed"
+// in the language the app shows.
+func BoardDashDashed() string {
+	return Catalog.Say("boardDashDashed", nil)
+}
+
+// BoardDashDashed says "Dashed"
+// in the language of msgs.
+func (msgs Messages) BoardDashDashed() string {
+	return Catalog.Format(msgs.locale, "boardDashDashed", nil)
+}
+
+// BoardDashDotted says "Dotted"
+// in the language the app shows.
+func BoardDashDotted() string {
+	return Catalog.Say("boardDashDotted", nil)
+}
+
+// BoardDashDotted says "Dotted"
+// in the language of msgs.
+func (msgs Messages) BoardDashDotted() string {
+	return Catalog.Format(msgs.locale, "boardDashDotted", nil)
+}
+
+// BoardSizeSmall says "Small"
+// in the language the app shows.
+func BoardSizeSmall() string {
+	return Catalog.Say("boardSizeSmall", nil)
+}
+
+// BoardSizeSmall says "Small"
+// in the language of msgs.
+func (msgs Messages) BoardSizeSmall() string {
+	return Catalog.Format(msgs.locale, "boardSizeSmall", nil)
+}
+
+// BoardSizeMedium says "Medium"
+// in the language the app shows.
+func BoardSizeMedium() string {
+	return Catalog.Say("boardSizeMedium", nil)
+}
+
+// BoardSizeMedium says "Medium"
+// in the language of msgs.
+func (msgs Messages) BoardSizeMedium() string {
+	return Catalog.Format(msgs.locale, "boardSizeMedium", nil)
+}
+
+// BoardSizeLarge says "Large"
+// in the language the app shows.
+func BoardSizeLarge() string {
+	return Catalog.Say("boardSizeLarge", nil)
+}
+
+// BoardSizeLarge says "Large"
+// in the language of msgs.
+func (msgs Messages) BoardSizeLarge() string {
+	return Catalog.Format(msgs.locale, "boardSizeLarge", nil)
+}
+
+// BoardSizeHuge says "Extra large"
+// in the language the app shows.
+func BoardSizeHuge() string {
+	return Catalog.Say("boardSizeHuge", nil)
+}
+
+// BoardSizeHuge says "Extra large"
+// in the language of msgs.
+func (msgs Messages) BoardSizeHuge() string {
+	return Catalog.Format(msgs.locale, "boardSizeHuge", nil)
+}
+
+// ErrBoardSave says "Couldn't save the board, retrying: {error}"
+// in the language the app shows.
+func ErrBoardSave(error string) string {
+	return Catalog.Say("errBoardSave", map[string]any{"error": error})
+}
+
+// ErrBoardSave says "Couldn't save the board, retrying: {error}"
+// in the language of msgs.
+func (msgs Messages) ErrBoardSave(error string) string {
+	return Catalog.Format(msgs.locale, "errBoardSave", map[string]any{"error": error})
+}
+
+// ErrBoardPaste says "Couldn't paste: {error}"
+// in the language the app shows.
+func ErrBoardPaste(error string) string {
+	return Catalog.Say("errBoardPaste", map[string]any{"error": error})
+}
+
+// ErrBoardPaste says "Couldn't paste: {error}"
+// in the language of msgs.
+func (msgs Messages) ErrBoardPaste(error string) string {
+	return Catalog.Format(msgs.locale, "errBoardPaste", map[string]any{"error": error})
+}
+
 // BoardNoSession says "No board yet"
 // in the language the app shows.
 func BoardNoSession() string {
@@ -7112,18 +7484,6 @@ func ErrBoardCite(error string) string {
 // in the language of msgs.
 func (msgs Messages) ErrBoardCite(error string) string {
 	return Catalog.Format(msgs.locale, "errBoardCite", map[string]any{"error": error})
-}
-
-// ErrBoardClear says "Couldn't clear the board: {error}"
-// in the language the app shows.
-func ErrBoardClear(error string) string {
-	return Catalog.Say("errBoardClear", map[string]any{"error": error})
-}
-
-// ErrBoardClear says "Couldn't clear the board: {error}"
-// in the language of msgs.
-func (msgs Messages) ErrBoardClear(error string) string {
-	return Catalog.Format(msgs.locale, "errBoardClear", map[string]any{"error": error})
 }
 
 // ErrBoardExport says "Couldn't export the board: {error}"

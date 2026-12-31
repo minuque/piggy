@@ -76,6 +76,10 @@ func darkImage(img *image.RGBA) {
 	}
 }
 
+func Shade(raw string, dark bool) style.Color {
+	return ink{dark: dark, opacity: 1}.color(raw, defaultStrokeColor)
+}
+
 type ink struct {
 	dark    bool
 	opacity float64

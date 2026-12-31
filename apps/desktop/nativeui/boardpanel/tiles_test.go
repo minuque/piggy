@@ -35,7 +35,7 @@ func TestTilesCoverTheViewAndFollowTheZoom(t *testing.T) {
 		}
 		return cache.old == nil
 	}
-	eventually(t, "tiles", covered)
+	wait(t, "tiles", covered)
 	sharp := cache.now
 	cam = camera{zoom: 1.2}
 	stage.Repaint()
@@ -47,12 +47,21 @@ func TestTilesCoverTheViewAndFollowTheZoom(t *testing.T) {
 	if cache.now.scale != 1.2 {
 		t.Fatalf("scale = %v, want the settled zoom", cache.now.scale)
 	}
-	eventually(t, "sharp tiles", covered)
+	wait(t, "sharp tiles", covered)
 	cam = camera{zoom: 1.2, x: -40, y: -30}
 	stage.Repaint()
 	before := cache.now
-	eventually(t, "panned", covered)
+	wait(t, "panned", covered)
 	if cache.now != before {
 		t.Fatal("平移不该让图块作废")
 	}
+	kept := cache.now.tiles[tileAt{0, 0}]
+	part := board.Part(func(id string) bool { return id != "r27" }, false)
+	board = part
+	stage.Repaint()
+	tt.Frame()
+	if cache.now.board != part || cache.now.tiles[tileAt{0, 0}] != kept {
+		t.Fatal("改一个图形只该重画它碰到的图块")
+	}
+	wait(t, "changed", covered)
 }

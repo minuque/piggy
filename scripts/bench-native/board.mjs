@@ -138,6 +138,11 @@ async function measureBoard(app) {
   for (let i = 0; i < 6; i++) await app.pressKey("board-zoom-in")
   await sleep(500)
   out.push(await run("dragClose", drag))
+  await app.pressKey("board-zoom-reset")
+  await app.pressKey("board-lock")
+  await app.key("Ctrl+A")
+  await sleep(500)
+  out.push(await run("move", drag))
   return Object.fromEntries(out)
 }
 

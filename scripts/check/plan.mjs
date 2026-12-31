@@ -9,7 +9,6 @@ const TOOLCHAIN = [
   "vitest.workers.mjs",
 ]
 const RUNTIME = [process.platform, process.arch, process.version]
-const RUNS_WITH_SCRIPTS = new Set(["@piggy/board-ui"])
 const BUILT_PACKAGE = "@piggy/extensions"
 const BUILD_SCRIPT = "scripts/build/extensions.mjs"
 const TASK_FIELDS = new Set(["scripts", "lint-staged"])
@@ -76,7 +75,7 @@ export function listSteps(packages) {
         stage,
         pkg: name,
       }))
-  const tested = packages.filter(({ name }) => !RUNS_WITH_SCRIPTS.has(name)).sort(compareTests)
+  const tested = packages.toSorted(compareTests)
 
   return [
     ...STATIC_STEPS.map((step) => ({ ...step, stage: "static" })),

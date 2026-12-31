@@ -46,8 +46,8 @@ test("pumpWheel sends exact wheel count with coordinates", async () => {
   })
 })
 
-test("aggregate covers all 19 curated metrics without redundant entries", () => {
-  assert.equal(METRICS.length, 19)
+test("aggregate covers all 20 curated metrics without redundant entries", () => {
+  assert.equal(METRICS.length, 20)
   const ids = new Set(METRICS.map((m) => m.id))
   for (const removed of [
     "switch.warm",
@@ -64,7 +64,7 @@ test("aggregate covers all 19 curated metrics without redundant entries", () => 
 
   const run = {
     startup: { window: 300, ready: 900 },
-    board: { drag: { p95: 1 }, zoom: { total: [1, 12] } },
+    board: { drag: { p95: 1 }, move: { p95: 1 }, zoom: { total: [1, 12] } },
     flow: {
       switchCold: 45,
       switchLong: 180,
@@ -81,6 +81,6 @@ test("aggregate covers all 19 curated metrics without redundant entries", () => 
     },
   }
   const agg = aggregate([run], null, { budget: 16.67 })
-  assert.equal(agg.length, 19)
+  assert.equal(agg.length, 20)
   assert.ok(agg.every((m) => m.rating === "good"))
 })

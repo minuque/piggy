@@ -20,5 +20,5 @@
 ## 约束
 
 - 已有依赖能表达就复用，不自写组件与重复依赖，依赖缺陷不打本地补丁。
-- 界面统一用 `github.com/egoist/mygo/ui` 原生控件与原语，仅内置浏览器与会话画板用 WebView。
+- 界面统一用 `github.com/egoist/mygo/ui` 原生控件与原语，仅内置浏览器用 WebView。
 - 内置扩展只用 Pi 公开 Extension API；不够用时走 `@piggy/protocol` 契约通道，不开私有接口。

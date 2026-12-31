@@ -53,13 +53,6 @@ func colorHex(c s.Color) string {
 	return fmt.Sprintf("#%02X%02X%02X", c.R, c.G, c.B)
 }
 
-func DiagramBackground(sc Scheme) string {
-	if sc.Dark {
-		return colorHex(sc.Popup)
-	}
-	return colorHex(sc.Background)
-}
-
 func Mermaid(sc Scheme) DiagramPalette {
 	return DiagramPalette{
 		Bg:         colorHex(sc.Background),

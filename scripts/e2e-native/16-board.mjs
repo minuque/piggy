@@ -1,27 +1,29 @@
 import assert from "node:assert/strict"
 import { existsSync } from "node:fs"
-import { readFile } from "node:fs/promises"
+import { readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 
 import {
   createSandbox,
   fauxAssistantMessage,
   fauxToolCall,
-  getFreePort,
   launchNativeWindow,
   sleep,
   startFauxGateway,
 } from "./harness.mjs"
 import { assistantMsg, seedSession } from "./seed.mjs"
-import { connectWebview, webviewTargets } from "./webview.mjs"
 
-const SLEEP_MS = 4_000
 const INSPECTABLE = process.platform === "win32"
 const SKELETON = [
   { type: "rectangle", id: "client", x: 0, y: 0, label: "客户端" },
   { type: "rectangle", id: "server", x: 400, y: 0, label: "服务端" },
   { type: "arrow", id: "call", fromId: "client", toId: "server", label: "请求" },
 ]
+
+const PICTURE = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+  "base64",
+)
 
 function lastText({ messages }) {
   const { content } = messages.at(-1)
@@ -68,12 +70,13 @@ export async function runBoardScenario(binPath) {
     return fauxAssistantMessage(call, { stopReason: "toolUse" })
   }
 
+  const picture = join(sandbox.dir, "picture.png")
+  await writeFile(picture, PICTURE)
+
   const gw = await startFauxGateway(sandbox, {
     tokensPerSecond: 1000,
     responses: Array.from({ length: 6 }, () => reply),
   })
-  const debugPort = await getFreePort()
-  let page
 
   try {
     await launchNativeWindow(
@@ -85,7 +88,7 @@ export async function runBoardScenario(binPath) {
         PIGGY_HOME: sandbox.piggyHome,
         PIGGY_CWD: sandbox.cwd,
         WEBVIEW2_USER_DATA_FOLDER: join(sandbox.dir, "webview"),
-        WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${debugPort}`,
+        PIGGY_E2E_CLIPBOARD_IMAGE: picture,
       },
       async (app) => {
         const ask = async (text) => {
@@ -139,71 +142,85 @@ export async function runBoardScenario(binPath) {
         await noWebview("while the board is only looked at")
 
         await app.pressKey("board-lock")
-        await app.waitForKey("board-webview", 20_000)
-        await app.waitForNoKey("board-canvas", 20_000)
-
-        if (INSPECTABLE) {
-          page = await connectWebview(debugPort, "piggy-board")
-          await waitUntil(
-            () => page.eval(`document.querySelectorAll(".excalidraw canvas").length > 0`),
-            "Excalidraw renders",
-          )
-          await waitUntil(
-            () =>
-              page.eval(`(() => {
-                const canvas = document.querySelector("canvas.static")
-                const { data } = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height)
-                const background = data.slice(0, 3).join()
-                let drawn = 0
-                for (let i = 0; i < data.length; i += 4)
-                  if (data.slice(i, i + 3).join() !== background) drawn += 1
-                return drawn > 500
-              })()`),
-            "the shapes are on the canvas",
-          )
-          const origins = await page.eval(
-            `[...new Set(performance.getEntriesByType("resource").map((item) => new URL(item.name).protocol + new URL(item.name).host))]`,
-          )
-          for (const origin of origins)
-            assert.match(origin, /piggy-board|^(?:data|blob):$/, "the page stays offline")
-
-          await page.key("r", "KeyR", 82)
-          const { x, y } = await page.eval(`({ x: innerWidth / 2 - 60, y: innerHeight - 220 })`)
-          await page.drag([x, y], [x + 120, y + 60])
-          await waitUntil(
-            async () => (await shapes("rectangle")).length === 3,
-            "a shape drawn by hand is saved",
-          )
-          await app.waitForText("引用选区（1）")
-
-          await gw.gateway.boards.add(seeded.id, [
-            { type: "ellipse", id: "live", x: 0, y: 300, label: "实时" },
-          ])
-          await waitUntil(async () => {
-            await page.eval(`window.piggyBoard.flush()`)
-            const ids = (await elements()).map((item) => item.id)
-            return ids.includes("live") && ids.length === new Set(ids).size
-          }, "the agent's shape survives the page's saves")
-          assert.equal((await shapes("rectangle")).length, 3)
-
-          await app.pressKey("board-cite")
-          await waitUntil(
-            async () => (await app.waitForKey("composer-input")).value === "\uFFFC ",
-            "the selection is cited as one chip",
-          )
-          await app.focusKey("composer-input")
-          await app.key("Backspace")
-          await app.key("Backspace")
-          await waitUntil(
-            async () => !(await app.waitForKey("composer-input")).value,
-            "one backspace removes the chip",
-          )
-          await app.waitForKey("board-panel")
+        await app.waitForKey("board-tool:select")
+        await sleep(500)
+        const { bounds } = await app.waitForKey("board-canvas")
+        const spot = (dx, dy) => ({ x: bounds.x + dx, y: bounds.y + bounds.height + dy })
+        const drag = async (from, to) => {
+          await app.call("input", {
+            window: app.windowId,
+            events: [
+              { type: "pointerMove", ...from },
+              { type: "pointerDown", ...from },
+              { type: "pointerMove", x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 },
+              { type: "pointerMove", ...to },
+              { type: "pointerUp", ...to },
+            ],
+          })
         }
+        await app.pressKey("board-tool:rectangle")
+        await drag(spot(60, -200), spot(180, -130))
+        await waitUntil(
+          async () => (await shapes("rectangle")).length === 3,
+          "a shape drawn by hand is saved",
+        )
+        await app.waitForText("引用选区（1）")
+        const drawn = async () =>
+          (await shapes("rectangle")).find((item) => !["client", "server"].includes(item.id))
+        const { x: left } = await drawn()
+
+        await app.key("Enter")
+        await app.waitForKey("board-text")
+        await app.type("手写")
+        await app.key("Escape")
+        await waitUntil(
+          async () => (await shapes("text")).some((item) => item.text === "手写"),
+          "the typed label is saved",
+        )
+
+        await drag(spot(120, -140), spot(180, -140))
+        await waitUntil(async () => (await drawn()).x > left + 20, "the moved shape is saved")
+        await app.key("Ctrl+Z")
+        await waitUntil(async () => (await drawn()).x === left, "undo is saved")
+
+        await gw.gateway.boards.add(seeded.id, [
+          { type: "ellipse", id: "live", x: 0, y: 300, label: "实时" },
+        ])
+        await app.key("Right")
+        await waitUntil(async () => {
+          const ids = (await elements()).map((item) => item.id)
+          return (
+            ids.includes("live") && ids.length === new Set(ids).size && (await drawn()).x > left
+          )
+        }, "the agent's shape and the hand edit both survive")
+
+        await app.pressKey("board-cite")
+        await waitUntil(
+          async () => (await app.waitForKey("composer-input")).value === "\uFFFC ",
+          "the selection is cited as one chip",
+        )
+        await app.focusKey("composer-input")
+        await app.key("Backspace")
+        await app.key("Backspace")
+        await waitUntil(
+          async () => !(await app.waitForKey("composer-input")).value,
+          "one backspace removes the chip",
+        )
+
+        await app.focusKey("board-canvas")
+        await app.key("Ctrl+V")
+        await waitUntil(async () => (await shapes("image")).length === 1, "a picture is pasted")
+        const [pasted] = await shapes("image")
+        assert.ok(JSON.parse(await readFile(file, "utf8")).files[pasted.fileId].dataURL)
+        await app.key("Ctrl+C")
+        await app.key("Ctrl+V")
+        await waitUntil(async () => (await shapes("image")).length === 2, "a copy is pasted")
+        await app.key("Delete")
+        await waitUntil(async () => (await shapes("image")).length === 1, "a shape is deleted")
 
         await app.pressKey("board-lock")
-        await app.waitForKey("board-canvas", 20_000)
-        await app.waitForNoKey("board-webview")
+        await app.waitForNoKey("board-tool:select")
+        await noWebview("after editing by hand")
 
         await app.pressKey("board-annotate")
         await app.waitForKey("annotate-done", 20_000)
@@ -212,31 +229,6 @@ export async function runBoardScenario(binPath) {
         const [attached] = await app.keysWithPrefix("att-rm:")
         assert.ok(attached, "the annotated board is attached")
         await app.pressKey(attached.key)
-
-        if (INSPECTABLE) {
-          await page.eval(`(() => {
-            window.longestNap = 0
-            let last = Date.now()
-            setInterval(() => {
-              window.longestNap = Math.max(window.longestNap, Date.now() - last)
-              last = Date.now()
-            }, 100)
-          })()`)
-        }
-        await app.pressKey("dock-close")
-        await app.waitForNoKey("board-panel")
-        await sleep(SLEEP_MS)
-        await app.key("Ctrl+4")
-        await app.waitForKey("board-canvas")
-        await app.pressKey("board-lock")
-        await app.waitForKey("board-webview")
-        if (INSPECTABLE) {
-          await waitUntil(
-            async () => (await page.eval(`window.longestNap`)) > SLEEP_MS - 1_500,
-            "the closed board was suspended",
-          )
-          assert.equal((await webviewTargets(debugPort)).length, 1, "one web view for the app")
-        }
 
         await app.pressKey("board-clear")
         await app.waitForText("清空画板？")
@@ -247,7 +239,6 @@ export async function runBoardScenario(binPath) {
     )
     console.log("e2e: 16-board passed")
   } finally {
-    page?.close()
     await gw.stop()
     await sandbox.cleanup()
   }

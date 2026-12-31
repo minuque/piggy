@@ -137,6 +137,15 @@ export const METRICS = [
     pick: (r) => r.board.drag.p95,
   },
   {
+    id: "board.move.p95",
+    group: "画板",
+    label: "整体拖动 800 个元素，整帧耗时 p95",
+    unit: "ms",
+    good: (ctx) => ctx.budget / 2,
+    ok: (ctx) => ctx.budget,
+    pick: (r) => r.board.move.p95,
+  },
+  {
     id: "board.zoom.jank",
     group: "画板",
     label: "缩放画板超预算帧数",

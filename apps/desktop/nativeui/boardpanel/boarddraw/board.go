@@ -22,11 +22,11 @@ type item struct {
 	el     *element
 	marks  []mark
 	frame  *element
-	arrow  *element
 	origin point
 	center point
 	box    Box
 	hole   *Box
+	owner  *element
 }
 
 type Board struct {
@@ -36,74 +36,9 @@ type Board struct {
 	items  []item
 	bounds Box
 	images map[string]*picture
-}
-
-func Open(src Source, fonts *Fonts) (*Board, error) {
-	s, err := parseScene(src)
-	if err != nil {
-		return nil, err
-	}
-	b := &Board{scene: s, images: map[string]*picture{}}
-	b.byID = make(map[string]*element, len(s.elements))
-	b.budget = newWorkBudget()
-	ui.RenderDraw(1, 1, 1, func(p *ui.Painter, _ ui.Rect) {
-		b.setter = typesetter{fonts: fonts, shape: p.ShapeText}
-		b.prepare()
-	})
-	if err := b.budget.err(); err != nil {
-		return nil, err
-	}
-	b.setter.shape = nil
-	return b, nil
-}
-
-func (b *Board) prepare() {
-	for _, el := range b.scene.elements {
-		if _, taken := b.byID[el.id]; !taken {
-			b.byID[el.id] = el
-		}
-	}
-	for _, el := range b.scene.elements {
-		if el.kind == elementTypeText {
-			container := b.container(el)
-			if container != nil && container.boundText == "" {
-				container.boundText = el.id
-			}
-			b.setter.refresh(el, container)
-		}
-	}
-	elements := b.withLabels()
-	b.measure(elements)
-	var embeds []item
-	for _, el := range elements {
-		if el.kind == elementTypeText && b.container(el) != nil {
-			continue
-		}
-		it := b.item(el)
-		if el.kind == elementTypeEmbeddable || el.kind == elementTypeIframe {
-			embeds = append(embeds, it, b.item(b.embedLabel(el)))
-			continue
-		}
-		b.items = append(b.items, it)
-		if text := b.boundTextElement(el); text != nil {
-			b.items = append(b.items, b.item(text))
-		}
-	}
-	b.items = append(b.items, embeds...)
-}
-
-func (b *Board) withLabels() []*element {
-	if !b.scene.frameEnabled || !b.scene.frameName {
-		return b.scene.elements
-	}
-	out := make([]*element, 0, len(b.scene.elements)+4)
-	for _, el := range b.scene.elements {
-		if isFrame(el) {
-			out = append(out, b.frameLabel(el))
-		}
-		out = append(out, el)
-	}
-	return out
+	parts  map[uint64]*part
+	named  map[string]*part
+	clear  bool
 }
 
 func isFrame(el *element) bool {
@@ -161,18 +96,21 @@ func (b *Board) embedLabel(el *element) *element {
 	return label
 }
 
-func (b *Board) measure(elements []*element) {
+func boundsOf(items []item) Box {
 	minX, minY := math.Inf(1), math.Inf(1)
 	maxX, maxY := math.Inf(-1), math.Inf(-1)
-	for _, el := range elements {
-		if b.frameOf(el) != nil {
+	for i := range items {
+		if items[i].frame != nil {
 			continue
 		}
-		box := b.elementBounds(el)
-		minX, minY = min(minX, box[0]), min(minY, box[1])
-		maxX, maxY = max(maxX, box[2]), max(maxY, box[3])
+		box := items[i].box
+		minX, minY = min(minX, box.X), min(minY, box.Y)
+		maxX, maxY = max(maxX, box.X+box.Width), max(maxY, box.Y+box.Height)
 	}
-	b.bounds = Box{minX, minY, maxX - minX, maxY - minY}
+	if minX > maxX {
+		return Box{}
+	}
+	return Box{minX, minY, maxX - minX, maxY - minY}
 }
 
 func (b *Board) frameOf(el *element) *element {
@@ -185,7 +123,7 @@ func (b *Board) frameOf(el *element) *element {
 	return nil
 }
 
-func (b *Board) item(el *element) item {
+func (b *Board) item(el *element, twin *item) item {
 	it := item{el: el, frame: b.frameOf(el), origin: point{el.x, el.y}}
 	box := b.absoluteCoords(el, nil)
 	it.center = point{box.cx, box.cy}
@@ -198,6 +136,10 @@ func (b *Board) item(el *element) item {
 		at := b.boundTextPosition(el, text, nil)
 		it.hole = &Box{at[0] - boundTextPadding, at[1] - boundTextPadding, text.width + boundTextPadding*2, text.height + boundTextPadding*2}
 	}
+	if twin != nil {
+		it.marks = twin.marks
+		return it
+	}
 	for _, shape := range elementShapes(el, b.scene.viewBackground, b.budget) {
 		it.marks = append(it.marks, marksOf(shape)...)
 	}
@@ -206,7 +148,7 @@ func (b *Board) item(el *element) item {
 		it.marks = append(it.marks, mark{path: outline, fill: true, color: el.strokeColor, fallback: defaultStrokeColor})
 	}
 	if el.kind == elementTypeImage {
-		if _, known := b.images[el.fileID]; !known {
+		if b.images[el.fileID] == nil {
 			b.images[el.fileID] = openPicture(b.scene.files[el.fileID])
 		}
 	}
@@ -263,7 +205,7 @@ func (b *Board) Draw(p *ui.Painter, dark bool, view Box) {
 	t := typesetter{fonts: b.setter.fonts, shape: p.ShapeText}
 	for i := range b.items {
 		it := &b.items[i]
-		if !it.box.grown(paintReach + it.el.strokeWidth*4).meets(view) {
+		if !it.reach().meets(view) {
 			continue
 		}
 		draw := func() { b.drawItem(p, t, it, dark) }

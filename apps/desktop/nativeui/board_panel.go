@@ -42,6 +42,9 @@ func (w *Workbench) initBoardPanel() {
 		Drags:     w.cites,
 		Notify:    w.notices.FromHub,
 		CanAttach: func() bool { return w.transcript.CanAttach() },
+		ReadText:  readBoardText,
+		ReadImage: readBoardImage,
+		WriteText: writeBoardText,
 		Annotate: func(picture ui.ImageSource) {
 			w.annotateCapture(locales.BoardTitle(), "board", picture)
 		},

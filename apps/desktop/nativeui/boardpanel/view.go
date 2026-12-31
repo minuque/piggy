@@ -104,9 +104,34 @@ func viewLoading() {
 	})
 }
 
+type screen int
+
+const (
+	screenLoading screen = iota
+	screenNoSession
+	screenFailed
+	screenBlank
+	screenBoard
+)
+
+func (st *State) screen() screen {
+	switch editing, phase, count := st.Editing.Get(), st.Phase.Get(), st.Count.Get(); {
+	case st.Session.Get() == "":
+		return screenNoSession
+	case phase == Failed:
+		return screenFailed
+	case st.Drawing.Get() == nil:
+		return screenLoading
+	case count == 0 && !editing:
+		return screenBlank
+	}
+	return screenBoard
+}
+
 func viewCanvas(st *State) {
-	ui.Dynamic(func() {
-		if st.Session.Get() == "" {
+	ui.DynamicOn(st.screen, func(shown screen) {
+		switch shown {
+		case screenNoSession:
 			kit.EmptyState(kit.EmptyStateSpec{
 				Key:         "board-empty",
 				Size:        kit.EmptyPage,
@@ -115,9 +140,7 @@ func viewCanvas(st *State) {
 				Title:       locales.BoardNoSession(),
 				Description: locales.BoardNoSessionDesc(),
 			})
-			return
-		}
-		if st.Phase.Get() == Failed {
+		case screenFailed:
 			kit.EmptyState(kit.EmptyStateSpec{
 				Key:     "board-failed",
 				Size:    kit.EmptyPage,
@@ -127,20 +150,9 @@ func viewCanvas(st *State) {
 				Detail:  st.ErrText.Get(),
 				Primary: &kit.EmptyAction{Label: locales.CommonRetry(), Key: "board-retry", Retry: true, OnClick: st.present},
 			})
-			return
-		}
-		editing, loading, drawn := st.Editing.Get(), st.Phase.Get() == Loading, st.Drawing.Get() != nil
-		if editing {
-			if p := st.shown.Get(); p != nil && p.native != nil {
-				ui.WebView(p.native).Key("board-webview").Style(s.Width(s.Fill), s.Height(s.Fill))
-			}
-		}
-		switch {
-		case drawn && (loading || !editing):
-			viewDrawing(st)
-		case loading:
+		case screenLoading:
 			viewLoading()
-		case !editing:
+		case screenBlank:
 			kit.EmptyState(kit.EmptyStateSpec{
 				Key:     "board-blank",
 				Size:    kit.EmptyPage,
@@ -149,6 +161,8 @@ func viewCanvas(st *State) {
 				Title:   locales.BoardNoSession(),
 				Primary: &kit.EmptyAction{Label: locales.CommonEdit(), Key: "board-edit", OnClick: st.Edit},
 			})
+		case screenBoard:
+			viewDrawing(st)
 		}
 	})
 }

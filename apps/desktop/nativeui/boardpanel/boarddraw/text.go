@@ -193,3 +193,17 @@ func (t typesetter) draw(p *ui.Painter, el *element, color style.Color) {
 		p.Text(layout, float32(x), float32(baseline+float64(i)*lineHeight)-layout.Lines[0].Baseline, color)
 	}
 }
+
+func (f *Fonts) Fit(text string, id int, size, lineHeight, room float64) (wrapped string, width, height float64) {
+	ui.RenderDraw(1, 1, 1, func(p *ui.Painter, _ ui.Rect) {
+		t := typesetter{fonts: f, shape: p.ShapeText}
+		wrapped = text
+		if room > 0 {
+			wrapped = t.wrap(text, id, size, room)
+		}
+		width, height = t.measure(wrapped, id, size, lineHeight)
+	})
+	return wrapped, width, height
+}
+
+func (f *Fonts) Stack(id int, text string) string { return f.stack(id, text) }

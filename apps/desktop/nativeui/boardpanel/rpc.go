@@ -27,7 +27,7 @@ func (s *State) handleView(req gateway.HostRequest) gateway.HostResponse {
 	if err != nil {
 		return gateway.HostResultErr(req.ID, "unavailable", err.Error())
 	}
-	s.flush(call.SessionID)
+	_ = s.flush(call.SessionID)
 	var out boarddraw.GridPicture
 	err = s.background(func(ctx context.Context) error {
 		board, err := s.drawing(ctx, client, call.SessionID)

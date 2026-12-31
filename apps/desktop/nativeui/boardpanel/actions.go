@@ -3,13 +3,13 @@ package boardpanel
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/boardpanel/boarddraw"
+	"github.com/minuque/piggy/apps/desktop/nativeui/boardpanel/boardedit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
@@ -17,7 +17,6 @@ import (
 
 const (
 	citeMax      = 200
-	clearTries   = 3
 	annotateSide = 2560
 )
 
@@ -92,32 +91,10 @@ func (s *State) CiteSelection(dest kit.CiteDest) {
 }
 
 func (s *State) Clear() {
-	sessionID := s.Session.Peek()
-	client, err := s.port()
-	if err != nil {
-		return
+	s.Settle()
+	if b := s.current(); b != nil {
+		s.change(func(e *boardedit.Edit) { e.Remove(e.Roots()) })
 	}
-	go func() {
-		_ = s.flush(sessionID)
-		err := s.background(func(ctx context.Context) error {
-			board, err := gateway.BoardRead(ctx, client, sessionID)
-			for range clearTries {
-				if err != nil {
-					return err
-				}
-				var res gateway.BoardSaveResult
-				res, err = gateway.BoardSave(ctx, client, sessionID, gateway.BoardScene{
-					Elements: json.RawMessage("[]"), AppState: board.AppState, ExpectedRev: board.Rev,
-				})
-				if err == nil && !res.Conflict() {
-					return nil
-				}
-				board = res.Board
-			}
-			return errors.Join(err, errors.New("the board keeps changing"))
-		})
-		s.report(err, func(e string) string { return locales.ErrBoardClear(e) })
-	}()
 }
 
 func (s *State) export(ext, filter string, produce func(ctx context.Context, client gateway.JSONPort, sessionID string) ([]byte, error)) {

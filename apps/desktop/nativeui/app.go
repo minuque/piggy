@@ -286,9 +286,7 @@ func (w *Workbench) AttachWindow(win *mygo.Window) {
 	if w.browser != nil {
 		w.browser.SetWindow(win)
 	}
-	w.boardPanel.SetWindow(win)
 	mygo.App.OnLocaleChanged(func(string) {
-		w.boardPanel.SyncLocale()
 		w.sidebar.Rebuild(w.hub)
 		if w.transcript != nil {
 			w.transcript.SyncRows(w.hub)
@@ -357,6 +355,12 @@ func (w *Workbench) DetachClient() {
 		w.AttachClient(nil)
 		return
 	}
+	settled := make(chan struct{})
+	w.win.Update(func() {
+		w.boardPanel.Settle()
+		close(settled)
+	})
+	<-settled
 	w.boardPanel.FlushSync()
 	done := make(chan struct{})
 	w.win.Update(func() {

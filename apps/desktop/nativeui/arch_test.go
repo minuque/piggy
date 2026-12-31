@@ -42,6 +42,7 @@ var nativeUILayers = map[string]int{
 	"browserpanel":         3,
 	"boardpanel":           3,
 	"boardpanel/boarddraw": 3,
+	"boardpanel/boardedit": 3,
 	"changelog":            3,
 	"header":               3,
 	"notices":              3,
@@ -67,7 +68,7 @@ func transcriptPeerAllowed(dir, rel string) bool {
 }
 
 func boardPeerAllowed(dir, rel string) bool {
-	return dir == "boardpanel" && rel == "boardpanel/boarddraw"
+	return dir == "boardpanel" && strings.HasPrefix(rel, "boardpanel/")
 }
 
 func nativeUILayer(dir string) (int, bool) {

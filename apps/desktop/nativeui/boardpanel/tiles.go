@@ -3,6 +3,7 @@ package boardpanel
 import (
 	"math"
 	"runtime"
+	"slices"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -15,6 +16,7 @@ const (
 	tilesKept    = 160
 	overviewSide = 1280
 	sharpenDelay = 100 * time.Millisecond
+	surveyDelay  = 400 * time.Millisecond
 	stretchMax   = 4
 	workersMax   = 2
 	landingsMax  = 2
@@ -41,6 +43,9 @@ type tileCache struct {
 	wanted   float64
 	settle   func()
 	gone     bool
+	missing  bool
+	bare     bool
+	fresh    func()
 }
 
 func newTileCache(c *ui.Context, repaint func()) *tileCache {
@@ -48,6 +53,9 @@ func newTileCache(c *ui.Context, repaint func()) *tileCache {
 	ui.OnCleanup(func() {
 		t.gone = true
 		t.calm()
+		if t.fresh != nil {
+			t.fresh()
+		}
 	})
 	return t
 }
@@ -70,6 +78,10 @@ func (t *tileCache) paint(p *ui.Painter, r ui.Rect, board *boarddraw.Board, cam 
 	if len(t.landed) > 0 {
 		p.RepaintAfter(time.Millisecond)
 	}
+	if t.now != nil && t.now.board != board && t.now.dark == dark && t.now.board.SamePaper(board) {
+		t.swap(board)
+		t.surveyLater()
+	}
 	switch {
 	case t.now == nil || t.now.board != board || t.now.dark != dark:
 		t.start(board, scale, dark)
@@ -82,20 +94,20 @@ func (t *tileCache) paint(p *ui.Painter, r ui.Rect, board *boarddraw.Board, cam 
 		t.calm()
 		t.settle = t.c.After(sharpenDelay, func() {
 			t.settle = nil
-			t.start(board, scale, dark)
+			t.start(t.now.board, scale, dark)
 			t.repaint()
 		})
 	}
 	t.wanted = scale
 	view := boarddraw.Box{X: -cam.x / cam.zoom, Y: -cam.y / cam.zoom, Width: float64(r.W) / cam.zoom, Height: float64(r.H) / cam.zoom}
-	missing := t.request(view)
+	t.missing = t.request(view)
 	at := func(x, y float64) (float32, float32) {
 		edge := func(origin float32, offset, v float64) float32 {
 			return float32(math.Round((float64(origin)+offset+v*cam.zoom)*pixel) / pixel)
 		}
 		return edge(r.X, cam.x, x), edge(r.Y, cam.y, y)
 	}
-	if missing {
+	if t.missing {
 		if t.overview != nil {
 			x0, y0 := at(t.whole.X, t.whole.Y)
 			x1, y1 := at(t.whole.X+t.whole.Width, t.whole.Y+t.whole.Height)
@@ -116,7 +128,46 @@ func (t *tileCache) start(board *boarddraw.Board, scale float64, dark bool) {
 	t.busy, t.landed = map[tileAt]bool{}, nil
 }
 
+func (t *tileCache) swap(board *boarddraw.Board) {
+	last := t.now
+	dirty := board.Changes(last.board)
+	unit := tileSide / last.scale
+	next := map[tileAt]*ui.Bitmap{}
+	for key, tile := range last.tiles {
+		box := boarddraw.Box{X: float64(key.col) * unit, Y: float64(key.row) * unit, Width: unit, Height: unit}
+		if !slices.ContainsFunc(dirty, box.Meets) {
+			next[key] = tile
+		}
+	}
+	if t.old != nil && t.old.scale == last.scale {
+		for key, tile := range t.old.tiles {
+			if last.tiles[key] == nil {
+				last.tiles[key] = tile
+			}
+		}
+	}
+	t.start(board, last.scale, last.dark)
+	t.now.tiles = next
+}
+
+func (t *tileCache) surveyLater() {
+	if t.fresh != nil {
+		t.fresh()
+	}
+	t.fresh = t.c.After(surveyDelay, func() {
+		t.fresh = nil
+		if t.now != nil {
+			t.drawOverview()
+		}
+	})
+}
+
+func (t *tileCache) forget() { t.now, t.old, t.missing = nil, nil, false }
+
 func (t *tileCache) drawOverview() {
+	if t.bare {
+		return
+	}
 	layer := t.now
 	go func() {
 		picture, whole := layer.board.Overview(layer.dark, overviewSide)

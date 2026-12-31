@@ -1013,20 +1013,57 @@
   "boardClearTitle": "Clear the board?",
   "boardClearMessage": "Everything on this session's board will be removed. This can't be undone.",
   "boardClearConfirm": "Clear",
-  "boardNoSession": "No board yet",
-  "boardNoSessionDesc": "Each session has its own board. Send a message to start one.",
-  "boardLoadFailed": "Couldn't open the board",
-  "boardLoading": "Opening the board…",
-  "errBoardCite": "Couldn't add the selection: {error}",
-  "@errBoardCite": {
+  "boardOpenLink": "Open link",
+  "boardRedo": "Redo",
+  "boardToolSelect": "Select",
+  "boardToolRectangle": "Rectangle",
+  "boardToolDiamond": "Diamond",
+  "boardToolEllipse": "Ellipse",
+  "boardToolArrow": "Arrow",
+  "boardToolLine": "Line",
+  "boardToolText": "Text",
+  "boardToolPen": "Pen",
+  "boardToolFrame": "Frame",
+  "boardStroke": "Stroke color",
+  "boardFill": "Fill",
+  "boardLine": "Line style",
+  "boardFontSize": "Font size",
+  "boardColorNone": "No fill",
+  "boardFillSolid": "Solid",
+  "boardFillHachure": "Hachure",
+  "boardFillCross": "Cross-hatch",
+  "boardWidthThin": "Thin",
+  "boardWidthBold": "Medium",
+  "boardWidthExtra": "Thick",
+  "boardDashSolid": "Solid line",
+  "boardDashDashed": "Dashed",
+  "boardDashDotted": "Dotted",
+  "boardSizeSmall": "Small",
+  "boardSizeMedium": "Medium",
+  "boardSizeLarge": "Large",
+  "boardSizeHuge": "Extra large",
+  "errBoardSave": "Couldn't save the board, retrying: {error}",
+  "@errBoardSave": {
     "placeholders": {
       "error": {
         "type": "String"
       }
     }
   },
-  "errBoardClear": "Couldn't clear the board: {error}",
-  "@errBoardClear": {
+  "errBoardPaste": "Couldn't paste: {error}",
+  "@errBoardPaste": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "boardNoSession": "No board yet",
+  "boardNoSessionDesc": "Each session has its own board. Send a message to start one.",
+  "boardLoadFailed": "Couldn't open the board",
+  "boardLoading": "Opening the board…",
+  "errBoardCite": "Couldn't add the selection: {error}",
+  "@errBoardCite": {
     "placeholders": {
       "error": {
         "type": "String"

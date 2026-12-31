@@ -17,7 +17,7 @@ import (
 )
 
 var (
-	fontFiles = os.DirFS("../assets/fonts")
+	fontFiles = os.DirFS("../fonts")
 	testFonts = NewFonts(fontFiles)
 )
 
@@ -211,7 +211,7 @@ func TestEveryBundledFontOpens(t *testing.T) {
 		}
 	}
 	if count < 200 {
-		t.Fatalf("fonts = %d: index.json 由 apps/board-ui/build.mjs 生成", count)
+		t.Fatalf("fonts = %d", count)
 	}
 	if stack := testFonts.stack(5, "a画"); strings.Count(stack, "board-") != 2 {
 		t.Fatalf("stack = %q", stack)

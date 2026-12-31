@@ -9,19 +9,21 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/boardpanel/boarddraw"
+	"github.com/minuque/piggy/apps/desktop/nativeui/boardpanel/boardedit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
 const (
-	zoomMin    = 0.05
-	zoomMax    = 8.0
-	zoomStep   = 1.15
-	fitFactor  = 0.8
-	wheelZoom  = 1.0016
-	wheelMax   = 240.0
-	clickReach = 4.0
-	hitSlack   = 6.0
-	pickGap    = 4.0
+	zoomMin     = 0.05
+	zoomMax     = 8.0
+	zoomStep    = 1.15
+	fitFactor   = 0.8
+	wheelZoom   = 1.0016
+	wheelMax    = 240.0
+	clickReach  = 4.0
+	hitSlack    = 6.0
+	pickGap     = 4.0
+	liftWorkers = 4
 )
 
 type camera struct{ zoom, x, y float64 }
@@ -86,116 +88,78 @@ func viewDrawing(st *State) {
 	c := ui.Current()
 	stage := ui.Box().Key("board-canvas").Role(ui.RoleImage).Label(locales.BoardTitle())
 	size := stage.Size()
-	look := func() camera { return st.cameraFor(st.camera.Peek(), st.Drawing.Peek(), size.Peek()) }
-	cache := newTileCache(c, func() { stage.Repaint() })
-	dragging := ui.NewSignal(false)
-	var pressed, last ui.Point
-	var button int
-	var extend, panned bool
+	repaint := func() { stage.Repaint() }
+	e := &editor{
+		st: st, stage: stage, size: size.Peek,
+		base: newTileCache(c, repaint), lift: newTileCache(c, repaint),
+		cursor: ui.NewSignal(s.CursorDefault), typing: ui.NewSignal[*boardedit.Spot](nil), written: ui.NewSignal(""),
+	}
+	e.lift.bare, e.lift.workers = true, liftWorkers
+	st.settle = func() {
+		e.finishText()
+		if e.mode != resting {
+			e.abort()
+		}
+	}
+	ui.OnCleanup(func() { st.settle = nil })
 
-	stage.Style(
+	stage.Focusable().Style(
 		s.Position(s.Absolute),
 		s.Left(0),
 		s.Right(0),
 		s.Top(0),
 		s.Bottom(0),
 		s.Overflow(s.Clip),
-		s.Cursor(func() s.CursorShape {
-			if dragging.Get() {
-				return s.CursorGrabbing
-			}
-			return s.CursorDefault
-		}),
+		s.Cursor(e.cursor.Get),
 	).Draw(func(p *ui.Painter, r ui.Rect) {
-		board := st.Drawing.Peek()
-		if board == nil {
-			return
-		}
-		dark := c.Theme().Dark
-		shown := ui.Size{Width: r.W, Height: r.H}
-		cam := st.cameraFor(st.camera.Peek(), board, shown).snapped(float64(p.Scale()))
-		board.Paper(p, r, dark)
-		cache.paint(p, r, board, cam, dark)
-		for _, id := range st.selectedIDs(st.Session.Peek()) {
-			if box, ok := board.ElementBox(id); ok {
-				p.Border(ui.Rect{
-					X: r.X + float32(box.X*cam.zoom+cam.x-pickGap),
-					Y: r.Y + float32(box.Y*cam.zoom+cam.y-pickGap),
-					W: float32(box.Width*cam.zoom + pickGap*2),
-					H: float32(box.Height*cam.zoom + pickGap*2),
-				}, c.Theme().Accent, 1.5, theme.RadiusXS)
-			}
-		}
+		e.paint(p, r, c.Theme())
 	}).OnScroll(func(ev ui.ScrollEvent) bool {
 		dx, dy := ev.Distance()
 		if ev.Mods&(ui.Ctrl|ui.Super) != 0 {
 			step := min(max(float64(-dy), -wheelMax), wheelMax)
-			st.camera.Set(look().zoomed(math.Pow(wheelZoom, step), float64(ev.X), float64(ev.Y)))
+			st.camera.Set(e.camera().zoomed(math.Pow(wheelZoom, step), float64(ev.X), float64(ev.Y)))
 			return true
 		}
 		if ev.Mods&ui.Shift != 0 && dx == 0 {
 			dx, dy = dy, 0
 		}
-		st.camera.Set(look().moved(float64(-dx), float64(-dy)))
+		st.camera.Set(e.camera().moved(float64(-dx), float64(-dy)))
 		return true
 	}).OnPinch(func(ev ui.Pinch) {
-		st.camera.Set(look().zoomed(float64(ev.Scale), float64(ev.X), float64(ev.Y)))
-	}).OnPointer(func(ev ui.PointerEvent) {
-		switch ev.Kind {
-		case ui.PointerPress:
-			if ev.Button == 1 {
-				return
-			}
-			pressed, last, button = ev.Window, ev.Window, ev.Button
-			extend, panned = ev.Mods&ui.Shift != 0, false
-			dragging.Set(true)
-		case ui.PointerMove:
-			if !dragging.Peek() {
-				return
-			}
-			if !panned && math.Hypot(float64(ev.Window.X-pressed.X), float64(ev.Window.Y-pressed.Y)) <= clickReach {
-				return
-			}
-			panned = true
-			st.camera.Set(look().moved(float64(ev.Window.X-last.X), float64(ev.Window.Y-last.Y)))
-			last = ev.Window
-		case ui.PointerRelease:
-			if dragging.Peek() && !panned && button == 0 {
-				st.pick(float64(ev.X), float64(ev.Y), look(), extend)
-			}
-			dragging.Set(false)
-		case ui.PointerCancel:
-			dragging.Set(false)
-		}
-	})
+		st.camera.Set(e.camera().zoomed(float64(ev.Scale), float64(ev.X), float64(ev.Y)))
+	}).OnPointer(e.pointer).OnKey(e.key)
+	e.viewText()
 
 	type scene struct {
-		board  *boarddraw.Board
-		camera camera
-		picked *selection
-		dark   bool
+		board   *boarddraw.Board
+		camera  camera
+		picked  *selection
+		tool    string
+		editing bool
+		dark    bool
 	}
 	ui.Watch(func() scene {
-		return scene{st.Drawing.Get(), st.camera.Get(), st.picked.Get(), c.Theme().Dark}
-	}, func(_, _ scene) { stage.Repaint() })
+		return scene{st.Drawing.Get(), st.camera.Get(), st.picked.Get(), st.tool.Get(), st.Editing.Get(), c.Theme().Dark}
+	}, func(_, _ scene) { repaint() })
+	ui.Watch(st.Editing.Get, func(on, _ bool) {
+		if on {
+			stage.Focus()
+		}
+	})
+	ui.Show(st.Editing.Get, func() { viewTools(st) })
+	viewStyles(st)
 
 	step := func(factor float64) func() {
 		return func() {
 			shown := size.Peek()
-			st.camera.Set(look().zoomed(factor, float64(shown.Width)/2, float64(shown.Height)/2))
+			st.camera.Set(e.camera().zoomed(factor, float64(shown.Width)/2, float64(shown.Height)/2))
 		}
 	}
 	ui.Row().Key("board-zoom").Style(
 		s.Position(s.Absolute),
 		s.Right(theme.Space3),
 		s.Bottom(theme.Space3),
-		s.Align(s.Center),
-		s.Gap(theme.SpaceHalf),
-		s.Padding(theme.SpaceHalf),
-		s.Radius(theme.RadiusMD),
-		s.Background(s.Palette.Background),
-		s.BorderWidth(1),
-		s.BorderColor(s.Palette.Border),
+		floatingBar(),
 	).Children(func() {
 		theme.SmallIconButton("minus", locales.ZoomOut()).Key("board-zoom-out").OnClick(step(1 / zoomStep))
 		ui.ButtonBase().Key("board-zoom-reset").Label(locales.ZoomReset()).Tooltip(locales.ZoomReset()).Style(

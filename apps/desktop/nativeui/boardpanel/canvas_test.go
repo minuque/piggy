@@ -1,8 +1,6 @@
 package boardpanel
 
 import (
-	"encoding/json"
-	"errors"
 	"fmt"
 	"math"
 	"slices"
@@ -11,115 +9,84 @@ import (
 
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
-	"github.com/minuque/piggy/apps/desktop/nativeui/boardpanel/boarddraw"
+	"github.com/minuque/piggy/apps/desktop/nativeui/boardpanel/boardedit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 )
 
-const twoBoxes = `[{"id":"a","type":"rectangle","x":0,"y":0,"width":160,"height":80},{"id":"b","type":"ellipse","x":240,"y":0,"width":160,"height":80}]`
-
-func showBoard(t *testing.T, elements string) (*State, *fakeEngine, *fakeClient, *ui.Tester, *int) {
+func showBoard(t *testing.T, elements string) (*State, *fakeClient, *ui.Tester) {
 	t.Helper()
-	st, eng, client, created := newBoard(t)
-	client.elements = elements
+	st, client := newBoard(t)
+	client.draw(elements)
 	tt := ui.NewTester(func() { View(st) }, 800, 600)
 	t.Cleanup(tt.Close)
 	st.SyncSession("s1")
 	st.Show()
-	eventually(t, "drawn", func() bool { return st.Phase.Peek() == Ready })
+	eventually(t, st, "drawn", func() bool { return st.Phase.Peek() == Ready })
 	tt.Frame()
 	tt.Frame()
-	return st, eng, client, tt, created
+	return st, client, tt
 }
 
-func (c *fakeClient) draw(elements string) {
-	c.mu.Lock()
-	c.elements = elements
-	c.mu.Unlock()
+func spotOf(st *State, x, y float64) ui.Point {
+	cam := st.cameraFor(st.camera.Peek(), st.Drawing.Peek(), ui.Size{Width: 800, Height: 600})
+	return ui.Point{X: float32(x*cam.zoom + cam.x), Y: float32(y*cam.zoom + cam.y)}
 }
 
-func TestLookingAtTheBoardStartsNoPage(t *testing.T) {
-	st, _, client, tt, created := showBoard(t, twoBoxes)
-	if _, ok := tt.Find(locales.ZoomIn()); !ok || *created != 0 {
-		t.Fatalf("canvas = %v, pages = %d", ok, *created)
+func wantPicked(t *testing.T, st *State, want ...string) {
+	t.Helper()
+	if got := st.selectedIDs("s1"); !slices.Equal(got, want) || st.Selected.Peek() != len(want) {
+		t.Fatalf("selected = %v, want %v", got, want)
+	}
+}
+
+func TestAgentChangesKeepTheView(t *testing.T) {
+	st, client, tt := showBoard(t, twoBoxes)
+	if _, ok := tt.Find(locales.ZoomIn()); !ok {
+		t.Fatal("no canvas")
 	}
 	first := st.Drawing.Peek()
 	st.camera.Set(camera{2, 30, 40})
-	client.draw(`[{"id":"a","type":"rectangle","width":160,"height":80}]`)
-	st.OnBoard(gateway.BoardSummary{SessionID: "s1", Rev: "r5", ElementCount: 1})
-	eventually(t, "redraw", func() bool { return st.Drawing.Peek() != first })
+	st.OnBoard(gateway.BoardSummary{SessionID: "s1", Rev: client.draw(`[{"id":"a","type":"rectangle","width":160,"height":80}]`)})
+	eventually(t, st, "redraw", func() bool { return st.Drawing.Peek() != first })
 	if st.camera.Peek() != (camera{2, 30, 40}) {
 		t.Fatal("AI 改画板时视角不能跳")
 	}
-	client.draw("[]")
-	st.OnBoard(gateway.BoardSummary{SessionID: "s1", Rev: "r6"})
-	eventually(t, "blank", func() bool { return st.Drawing.Peek() == nil })
+	st.OnBoard(gateway.BoardSummary{SessionID: "s1", Rev: client.draw("[]")})
+	eventually(t, st, "blank", func() bool { return st.Count.Peek() == 0 })
 	tt.Frame()
-	if _, ok := tt.Find(locales.BoardNoSession()); !ok || *created != 0 {
-		t.Fatal("空画板应显示空状态，且不启动网页")
+	if _, ok := tt.Find(locales.BoardNoSession()); !ok {
+		t.Fatal("空画板应显示空状态")
 	}
-}
-
-func TestEditingSavesBeforeReturningToTheDrawing(t *testing.T) {
-	st, eng, client, _, created := showBoard(t, twoBoxes)
-	st.setSelection("s1", []string{"a", "b"})
 	st.Edit()
-	eventually(t, "page", func() bool {
-		return st.Phase.Peek() == Ready && slices.Contains(eng.lines(), `loadScene("s1","light",["a","b"])`)
-	})
-	eng.mu.Lock()
-	eng.fail["flush"] = errors.New("offline")
-	eng.mu.Unlock()
-	told := make(chan string, 1)
-	st.Actions.Notify = func(_, text string) { told <- text }
-	st.Done()
-	<-told
-	if !st.Editing.Peek() {
-		t.Fatal("没保存成功就不能退出编辑")
-	}
-	eng.mu.Lock()
-	delete(eng.fail, "flush")
-	eng.mu.Unlock()
-	client.draw(`[{"id":"a","type":"rectangle","width":160,"height":80}]`)
-	st.Done()
-	eventually(t, "viewing", func() bool { return !st.Editing.Peek() })
-	eventually(t, "sleep", func() bool { return slices.Contains(eng.lines(), "suspend") })
-	if got := st.selectedIDs("s1"); !slices.Equal(got, []string{"a"}) || *created != 1 {
-		t.Fatalf("selected = %v, pages = %d", got, *created)
-	}
-	if _, ok := st.Drawing.Peek().ElementBox("b"); ok {
-		t.Fatal("the drawing is older than the edit")
+	tt.Frame()
+	if _, ok := tt.Find(locales.BoardToolRectangle()); !ok {
+		t.Fatal("空画板进入编辑后应有画布和工具")
 	}
 }
 
 func TestClicksPickAndDragsPan(t *testing.T) {
-	st, _, _, tt, _ := showBoard(t, twoBoxes)
-	at := func(x, y float64) ui.Point {
-		cam := st.cameraFor(st.camera.Peek(), st.Drawing.Peek(), ui.Size{Width: 800, Height: 600})
-		return ui.Point{X: float32(x*cam.zoom + cam.x), Y: float32(y*cam.zoom + cam.y)}
-	}
-	picked := func(want ...string) {
-		t.Helper()
-		if got := st.selectedIDs("s1"); !slices.Equal(got, want) || st.Selected.Peek() != len(want) {
-			t.Fatalf("selected = %v, want %v", got, want)
-		}
-	}
+	st, _, tt := showBoard(t, twoBoxes)
+	at := func(x, y float64) ui.Point { return spotOf(st, x, y) }
 	tt.ClickAt(at(80, 40))
-	picked("a")
+	wantPicked(t, st, "a")
 	tt.Press(at(320, 40), ui.Shift)
 	tt.Release(at(320, 40))
-	picked("a", "b")
+	wantPicked(t, st, "a", "b")
 	before := at(0, 0)
 	tt.Drag(at(80, 40), ui.Point{X: at(80, 40).X + 50, Y: at(80, 40).Y + 30})
 	if after := at(0, 0); math.Abs(float64(after.X-before.X-50)) > 1 || math.Abs(float64(after.Y-before.Y-30)) > 1 {
 		t.Fatalf("panned %v → %v", before, after)
 	}
-	picked("a", "b")
+	wantPicked(t, st, "a", "b")
+	if st.can((*boardedit.Sheet).CanUndo) {
+		t.Fatal("只看的时候不能改动内容")
+	}
 	tt.ClickAt(at(200, 200))
-	picked()
+	wantPicked(t, st)
 }
 
 func TestZoomKeepsThePointUnderThePointer(t *testing.T) {
-	st, _, _, tt, _ := showBoard(t, twoBoxes)
+	st, _, tt := showBoard(t, twoBoxes)
 	scene := func(p ui.Point) (float64, float64, float64) {
 		cam := st.cameraFor(st.camera.Peek(), st.Drawing.Peek(), ui.Size{Width: 800, Height: 600})
 		return (float64(p.X) - cam.x) / cam.zoom, (float64(p.Y) - cam.y) / cam.zoom, cam.zoom
@@ -150,18 +117,9 @@ func manyElements(n int) string {
 }
 
 func BenchmarkMoveBoard(b *testing.B) {
-	board, err := boarddraw.Open(boarddraw.Source{Elements: json.RawMessage(manyElements(800))}, fonts())
-	if err != nil {
-		b.Fatal(err)
-	}
 	for name, zoom := range map[string]float64{"all": 0.18, "close": 1} {
 		b.Run(name, func(b *testing.B) {
-			st := NewState()
-			st.Session.Set("s1")
-			st.Phase.Set(Ready)
-			st.Drawing.Set(board)
-			tt := ui.NewTester(func() { View(st) }, 1200, 900)
-			defer tt.Close()
+			st, tt := benchBoard(b)
 			n := 0.0
 			for b.Loop() {
 				n = math.Mod(n+3, 300)
@@ -170,4 +128,31 @@ func BenchmarkMoveBoard(b *testing.B) {
 			}
 		})
 	}
+}
+
+func BenchmarkDragShape(b *testing.B) {
+	st, tt := benchBoard(b)
+	st.camera.Set(camera{1, 0, 0})
+	st.Edit()
+	tt.Frame()
+	tt.Press(ui.Point{X: 80, Y: 60}, 0)
+	n := 0
+	for b.Loop() {
+		n++
+		tt.MoveTo(ui.Point{X: float32(100 + n%300), Y: 90})
+		tt.Frame()
+	}
+}
+
+func benchBoard(b *testing.B) (*State, *ui.Tester) {
+	b.Helper()
+	st, client := newBoard(b)
+	client.draw(manyElements(800))
+	tt := ui.NewTester(func() { View(st) }, 1200, 900)
+	b.Cleanup(tt.Close)
+	st.SyncSession("s1")
+	st.Show()
+	eventually(b, st, "drawn", func() bool { return st.Phase.Peek() == Ready })
+	tt.Frame()
+	return st, tt
 }

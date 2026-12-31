@@ -191,16 +191,11 @@ type scene struct {
 	frameOutline   bool
 	frameClip      bool
 	files          map[string]rawFile
+	packed         json.RawMessage
 }
 
-func parseScene(src Source) (*scene, error) {
-	var raw []json.RawMessage
-	if err := json.Unmarshal(src.Elements, &raw); err != nil {
-		return nil, fmt.Errorf("invalid board elements: %w", err)
-	}
-	if len(raw) > maxElements {
-		return nil, fmt.Errorf("%w: %d elements, at most %d", ErrTooComplex, len(raw), maxElements)
-	}
+func parseSettings(content Content, last *Board) *scene {
+	appState, files := content.AppState, content.Files
 	s := &scene{
 		viewBackground: defaultViewBackground,
 		frameEnabled:   true,
@@ -208,8 +203,13 @@ func parseScene(src Source) (*scene, error) {
 		frameOutline:   true,
 		frameClip:      true,
 	}
-	if len(src.Files) > 0 {
-		_ = json.Unmarshal(src.Files, &s.files)
+	switch {
+	case len(files) == 0:
+	case last != nil && len(last.scene.packed) == len(files) && &last.scene.packed[0] == &files[0]:
+		s.files, s.packed = last.scene.files, files
+	default:
+		s.packed = files
+		_ = json.Unmarshal(files, &s.files)
 	}
 	var state struct {
 		ViewBackgroundColor string `json:"viewBackgroundColor"`
@@ -220,36 +220,29 @@ func parseScene(src Source) (*scene, error) {
 			Clip    *bool `json:"clip"`
 		} `json:"frameRendering"`
 	}
-	if len(src.AppState) > 0 && json.Unmarshal(src.AppState, &state) == nil {
+	if len(appState) > 0 && json.Unmarshal(appState, &state) == nil {
 		s.viewBackground = cmp.Or(state.ViewBackgroundColor, defaultViewBackground)
 		assignBool(&s.frameEnabled, state.FrameRendering.Enabled)
 		assignBool(&s.frameName, state.FrameRendering.Name)
 		assignBool(&s.frameOutline, state.FrameRendering.Outline)
 		assignBool(&s.frameClip, state.FrameRendering.Clip)
 	}
-	var refused error
-	for i, data := range raw {
-		var re rawElement
-		err := json.Unmarshal(data, &re)
-		if err == nil && re.IsDeleted {
-			continue
-		}
-		var el *element
-		if err == nil {
-			el, err = restoreElement(re)
-		}
-		if err != nil {
-			refused = cmp.Or(refused, fmt.Errorf("element %d (%s): %w", i+1, re.Type, err))
-			continue
-		}
-		if el != nil {
-			s.elements = append(s.elements, el)
-		}
+	return s
+}
+
+func parseElement(data json.RawMessage) (*element, error) {
+	var re rawElement
+	if err := json.Unmarshal(data, &re); err != nil {
+		return nil, err
 	}
-	if len(s.elements) == 0 {
-		return nil, cmp.Or(refused, ErrEmpty)
+	if re.IsDeleted {
+		return nil, nil
 	}
-	return s, nil
+	el, err := restoreElement(re)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", re.Type, err)
+	}
+	return el, nil
 }
 
 func assignBool(target, value *bool) {

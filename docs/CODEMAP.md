@@ -13,7 +13,7 @@
 | 子代理 | `subagent` | |
 | 对话流界面（GenUI） | `genui` | `packages/gateway/src/domains/session/disk-transcripts.ts` |
 | 下一句建议 | `suggestion` | |
-| 会话画板 | `board-`、`board_`、`boards`、`boardpanel`、`boarddraw` | `packages/protocol/src/board.ts`、`packages/extensions/src/board/`、`apps/desktop/nativeui/transcript/mermaid.go` |
+| 会话画板 | `board-`、`board_`、`boards`、`boardpanel`、`boarddraw`、`boardedit` | `packages/protocol/src/board.ts`、`packages/extensions/src/board/`、`apps/desktop/nativeui/transcript/mermaid.go` |
 | 模型工具、生图、语音与视频 | `model-tool`、`model_tool`、`model_card`、`gen_images`、`image_tool`、`media_` | `apps/desktop/nativeui/transcript/thumbs.go`、`apps/desktop/nativeui/kit/images.go` |
 | 会话引用、上下文交接 | `context` | |
 | 用量统计 | `usage` | |
@@ -31,5 +31,4 @@
 
 - `apps/desktop/nativeui/board/` 是输入卡上方的提问浮板，`apps/desktop/nativeui/boardpanel/` 才是画板。
 - `apps/desktop/nativeui/gateway/` 是桌面侧的网关客户端，网关本体在 `packages/gateway/`。
-- `apps/desktop/nativeui/boardpanel/assets/` 是 `apps/board-ui/` 的构建产物，不手改。
 - `apps/desktop/cmd/designlab/` 是 UI 场景预览，不进发布包。
