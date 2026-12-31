@@ -142,15 +142,6 @@ func viewStagedAttachments(st *State, hub *session.Hub, act Actions) {
 				})
 			})
 		}
-		if len(atts) > 1 {
-			kit.SecondaryButton(locales.CommonClear()).Key("clear-attachments").Style(s.Padding(theme.SpaceHalf, theme.Space2), theme.Text(theme.TextSM)).OnClick(func() {
-				keys := make([]string, len(atts))
-				for i, a := range atts {
-					keys[i] = a.Key
-				}
-				hub.RemoveAttachments(keys...)
-			})
-		}
 	})
 }
 
