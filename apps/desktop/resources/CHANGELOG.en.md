@@ -1,5 +1,51 @@
 # Changelog
 
+## 0.6.3
+
+### Added
+
+- The main area now keeps the conversation on the left with an exclusive panel on the right; terminal, browser, board, files and side chat all live there, and panel open, type and fullscreen state follow each session
+- Side chat panel and a message-level side-chat entry: start a new thread with the same context; archive it when done, and deleting the parent session removes its side chats
+- Chat without a project: the new Chats group can be pinned and sits after all projects; the sidebar can filter project-less sessions
+- Multi-type file and diff preview, image and chart lightbox with native annotations: zoom and annotate images, comment inline on Git diffs, and quote selected file regions into chat
+- Drag content from the right panel into the composer to quote it; quotes and attachments share one style
+- Terminal tabs merge into the panel header, show program names with numbers and support right-click rename; the browser panel becomes two columns with a unified icon toolbar
+- The board switches to native editing, screenshots and exports; the web Excalidraw editor and Mermaid-to-board are removed; browser and board screenshots support annotations
+- Hover a table to copy it as Markdown, CSV or table format, or open it fullscreen; fullscreen tables fill the width, size height to content and keep the header fixed
+- Tool rows show real tool names, and codemode expands its code and child calls; output cards show loading and empty placeholders
+- The summary row shows what is running once a single step exceeds 3 seconds; messages show a waiting state immediately and tool summaries count up
+- The turn summary card is now a single full-width frame and captures images produced by codemode
+- GenUI gains an SVG component that checks layout before showing a drawing
+- Play MCP-generated voice and video right in the session, with generated images tiled in proportion
+- Settings rebuilt: grouped navigation with item-level search, scope moved beside the title, separate keycaps for shortcuts, and refreshed General and Appearance pages
+- Models settings rebuilt: environment-variable keys, parameter subpages, fetch-model-list, and speed tests for disabled models
+- The Core page becomes Runtime with autosaving text; project details split into General, Runtime and Instructions, and Add Project moves to the first row of the project dialog
+- Extensions, skills and prompts redesigned: reloadable extensions, skill file switching and search targeting; built-in extensions share one group, keep inline command and tool lists, and use consistent English and Chinese names
+- The Ask extension can be turned off; extensions, skills and prompts can be viewed and toggled by scope
+- Notifications get a master switch and event-based grouping; a new Archive page manages archived sessions across projects with read-only preview
+- All full-page empty states now use Hairline illustrations (14 figures)
+
+### Improved
+
+- Faster session switching, file tree and Git panel, plus smoother board zoom; expanded tool groups only create steps near the viewport and long replies lay out once
+- Fixed missing fork, side-chat and terminal sub-items under pinned sessions; the pin icon cancels pinning on click and the new button uses a static icon
+- Fixed the composer stealing focus while renaming and on home auto-focus
+- Fixed right-panel open, type and fullscreen state leaking across sessions; panel transitions now slide symmetrically
+- Fixed / command ordering: name matches come first and description matches are no longer listed
+- Fixed the sidebar runtime timer widening the row, flickering subagent guide lines, and narrow-column empty-state and tree width issues
+- Workspace layout now saves after dragging finishes and writes immediately; auto-collapse during drags uses the manual collapse animation
+- Fixed settings save races and lost drafts: queued saves survive disconnects, drafts track sequence numbers, restored values are not written back, and only changed model parameters are submitted
+- Fixed duplicate extension execution, prompt creation races, model-list rate limits and stale cached factories; overly long prompt names are rejected
+- Fixed browser header background, collapsed file search, left-column scrollbar overlap, Pi update dialog size and off-center empty states
+- Fixed image annotation drags not repainting, live text preview and async save blocking, and flickering generation placeholders and screenshot waits
+- Fixed missing-glyph text drawing outside the canvas, pre-paint covering for browser and board, and light leaks on glass borders
+- Fixed tool card argument display, bash command-line styling and success-only green checks on shell cards
+- Fixed external session changes to return session_changed_elsewhere consistently; kept gateway error codes and removed the external-session fork entry
+- Menus size to their longest item with no fixed minimum; danger items keep a light red background and text stop buttons turn danger-colored on hover
+- Markdown code blocks now look like tool cards; message rows use 12px spacing and thinking and tool step durations share one style
+- Usage stats are quieter and support inline refresh and per-provider quota refresh; model pricing is removed and unpriced models count as free
+- Removed cross-session A2A collaboration, the Piggy scheduler and daily notes
+
 ## 0.6.2
 
 ### Added
