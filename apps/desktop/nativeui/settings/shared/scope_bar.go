@@ -63,27 +63,11 @@ func ScopeHeaderSuffix(host *Host) func(*theme.ThemeState, *session.Hub, Actions
 }
 
 func ProjectPinButton(key, name string, pinned bool, onClick func()) {
-	lbl := locales.SidebarPinProject(name)
-	col := s.Palette.TextMuted
+	label := locales.SidebarPinProject(name)
 	if pinned {
-		lbl = locales.SidebarUnpinProject(name)
-		col = theme.AccentInk
+		label = locales.SidebarUnpinProject(name)
 	}
-	hovered := ui.NewSignal(false)
-	btn := kit.SquareButton(lbl, theme.ControlMD).Key(key).Style(s.Hover(s.Background(s.Palette.Border))).OnClick(onClick)
-	btn.OnHover(hovered.Set)
-	btn.Children(func() {
-		ui.Show(func() bool { return pinned && hovered.Get() }, func() {
-			theme.StaticIcon("pin-off", theme.IconMD, s.Palette.Text)
-		}, func() {
-			theme.StaticIconFunc("pin", theme.IconMD, func() s.Color {
-				if hovered.Get() {
-					return s.Palette.Text
-				}
-				return col
-			})
-		})
-	})
+	kit.PinButton(key, label, theme.ControlMD, pinned, onClick)
 }
 
 func TogglePinnedProject(host *Host, hub *session.Hub, act Actions, cwd string) {

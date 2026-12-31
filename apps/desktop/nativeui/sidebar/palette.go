@@ -196,16 +196,11 @@ func projectPaletteItems(st *State, hub *session.Hub, act Actions, query string,
 				row.Element().OnHover(hovered.Set)
 				ui.Show(func() bool { return pinned || hovered.Get() || row.Selected() }, func() {
 					label := locales.SidebarPinProject(p.Name)
-					col := style.Palette.TextMuted
 					if pinned {
 						label = locales.SidebarUnpinProject(p.Name)
-						col = theme.AccentInk
 					}
-					btn := kit.SquareButton(label, theme.ControlMD).Key("palette-pin:" + p.Cwd).Style(style.Hover(style.Background(style.Palette.Border))).OnClick(func() {
+					kit.PinButton("palette-pin:"+p.Cwd, label, theme.ControlMD, pinned, func() {
 						act.TogglePinnedProject(p.Cwd)
-					})
-					btn.Children(func() {
-						theme.StaticIconFor(btn, "pin", theme.IconMD, col, style.Palette.Text)
 					})
 				})
 			}

@@ -389,28 +389,11 @@ func viewScopeMenu(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 					if act.TogglePinnedProject != nil {
 						ui.Show(func() bool { return isPinned || hovered.Get() }, func() {
 							pinLbl := locales.SidebarPinProject(p.Name)
-							pinIcon := "pin"
-							pinCol := style.Palette.TextMuted
 							if isPinned {
 								pinLbl = locales.SidebarUnpinProject(p.Name)
-								pinCol = theme.AccentInk
 							}
-							pinHovered := ui.NewSignal(false)
-							pinBtn := kit.SquareButton(pinLbl, theme.ControlSM).Key("proj-pin:" + p.Cwd).Style(style.Hover(style.Background(style.Palette.Border))).OnClick(func() {
+							kit.PinButton("proj-pin:"+p.Cwd, pinLbl, theme.ControlSM, isPinned, func() {
 								act.TogglePinnedProject(p.Cwd)
-							})
-							pinBtn.OnHover(pinHovered.Set)
-							pinBtn.Children(func() {
-								ui.Show(func() bool { return isPinned && pinHovered.Get() }, func() {
-									theme.StaticIcon("pin-off", theme.IconMD, style.Palette.Text)
-								}, func() {
-									theme.StaticIconFunc(pinIcon, theme.IconMD, func() style.Color {
-										if pinHovered.Get() {
-											return style.Palette.Text
-										}
-										return pinCol
-									})
-								})
 							})
 						})
 					}

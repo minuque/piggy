@@ -399,7 +399,7 @@ func viewInboxSessionCard(ts *theme.ThemeState, st *State, hub *session.Hub, act
 			projectIconView(st, hub, s.ProjectDir(), nil, func() float32 { return dirFontSize(ts) })
 			if item.Pinned {
 				pinHover := ui.NewSignal(false)
-				pinBtn := ui.ButtonBase().Key("unpin:"+s.ID).Label(locales.SidebarUnpin()).Tooltip(locales.SidebarUnpin()).Style(
+				pinBtn := ui.ButtonBase().Key("unpin:"+s.ID).Label(locales.SidebarUnpin()).Style(
 					style.Height(20),
 					style.Padding(0),
 					style.Align(style.Center),
