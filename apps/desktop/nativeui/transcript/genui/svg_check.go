@@ -82,7 +82,7 @@ func (c *svgChecker) run(shown float64) {
 	texts, shapes := c.collect()
 	texts, shapes = c.measured(texts, wide), c.measured(shapes, wide)
 	for _, t := range texts {
-		if t.ink.w == 0 {
+		if t.ink.w == 0 && !c.lacksGlyphs(t, wide) {
 			c.problem("%s is not visible; move it inside the canvas or remove it", t.label)
 		}
 	}
@@ -280,10 +280,12 @@ func (c *svgChecker) checkBox(t svgMark, shapes []svgMark) {
 	}
 }
 
-func (c *svgChecker) checkFont(t svgMark, shown float64) {
-	if time.Now().After(c.deadline) {
-		return
-	}
+func (c *svgChecker) lacksGlyphs(t svgMark, region svgBox) bool {
+	ink, ok := c.letterInk(t, region, min(1, svgMeasureSide/max(region.w, region.h)))
+	return ok && ink.w > 0
+}
+
+func (c *svgChecker) letterInk(t svgMark, region svgBox, scale float64) (svgBox, bool) {
 	sampled := false
 	var sample func(n, parent *svgNode) *svgNode
 	sample = func(n, parent *svgNode) *svgNode {
@@ -308,9 +310,16 @@ func (c *svgChecker) checkFont(t svgMark, shown float64) {
 	at := slices.Index(parent.kids, t.node)
 	parent.kids[at] = letter
 	defer func() { parent.kids[at] = t.node }()
+	return c.ink(letter, region, scale)
+}
+
+func (c *svgChecker) checkFont(t svgMark, shown float64) {
+	if time.Now().After(c.deadline) {
+		return
+	}
 	pad := max(t.ink.h, 8)
 	region := svgBox{t.ink.x - pad, t.ink.y - pad, t.ink.w + 2*pad, t.ink.h + 2*pad}
-	ink, ok := c.ink(letter, region, min(8, svgMeasureSide/max(region.w, region.h)))
+	ink, ok := c.letterInk(t, region, min(8, svgMeasureSide/max(region.w, region.h)))
 	if !ok || ink.h == 0 {
 		return
 	}
