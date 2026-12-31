@@ -58,3 +58,29 @@ func TestEveryTableOffersCopyAndFullscreen(t *testing.T) {
 		t.Errorf("fullscreen did not open: %q", tt.Texts())
 	}
 }
+
+func TestTableToolsSitOnTheTableCorner(t *testing.T) {
+	wide := "| 很长的表头内容 | 另一列很长的表头内容 | 第三列很长的表头内容 | 第四列很长的表头内容 | 末列 |\n| - | - | - | - | - |\n| a | b | c | d | e |\n"
+	for name, c := range map[string]struct {
+		source, lastHeader string
+	}{"narrow": {sampleTable, "说明"}, "wide": {wide, "末列"}} {
+		opts := TableTools(&markdown.Options{})
+		tt := ui.NewTester(func() { markdown.View(c.source, opts) }, 500, 300)
+		tools, ok := tt.Find(locales.TableFullscreen())
+		if !ok {
+			t.Fatalf("%s: no tools in %q", name, tt.Texts())
+		}
+		edge := float32(500)
+		if name == "narrow" {
+			cell, ok := tt.Find(c.lastHeader)
+			if !ok {
+				t.Fatalf("%s: no header cell in %q", name, tt.Texts())
+			}
+			edge = cell.X + cell.W
+		}
+		if gap := edge - (tools.X + tools.W); gap < 0 || gap > 16 {
+			t.Errorf("%s table: tools end %.0f from the corner", name, gap)
+		}
+		tt.Close()
+	}
+}

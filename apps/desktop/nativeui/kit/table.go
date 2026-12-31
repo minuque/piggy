@@ -104,7 +104,7 @@ var quoteMarks = strings.NewReplacer("<mark>", "", "</mark>", "")
 func viewTable(opts *markdown.Options, t tableData) {
 	full := ui.NewSignal(false)
 	source := t.markdown()
-	ui.Column().Group().Style(style.Width(style.Fill)).Children(func() {
+	ui.Column().Group().Style(style.AlignSelf(style.Start), style.MaxWidth(style.Fill), style.MinWidth(0)).Children(func() {
 		markdown.View(source, theme.NestedMarkdownOptions(opts, true))
 		hoverTools(func() bool { return false }, func() {
 			tableCopyButton(t)
