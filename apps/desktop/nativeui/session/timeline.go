@@ -12,7 +12,6 @@ type ToolCallEntry struct {
 	CallID     string
 	ToolName   string
 	Variant    string
-	Verb       string
 	LiveVerb   string
 	Target     string
 	Path       string
@@ -27,10 +26,10 @@ type ToolCallEntry struct {
 	Removed    int
 	StartedAt  int64
 	EndedAt    int64
-	Images          []gateway.ContentPart
-	ImageFiles      []string
-	ImageCall       *ImageCall
-	Genui           *GenuiCard
+	Images     []gateway.ContentPart
+	ImageFiles []string
+	ImageCall  *ImageCall
+	Genui      *GenuiCard
 	cutShort   bool
 	args       map[string]any
 }

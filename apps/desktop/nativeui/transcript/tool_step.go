@@ -11,16 +11,9 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-func toolStepVerb(entry *session.ToolCallEntry) string {
-	if entry.Running {
-		return entry.LiveVerb
-	}
-	return entry.Verb
-}
-
 func toolStepSummary(entry *session.ToolCallEntry) string {
 	summary := entry.Target
-	if summary == "" || summary == toolStepVerb(entry) {
+	if summary == "" || summary == entry.ToolName {
 		summary = ""
 		if hasInput(entry.Input) {
 			summary = compactJSON(entry.Input)
@@ -126,7 +119,7 @@ func viewToolStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *
 	entry := item.SelectFunc(func(it *session.ToolStep) *session.ToolCallEntry { return it.Tool }, sameToolEntry)
 	card := item.SelectFunc(func(it *session.ToolStep) *session.ToolCallEntry { return it.Tool }, sameToolCard)
 	running := item.Select(func(it *session.ToolStep) bool { return it.Tool.Running })
-	verb := item.Select(func(it *session.ToolStep) string { return toolStepVerb(it.Tool) })
+	name := item.Select(func(it *session.ToolStep) string { return it.Tool.ToolName })
 	summary := item.Select(func(it *session.ToolStep) string { return toolStepSummary(it.Tool) })
 	filePath := item.Select(func(it *session.ToolStep) string { return toolStepFilePath(it.Tool) })
 	hasFile := func() bool { return filePath.Get() != "" }
@@ -141,7 +134,7 @@ func viewToolStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *
 		}
 		return ""
 	})
-	rowLabel := func() string { return strings.TrimSpace(verb.Get() + " " + summary.Get()) }
+	rowLabel := func() string { return strings.TrimSpace(name.Get() + " " + summary.Get()) }
 	rowTextColor := func() style.Color {
 		if open.Get() {
 			return style.Palette.Text
@@ -161,8 +154,8 @@ func viewToolStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *
 		viewStepDuration(ts, stepDur.Get)
 		viewDisclosureChevron(hoverTarget, open, theme.IconMD).Style(theme.InlineIcon(ts.ProcessSize))
 	}
-	renderVerb := func() {
-		ui.Text(verb).Style(
+	renderName := func() {
+		ui.Text(name).Style(
 			style.Font(ts.BodyFont),
 			style.FontSize(ts.ProcessSize),
 			style.FontWeight(theme.WeightMedium),
@@ -205,7 +198,7 @@ func viewToolStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *
 				OnChange(onToggle)
 			tr.Children(func() {
 				kit.ShimmerLayers(running, func(masked bool) {
-					renderVerb()
+					renderName()
 					ui.Show(func() bool { return summary.Get() != "" }, func() {
 						kit.MiddleTextInShimmer(masked, summary.Get, kit.SmartTail, func() style.Attr { return style.Of(style.Font(ts.BodyFont()), style.FontSize(ts.ProcessSize())) }).Style(style.Grow(0))
 					})
@@ -247,7 +240,7 @@ func viewToolStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *
 					style.GroupHover(style.TextColor(style.Palette.Text)),
 				).Children(func() {
 				kit.ShimmerLayers(running, func(masked bool) {
-					renderVerb()
+					renderName()
 					viewStepFileLink(ts, st, masked, key, filePath.Get, summary.Get)
 					renderDiff()
 				}, style.Grow(1), style.MinWidth(0), style.Gap(theme.Space2)).

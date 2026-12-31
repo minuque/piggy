@@ -18,6 +18,7 @@ import (
 var (
 	shellLang   = syntax.LanguageNamed("shell")
 	jsonLang    = syntax.LanguageNamed("json")
+	jsLang      = syntax.LanguageNamed("javascript")
 	diffLang    = syntax.LanguageNamed("diff")
 	shellColors = markdown.DefaultCodeColors()
 )
@@ -141,7 +142,7 @@ func viewToolOutputBody(ts *theme.ThemeState, st *State, hub *session.Hub, key s
 	})
 }
 
-func viewToolInput(ts *theme.ThemeState, key string, text string, command bool) {
+func viewToolInput(ts *theme.ThemeState, key string, text string, command bool, lang *syntax.Language) {
 	ui.Box().Group().Style(
 		style.Width(style.Fill),
 		style.Background(theme.CodeSurfaceBg),
@@ -149,9 +150,12 @@ func viewToolInput(ts *theme.ThemeState, key string, text string, command bool) 
 		kit.ScrollFadeY(200, theme.CodeSurfaceBg, func() {
 			ui.Box().Style(style.Width(style.Fill), style.Padding(theme.Space2, theme.Space9, theme.Space2, theme.Space3)).Children(func() {
 				shown := clip(text, 4000)
-				if command {
+				switch {
+				case command:
 					viewCodeText(ts, shellCommandSpans(shown))
-				} else {
+				case lang != nil:
+					viewCodeText(ts, highlightSpans(lang, shown, style.Palette.Text))
+				default:
 					viewCodeText(ts, highlightSpans(textLanguage(shown, ""), shown, style.Palette.TextMuted))
 				}
 			})
@@ -166,7 +170,11 @@ func viewToolCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string,
 	}
 	withInput := hasInput(entry.Input)
 	inputText, command := "", false
-	if _, terminal := session.TerminalOf(entry); terminal {
+	var lang *syntax.Language
+	code, calls, scripted := session.CodemodeOf(entry)
+	if scripted && code != "" {
+		inputText, lang = code, jsLang
+	} else if _, terminal := session.TerminalOf(entry); terminal {
 		inputText, command = session.TerminalInputText(entry)
 	} else if _, subagent := session.SubagentOf(entry); subagent {
 		inputText = session.SubagentInputText(entry)
@@ -187,7 +195,7 @@ func viewToolCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string,
 		}
 	}
 	output := hasToolOutput(entry)
-	if inputText == "" && !output {
+	if inputText == "" && len(calls) == 0 && !output {
 		return
 	}
 	ui.Column().Style(
@@ -198,10 +206,16 @@ func viewToolCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string,
 		style.Overflow(style.Clip),
 	).Children(func() {
 		if inputText != "" {
-			viewToolInput(ts, key, inputText, command)
+			viewToolInput(ts, key, inputText, command, lang)
 		}
-		if inputText != "" && output {
-			ui.Box().Style(style.Width(style.Fill), style.Height(1), style.Background(theme.BorderSubtle))
+		if len(calls) > 0 {
+			if inputText != "" {
+				viewAccordionRule()
+			}
+			viewCodemodeCalls(ts, calls)
+		}
+		if output && (inputText != "" || len(calls) > 0) {
+			viewAccordionRule()
 		}
 		if output {
 			viewToolOutputBody(ts, st, hub, key, entry, live)

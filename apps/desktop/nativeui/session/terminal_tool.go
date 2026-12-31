@@ -28,13 +28,13 @@ type terminalInput struct {
 	Keys       []string `json:"keys"`
 }
 
-var terminalVerbs = map[string][2]func() string{
-	"terminal_open":    {locales.ToolTerminalOpened, locales.ToolTerminalOpening},
-	"terminal_send":    {locales.ToolTerminalSent, locales.ToolTerminalSending},
-	"terminal_read":    {locales.ToolTerminalRead, locales.ToolTerminalReading},
-	"terminal_capture": {locales.ToolTerminalCaptured, locales.ToolTerminalCapturing},
-	"terminal_list":    {locales.ToolTerminalListed, locales.ToolTerminalListing},
-	"terminal_close":   {locales.ToolTerminalClosed, locales.ToolTerminalClosing},
+var terminalVerbs = map[string]func() string{
+	"terminal_open":    locales.ToolTerminalOpening,
+	"terminal_send":    locales.ToolTerminalSending,
+	"terminal_read":    locales.ToolTerminalReading,
+	"terminal_capture": locales.ToolTerminalCapturing,
+	"terminal_list":    locales.ToolTerminalListing,
+	"terminal_close":   locales.ToolTerminalClosing,
 }
 
 func TerminalOf(entry *ToolCallEntry) (TerminalSubject, bool) {
@@ -71,11 +71,7 @@ func describeTerminal(entry *ToolCallEntry) *ToolCallEntry {
 	if !ok {
 		return entry
 	}
-	verbs := terminalVerbs[entry.ToolName]
-	entry.Verb, entry.LiveVerb = verbs[0](), verbs[1]()
-	if subject.Missing {
-		entry.Verb = locales.ToolTerminalAlreadyClosed()
-	}
+	entry.LiveVerb = terminalVerbs[entry.ToolName]()
 	entry.Target = terminalTarget(entry, subject)
 	return entry
 }
@@ -103,6 +99,9 @@ func terminalTarget(entry *ToolCallEntry, subject TerminalSubject) string {
 	}
 	if subject.ExitCode != nil {
 		parts = append(parts, locales.TerminalExitCode(*subject.ExitCode))
+	}
+	if subject.Missing {
+		parts = append(parts, locales.ToolTerminalAlreadyClosed())
 	}
 	return strings.Join(parts, " · ")
 }

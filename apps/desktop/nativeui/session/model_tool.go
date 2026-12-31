@@ -33,10 +33,10 @@ type modelToolInput struct {
 	Questions map[string]json.RawMessage `json:"questions"`
 }
 
-var modelToolVerbs = map[string][2]func() string{
-	"model_list":      {locales.ToolModelListed, locales.ToolModelListing},
-	"generate_images": {locales.ToolImagesGenerated, locales.ToolImagesGenerating},
-	"classify":        {locales.ToolClassified, locales.ToolClassifying},
+var modelToolVerbs = map[string]func() string{
+	"model_list":      locales.ToolModelListing,
+	"generate_images": locales.ToolImagesGenerating,
+	"classify":        locales.ToolClassifying,
 }
 
 func modelToolInputOf(entry *ToolCallEntry) modelToolInput {
@@ -83,8 +83,7 @@ func describeModelTool(entry *ToolCallEntry) *ToolCallEntry {
 	if !ok {
 		return entry
 	}
-	verbs := modelToolVerbs[entry.ToolName]
-	entry.Verb, entry.LiveVerb = verbs[0](), verbs[1]()
+	entry.LiveVerb = modelToolVerbs[entry.ToolName]()
 	failed := subject.StopReason != "" && subject.StopReason != "stop"
 	var parts []string
 	add := func(part string) {
@@ -114,16 +113,10 @@ func describeModelTool(entry *ToolCallEntry) *ToolCallEntry {
 		if n := len(entry.ImageFiles); n > 0 {
 			add(locales.EventImages(n))
 		}
-		if failed {
-			entry.Verb = locales.ToolImagesNotGenerated()
-		}
 	case "classify":
 		add(subject.Model)
 		if subject.Count != nil {
 			add(locales.ClassifyQuestionCount(*subject.Count))
-		}
-		if failed {
-			entry.Verb = locales.ToolNotClassified()
 		}
 	}
 	if failed {

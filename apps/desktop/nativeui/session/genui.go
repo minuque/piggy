@@ -31,17 +31,17 @@ type GenuiCard struct {
 	Images  []gateway.ContentPart
 }
 
-var genuiVerbs = map[string][2]func() string{
-	gateway.RenderUIToolName:  {locales.GenuiToolShown, locales.GenuiToolShowing},
-	gateway.AskWithUIToolName: {locales.GenuiToolAsked, locales.GenuiToolAsking},
+var genuiVerbs = map[string]func() string{
+	gateway.RenderUIToolName:  locales.GenuiToolShowing,
+	gateway.AskWithUIToolName: locales.GenuiToolAsking,
 }
 
 func describeGenuiTool(entry *ToolCallEntry) *ToolCallEntry {
-	verbs, ok := genuiVerbs[entry.ToolName]
+	verb, ok := genuiVerbs[entry.ToolName]
 	if !ok {
 		return entry
 	}
-	entry.Verb, entry.LiveVerb = verbs[0](), verbs[1]()
+	entry.LiveVerb = verb()
 	entry.Genui = genuiCardOf(entry)
 	if entry.Genui != nil {
 		if entry.Genui.Reply != nil {

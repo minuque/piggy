@@ -116,7 +116,7 @@ export async function runBoardScenario(binPath) {
         await noWebview("after the agent drew")
 
         await app.pressText("调用 1 次工具")
-        await app.pressText("已画到画板 3 个元素")
+        await app.pressText("board_add 3 个元素")
         await app.waitForText("打开画板")
         await ask("看看画板")
         await app.waitForText("board_view 完成", 40_000)

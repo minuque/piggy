@@ -40,28 +40,16 @@ func toolVariant(toolName string) string {
 	return k
 }
 
-func toolVerb(variant, toolName string, live bool) string {
-	if live {
-		switch variant {
-		case "command":
-			return locales.ToolRunning()
-		case "read":
-			return locales.ToolReading()
-		case "edit":
-			return locales.ToolEditing()
-		default:
-			return locales.ToolRunningNamed(toolName)
-		}
-	}
+func liveToolVerb(variant, toolName string) string {
 	switch variant {
 	case "command":
-		return locales.ToolRan()
+		return locales.ToolRunning()
 	case "read":
-		return locales.ToolRead()
+		return locales.ToolReading()
 	case "edit":
-		return locales.ToolEdited()
+		return locales.ToolEditing()
 	default:
-		return toolName
+		return locales.ToolRunningNamed(toolName)
 	}
 }
 

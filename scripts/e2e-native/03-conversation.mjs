@@ -208,8 +208,8 @@ export async function runConversationScenario(binPath) {
         await app.waitForText("-1")
 
         await app.pressText("读 1 次文件，编辑 1 个文件")
-        await app.waitForText(/^读 main\.go$/)
-        await app.pressText(/^读 main\.go$/)
+        await app.waitForText(/^read main\.go$/)
+        await app.pressText(/^read main\.go$/)
         await app.waitForText("加载完整输出")
         await app.pressText(/^加载完整输出$/)
         await app.waitForText("line-175: FULL_OUTPUT_SENTINEL")

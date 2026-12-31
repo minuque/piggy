@@ -105,7 +105,7 @@ func TestTranscriptURLImagesFetchRenderThumbnailAndOpenLightbox(t *testing.T) {
 		t.Fatalf("expand tool summary: %v", err)
 	}
 	tt.Advance(800 * time.Millisecond)
-	if err := tt.Click("读 issue101.png"); err != nil {
+	if err := tt.Click("read issue101.png"); err != nil {
 		t.Fatalf("expand read image step: %v", err)
 	}
 	tt.Advance(800 * time.Millisecond)

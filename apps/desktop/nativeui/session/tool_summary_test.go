@@ -22,7 +22,7 @@ func TestToolSummaryOnlyGrowsAtItsEnd(t *testing.T) {
 }
 
 func TestToolSummaryRotatesThinkingAndToolCountsWhileLive(t *testing.T) {
-	doneRead := ToolStep{Kind: "tool", Tool: &ToolCallEntry{Variant: "read", Running: false, Verb: "读取", Target: "a.go"}}
+	doneRead := ToolStep{Kind: "tool", Tool: &ToolCallEntry{Variant: "read", Running: false, Target: "a.go"}}
 	liveEdit := ToolStep{Kind: "tool", Tool: &ToolCallEntry{Variant: "edit", Running: true, LiveVerb: "正在编辑", Target: "b.go"}}
 	round2Thinking := []ToolStep{
 		{Kind: "thinking", Streaming: false},

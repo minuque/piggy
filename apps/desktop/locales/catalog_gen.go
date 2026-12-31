@@ -6406,18 +6406,6 @@ func (msgs Messages) ToolEdited() string {
 	return Catalog.Format(msgs.locale, "toolEdited", nil)
 }
 
-// ToolTerminalOpened says "Opened terminal"
-// in the language the app shows.
-func ToolTerminalOpened() string {
-	return Catalog.Say("toolTerminalOpened", nil)
-}
-
-// ToolTerminalOpened says "Opened terminal"
-// in the language of msgs.
-func (msgs Messages) ToolTerminalOpened() string {
-	return Catalog.Format(msgs.locale, "toolTerminalOpened", nil)
-}
-
 // ToolTerminalOpening says "Opening terminal"
 // in the language the app shows.
 func ToolTerminalOpening() string {
@@ -6428,18 +6416,6 @@ func ToolTerminalOpening() string {
 // in the language of msgs.
 func (msgs Messages) ToolTerminalOpening() string {
 	return Catalog.Format(msgs.locale, "toolTerminalOpening", nil)
-}
-
-// ToolTerminalSent says "Sent to terminal"
-// in the language the app shows.
-func ToolTerminalSent() string {
-	return Catalog.Say("toolTerminalSent", nil)
-}
-
-// ToolTerminalSent says "Sent to terminal"
-// in the language of msgs.
-func (msgs Messages) ToolTerminalSent() string {
-	return Catalog.Format(msgs.locale, "toolTerminalSent", nil)
 }
 
 // ToolTerminalSending says "Sending to terminal"
@@ -6454,18 +6430,6 @@ func (msgs Messages) ToolTerminalSending() string {
 	return Catalog.Format(msgs.locale, "toolTerminalSending", nil)
 }
 
-// ToolTerminalRead says "Read terminal"
-// in the language the app shows.
-func ToolTerminalRead() string {
-	return Catalog.Say("toolTerminalRead", nil)
-}
-
-// ToolTerminalRead says "Read terminal"
-// in the language of msgs.
-func (msgs Messages) ToolTerminalRead() string {
-	return Catalog.Format(msgs.locale, "toolTerminalRead", nil)
-}
-
 // ToolTerminalReading says "Reading terminal"
 // in the language the app shows.
 func ToolTerminalReading() string {
@@ -6476,18 +6440,6 @@ func ToolTerminalReading() string {
 // in the language of msgs.
 func (msgs Messages) ToolTerminalReading() string {
 	return Catalog.Format(msgs.locale, "toolTerminalReading", nil)
-}
-
-// ToolTerminalCaptured says "Captured terminal"
-// in the language the app shows.
-func ToolTerminalCaptured() string {
-	return Catalog.Say("toolTerminalCaptured", nil)
-}
-
-// ToolTerminalCaptured says "Captured terminal"
-// in the language of msgs.
-func (msgs Messages) ToolTerminalCaptured() string {
-	return Catalog.Format(msgs.locale, "toolTerminalCaptured", nil)
 }
 
 // ToolTerminalCapturing says "Capturing terminal"
@@ -6502,18 +6454,6 @@ func (msgs Messages) ToolTerminalCapturing() string {
 	return Catalog.Format(msgs.locale, "toolTerminalCapturing", nil)
 }
 
-// ToolTerminalListed says "Listed terminals"
-// in the language the app shows.
-func ToolTerminalListed() string {
-	return Catalog.Say("toolTerminalListed", nil)
-}
-
-// ToolTerminalListed says "Listed terminals"
-// in the language of msgs.
-func (msgs Messages) ToolTerminalListed() string {
-	return Catalog.Format(msgs.locale, "toolTerminalListed", nil)
-}
-
 // ToolTerminalListing says "Listing terminals"
 // in the language the app shows.
 func ToolTerminalListing() string {
@@ -6524,18 +6464,6 @@ func ToolTerminalListing() string {
 // in the language of msgs.
 func (msgs Messages) ToolTerminalListing() string {
 	return Catalog.Format(msgs.locale, "toolTerminalListing", nil)
-}
-
-// ToolTerminalClosed says "Closed terminal"
-// in the language the app shows.
-func ToolTerminalClosed() string {
-	return Catalog.Say("toolTerminalClosed", nil)
-}
-
-// ToolTerminalClosed says "Closed terminal"
-// in the language of msgs.
-func (msgs Messages) ToolTerminalClosed() string {
-	return Catalog.Format(msgs.locale, "toolTerminalClosed", nil)
 }
 
 // ToolTerminalClosing says "Closing terminal"
@@ -6562,18 +6490,6 @@ func (msgs Messages) ToolTerminalAlreadyClosed() string {
 	return Catalog.Format(msgs.locale, "toolTerminalAlreadyClosed", nil)
 }
 
-// ToolSubagentStarted says "Started subagent"
-// in the language the app shows.
-func ToolSubagentStarted() string {
-	return Catalog.Say("toolSubagentStarted", nil)
-}
-
-// ToolSubagentStarted says "Started subagent"
-// in the language of msgs.
-func (msgs Messages) ToolSubagentStarted() string {
-	return Catalog.Format(msgs.locale, "toolSubagentStarted", nil)
-}
-
 // ToolSubagentStarting says "Starting subagent"
 // in the language the app shows.
 func ToolSubagentStarting() string {
@@ -6584,18 +6500,6 @@ func ToolSubagentStarting() string {
 // in the language of msgs.
 func (msgs Messages) ToolSubagentStarting() string {
 	return Catalog.Format(msgs.locale, "toolSubagentStarting", nil)
-}
-
-// ToolSubagentMessaged says "Messaged subagent"
-// in the language the app shows.
-func ToolSubagentMessaged() string {
-	return Catalog.Say("toolSubagentMessaged", nil)
-}
-
-// ToolSubagentMessaged says "Messaged subagent"
-// in the language of msgs.
-func (msgs Messages) ToolSubagentMessaged() string {
-	return Catalog.Format(msgs.locale, "toolSubagentMessaged", nil)
 }
 
 // ToolSubagentMessaging says "Messaging subagent"
@@ -6610,18 +6514,6 @@ func (msgs Messages) ToolSubagentMessaging() string {
 	return Catalog.Format(msgs.locale, "toolSubagentMessaging", nil)
 }
 
-// ToolSubagentAnswerRead says "Read subagent answer"
-// in the language the app shows.
-func ToolSubagentAnswerRead() string {
-	return Catalog.Say("toolSubagentAnswerRead", nil)
-}
-
-// ToolSubagentAnswerRead says "Read subagent answer"
-// in the language of msgs.
-func (msgs Messages) ToolSubagentAnswerRead() string {
-	return Catalog.Format(msgs.locale, "toolSubagentAnswerRead", nil)
-}
-
 // ToolSubagentAnswerReading says "Reading subagent answer"
 // in the language the app shows.
 func ToolSubagentAnswerReading() string {
@@ -6634,18 +6526,6 @@ func (msgs Messages) ToolSubagentAnswerReading() string {
 	return Catalog.Format(msgs.locale, "toolSubagentAnswerReading", nil)
 }
 
-// ToolSubagentStopped says "Stopped subagent"
-// in the language the app shows.
-func ToolSubagentStopped() string {
-	return Catalog.Say("toolSubagentStopped", nil)
-}
-
-// ToolSubagentStopped says "Stopped subagent"
-// in the language of msgs.
-func (msgs Messages) ToolSubagentStopped() string {
-	return Catalog.Format(msgs.locale, "toolSubagentStopped", nil)
-}
-
 // ToolSubagentStopping says "Stopping subagent"
 // in the language the app shows.
 func ToolSubagentStopping() string {
@@ -6656,18 +6536,6 @@ func ToolSubagentStopping() string {
 // in the language of msgs.
 func (msgs Messages) ToolSubagentStopping() string {
 	return Catalog.Format(msgs.locale, "toolSubagentStopping", nil)
-}
-
-// ToolSubagentListed says "Listed subagents"
-// in the language the app shows.
-func ToolSubagentListed() string {
-	return Catalog.Say("toolSubagentListed", nil)
-}
-
-// ToolSubagentListed says "Listed subagents"
-// in the language of msgs.
-func (msgs Messages) ToolSubagentListed() string {
-	return Catalog.Format(msgs.locale, "toolSubagentListed", nil)
 }
 
 // ToolSubagentListing says "Listing subagents"
@@ -7486,18 +7354,6 @@ func (msgs Messages) ErrBoardExport(error string) string {
 	return Catalog.Format(msgs.locale, "errBoardExport", map[string]any{"error": error})
 }
 
-// ToolBoardRead says "Read board"
-// in the language the app shows.
-func ToolBoardRead() string {
-	return Catalog.Say("toolBoardRead", nil)
-}
-
-// ToolBoardRead says "Read board"
-// in the language of msgs.
-func (msgs Messages) ToolBoardRead() string {
-	return Catalog.Format(msgs.locale, "toolBoardRead", nil)
-}
-
 // ToolBoardReading says "Reading board"
 // in the language the app shows.
 func ToolBoardReading() string {
@@ -7508,18 +7364,6 @@ func ToolBoardReading() string {
 // in the language of msgs.
 func (msgs Messages) ToolBoardReading() string {
 	return Catalog.Format(msgs.locale, "toolBoardReading", nil)
-}
-
-// ToolBoardAdded says "Drew on board"
-// in the language the app shows.
-func ToolBoardAdded() string {
-	return Catalog.Say("toolBoardAdded", nil)
-}
-
-// ToolBoardAdded says "Drew on board"
-// in the language of msgs.
-func (msgs Messages) ToolBoardAdded() string {
-	return Catalog.Format(msgs.locale, "toolBoardAdded", nil)
 }
 
 // ToolBoardAdding says "Drawing on board"
@@ -7534,18 +7378,6 @@ func (msgs Messages) ToolBoardAdding() string {
 	return Catalog.Format(msgs.locale, "toolBoardAdding", nil)
 }
 
-// ToolBoardUpdated says "Edited board"
-// in the language the app shows.
-func ToolBoardUpdated() string {
-	return Catalog.Say("toolBoardUpdated", nil)
-}
-
-// ToolBoardUpdated says "Edited board"
-// in the language of msgs.
-func (msgs Messages) ToolBoardUpdated() string {
-	return Catalog.Format(msgs.locale, "toolBoardUpdated", nil)
-}
-
 // ToolBoardUpdating says "Editing board"
 // in the language the app shows.
 func ToolBoardUpdating() string {
@@ -7558,18 +7390,6 @@ func (msgs Messages) ToolBoardUpdating() string {
 	return Catalog.Format(msgs.locale, "toolBoardUpdating", nil)
 }
 
-// ToolBoardRemoved says "Removed from board"
-// in the language the app shows.
-func ToolBoardRemoved() string {
-	return Catalog.Say("toolBoardRemoved", nil)
-}
-
-// ToolBoardRemoved says "Removed from board"
-// in the language of msgs.
-func (msgs Messages) ToolBoardRemoved() string {
-	return Catalog.Format(msgs.locale, "toolBoardRemoved", nil)
-}
-
 // ToolBoardRemoving says "Removing from board"
 // in the language the app shows.
 func ToolBoardRemoving() string {
@@ -7580,30 +7400,6 @@ func ToolBoardRemoving() string {
 // in the language of msgs.
 func (msgs Messages) ToolBoardRemoving() string {
 	return Catalog.Format(msgs.locale, "toolBoardRemoving", nil)
-}
-
-// ToolBoardCleared says "Cleared board"
-// in the language the app shows.
-func ToolBoardCleared() string {
-	return Catalog.Say("toolBoardCleared", nil)
-}
-
-// ToolBoardCleared says "Cleared board"
-// in the language of msgs.
-func (msgs Messages) ToolBoardCleared() string {
-	return Catalog.Format(msgs.locale, "toolBoardCleared", nil)
-}
-
-// ToolBoardViewed says "Looked at board"
-// in the language the app shows.
-func ToolBoardViewed() string {
-	return Catalog.Say("toolBoardViewed", nil)
-}
-
-// ToolBoardViewed says "Looked at board"
-// in the language of msgs.
-func (msgs Messages) ToolBoardViewed() string {
-	return Catalog.Format(msgs.locale, "toolBoardViewed", nil)
 }
 
 // ToolBoardViewing says "Looking at board"
@@ -7642,18 +7438,6 @@ func (msgs Messages) KeybindingToggleBoard() string {
 	return Catalog.Format(msgs.locale, "keybindingToggleBoard", nil)
 }
 
-// ToolModelListed says "Listed models"
-// in the language the app shows.
-func ToolModelListed() string {
-	return Catalog.Say("toolModelListed", nil)
-}
-
-// ToolModelListed says "Listed models"
-// in the language of msgs.
-func (msgs Messages) ToolModelListed() string {
-	return Catalog.Format(msgs.locale, "toolModelListed", nil)
-}
-
 // ToolModelListing says "Listing models"
 // in the language the app shows.
 func ToolModelListing() string {
@@ -7664,18 +7448,6 @@ func ToolModelListing() string {
 // in the language of msgs.
 func (msgs Messages) ToolModelListing() string {
 	return Catalog.Format(msgs.locale, "toolModelListing", nil)
-}
-
-// ToolImagesGenerated says "Generated images"
-// in the language the app shows.
-func ToolImagesGenerated() string {
-	return Catalog.Say("toolImagesGenerated", nil)
-}
-
-// ToolImagesGenerated says "Generated images"
-// in the language of msgs.
-func (msgs Messages) ToolImagesGenerated() string {
-	return Catalog.Format(msgs.locale, "toolImagesGenerated", nil)
 }
 
 // ToolImagesGenerating says "Generating images"
@@ -7822,18 +7594,6 @@ func (msgs Messages) MediaOpenExternal() string {
 	return Catalog.Format(msgs.locale, "mediaOpenExternal", nil)
 }
 
-// ToolClassified says "Classified"
-// in the language the app shows.
-func ToolClassified() string {
-	return Catalog.Say("toolClassified", nil)
-}
-
-// ToolClassified says "Classified"
-// in the language of msgs.
-func (msgs Messages) ToolClassified() string {
-	return Catalog.Format(msgs.locale, "toolClassified", nil)
-}
-
 // ToolClassifying says "Classifying"
 // in the language the app shows.
 func ToolClassifying() string {
@@ -7844,18 +7604,6 @@ func ToolClassifying() string {
 // in the language of msgs.
 func (msgs Messages) ToolClassifying() string {
 	return Catalog.Format(msgs.locale, "toolClassifying", nil)
-}
-
-// ToolNotClassified says "Not classified"
-// in the language the app shows.
-func ToolNotClassified() string {
-	return Catalog.Say("toolNotClassified", nil)
-}
-
-// ToolNotClassified says "Not classified"
-// in the language of msgs.
-func (msgs Messages) ToolNotClassified() string {
-	return Catalog.Format(msgs.locale, "toolNotClassified", nil)
 }
 
 // ModelKindImage says "Image models"
@@ -21310,18 +21058,6 @@ func (msgs Messages) WorkBarStopConfirmHint() string {
 	return Catalog.Format(msgs.locale, "workBarStopConfirmHint", nil)
 }
 
-// GenuiToolShown says "Showed UI"
-// in the language the app shows.
-func GenuiToolShown() string {
-	return Catalog.Say("genuiToolShown", nil)
-}
-
-// GenuiToolShown says "Showed UI"
-// in the language of msgs.
-func (msgs Messages) GenuiToolShown() string {
-	return Catalog.Format(msgs.locale, "genuiToolShown", nil)
-}
-
 // GenuiToolShowing says "Showing UI"
 // in the language the app shows.
 func GenuiToolShowing() string {
@@ -21332,18 +21068,6 @@ func GenuiToolShowing() string {
 // in the language of msgs.
 func (msgs Messages) GenuiToolShowing() string {
 	return Catalog.Format(msgs.locale, "genuiToolShowing", nil)
-}
-
-// GenuiToolAsked says "Asked with UI"
-// in the language the app shows.
-func GenuiToolAsked() string {
-	return Catalog.Say("genuiToolAsked", nil)
-}
-
-// GenuiToolAsked says "Asked with UI"
-// in the language of msgs.
-func (msgs Messages) GenuiToolAsked() string {
-	return Catalog.Format(msgs.locale, "genuiToolAsked", nil)
 }
 
 // GenuiToolAsking says "Asking with UI"

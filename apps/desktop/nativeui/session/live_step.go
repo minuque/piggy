@@ -46,14 +46,17 @@ func (e *ToolCallEntry) liveText() string {
 	switch {
 	case e.Variant == "command":
 		target = commandGist(stringField(e.Args(), "command", "cmd", "script"))
-	case verb == toolVerb(e.Variant, e.ToolName, true):
+	case verb == liveToolVerb(e.Variant, e.ToolName):
 		name := e.ToolName
-		for _, call := range codemodeCalls(e.Details) {
-			if e.ToolName == "codemode" && call.Status == "running" {
-				name = call.Name
+		if e.ToolName == codemodeTool {
+			target = ""
+			for _, call := range codemodeCalls(e.Details) {
+				if call.Status == "running" {
+					name = call.Name
+				}
 			}
 		}
-		verb = toolVerb(e.Variant, bareToolName(name), true)
+		verb = liveToolVerb(e.Variant, bareToolName(name))
 	}
 	return strings.TrimSpace(verb + " " + target)
 }

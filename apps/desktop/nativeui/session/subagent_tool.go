@@ -29,12 +29,12 @@ type subagentInput struct {
 	Message string `json:"message"`
 }
 
-var subagentVerbs = map[string][2]func() string{
-	"subagent_spawn":  {locales.ToolSubagentStarted, locales.ToolSubagentStarting},
-	"subagent_send":   {locales.ToolSubagentMessaged, locales.ToolSubagentMessaging},
-	"subagent_answer": {locales.ToolSubagentAnswerRead, locales.ToolSubagentAnswerReading},
-	"subagent_stop":   {locales.ToolSubagentStopped, locales.ToolSubagentStopping},
-	"subagent_list":   {locales.ToolSubagentListed, locales.ToolSubagentListing},
+var subagentVerbs = map[string]func() string{
+	"subagent_spawn":  locales.ToolSubagentStarting,
+	"subagent_send":   locales.ToolSubagentMessaging,
+	"subagent_answer": locales.ToolSubagentAnswerReading,
+	"subagent_stop":   locales.ToolSubagentStopping,
+	"subagent_list":   locales.ToolSubagentListing,
 }
 
 func SubagentOf(entry *ToolCallEntry) (SubagentSubject, bool) {
@@ -89,7 +89,7 @@ func SubagentInputText(entry *ToolCallEntry) string {
 }
 
 func describeTool(entry *ToolCallEntry) *ToolCallEntry {
-	return describeToolError(describeGeneratedImages(describeGenuiTool(describeBoardTool(describeModelTool(describeSubagent(describeTerminal(entry)))))))
+	return describeToolError(describeGeneratedImages(describeCodemode(describeAskTool(describeGenuiTool(describeBoardTool(describeModelTool(describeSubagent(describeTerminal(entry)))))))))
 }
 
 func describeSubagent(entry *ToolCallEntry) *ToolCallEntry {
@@ -97,8 +97,7 @@ func describeSubagent(entry *ToolCallEntry) *ToolCallEntry {
 	if !ok {
 		return entry
 	}
-	verbs := subagentVerbs[entry.ToolName]
-	entry.Verb, entry.LiveVerb = verbs[0](), verbs[1]()
+	entry.LiveVerb = subagentVerbs[entry.ToolName]()
 	entry.Target = subagentTarget(entry, subject)
 	return entry
 }

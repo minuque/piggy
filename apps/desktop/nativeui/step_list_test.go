@@ -24,7 +24,7 @@ func stepItemsFor(from, to int) []gateway.TranscriptItem {
 	return items
 }
 
-func stepLabel(i int) string { return fmt.Sprintf("运行 echo step-%03d", i) }
+func stepLabel(i int) string { return fmt.Sprintf("bash echo step-%03d", i) }
 
 func builtSteps(tt *ui.Tester, total int) (n, first, last int) {
 	first = -1

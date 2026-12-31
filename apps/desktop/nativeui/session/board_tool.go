@@ -18,12 +18,12 @@ type boardInput struct {
 	Clear    bool              `json:"clear"`
 }
 
-var boardVerbs = map[string][2]func() string{
-	"board_read":   {locales.ToolBoardRead, locales.ToolBoardReading},
-	"board_add":    {locales.ToolBoardAdded, locales.ToolBoardAdding},
-	"board_update": {locales.ToolBoardUpdated, locales.ToolBoardUpdating},
-	"board_remove": {locales.ToolBoardRemoved, locales.ToolBoardRemoving},
-	"board_view":   {locales.ToolBoardViewed, locales.ToolBoardViewing},
+var boardVerbs = map[string]func() string{
+	"board_read":   locales.ToolBoardReading,
+	"board_add":    locales.ToolBoardAdding,
+	"board_update": locales.ToolBoardUpdating,
+	"board_remove": locales.ToolBoardRemoving,
+	"board_view":   locales.ToolBoardViewing,
 }
 
 func boardInputOf(entry *ToolCallEntry) boardInput {
@@ -61,12 +61,9 @@ func describeBoardTool(entry *ToolCallEntry) *ToolCallEntry {
 	if !ok {
 		return entry
 	}
-	verbs := boardVerbs[entry.ToolName]
-	entry.Verb, entry.LiveVerb = verbs[0](), verbs[1]()
+	entry.LiveVerb = boardVerbs[entry.ToolName]()
 	entry.Target = ""
-	if subject.Clear {
-		entry.Verb = locales.ToolBoardCleared()
-	} else if subject.Count != nil {
+	if !subject.Clear && subject.Count != nil {
 		entry.Target = locales.BoardCount(*subject.Count)
 	}
 	return entry

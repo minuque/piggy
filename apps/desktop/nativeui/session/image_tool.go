@@ -96,23 +96,8 @@ type ImageCall struct {
 	Failed  []MediaFailure
 }
 
-type codemodeCall struct {
-	Name   string `json:"name"`
-	Args   string `json:"args"`
-	Status string `json:"status"`
-	Error  string `json:"error"`
-}
-
 func (e *ToolCallEntry) IsGeneratedImages() bool {
 	return e != nil && e.ImageCall != nil
-}
-
-func codemodeCalls(details json.RawMessage) []codemodeCall {
-	var payload struct {
-		Calls []codemodeCall `json:"calls"`
-	}
-	_ = json.Unmarshal(details, &payload)
-	return payload.Calls
 }
 
 func imagePathKey(raw string) string {
@@ -362,7 +347,7 @@ func describeGeneratedImages(entry *ToolCallEntry) *ToolCallEntry {
 	switch {
 	case name == "generate_images":
 		entry.ImageCall = builtinImageCall(entry)
-	case name == "codemode":
+	case name == codemodeTool:
 		entry.ImageFiles = codemodeImagePaths(entry.Output)
 		entry.ImageCall = codemodeImageCall(entry)
 	default:
