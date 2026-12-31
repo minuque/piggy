@@ -166,7 +166,7 @@ func viewToolInput(ts *theme.ThemeState, key string, text string, command bool, 
 }
 
 func viewPendingOutput(ts *theme.ThemeState) {
-	ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center), style.Padding(theme.Space3)).Children(func() {
+	ui.Row().Style(style.Width(style.Fill), style.Padding(theme.Space3)).Children(func() {
 		loading.Leap(loading.Options{Color: style.Palette.TextMuted}).Style(theme.InlineIcon(ts.ProcessSize), style.NoShrink(true))
 	})
 }
