@@ -132,7 +132,6 @@ func (s *State) slashMenuItems(hub *session.Hub, plain string, trig *MentionTrig
 			Name:    "model",
 			Detail:  locales.SlashModel(),
 			Chevron: true,
-			Query:   strings.ToLower(strings.TrimSpace(trig.Query)),
 		})
 		if levels := s.ThinkingLevelsSig.Peek(); len(levels) > 0 {
 			settings = append(settings, MenuItem{
@@ -141,7 +140,6 @@ func (s *State) slashMenuItems(hub *session.Hub, plain string, trig *MentionTrig
 				Name:    "effort",
 				Detail:  locales.SlashEffort(),
 				Chevron: true,
-				Query:   strings.ToLower(strings.TrimSpace(trig.Query)),
 			})
 		}
 	}
@@ -336,19 +334,6 @@ func groupedMentionItems(files, sessions []MenuItem, query string) []MenuItem {
 }
 
 func groupedSlashCandidates(hub *session.Hub, query string, alone bool, settings []MenuItem) []MenuItem {
-	q := strings.ToLower(strings.TrimSpace(query))
-	seen := make(map[string]bool)
-	matches := func(name, detail string) bool {
-		if seen[name] {
-			return false
-		}
-		if q == "" || strings.Contains(strings.ToLower(name), q) || strings.Contains(strings.ToLower(detail), q) {
-			seen[name] = true
-			return true
-		}
-		return false
-	}
-
 	var commands []MenuItem
 	if alone {
 		builtins := []MenuItem{
@@ -360,53 +345,29 @@ func groupedSlashCandidates(hub *session.Hub, query string, alone bool, settings
 			{Kind: "builtin", Name: "export", Detail: locales.SlashExport()},
 		}
 		for _, it := range builtins {
-			if matches(it.Name, it.Detail) {
-				it.Key = "cmd:" + it.Name
-				it.Query = q
-				commands = append(commands, it)
-			}
+			it.Key = "cmd:" + it.Name
+			commands = append(commands, it)
 		}
 	}
 	for _, ex := range hub.WorkspaceExtensions {
-		if matches(ex.Name, ex.Description) {
-			commands = append(commands, MenuItem{Key: "cmd:" + ex.Name, Kind: "extension", Name: ex.Name, Detail: ex.Description, Query: q})
-		}
-	}
-
-	var settingRows []MenuItem
-	for _, it := range settings {
-		if matches(it.Name, it.Detail) {
-			it.Query = q
-			settingRows = append(settingRows, it)
-		}
+		commands = append(commands, MenuItem{Key: "cmd:" + ex.Name, Kind: "extension", Name: ex.Name, Detail: ex.Description})
 	}
 
 	var skills []MenuItem
 	for _, sk := range hub.WorkspaceSkills {
-		name := "skill:" + sk.Name
-		if matches(name, sk.Description) {
-			skills = append(skills, MenuItem{Key: "cmd:" + name, Kind: "skill", Name: name, Detail: sk.Description, Query: q})
-		}
+		name := skillPrefix + sk.Name
+		skills = append(skills, MenuItem{Key: "cmd:" + name, Kind: "skill", Name: name, Detail: sk.Description})
 	}
 
 	var prompts []MenuItem
 	for _, p := range hub.WorkspacePrompts {
-		if matches(p.Name, p.Description) {
-			prompts = append(prompts, MenuItem{Key: "cmd:" + p.Name, Kind: "prompt", Name: p.Name, Detail: p.Description, Query: q})
-		}
+		prompts = append(prompts, MenuItem{Key: "cmd:" + p.Name, Kind: "prompt", Name: p.Name, Detail: p.Description})
 	}
 
-	var out []MenuItem
-	appendGroup := func(hdrKey, title string, items []MenuItem) {
-		if len(items) == 0 {
-			return
-		}
-		out = append(out, MenuItem{Key: hdrKey, Header: true, Name: title})
-		out = append(out, items...)
-	}
-	appendGroup("hdr:commands", locales.ComposerMenuGroupCommands(), commands)
-	appendGroup("hdr:settings", locales.ComposerMenuGroupSettings(), settingRows)
-	appendGroup("hdr:skills", locales.ComposerMenuGroupSkills(), skills)
-	appendGroup("hdr:prompts", locales.ComposerMenuGroupPrompts(), prompts)
-	return out
+	return rankSlashGroups([]slashGroup{
+		{"hdr:commands", locales.ComposerMenuGroupCommands(), commands},
+		{"hdr:settings", locales.ComposerMenuGroupSettings(), settings},
+		{"hdr:skills", locales.ComposerMenuGroupSkills(), skills},
+		{"hdr:prompts", locales.ComposerMenuGroupPrompts(), prompts},
+	}, strings.ToLower(strings.TrimSpace(query)))
 }
