@@ -125,7 +125,7 @@ async function measurePanels(app, spans, out) {
   await app.pressKey("view-files")
   const [filesMs] = await Promise.all([
     spans.waitForSpan("panel.files"),
-    until(app, (nodes) => hasKey(nodes, "ws-file-filter") && nodes.some((n) => n.label === "src")),
+    until(app, (nodes) => nodes.some((n) => n.label === "src")),
   ])
   out.panelFiles = filesMs
 
