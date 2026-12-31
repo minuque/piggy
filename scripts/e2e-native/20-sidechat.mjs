@@ -207,14 +207,10 @@ export async function runSidechatScenario(binPath) {
         assert.ok(rings.length >= 2)
 
         await app.hoverText(SIDE_TITLE)
-        await waitUntil(async () => {
-          const all = await app.getNodes()
-          return (
-            all.some((n) => n.key?.startsWith("rename-side:")) &&
-            all.some((n) => n.key?.startsWith("delete-side:")) &&
-            all.some((n) => n.key?.startsWith("more-side:"))
-          )
-        }, "hovering side chat child row shows rename, delete, and more actions")
+        await waitUntil(
+          async () => (await app.keysWithPrefix("settle:")).length === 1,
+          "hovering side chat child row shows archive",
+        )
 
         await closeDock()
         const [ask] = await app.keysWithPrefix("ask:")

@@ -103,7 +103,7 @@ export async function runSettingsScenario(binPath) {
         await app.pressKey("stab:extensions")
         await app.waitForText("Piggy 扩展")
         await app.waitForText("来自 Pi")
-        await app.waitForText("始终启用")
+        await app.waitForText("内置")
         await app.waitForNoText(/^[A-Z]:\\.*index\.[jt]s$/)
         await app.waitForText("boom-e2e")
         await app.pressKey("ext-head:" + brokenPath)

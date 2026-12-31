@@ -51,6 +51,16 @@ function lastText({ messages }) {
   return typeof content === "string" ? content : content.map((part) => part.text ?? "").join("")
 }
 
+const COMPACTED_TOKENS = 16_000
+
+function replyAfterPrompt(text, input, timestamp) {
+  const reply = assistantMsg([{ type: "text", text }], timestamp)
+  return {
+    ...reply,
+    usage: { ...reply.usage, input, totalTokens: input + reply.usage.output },
+  }
+}
+
 export async function runConversationScenario(binPath) {
   const sandbox = await createSandbox("conversation")
   await seedRichHistorySession(sandbox.sessionDir, sandbox.cwd)
@@ -76,16 +86,14 @@ export async function runConversationScenario(binPath) {
         content: [{ type: "text", text: `压缩前的长提问 ${"细节 ".repeat(400)}` }],
         timestamp: Date.now() - 100_000,
       })
-      mgr.appendMessage(assistantMsg([{ type: "text", text: "压缩前的回答" }], Date.now() - 90_000))
+      mgr.appendMessage(replyAfterPrompt("压缩前的回答", 15_800, Date.now() - 90_000))
       const kept = mgr.appendMessage({
         role: "user",
         content: [{ type: "text", text: "保留下来的提问" }],
         timestamp: Date.now() - 80_000,
       })
-      mgr.appendMessage(
-        assistantMsg([{ type: "text", text: "保留下来的回答" }], Date.now() - 70_000),
-      )
-      mgr.appendCompaction("之前讨论了压缩前的长提问。", kept, 200)
+      mgr.appendMessage(replyAfterPrompt("保留下来的回答", 15_900, Date.now() - 70_000))
+      mgr.appendCompaction("之前讨论了压缩前的长提问。", kept, COMPACTED_TOKENS)
     },
   })
 
