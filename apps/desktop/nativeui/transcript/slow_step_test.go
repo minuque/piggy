@@ -9,49 +9,40 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-func TestSlowStepJoinsTheSummaryWithoutMovingIt(t *testing.T) {
+func TestSlowStepTakesOverTheSummaryUntilItEnds(t *testing.T) {
 	ts := theme.NewThemeState()
 	st := NewState(nil, nil)
 	hub := session.NewHub(nil, "", session.HubHooks{})
-	const label, note = "编辑 1 个文件", "正在编辑 christmas.html"
+	const label, note = "读 2 次文件，运行 1 条命令", "正在运行 pnpm check:touched"
 	row := session.TimelineRow{
 		ID: "tools:1", Role: "tools", Live: true, SummaryLabel: label, Timestamp: 1000, Added: 312,
-		Steps:    []session.ToolStep{{Kind: "tool", Tool: &session.ToolCallEntry{ToolName: "write", Variant: "edit", Running: true}}},
-		LiveStep: session.LiveStep{Text: "正在编辑 christmas.html", Since: 1000},
+		Steps:    []session.ToolStep{{Kind: "tool", Tool: &session.ToolCallEntry{ToolName: "bash", Variant: "command", Running: true}}},
+		LiveStep: session.LiveStep{Text: note, Since: 61_000},
 	}
 	slot := newRowSlot(row)
-	st.ClockSig.Set(3999)
-	tt := ui.NewTester(func() { viewToolGroupSlot(ts, st, hub, slot) }, 260, 80)
+	tt := ui.NewTester(func() { viewToolGroupSlot(ts, st, hub, slot) }, 700, 80)
 	defer tt.Close()
-	settle := func() {
+	expect := func(when string, shown, hidden []string) {
+		t.Helper()
 		for range 20 {
 			tt.Advance(20 * time.Millisecond)
 		}
+		for _, text := range shown {
+			if !tt.HasText(text) {
+				t.Fatalf("%s: %q is missing from %q", when, text, tt.Texts())
+			}
+		}
+		for _, text := range hidden {
+			if tt.HasText(text) {
+				t.Fatalf("%s: %q must not show in %q", when, text, tt.Texts())
+			}
+		}
 	}
-	settle()
-	if tt.HasText(note) {
-		t.Fatal("a step under three seconds must not touch the summary row")
-	}
-	before, _ := tt.Find(label)
-
-	st.ClockSig.Set(4000)
-	settle()
-	if !tt.HasText(note) {
-		t.Fatalf("a step past three seconds must say what it does, got %q", tt.Texts())
-	}
-	shown, _ := tt.Find(note)
-	if after, _ := tt.Find(label); after != before {
-		t.Fatalf("the summary moved from %+v to %+v, which restarts its shimmer", before, after)
-	}
-
+	st.ClockSig.Set(63_999)
+	expect("under three seconds", []string{label, "+312", "1m\u00a002s"}, []string{note})
+	st.ClockSig.Set(64_000)
+	expect("past three seconds, timed by the step alone", []string{note, "3s"}, []string{label, "+312"})
 	row.LiveStep = session.LiveStep{}
 	slot.update(row)
-	tt.Advance(20 * time.Millisecond)
-	if fading, ok := tt.Find(note); ok && fading.Y != shown.Y {
-		t.Fatalf("the note must fade out in place, moved from %+v to %+v", shown, fading)
-	}
-	settle()
-	if tt.HasText(note) || !tt.HasText(label) {
-		t.Fatalf("a finished step must leave the summary alone, got %q", tt.Texts())
-	}
+	expect("step ended", []string{label, "+312"}, []string{note})
 }

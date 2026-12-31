@@ -9,8 +9,10 @@ import (
 )
 
 type LiveStep struct {
-	Text  string
-	Since int64
+	Text    string
+	Since   int64
+	Added   int
+	Removed int
 }
 
 var changeDirRe = regexp.MustCompile(`^(?:(?:cd|pushd|Set-Location)\s+(?:"[^"]*"|'[^']*'|[^\s;&|]+)\s*(?:&&|;|$)\s*)+`)
@@ -26,7 +28,7 @@ func (b *rowBuilder) liveStep() LiveStep {
 		if seen > 0 {
 			since = min(since, seen)
 		}
-		return LiveStep{Text: tool.liveText(), Since: since}
+		return LiveStep{Text: tool.liveText(), Since: since, Added: tool.Added, Removed: tool.Removed}
 	}
 	return LiveStep{}
 }

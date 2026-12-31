@@ -72,29 +72,6 @@ func viewAccordionRule() {
 	ui.Box().Style(style.Width(style.Fill), style.Height(1), style.Background(theme.BorderSubtle), style.NoShrink(true))
 }
 
-func viewSlowStep(ts *theme.ThemeState, text func() string) {
-	last := ""
-	ui.Row().Style(style.Width(0), style.Grow(1), style.MinWidth(0), style.AlignSelf(style.Stretch), style.Align(style.Center)).Children(func() {
-		ui.Show(func() bool { return text() != "" }, func() {
-			kit.CutTip(ui.Text(func() string {
-				if t := text(); t != "" {
-					last = t
-				}
-				return last
-			})).Style(
-				style.Font(ts.BodyFont),
-				style.FontSize(ts.ProcessSize),
-				style.TextColor(style.Palette.TextMuted),
-				style.SingleLine(true),
-				style.MinWidth(0),
-				ui.Animate(kit.FadeTx),
-				style.Enter(style.Opacity(0)),
-				style.Exit(style.Opacity(0)),
-			)
-		})
-	})
-}
-
 func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlot) {
 	open := ui.NewSignal(isExpanded(hub, slot.ID))
 
@@ -104,7 +81,26 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 			style.Width(style.Fill),
 			style.Gap(theme.Space3),
 		).Children(func() {
+			slowStep := ui.NewMemo(func() session.LiveStep {
+				row := slot.Row.Get()
+				if !row.Live || row.LiveStep.Text == "" || st.ActivityOverride.Get() != "" ||
+					st.ClockSig.Get()-row.LiveStep.Since < slowStepAfter.Milliseconds() {
+					return session.LiveStep{}
+				}
+				return row.LiveStep
+			})
+			slow := ui.NewMemo(func() bool { return slowStep.Get().Text != "" })
+			lineChange := func() (added, removed int) {
+				if step := slowStep.Get(); step.Text != "" {
+					return step.Added, step.Removed
+				}
+				row := slot.Row.Get()
+				return row.Added, row.Removed
+			}
 			headerText := func(row session.TimelineRow, withClock bool) string {
+				if step := slowStep.Get(); step.Text != "" {
+					return step.Text
+				}
 				if row.Live {
 					if withClock {
 						if act := st.Activity.Get(); act != nil {
@@ -131,6 +127,9 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 			}
 			durationText := func() string {
 				row := slot.Row.Get()
+				if step := slowStep.Get(); step.Text != "" {
+					return formatElapsedSec(st.ClockSig.Get() - step.Since)
+				}
 				if row.Live {
 					startMs := row.Timestamp
 					if startMs <= 0 {
@@ -146,14 +145,6 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 				}
 				return ""
 			}
-			slowStep := ui.NewMemo(func() string {
-				row := slot.Row.Get()
-				if !row.Live || row.LiveStep.Text == "" || st.ActivityOverride.Get() != "" ||
-					st.ClockSig.Get()-row.LiveStep.Since < slowStepAfter.Milliseconds() {
-					return ""
-				}
-				return row.LiveStep.Text
-			})
 			var cp *ui.CollapsibleParts
 			ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(theme.Space2)).Children(func() {
 				cp = ui.CollapsibleBase(open)
@@ -162,20 +153,18 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 					Label(func() string {
 						row := slot.Row.Get()
 						ariaParts := []string{headerText(row, false)}
-						if row.FailCount > 0 {
+						if row.FailCount > 0 && !slow.Get() {
 							ariaParts = append(ariaParts, "("+locales.StepsFailed(row.FailCount)+")")
 						}
-						if row.Added > 0 {
-							ariaParts = append(ariaParts, fmt.Sprintf("+%d", row.Added))
+						added, removed := lineChange()
+						if added > 0 {
+							ariaParts = append(ariaParts, fmt.Sprintf("+%d", added))
 						}
-						if row.Removed > 0 {
-							ariaParts = append(ariaParts, fmt.Sprintf("-%d", row.Removed))
+						if removed > 0 {
+							ariaParts = append(ariaParts, fmt.Sprintf("-%d", removed))
 						}
 						if !row.Live && row.ElapsedMs > 0 {
 							ariaParts = append(ariaParts, session.FormatDurationShort(row.ElapsedMs))
-						}
-						if text := slowStep.Get(); text != "" {
-							ariaParts = append(ariaParts, text)
 						}
 						return strings.Join(ariaParts, " ")
 					}).
@@ -201,24 +190,38 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 					})
 				tr.Children(func() {
 					ui.Row().Style(style.Align(style.Center), style.Gap(theme.Space1), style.MinWidth(0), style.NoShrink(false)).Children(func() {
-						kit.CutTip(kit.ShimmerRow(func() bool { return slot.Row.Get().Live }, func() {
-							ui.Text(func() string {
-								return headerText(slot.Row.Get(), true)
-							}).Style(
-								style.Font(ts.BodyFont),
-								style.FontSize(ts.ProcessSize),
-								style.SingleLine(true),
-								style.MinWidth(0),
-								style.FontFeatures("tnum"),
-							)
-						}, style.MinWidth(0)))
-						viewFailedCount(ts, func() int { return slot.Row.Get().FailCount })
+						mounted := false
+						ui.DynamicOn(slow.Get, func(bool) {
+							title := kit.CutTip(kit.ShimmerRow(func() bool { return slot.Row.Get().Live }, func() {
+								ui.Text(func() string {
+									return headerText(slot.Row.Get(), true)
+								}).Style(
+									style.Font(ts.BodyFont),
+									style.FontSize(ts.ProcessSize),
+									style.SingleLine(true),
+									style.MinWidth(0),
+									style.FontFeatures("tnum"),
+								)
+							}, style.MinWidth(0)))
+							if mounted {
+								title.Style(ui.Animate(kit.FadeTx), style.Enter(style.Opacity(0)))
+							}
+							mounted = true
+						})
+						viewFailedCount(ts, func() int {
+							if slow.Get() {
+								return 0
+							}
+							return slot.Row.Get().FailCount
+						})
 					})
 					ui.Show(func() bool {
-						r := slot.Row.Get()
-						return r.Added > 0 || r.Removed > 0
+						added, removed := lineChange()
+						return added > 0 || removed > 0
 					}, func() {
-						kit.DiffPair(ts, func() int { return slot.Row.Get().Added }, func() int { return slot.Row.Get().Removed })
+						ui.DynamicOn(slow.Get, func(bool) {
+							kit.DiffPair(ts, func() int { added, _ := lineChange(); return added }, func() int { _, removed := lineChange(); return removed })
+						})
 					})
 					ui.Show(hasDuration, func() {
 						ui.Text(durationText).Style(
@@ -233,7 +236,7 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 					})
 					viewDisclosureChevron(tr, open, theme.IconMD).Style(theme.InlineIcon(ts.ProcessSize))
 				})
-				viewSlowStep(ts, slowStep.Get)
+				ui.Spacer()
 				ui.Dynamic(func() {
 					thumbs := collectToolGroupThumbs(slot.Row.Get())
 					if len(thumbs) > 0 {
