@@ -33,15 +33,23 @@ func (s *State) childRows(b folderBuilder, parentID string) []RowItem {
 		}
 	}
 	for _, side := range hub.SideChatsOf(parentID) {
+		if archivedChild(hub, side.ID) {
+			continue
+		}
 		out = append(out, RowItem{Kind: "child", ChildKind: ChildSideChat, ChildID: side.ID, ParentID: parentID, Title: hub.SessionTitle(side), Indent: 1})
 	}
 	for _, sub := range b.subagents[parentID] {
-		if _, archived := hub.Archives[sub.ID]; archived && sub.ID != hub.ActiveSessionID {
+		if archivedChild(hub, sub.ID) {
 			continue
 		}
 		out = append(out, RowItem{Kind: "child", ChildKind: ChildSubagent, ChildID: sub.ID, ParentID: parentID, Title: hub.SessionTitle(sub), Indent: 1})
 	}
 	return out
+}
+
+func archivedChild(hub *session.Hub, id string) bool {
+	_, archived := hub.Archives[id]
+	return archived && id != hub.ActiveSessionID
 }
 
 func drawTreeBranch(p *ui.Painter, r ui.Rect, leadSize float32, hasNext bool) {
@@ -160,46 +168,14 @@ func stopSideChat(hub *session.Hub, item RowItem) {
 	hub.RequestStop(item.ParentID, session.WorkItem{Kind: session.WorkSubagent, SessionID: item.ChildID, Title: item.Title})
 }
 
-func viewSideChatHoverActions(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, item RowItem) {
-	id := item.ChildID
-	ui.Row().Style(style.Gap(theme.SpaceHalf), style.Align(style.Center), style.NoShrink(true)).Children(func() {
-		borderlessIconAction(ts, "pencil", locales.CommonRename(), "rename-side:"+id, func() {
-			startSideChatRename(st, hub, item)
-		})
-		del := ui.ButtonBase().Key("delete-side:"+id).Label(locales.SidebarDeleteSession()).Tooltip(locales.SidebarDeleteSession()).
-			Disabled(func() bool {
-				st.SessionsRev.Get()
-				return sessionDeleteDisabled(hub, id)
-			}).
-			Style(
-				style.Height(func() float32 { return statusIconSize(ts) + 4 }),
-				style.Padding(0, theme.SpaceHalf),
-				style.Align(style.Center),
-				style.Cursor(style.CursorPointer),
-				style.NoShrink(true),
-			).OnClick(func() {
-			st.RequestDeleteSession(hub, id)
-		})
-		del.Children(func() {
-			ui.Dynamic(func() {
-				theme.StaticIconFor(del, "trash-2", statusIconSize(ts), style.Palette.TextMuted, style.Palette.Danger)
-			})
-		})
-		more := ui.ButtonBase().Key("more-side:"+id).Label(locales.WorkspaceMore()).Tooltip(locales.WorkspaceMore()).Style(
-			style.Height(func() float32 { return statusIconSize(ts) + 4 }),
-			style.Padding(0, theme.SpaceHalf),
-			style.Align(style.Center),
-			style.Cursor(style.CursorPointer),
-			style.NoShrink(true),
-		)
-		more.Children(func() {
-			ui.Dynamic(func() {
-				theme.StaticIconFor(more, "ellipsis", statusIconSize(ts), style.Palette.TextMuted, style.Palette.Text)
-			})
-		})
-		more.Menu(func(m *ui.Menu) {
-			kit.StyleMenu(m)
-			populateSideChatMenu(m, st, hub, act, item)
+func viewChildArchiveAction(ts *theme.ThemeState, st *State, hub *session.Hub, id string, hovered *ui.Signal[bool]) {
+	ui.Show(func() bool {
+		st.SessionsRev.Get()
+		_, archived := hub.Archives[id]
+		return hovered.Get() && !archived
+	}, func() {
+		borderlessAction(ts, "check", locales.SidebarSettleShort(), "settle:"+id, func() {
+			hub.ArchiveSubagents([]string{id})
 		})
 	})
 }
@@ -212,15 +188,7 @@ func viewChildTrailing(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 		}, func() {
 			stopRowAction(locales.ComposerStop()).Key("stop-sub:" + item.ChildID).OnClick(func() { stopSubagent(hub, item) })
 		}, func() {
-			ui.Show(func() bool {
-				st.SessionsRev.Get()
-				_, archived := hub.Archives[item.ChildID]
-				return hovered.Get() && !archived
-			}, func() {
-				borderlessAction(ts, "check", locales.SidebarSettleShort(), "settle:"+item.ChildID, func() {
-					hub.ArchiveSubagents([]string{item.ChildID})
-				})
-			})
+			viewChildArchiveAction(ts, st, hub, item.ChildID, hovered)
 		})
 		return
 	}
@@ -233,9 +201,7 @@ func viewChildTrailing(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 				stopSideChat(hub, item)
 			})
 		}, func() {
-			ui.Show(hovered.Get, func() {
-				viewSideChatHoverActions(ts, st, hub, act, item)
-			})
+			viewChildArchiveAction(ts, st, hub, item.ChildID, hovered)
 		})
 		return
 	}
@@ -287,6 +253,9 @@ func inboxBadgeGroups(st *State, hub *session.Hub, act Actions, id string) []bad
 	}
 	side := badgeGroup{kind: ChildSideChat, icon: "messages", label: locales.SideChat()}
 	for _, m := range hub.SideChatsOf(id) {
+		if archivedChild(hub, m.ID) {
+			continue
+		}
 		side.entries = append(side.entries, badgeEntry{label: hub.SessionTitle(m), open: openChild(ChildSideChat, m.ID)})
 	}
 	parent := badgeGroup{kind: "parent", icon: "split", label: locales.SidebarOpenParent()}

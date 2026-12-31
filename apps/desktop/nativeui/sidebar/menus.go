@@ -68,11 +68,7 @@ func attachSubagentContextMenu(el ui.Element, st *State, hub *session.Hub, act A
 		}
 		kit.MenuItem(m, locales.SidebarCopySessionID(), "copy", func() { copySessionID(hub, id) })
 		kit.MenuItem(m, locales.SidebarSessionTree(), "split", func() { hub.OpenTree(id) })
-		if _, archived := hub.Archives[id]; archived {
-			kit.MenuItem(m, locales.SidebarRestore(), "rotate-ccw", func() { hub.RestoreSubagents([]string{id}) })
-		} else {
-			kit.MenuItem(m, locales.SidebarSettle(), "archive", func() { hub.ArchiveSubagents([]string{id}) }).Disabled(running)
-		}
+		archiveChildItem(m, hub, id, running)
 		sessionFileItems(m, st, hub, act, id)
 	})
 }
@@ -93,7 +89,16 @@ func populateSideChatMenu(m *ui.Menu, st *State, hub *session.Hub, act Actions, 
 	kit.MenuItem(m, locales.CommonRename(), "pencil", func() { startSideChatRename(st, hub, item) })
 	kit.MenuItem(m, locales.SidebarCopySessionID(), "copy", func() { copySessionID(hub, id) })
 	kit.MenuItem(m, locales.SidebarSessionTree(), "split", func() { hub.OpenTree(id) })
+	archiveChildItem(m, hub, id, hub.IsSessionRunning(id))
 	sessionFileItems(m, st, hub, act, id)
+}
+
+func archiveChildItem(m *ui.Menu, hub *session.Hub, id string, running bool) {
+	if _, archived := hub.Archives[id]; archived {
+		kit.MenuItem(m, locales.SidebarRestore(), "rotate-ccw", func() { hub.RestoreSubagents([]string{id}) })
+		return
+	}
+	kit.MenuItem(m, locales.SidebarSettle(), "archive", func() { hub.ArchiveSubagents([]string{id}) }).Disabled(running)
 }
 
 func attachSideChatContextMenu(el ui.Element, st *State, hub *session.Hub, act Actions, item RowItem) {
