@@ -136,7 +136,6 @@ type State struct {
 	searchSeq        uint64
 	searchTimer      *time.Timer
 	saveTimer        *time.Timer
-	largeDiffToasted string
 	gitFeedEl        *ui.ListElement[gateway.GitDiffFile, string]
 	treeResizeRaw    float32
 }

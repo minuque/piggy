@@ -342,23 +342,6 @@ func viewGitFeed(ts *theme.ThemeState, st *State, hub *session.Hub, actions Acti
 		return st.diffStateFor(entry, path, st.GitDiffSplit.Get(), font, theme.CodeEditorTheme(c.Theme()), c.Theme().Dark)
 	}
 	ui.Column().Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0)).Children(func() {
-		ui.Watch(func() *gateway.GitDiff {
-			if len(files()) > largeDiffThreshold {
-				return st.GitDiff.Get()
-			}
-			return nil
-		}, func(diff, _ *gateway.GitDiff) {
-			if diff == nil {
-				return
-			}
-			scope := st.gitFileCacheKey(st.Cwd.Peek(), st.GitBase.Peek(), st.GitCommit.Peek(), "")
-			if scope == st.largeDiffToasted {
-				return
-			}
-			st.largeDiffToasted = scope
-			text := locales.WorkspaceDiffCollapsedHint()
-			c.AddToast(ui.Toast{ID: "ws-large-diff", Type: "info", Title: text, Timeout: kit.ToastTimeout(3*time.Second, text, "")})
-		})
 		hasFeed := func() bool {
 			return st.GitError.Get() == "" && st.GitDiff.Get() != nil && len(files()) > 0
 		}

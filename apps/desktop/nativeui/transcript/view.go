@@ -145,7 +145,7 @@ func viewSessionPane(ts *theme.ThemeState, st *State, hub *session.Hub, p *Sessi
 			}
 			lr.Element().Style(style.Padding(func() style.Edges {
 				st.expandRev.Get()
-				return style.Pad(rowGapTop(hub, p.RowsSig.Get(), sl, lr.Index()), 0, 0, 0)
+				return style.Pad(rowGapTop(p.RowsSig.Get(), sl, lr.Index()), 0, 0, 0)
 			}))
 			viewRowFlash(ts, p, sl)
 			viewRowEntry(p, sl, rootSize, bottomInset, func() {

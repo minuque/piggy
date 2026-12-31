@@ -1077,7 +1077,6 @@
   "workspaceDiffSearchPlaceholder": "按文件名或路径筛选改动…",
   "workspaceDiffEmpty": "当前范围没有代码变更",
   "workspaceDiffNotGit": "当前目录不是 Git 仓库",
-  "workspaceDiffCollapsedHint": "改动文件较多时默认折叠，点击文件即可展开。",
   "workspaceDiffLoading": "正在加载差异…",
   "workspaceDiffBinary": "二进制文件暂不支持文本预览",
   "workspaceDiffTooLarge": "文件过大，暂不支持内联预览",

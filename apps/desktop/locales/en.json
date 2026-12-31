@@ -1689,7 +1689,6 @@
   "workspaceDiffSearchPlaceholder": "Search changed files or paths…",
   "workspaceDiffEmpty": "No changes in this scope",
   "workspaceDiffNotGit": "This folder is not a Git repository",
-  "workspaceDiffCollapsedHint": "Large diff collapsed. Select a file to expand it.",
   "workspaceDiffLoading": "Loading diff…",
   "workspaceDiffBinary": "Binary file cannot be displayed as text",
   "workspaceDiffTooLarge": "File is too large to display inline",

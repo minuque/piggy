@@ -11662,18 +11662,6 @@ func (msgs Messages) WorkspaceDiffNotGit() string {
 	return Catalog.Format(msgs.locale, "workspaceDiffNotGit", nil)
 }
 
-// WorkspaceDiffCollapsedHint says "Large diff collapsed. Select a file to expand it."
-// in the language the app shows.
-func WorkspaceDiffCollapsedHint() string {
-	return Catalog.Say("workspaceDiffCollapsedHint", nil)
-}
-
-// WorkspaceDiffCollapsedHint says "Large diff collapsed. Select a file to expand it."
-// in the language of msgs.
-func (msgs Messages) WorkspaceDiffCollapsedHint() string {
-	return Catalog.Format(msgs.locale, "workspaceDiffCollapsedHint", nil)
-}
-
 // WorkspaceDiffLoading says "Loading diff…"
 // in the language the app shows.
 func WorkspaceDiffLoading() string {

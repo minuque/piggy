@@ -15,9 +15,15 @@ import (
 func (w *Workbench) viewDockHeader(actions workspace.Actions) {
 	ui.Row().Key("right-dock-header").Style(
 		style.Width(style.Fill),
-		style.Height(theme.ControlLG),
+		style.Height(theme.Space10),
 		style.NoShrink(true),
 		style.Padding(0, theme.Space2),
+		style.PaddingLeft(func() float32 {
+			if v := w.shownDock(); v == dockFiles || v == dockGit {
+				return theme.Space1
+			}
+			return theme.Space2
+		}),
 		style.Gap(theme.Space2),
 		style.Align(style.Center),
 		style.BorderColor(style.Palette.Border),

@@ -193,7 +193,7 @@ func viewFileTreeLabel(ts *theme.ThemeState, node *FileTreeNode, deco func() git
 
 func viewRailSearch(query *ui.Signal[string], placeholder, key string, onClose func()) {
 	viewRailHead(func() {
-		field := kit.SearchField(query, placeholder, key).
+		field := kit.SmallSearchField(query, placeholder, key).
 			Label(locales.WorkspaceSearch()).
 			AutoFocus()
 		field.Style(style.Grow(1), style.MinWidth(0))
