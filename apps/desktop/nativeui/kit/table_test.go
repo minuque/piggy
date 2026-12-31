@@ -61,7 +61,7 @@ func TestEveryTableOffersCopyAndFullscreen(t *testing.T) {
 }
 
 func TestTableToolsSitOnTheTableCorner(t *testing.T) {
-	wide := "| 很长的表头内容 | 另一列很长的表头内容 | 第三列很长的表头内容 | 第四列很长的表头内容 | 末列 |\n| - | - | - | - | - |\n| a | b | c | d | e |\n"
+	wide := "| The first very long header | The second very long header | The third very long header | The fourth very long header | 末列 |\n| - | - | - | - | - |\n| a | b | c | d | e |\n"
 	for name, c := range map[string]struct {
 		source, lastHeader string
 	}{"narrow": {sampleTable, "说明"}, "wide": {wide, "末列"}} {
