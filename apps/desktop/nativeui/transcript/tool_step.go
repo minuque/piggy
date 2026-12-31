@@ -158,15 +158,7 @@ func viewToolStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *
 				viewToolMiniThumbs(ts, st, "step:"+key, collectToolStepThumbs(key, entry.Peek()), false)
 			}
 		})
-		ui.Show(func() bool { return stepDur.Get() != "" }, func() {
-			ui.Text(stepDur).Style(
-				style.Font(ts.BodyFont),
-				style.FontSize(ts.ProcessSize),
-				style.TextColor(theme.TextDim),
-				style.NoShrink(true),
-				style.FontFeatures("tnum"),
-			)
-		})
+		viewStepDuration(ts, stepDur.Get)
 		viewDisclosureChevron(hoverTarget, open, theme.IconMD).Style(theme.InlineIcon(ts.ProcessSize))
 	}
 	renderVerb := func() {

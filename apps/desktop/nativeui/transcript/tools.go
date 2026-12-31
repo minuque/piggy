@@ -68,6 +68,18 @@ func formatStepDuration(ms int64) string {
 	return session.FormatDurationShort(ms)
 }
 
+func viewStepDuration(ts *theme.ThemeState, dur func() string) {
+	ui.Show(func() bool { return dur() != "" }, func() {
+		ui.Text(dur).Style(
+			style.Font(ts.BodyFont),
+			style.FontSize(ts.ProcessSize),
+			style.TextColor(theme.TextDim),
+			style.NoShrink(true),
+			style.FontFeatures("tnum"),
+		)
+	})
+}
+
 func viewAccordionRule() {
 	ui.Box().Style(style.Width(style.Fill), style.Height(1), style.Background(theme.BorderSubtle), style.NoShrink(true))
 }
@@ -405,17 +417,6 @@ func viewThoughtStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hu
 		}
 		return ""
 	})
-	durText := func() {
-		ui.Show(func() bool { return stepDur.Get() != "" }, func() {
-			ui.Text(stepDur).Style(
-				style.Font(ts.BodyFont),
-				style.FontSize(func() float32 { return max(10, ts.ProcessSize()-1) }),
-				style.TextColor(style.Palette.TextMuted),
-				style.NoShrink(true),
-				style.FontFeatures("tnum"),
-			)
-		})
-	}
 	encrypted := item.Select(func(it *session.ToolStep) bool {
 		return it.Redacted && strings.TrimSpace(it.Thinking) == ""
 	})
@@ -429,7 +430,7 @@ func viewThoughtStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hu
 					style.Grow(1),
 					style.MinWidth(0),
 				)
-				durText()
+				viewStepDuration(ts, stepDur.Get)
 			})
 			return
 		}
@@ -482,7 +483,7 @@ func viewThoughtStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hu
 					)
 				}, style.MinWidth(0))
 			})
-			durText()
+			viewStepDuration(ts, stepDur.Get)
 			viewDisclosureChevron(tr, open, theme.IconMD).Style(theme.InlineIcon(ts.ProcessSize))
 		})
 		cp.Panel(func(panel ui.Element) {
