@@ -102,6 +102,22 @@ func CollapseMotion() style.Attr {
 	)
 }
 
+const lineSwapRise = 8
+
+func LineSwapMotion(entering bool) style.Attr {
+	enter, exit := []style.Attr{style.Opacity(0)}, []style.Attr{style.Opacity(0)}
+	tx := RowFadeTx
+	if !reduceMotion() {
+		enter, exit = append(enter, style.Y(lineSwapRise)), append(exit, style.Y(-lineSwapRise))
+		tx = RowEnterTx
+	}
+	attrs := []style.Attr{ui.Animate(tx), style.Exit(exit...)}
+	if entering {
+		attrs = append(attrs, style.Enter(enter...))
+	}
+	return style.Of(attrs...)
+}
+
 func DockRevealMotion() style.Attr {
 	if reduceMotion() {
 		return style.Of(

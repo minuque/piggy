@@ -203,22 +203,26 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 				tr.Children(func() {
 					ui.Row().Style(style.Align(style.Center), style.Gap(theme.Space1), style.MinWidth(0), style.NoShrink(false)).Children(func() {
 						mounted := false
-						ui.DynamicOn(slow.Get, func(bool) {
-							title := kit.CutTip(kit.ShimmerRow(func() bool { return slot.Row.Get().Live }, func() {
-								ui.Text(func() string {
-									return headerText(slot.Row.Get(), true)
-								}).Style(
-									style.Font(ts.BodyFont),
-									style.FontSize(ts.ProcessSize),
-									style.SingleLine(true),
-									style.MinWidth(0),
-									style.FontFeatures("tnum"),
-								)
-							}, style.MinWidth(0)))
-							if mounted {
-								title.Style(ui.Animate(kit.FadeTx), style.Enter(style.Opacity(0)))
-							}
-							mounted = true
+						ui.ZStack().Style(style.Justify(style.Start), style.MinWidth(0)).Children(func() {
+							ui.DynamicOn(slow.Get, func(slowTitle bool) {
+								shown := ""
+								text := func() string {
+									if slow.Get() == slowTitle {
+										shown = headerText(slot.Row.Get(), true)
+									}
+									return shown
+								}
+								kit.CutTip(kit.ShimmerRow(func() bool { return slot.Row.Get().Live }, func() {
+									ui.Text(text).Style(
+										style.Font(ts.BodyFont),
+										style.FontSize(ts.ProcessSize),
+										style.SingleLine(true),
+										style.MinWidth(0),
+										style.FontFeatures("tnum"),
+									)
+								}, style.MinWidth(0))).Style(kit.LineSwapMotion(mounted))
+								mounted = true
+							})
 						})
 						viewFailedCount(ts, func() int {
 							if slow.Get() {
