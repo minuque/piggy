@@ -29,7 +29,7 @@ func viewProjectInstructions(ts *theme.ThemeState, st *State, hub *session.Hub, 
 		draft := st.instructionDraft(cwd, f)
 		clean := func() bool { return !draft.dirty() }
 		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space3), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-			ui.Segmented(st.ProjectFile, labels...).Key("proj-instr-file").Label(locales.ProjectInstructions())
+			kit.Segmented(st.ProjectFile, labels...).Key("proj-instr-file").Label(locales.ProjectInstructions())
 			ui.Spacer()
 			ui.Show(draft.dirty, func() {
 				ui.Text(locales.ProjectFileModified()).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))

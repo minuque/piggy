@@ -17,7 +17,7 @@ func viewMcpConfigTab(ts *theme.ThemeState, st *State, hub *session.Hub, srv gat
 	mui := st.UI
 	ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space3)).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
-			ui.Segmented(mui.ConfigMode, locales.McpModeJson(), locales.McpModeForm()).Key("mcp-cfg-mode:" + srv.Name)
+			kit.Segmented(mui.ConfigMode, locales.McpModeJson(), locales.McpModeForm()).Key("mcp-cfg-mode:" + srv.Name)
 		})
 		ui.DynamicOn(mui.ConfigMode.Get, func(mode int) {
 			if mode == 0 {
@@ -95,7 +95,7 @@ func viewMcpCreate(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	ui.Column().Key("mcp-create-view").Style(s.Width(s.Fill), s.Gap(theme.Space3)).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 			ui.Text(locales.McpAddTitle()).Style(theme.Text(theme.TextXL), s.FontWeight(theme.WeightSemibold), s.Grow(1))
-			ui.Segmented(mui.CreateMode, locales.McpModeJson(), locales.McpModeForm()).Key("mcp-create-mode")
+			kit.Segmented(mui.CreateMode, locales.McpModeJson(), locales.McpModeForm()).Key("mcp-create-mode")
 		})
 		ui.DynamicOn(mui.CreateMode.Get, func(mode int) {
 			if mode == 1 {

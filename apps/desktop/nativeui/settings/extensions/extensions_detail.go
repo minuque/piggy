@@ -76,7 +76,7 @@ func viewExtensionDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act 
 				return
 			}
 			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-				ui.Segmented(eui.ActiveTab, locales.ExtTabConfig(), locales.ExtTabReadme()).Key("ext-tabs:" + item.Path)
+				kit.Segmented(eui.ActiveTab, locales.ExtTabConfig(), locales.ExtTabReadme()).Key("ext-tabs:" + item.Path)
 				ui.Spacer()
 				label, target := extLocation(item, detail)
 				viewDetailLocation(ts, "ext-open-loc:"+item.Path, label, target, act.OpenPath)
@@ -244,10 +244,10 @@ func viewExtConfigControl(ts *theme.ThemeState, st *State, hub *session.Hub, act
 					}
 					patchExtensionConfigValues(st, hub, item.Path, map[string]any{f.Key: val})
 				},
-				OnThinking: func(string) {},
-				Placement:  ui.Placement{Side: ui.SideBottom, Align: s.End, Offset: 6},
-				Field:      true,
-				Trigger:    []s.Attr{s.Width(shared.ControlWidth)},
+				OnThinking:  func(string) {},
+				Placement:   ui.Placement{Side: ui.SideBottom, Align: s.End, Offset: 6},
+				Field:       true,
+				Trigger:     []s.Attr{s.Width(shared.ControlWidth)},
 				TitleSize:   theme.TextMD,
 				TitleWeight: theme.WeightRegular,
 			})

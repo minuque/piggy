@@ -29,7 +29,7 @@ func viewProviderModelsSection(ts *theme.ThemeState, st *State, hub *session.Hub
 				ui.Dynamic(func() {
 					st.PrefsRev.Get()
 					favCount := countFavoriteModels(prov.ID, prov.Models, st.PrefsSig.Peek())
-					ui.Segmented(
+					kit.Segmented(
 						pui.ModelFilter,
 						locales.ProviderFilterAll(len(prov.Models)),
 						locales.ProviderFilterEnabled(enabledCount),

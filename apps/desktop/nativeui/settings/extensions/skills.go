@@ -189,7 +189,7 @@ func skillFileTabs(st *State, hub *session.Hub, path string, files []string, sel
 		labels[i+1] = filepath.Base(file)
 	}
 	index := ui.NewSignal(max(slices.Index(choices, selected), 0))
-	tabs := ui.Segmented(index, labels...)
+	tabs := kit.Segmented(index, labels...)
 	tabs.Key("sk-files:" + path).Style(s.NoShrink(true)).OnChange(func() {
 		selectSkillFile(st, hub, path, choices[index.Peek()])
 	})
