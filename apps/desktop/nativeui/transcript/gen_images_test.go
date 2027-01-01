@@ -156,10 +156,18 @@ func TestSeveralImagesWrapAtOneHeight(t *testing.T) {
 	tt := ui.NewTester(func() { viewGeneratedImagesBox(ts, st, slot) }, 400, 300)
 	defer tt.Close()
 	last := locales.ImagePreviewIndex(entry.ToolName, 5)
+	allShown := func() bool {
+		for i := range images {
+			if _, ok := tt.Find(locales.ImagePreviewIndex(entry.ToolName, i+1)); !ok {
+				return false
+			}
+		}
+		return true
+	}
 	deadline := time.Now().Add(2 * time.Second)
 	for time.Now().Before(deadline) {
 		tt.Advance(50 * time.Millisecond)
-		if r, ok := tt.Find(last); ok && !tt.Animating() {
+		if r, ok := tt.Find(last); ok && allShown() && !tt.Animating() {
 			want := ui.Rect{X: genImageManyH + theme.Space2, Y: genImageManyH + theme.Space2, W: genImageManyH, H: genImageManyH}
 			if r != want {
 				t.Fatalf("fifth image at %+v, want %+v", r, want)

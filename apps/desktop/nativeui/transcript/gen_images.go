@@ -191,22 +191,18 @@ func viewGenImageTile(st *State, height func() float32, readySpecs *ui.Memo[[]To
 	}, func(a, b kit.ImageRef) bool { return a.Key == b.Key })
 
 	shown := ui.NewSignal(genThumbState{})
-	loaded := ui.NewAsync(func() string {
+	loaded := ui.NewAsyncFunc(func() kit.ImageRef {
 		ref := refMemo.Get()
 		if ref.Key == "" || st.Images.PeekThumb(ref) != nil {
-			return ""
+			return kit.ImageRef{}
 		}
-		return ref.Key
-	}, func(ctx context.Context, key string) (genThumbState, error) {
-		if key == "" {
+		return ref
+	}, func(ctx context.Context, ref kit.ImageRef) (genThumbState, error) {
+		if ref.Key == "" {
 			return genThumbState{}, nil
 		}
-		ref := ui.Untrack(refMemo.Get)
-		if ref.Key != key || ref.Fetch == nil {
-			return genThumbState{key: key, done: true}, nil
-		}
-		return genThumbState{key: key, src: st.Images.LoadThumb(ctx, ref), done: true}, nil
-	})
+		return genThumbState{key: ref.Key, src: st.Images.LoadThumb(ctx, ref), done: true}, nil
+	}, func(a, b kit.ImageRef) bool { return a.Key == b.Key })
 	ui.Watch(loaded.Get, func(v, _ genThumbState) { shown.Set(v) })
 
 	thumbSrc := func() ui.ImageSource {
