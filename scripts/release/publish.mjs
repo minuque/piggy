@@ -1,33 +1,22 @@
-import { existsSync } from "node:fs"
-import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises"
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { pathToFileURL } from "node:url"
 
 import { run } from "../run.mjs"
-import { platformDir } from "./layout.mjs"
-import { syncReleaseToR2 } from "./sync-r2.mjs"
+import {
+  archiveName,
+  collectReleaseFiles,
+  installerName,
+  manifestName,
+  RELEASE_TARGETS,
+} from "./assets.mjs"
+import { releaseDirs, syncReleaseToR2 } from "./sync-r2.mjs"
 
 const DEFAULT_MIRROR_BASE = "https://dl.pipiggy.com"
 const DEFAULT_RELEASE_BASE = "https://github.com/minuque/piggy/releases/download"
 const DEFAULT_RETRY_DELAYS_MS = [2000, 4000, 8000, 15000]
 const defaultSleep = (ms) => new Promise((done) => setTimeout(done, ms))
-
-async function collectReleaseOutputs(outputDir, version) {
-  const requiredOutputs = [
-    `piggy-setup-${version}-amd64.exe`,
-    `piggy-${version}-windows-amd64.tar.gz`,
-    "update-windows-amd64.json",
-    "install.ps1",
-  ]
-  const entries = new Set(await readdir(outputDir))
-  const deltaSuffix = `-to-${version}-windows-amd64.delta`
-  const deltas = [...entries]
-    .filter((name) => name.startsWith("piggy-") && name.endsWith(deltaSuffix))
-    .sort()
-  const optional = entries.has("SHA256SUMS") ? ["SHA256SUMS"] : []
-  return [...requiredOutputs, ...deltas, ...optional]
-}
 
 async function retryAsync(fn, retryDelaysMs, sleep) {
   let lastError
@@ -75,6 +64,7 @@ async function assertHeadReachable(url, { expectedSize, fetchImpl }) {
 
 export async function verifyPublishedRelease({
   version,
+  target = "windows-amd64",
   mirrorSynced = false,
   expectedSignature = "",
   mirrorBase = DEFAULT_MIRROR_BASE,
@@ -84,10 +74,10 @@ export async function verifyPublishedRelease({
   sleep = defaultSleep,
 }) {
   const tag = `v${version}`
-  const tarName = `piggy-${version}-windows-amd64.tar.gz`
-  const setupName = `piggy-setup-${version}-amd64.exe`
+  const tarName = archiveName(target, version)
+  const setupName = installerName(target, version)
   const cleanReleaseBase = releaseBase.replace(/\/+$/, "")
-  const releaseManifestUrl = `${cleanReleaseBase}/${tag}/update-windows-amd64.json`
+  const releaseManifestUrl = `${cleanReleaseBase}/${tag}/${manifestName(target)}`
 
   const releaseManifest = await retryAsync(
     () => fetchManifest(releaseManifestUrl, { version, expectedSignature, fetchImpl }),
@@ -107,7 +97,7 @@ export async function verifyPublishedRelease({
 
   if (mirrorSynced) {
     const cleanMirrorBase = mirrorBase.replace(/\/+$/, "")
-    const mirrorManifestUrl = `${cleanMirrorBase}/update-windows-amd64.json`
+    const mirrorManifestUrl = `${cleanMirrorBase}/${manifestName(target)}`
     const mirrorTarUrl = `${cleanMirrorBase}/${tarName}`
     const mirrorSetupUrl = `${cleanMirrorBase}/${setupName}`
 
@@ -132,7 +122,8 @@ async function main() {
   const root = resolve(import.meta.dirname, "../..")
   const { version } = JSON.parse(await readFile(join(root, "package.json"), "utf8"))
   const tag = `v${version}`
-  const outputDir = platformDir(root, version, "windows-amd64")
+  const dirs = releaseDirs(root, version)
+  const { "windows-amd64": _, ...macDirs } = dirs
 
   const sameTagReleases = () => {
     const releases = JSON.parse(
@@ -158,9 +149,8 @@ async function main() {
   }
 
   const uploadAssets = async (target, notesFile) => {
-    const outputs = await collectReleaseOutputs(outputDir, version)
-    const files = outputs.map((name) => join(outputDir, name))
-    for (const file of files) if (!existsSync(file)) throw new Error(`缺少 ${file}`)
+    const outputs = await collectReleaseFiles(dirs, version)
+    const files = outputs.map(({ filePath }) => filePath)
     if (singleRelease()) {
       run("gh", ["release", "upload", tag, ...files, "--repo", "minuque/piggy", "--clobber"], {
         cwd: root,
@@ -187,7 +177,7 @@ async function main() {
       )
     }
     const uploaded = new Set(singleRelease()?.assets.map((asset) => asset.name))
-    const missing = outputs.filter((name) => !uploaded.has(name))
+    const missing = outputs.map(({ name }) => name).filter((name) => !uploaded.has(name))
     if (missing.length) throw new Error(`${tag} 草稿缺少 ${missing.join("、")}`)
   }
 
@@ -210,15 +200,11 @@ async function main() {
   const target = run("git", ["rev-parse", "HEAD"], { cwd: root, capture: true }).trim()
 
   singleRelease()
+  await collectReleaseFiles(macDirs, version)
 
   run("pnpm", ["check:touched"], { cwd: root })
   run("pnpm", ["test:e2e"], { cwd: root })
   run("node", [join(root, "scripts/release/win.mjs")], { cwd: root })
-
-  const localManifestPath = join(outputDir, "update-windows-amd64.json")
-  const localManifest = existsSync(localManifestPath)
-    ? JSON.parse(await readFile(localManifestPath, "utf8"))
-    : {}
 
   const dir = await mkdtemp(join(tmpdir(), "piggy-release-"))
   const notesFile = join(dir, "notes.md")
@@ -227,7 +213,7 @@ async function main() {
   try {
     await writeFile(notesFile, notes)
     await uploadAssets(target, notesFile)
-    mirror = await syncReleaseToR2({ root, version, releaseDir: outputDir, required: false })
+    mirror = await syncReleaseToR2({ root, version, dirs, required: false })
     if (mirror.synced) {
       console.info(`${tag} 已同步到 R2 镜像：${mirror.files.join("、")}`)
       if (mirror.deleted.length > 0) {
@@ -261,12 +247,18 @@ async function main() {
     await rm(dir, { recursive: true, force: true })
   }
 
-  const verified = await verifyPublishedRelease({
-    version,
-    mirrorSynced: mirror.synced,
-    expectedSignature: localManifest.signature ?? "",
-  })
-  console.info(`发版后线上验活通过（${verified.checked.length} 项）`)
+  for (const published of RELEASE_TARGETS) {
+    const manifest = JSON.parse(
+      await readFile(join(dirs[published], manifestName(published)), "utf8"),
+    )
+    const { checked } = await verifyPublishedRelease({
+      version,
+      target: published,
+      mirrorSynced: mirror.synced,
+      expectedSignature: manifest.signature,
+    })
+    console.info(`${published} 发版后线上验活通过（${checked.length} 项）`)
+  }
 
   run("gh", ["workflow", "run", "pages.yml", "--repo", "minuque/piggy", "--ref", "main"], {
     cwd: root,

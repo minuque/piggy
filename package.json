@@ -18,7 +18,7 @@
     "release:linux": "node scripts/release/linux.mjs",
     "release:mac": "node scripts/release/mac.mjs",
     "release:sync": "node scripts/release/sync-r2.mjs",
-    "release:publish": "node scripts/release/publish-win.mjs",
+    "release:publish": "node scripts/release/publish.mjs",
     "test": "vitest run && pnpm --filter @piggy/desktop test && node --test \"scripts/**/*.test.mjs\"",
     "bench": "node scripts/bench-native/index.mjs",
     "test:e2e": "node scripts/e2e-native/index.mjs",

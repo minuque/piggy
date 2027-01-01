@@ -1,16 +1,16 @@
 import { createHash, createHmac } from "node:crypto"
 import { existsSync } from "node:fs"
-import { readdir, readFile } from "node:fs/promises"
+import { readFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
 import { pathToFileURL } from "node:url"
 
+import { collectReleaseFiles, manifestName, MUTABLE_ASSETS, RELEASE_TARGETS } from "./assets.mjs"
 import { platformDir } from "./layout.mjs"
 import { compareVersions, parseVersion } from "./version.mjs"
 
 const IMMUTABLE_CACHE = "public, max-age=31536000, immutable"
 const MUTABLE_CACHE = "public, max-age=60, must-revalidate"
 const REQUIRED_ENV_KEYS = ["R2_ENDPOINT", "R2_BUCKET", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"]
-const MUTABLE_OBJECTS = new Set(["install.ps1", "update-windows-amd64.json", "SHA256SUMS"])
 const DEFAULT_KEEP_VERSIONS = 10
 
 function sha256Hex(data) {
@@ -93,57 +93,26 @@ export function parseKeepVersions(raw) {
 
 export function contentTypeFor(name) {
   if (name.endsWith(".exe")) return "application/vnd.microsoft.portable-executable"
+  if (name.endsWith(".dmg")) return "application/x-apple-diskimage"
   if (name.endsWith(".tar.gz")) return "application/gzip"
   if (name.endsWith(".json")) return "application/json; charset=utf-8"
-  if (name.endsWith(".ps1") || name === "SHA256SUMS") return "text/plain; charset=utf-8"
+  if (name.endsWith(".ps1") || name.endsWith(".sh") || name === "SHA256SUMS")
+    return "text/plain; charset=utf-8"
   return "application/octet-stream"
 }
 
-export async function collectReleaseUploads(releaseDir, version) {
-  const entries = new Set(await readdir(releaseDir))
-  const requiredAssets = [
-    `piggy-setup-${version}-amd64.exe`,
-    `piggy-${version}-windows-amd64.tar.gz`,
-  ]
-  const requiredManifests = ["install.ps1", "update-windows-amd64.json"]
+export function releaseDirs(root, version) {
+  return Object.fromEntries(
+    RELEASE_TARGETS.map((target) => [target, platformDir(root, version, target)]),
+  )
+}
 
-  for (const name of [...requiredAssets, ...requiredManifests]) {
-    if (!entries.has(name)) {
-      throw new Error(`缺少发布产物：${join(releaseDir, name)}`)
-    }
-  }
-
-  const deltaSuffix = `-to-${version}-windows-amd64.delta`
-  const deltas = [...entries]
-    .filter((name) => name.startsWith("piggy-") && name.endsWith(deltaSuffix))
-    .sort()
-
-  const plan = []
-  for (const name of [...requiredAssets, ...deltas]) {
-    plan.push({
-      name,
-      filePath: join(releaseDir, name),
-      contentType: contentTypeFor(name),
-      cacheControl: IMMUTABLE_CACHE,
-    })
-  }
-  if (entries.has("SHA256SUMS")) {
-    plan.push({
-      name: "SHA256SUMS",
-      filePath: join(releaseDir, "SHA256SUMS"),
-      contentType: contentTypeFor("SHA256SUMS"),
-      cacheControl: MUTABLE_CACHE,
-    })
-  }
-  for (const name of requiredManifests) {
-    plan.push({
-      name,
-      filePath: join(releaseDir, name),
-      contentType: contentTypeFor(name),
-      cacheControl: MUTABLE_CACHE,
-    })
-  }
-  return plan
+export async function collectReleaseUploads(dirs, version) {
+  return (await collectReleaseFiles(dirs, version)).map((file) => ({
+    ...file,
+    contentType: contentTypeFor(file.name),
+    cacheControl: MUTABLE_ASSETS.has(file.name) ? MUTABLE_CACHE : IMMUTABLE_CACHE,
+  }))
 }
 
 export function signS3PutRequest({
@@ -322,13 +291,18 @@ export async function deleteR2Object(config, key, fetchImpl = fetch) {
   }
 }
 
+const ARTIFACT_PATTERNS = [
+  /^piggy-(?<from>.+?)-to-(?<version>.+)-(?:windows|darwin)-(?:amd64|arm64)\.delta$/,
+  /^piggy-setup-(?<version>.+)-amd64\.exe$/,
+  /^piggy-(?<version>.+)-(?:windows|darwin)-(?:amd64|arm64)\.tar\.gz$/,
+  /^piggy-(?<version>.+)-(?:amd64|arm64)\.dmg$/,
+]
+
 export function parseReleaseArtifact(name) {
-  let match = /^piggy-setup-(.+)-amd64\.exe$/.exec(name)
-  if (match) return { version: match[1] }
-  match = /^piggy-(.+)-windows-amd64\.tar\.gz$/.exec(name)
-  if (match) return { version: match[1] }
-  match = /^piggy-(.+?)-to-(.+)-windows-amd64\.delta$/.exec(name)
-  if (match) return { version: match[2], from: match[1] }
+  for (const pattern of ARTIFACT_PATTERNS) {
+    const match = pattern.exec(name)
+    if (match) return { ...match.groups }
+  }
   return null
 }
 
@@ -372,7 +346,7 @@ export function selectStaleReleaseObjects(
   const referenced = collectManifestNames(manifest)
   const stale = []
   for (const name of names) {
-    if (MUTABLE_OBJECTS.has(name) || referenced.has(name)) continue
+    if (MUTABLE_ASSETS.has(name) || referenced.has(name)) continue
     const artifact = artifacts.get(name)
     if (!artifact || keep.has(artifact.version)) continue
     stale.push(name)
@@ -396,7 +370,7 @@ export async function pruneOldReleases({ config, version, manifest, fetchImpl = 
 export async function syncReleaseToR2({
   root,
   version,
-  releaseDir = platformDir(root, version, "windows-amd64"),
+  dirs = releaseDirs(root, version),
   env = process.env,
   required = true,
   fetchImpl = fetch,
@@ -410,14 +384,15 @@ export async function syncReleaseToR2({
     }
     return { synced: false, files: [], deleted: [] }
   }
-  const items = await collectReleaseUploads(releaseDir, version)
+  const items = await collectReleaseUploads(dirs, version)
   for (const item of items) {
     await putObject(config, item, fetchImpl)
   }
-  const manifestPath = join(releaseDir, "update-windows-amd64.json")
-  const manifest = existsSync(manifestPath)
-    ? JSON.parse(await readFile(manifestPath, "utf8"))
-    : undefined
+  const manifest = await Promise.all(
+    Object.entries(dirs).map(async ([target, dir]) =>
+      JSON.parse(await readFile(join(dir, manifestName(target)), "utf8")),
+    ),
+  )
   const deleted = await pruneOldReleases({ config, version, manifest, fetchImpl })
   return { synced: true, files: items.map((item) => item.name), deleted }
 }
@@ -425,7 +400,10 @@ export async function syncReleaseToR2({
 async function main() {
   const root = resolve(import.meta.dirname, "../..")
   const { version } = JSON.parse(await readFile(join(root, "package.json"), "utf8"))
-  const result = await syncReleaseToR2({ root, version, required: true })
+  const dirs = Object.fromEntries(
+    Object.entries(releaseDirs(root, version)).filter(([, dir]) => existsSync(dir)),
+  )
+  const result = await syncReleaseToR2({ root, version, dirs, required: true })
   console.info(`已同步 v${version} 到 R2：${result.files.join("、")}`)
   if (result.deleted.length > 0) {
     console.info(`已清理旧版本文件：${result.deleted.join("、")}`)

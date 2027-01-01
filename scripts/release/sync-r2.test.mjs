@@ -131,7 +131,7 @@ test("syncReleaseToR2 uploads binaries before manifests with expected cache head
 
     const result = await syncReleaseToR2({
       root: dir,
-      releaseDir: dir,
+      dirs: { "windows-amd64": dir },
       version: "0.4.5",
       env: {
         R2_ENDPOINT: `http://127.0.0.1:${port}`,
@@ -263,7 +263,7 @@ test("syncReleaseToR2 prunes old release objects after upload", async () => {
 
     const result = await syncReleaseToR2({
       root: dir,
-      releaseDir: dir,
+      dirs: { "windows-amd64": dir },
       version: "0.4.3",
       env: {
         R2_ENDPOINT: `http://127.0.0.1:${port}`,
