@@ -23,7 +23,7 @@ const (
 	advanceDelay = 700 * time.Millisecond
 )
 
-var providerPriority = []string{"anthropic", "openai", "google", "deepseek", "kimi-coding", "minimax-cn", "zhipu", "openrouter"}
+var providerPriority = []string{"anthropic", "openai", "google", "deepseek", "kimi-coding", "minimax-cn", "zhipu", "openrouter", "opencode-go"}
 
 func watchProviders(st *State, act Actions) {
 	ui.Effect(func() {
