@@ -124,8 +124,8 @@ const (
 	tableNarrowColumn = 360
 	tableWideColumn   = 240
 
-	tableCellPadX = 10
-	tableCellPadY = 6
+	tableWidgetPadX = 10
+	tableWidgetPadY = 6
 
 	tableHeadHeight = 32
 )
@@ -147,7 +147,7 @@ func (t tableData) columns(font float32) []ui.TableColumn {
 				widest = max(widest, textWidth(row[i], font))
 			}
 		}
-		columns[i] = ui.TableColumn{ID: strconv.Itoa(i), Title: t.text[0][i], MinWidth: tableWideColumn}
+		columns[i] = ui.TableColumn{ID: strconv.Itoa(i), Fixed: true, MinWidth: tableWideColumn}
 		if i < len(t.align) {
 			switch t.align[i] {
 			case parser.AlignCenter:
@@ -187,9 +187,24 @@ func viewFullTable(opts *markdown.Options, t tableData) {
 	for i := range rows {
 		rows[i] = i + 1
 	}
-	font := ui.Current().Theme().FontSize
-	if opts.Theme != nil && opts.Theme.FontSize > 0 {
-		font = opts.Theme.FontSize
+	var look markdown.Theme
+	if opts.Theme != nil {
+		look = *opts.Theme
+	}
+	if look.FontSize <= 0 {
+		look.FontSize = ui.Current().Theme().FontSize
+	}
+	padX, padY := look.TableCellPadding[0]*look.FontSize, look.TableCellPadding[1]*look.FontSize
+	align := func(column int) style.Alignment {
+		if column < len(t.align) {
+			switch t.align[column] {
+			case parser.AlignCenter:
+				return style.Center
+			case parser.AlignRight:
+				return style.End
+			}
+		}
+		return style.Start
 	}
 	cells := theme.NestedMarkdownOptions(opts, false)
 	ui.Column().Style(style.Width(style.Fill), style.MinHeight(0), style.Shrink(1)).Children(func() {
@@ -201,18 +216,18 @@ func viewFullTable(opts *markdown.Options, t tableData) {
 			style.Height(tableHeadHeight),
 			style.Background(style.Palette.Text.Alpha(0.04)),
 		)
-		table := ui.Table(rows, func(row int) int { return row }, t.columns(font), func(row, column int) {
+		table := ui.Table(rows, func(row int) int { return row }, t.columns(look.FontSize), func(row, column int) {
 			if column >= len(t.source[row]) {
 				return
 			}
 			ui.Box().Style(
 				style.Grow(1),
 				style.AlignSelf(style.Stretch),
-				style.Justify(style.Center),
 				style.MinWidth(0),
 				style.NoWrap(false),
-				style.Margin(-tableCellPadY, -tableCellPadX),
-				style.Padding(tableCellPadY, tableCellPadX),
+				style.Margin(-tableWidgetPadY, -tableWidgetPadX),
+				style.Padding(padY, padX),
+				style.TextAlign(align(column)),
 				columnRule(column),
 			).Children(func() {
 				source := t.source[row][column]
@@ -224,7 +239,17 @@ func viewFullTable(opts *markdown.Options, t tableData) {
 			})
 		}).RowHeight(0)
 		table.HeaderCell(func(cell ui.Element, column int) {
-			cell.Style(columnRule(column))
+			title := t.text[0][column]
+			cell.Label(title).Style(style.Padding(0, padX), style.Gap(0), columnRule(column))
+			cell.Children(func() {
+				ui.Text(title).Style(
+					style.Font(look.Font),
+					style.FontSize(look.FontSize),
+					style.FontWeight(theme.WeightSemibold),
+					style.TextColor(style.Palette.Text),
+					style.SingleLine(true),
+				).AccessHidden(true)
+			})
 		})
 		table.Rows.RowStyle(style.Of(style.BorderWidth(0, 0, 1, 0), style.BorderColor(theme.BorderSubtle)))
 		table.Label(locales.TableTitle()).Style(style.Width(style.Fill), style.MinHeight(0), style.Shrink(1))

@@ -1,6 +1,7 @@
 package kit
 
 import (
+	"bytes"
 	"strings"
 	"testing"
 	"time"
@@ -106,5 +107,19 @@ func TestFullScreenTableScrollsUnderItsHeader(t *testing.T) {
 	}
 	if after, _ := tt.Find("维度"); after != before {
 		t.Fatalf("header moved from %+v to %+v", before, after)
+	}
+}
+
+func TestFullScreenTableKeepsTheColumnAlignment(t *testing.T) {
+	body := func(rule string) []byte {
+		data := sampleData(t, "| 文件数 | 说明 |\n| "+rule+" | - |\n| 9 | 说明 |\n")
+		tt := ui.NewTester(func() { viewFullTable(&markdown.Options{}, data) }, 600, 200)
+		defer tt.Close()
+		tt.Advance(time.Second)
+		img := tt.Image()
+		return bytes.Clone(img.Pix[img.PixOffset(0, tableHeadHeight+1):])
+	}
+	if bytes.Equal(body("-"), body("-:")) {
+		t.Fatal("full screen cells must align as the table in the message does")
 	}
 }
