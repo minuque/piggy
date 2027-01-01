@@ -130,6 +130,7 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 				}
 				return row.SummaryLabel
 			}
+			title := ui.NewMemo(func() string { return headerText(slot.Row.Get(), false) })
 			hasDuration := func() bool {
 				row := slot.Row.Get()
 				if row.Live {
@@ -204,11 +205,12 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 					ui.Row().Style(style.Align(style.Center), style.Gap(theme.Space1), style.MinWidth(0), style.NoShrink(false)).Children(func() {
 						mounted := false
 						ui.ZStack().Style(style.Justify(style.Start), style.MinWidth(0)).Children(func() {
-							ui.DynamicOn(slow.Get, func(slowTitle bool) {
-								shown := ""
+							ui.DynamicOn(title.Get, func(state string) {
+								shown := state
 								text := func() string {
-									if slow.Get() == slowTitle {
-										shown = headerText(slot.Row.Get(), true)
+									row := slot.Row.Get()
+									if headerText(row, false) == state {
+										shown = headerText(row, true)
 									}
 									return shown
 								}

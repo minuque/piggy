@@ -1,6 +1,7 @@
 package transcript
 
 import (
+	"bytes"
 	"testing"
 	"time"
 
@@ -45,4 +46,12 @@ func TestSlowStepTakesOverTheSummaryUntilItEnds(t *testing.T) {
 	row.LiveStep = session.LiveStep{}
 	slot.update(row)
 	expect("step ended", []string{label, "+312"}, []string{note})
+	row.Live, row.SummaryLabel = false, "正在思考"
+	slot.update(row)
+	tt.Advance(20 * time.Millisecond)
+	entering := bytes.Clone(tt.Image().Pix)
+	expect("rolled", []string{"正在思考"}, []string{label})
+	if bytes.Equal(entering, tt.Image().Pix) {
+		t.Fatal("a new summary must roll over the old one, not replace it in place")
+	}
 }
