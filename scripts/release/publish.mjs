@@ -49,16 +49,13 @@ async function fetchManifest(url, { version, expectedSignature, fetchImpl }) {
   return manifest
 }
 
-async function assertHeadReachable(url, { expectedSize, fetchImpl }) {
-  const response = await fetchImpl(url, { method: "HEAD" })
-  if (!response.ok) {
-    throw new Error(`HEAD ${url} 返回 HTTP ${response.status}`)
-  }
-  if (expectedSize) {
-    const rawLength = response.headers?.get?.("content-length")
-    if (rawLength && Number(rawLength) !== expectedSize) {
-      throw new Error(`${url} 大小不匹配：期望 ${expectedSize}，实际 ${rawLength}`)
-    }
+async function assertDownloadable(url, { expectedSize, fetchImpl }) {
+  const response = await fetchImpl(url, { headers: { range: "bytes=0-0" } })
+  await response.arrayBuffer()
+  if (response.status !== 206) throw new Error(`下载 ${url} 返回 HTTP ${response.status}`)
+  const size = Number(response.headers.get("content-range")?.split("/")[1])
+  if (expectedSize && size !== expectedSize) {
+    throw new Error(`${url} 大小不匹配：期望 ${expectedSize}，实际 ${size}`)
   }
 }
 
@@ -87,11 +84,11 @@ export async function verifyPublishedRelease({
   const releaseTarUrl = releaseManifest.url || `${cleanReleaseBase}/${tag}/${tarName}`
   const releaseSetupUrl = `${cleanReleaseBase}/${tag}/${setupName}`
   await retryAsync(
-    () => assertHeadReachable(releaseTarUrl, { expectedSize: releaseManifest.size, fetchImpl }),
+    () => assertDownloadable(releaseTarUrl, { expectedSize: releaseManifest.size, fetchImpl }),
     retryDelaysMs,
     sleep,
   )
-  await retryAsync(() => assertHeadReachable(releaseSetupUrl, { fetchImpl }), retryDelaysMs, sleep)
+  await retryAsync(() => assertDownloadable(releaseSetupUrl, { fetchImpl }), retryDelaysMs, sleep)
 
   const checked = [releaseManifestUrl, releaseTarUrl, releaseSetupUrl]
 
@@ -107,11 +104,11 @@ export async function verifyPublishedRelease({
       sleep,
     )
     await retryAsync(
-      () => assertHeadReachable(mirrorTarUrl, { expectedSize: mirrorManifest.size, fetchImpl }),
+      () => assertDownloadable(mirrorTarUrl, { expectedSize: mirrorManifest.size, fetchImpl }),
       retryDelaysMs,
       sleep,
     )
-    await retryAsync(() => assertHeadReachable(mirrorSetupUrl, { fetchImpl }), retryDelaysMs, sleep)
+    await retryAsync(() => assertDownloadable(mirrorSetupUrl, { fetchImpl }), retryDelaysMs, sleep)
     checked.push(mirrorManifestUrl, mirrorTarUrl, mirrorSetupUrl)
   }
 

@@ -10,16 +10,17 @@ function jsonResponse(body, status = 200) {
   })
 }
 
-function headResponse(status = 200, length) {
-  const headers = length ? { "content-length": String(length) } : {}
-  return new Response(null, { status, headers })
+function partResponse(size) {
+  return new Response("x", { status: 206, headers: { "content-range": `bytes 0-0/${size}` } })
 }
 
-test("verifyPublishedRelease checks GitHub and R2 manifest, signature, and HEAD assets", async () => {
+const notFound = () => new Response(null, { status: 404 })
+
+test("verifyPublishedRelease checks GitHub and R2 manifest, signature, and downloadable assets", async () => {
   const seen = []
   let mirrorAttempts = 0
-  const fetchImpl = async (url, init = {}) => {
-    seen.push(`${init.method ?? "GET"} ${url}`)
+  const fetchImpl = async (url) => {
+    seen.push(url)
     if (url.endsWith("/v0.6.2/update-windows-amd64.json")) {
       return jsonResponse({
         version: "0.6.2",
@@ -35,9 +36,9 @@ test("verifyPublishedRelease checks GitHub and R2 manifest, signature, and HEAD 
       }
       return jsonResponse({ version: "0.6.2", size: 1024, signature: "sig-ok" })
     }
-    if (url.endsWith(".tar.gz")) return headResponse(200, 1024)
-    if (url.endsWith(".exe")) return headResponse(200, 2048)
-    return headResponse(404)
+    if (url.endsWith(".tar.gz")) return partResponse(1024)
+    if (url.endsWith(".exe")) return partResponse(2048)
+    return notFound()
   }
 
   const result = await verifyPublishedRelease({
@@ -51,7 +52,25 @@ test("verifyPublishedRelease checks GitHub and R2 manifest, signature, and HEAD 
 
   assert.equal(mirrorAttempts, 2)
   assert.equal(result.checked.length, 6)
-  assert.ok(seen.includes("HEAD https://dl.pipiggy.com/piggy-setup-0.6.2-amd64.exe"))
+  assert.ok(seen.includes("https://dl.pipiggy.com/piggy-setup-0.6.2-amd64.exe"))
+})
+
+test("镜像文件大小和更新清单对不上时发布检查不通过", async () => {
+  const fetchImpl = async (url) =>
+    url.endsWith(".json")
+      ? jsonResponse({ version: "0.6.2", size: 1024, signature: "sig-ok" })
+      : partResponse(url.startsWith("https://dl.") ? 0 : 1024)
+
+  await assert.rejects(
+    () =>
+      verifyPublishedRelease({
+        version: "0.6.2",
+        mirrorSynced: true,
+        fetchImpl,
+        retryDelaysMs: [],
+      }),
+    /大小不匹配：期望 1024，实际 0/,
+  )
 })
 
 test("verifyPublishedRelease fails clearly when signature or asset status mismatches", async () => {
@@ -59,7 +78,7 @@ test("verifyPublishedRelease fails clearly when signature or asset status mismat
     if (url.endsWith("/update-windows-amd64.json")) {
       return jsonResponse({ version: "0.6.2", signature: "sig-wrong" })
     }
-    return headResponse(200)
+    return partResponse(1)
   }
 
   await assert.rejects(
@@ -73,12 +92,12 @@ test("verifyPublishedRelease fails clearly when signature or asset status mismat
     /签名与本地产物不一致/,
   )
 
-  const missingExeFetch = async (url, init = {}) => {
+  const missingExeFetch = async (url) => {
     if (url.endsWith("/update-windows-amd64.json")) {
       return jsonResponse({ version: "0.6.2", size: 512, signature: "sig-ok" })
     }
-    if (init.method === "HEAD" && url.endsWith(".tar.gz")) return headResponse(200, 512)
-    return headResponse(404)
+    if (url.endsWith(".tar.gz")) return partResponse(512)
+    return notFound()
   }
 
   await assert.rejects(
