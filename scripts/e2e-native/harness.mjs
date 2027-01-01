@@ -407,7 +407,8 @@ export function createDriver(call, windowId) {
     await call("input", { window: windowId, events: [{ type: "text", text }] })
   }
 
-  const key = async (keySpec) => {
+  const key = async (spec) => {
+    const keySpec = process.platform === "darwin" ? spec.replace(/^Ctrl\+/, "Cmd+") : spec
     await call("input", { window: windowId, events: [{ type: "key", key: keySpec }] })
   }
 

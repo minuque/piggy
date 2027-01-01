@@ -62,8 +62,12 @@ func compare(n *Node, want goldenShape) error {
 		return fmt.Errorf("%d subpaths, want %d", len(n.Path), len(want.Paths))
 	}
 	for i, sub := range n.Path {
-		fusedRounding := runtime.GOARCH == "arm64" && max(len(sub.Points)*2, len(want.Paths[i]))-min(len(sub.Points)*2, len(want.Paths[i])) == 2
-		if fusedRounding && sub.Closed == want.Closed[i] {
+		golden := make([]Vec2, len(want.Paths[i])/2)
+		for k := range golden {
+			golden[k] = Vec2{want.Paths[i][2*k], want.Paths[i][2*k+1]}
+		}
+		fusedRounding := runtime.GOARCH == "arm64" && len(sub.Points) != len(golden)
+		if fusedRounding && sub.Closed == want.Closed[i] && sameOutline(sub.Points, golden, tolerance) {
 			continue
 		}
 		if sub.Closed != want.Closed[i] || len(sub.Points)*2 != len(want.Paths[i]) {
@@ -76,6 +80,39 @@ func compare(n *Node, want goldenShape) error {
 		}
 	}
 	return nil
+}
+
+func sameOutline(a, b []Vec2, tolerance float64) bool {
+	onEdges := func(points, outline []Vec2) bool {
+		for _, p := range points {
+			nearest := math.Inf(1)
+			for i, from := range outline {
+				to := outline[(i+1)%len(outline)]
+				dx, dy := to[0]-from[0], to[1]-from[1]
+				along := 0.0
+				if length := dx*dx + dy*dy; length > 0 {
+					along = min(1, max(0, ((p[0]-from[0])*dx+(p[1]-from[1])*dy)/length))
+				}
+				nearest = min(nearest, math.Hypot(p[0]-from[0]-along*dx, p[1]-from[1]-along*dy))
+			}
+			if nearest > tolerance {
+				return false
+			}
+		}
+		return true
+	}
+	return onEdges(a, b) && onEdges(b, a)
+}
+
+func TestSameOutlineIgnoresPointsOnEdges(t *testing.T) {
+	square := []Vec2{{0, 0}, {10, 0}, {10, 10}, {0, 10}}
+	split := []Vec2{{0, 0}, {5, 0}, {10, 0}, {10, 10}, {0, 10}}
+	if !sameOutline(square, split, 0.12) {
+		t.Fatal("边上多一个点不该算不同轮廓")
+	}
+	if sameOutline(square, []Vec2{{0, 0}, {10, 0}, {10, 11}, {0, 10}}, 0.12) {
+		t.Fatal("角点移动应该算不同轮廓")
+	}
 }
 
 func loadGolden(t *testing.T, name Name) []goldenSnap {

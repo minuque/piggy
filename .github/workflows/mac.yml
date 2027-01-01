@@ -100,6 +100,13 @@ jobs:
 
       - run: pnpm install --frozen-lockfile --ignore-scripts
 
+      - name: Install Pi and expose Node to login shells
+        run: |
+          version="$(node -p "require('./package.json').devDependencies['@earendil-works/pi-coding-agent']")"
+          npm install --global --ignore-scripts "@earendil-works/pi-coding-agent@$version"
+          line="export PATH=\"$(dirname "$(command -v node)"):\$PATH\""
+          for file in .zshrc .bash_profile; do echo "$line" >> "$HOME/$file"; done
+
       - run: pnpm --filter @piggy/extensions... build
 
       - run: ${{ matrix.run }}
