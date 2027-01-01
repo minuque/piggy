@@ -130,13 +130,6 @@ const (
 	tableHeadHeight = 32
 )
 
-func columnRule(column int) style.Attr {
-	if column == 0 {
-		return style.Of()
-	}
-	return style.Of(style.BorderWidth(0, 0, 0, 1), style.BorderColor(theme.BorderSubtle))
-}
-
 func (t tableData) columns(font float32) []ui.TableColumn {
 	columns := make([]ui.TableColumn, len(t.text[0]))
 	stretches := false
@@ -147,7 +140,7 @@ func (t tableData) columns(font float32) []ui.TableColumn {
 				widest = max(widest, textWidth(row[i], font))
 			}
 		}
-		columns[i] = ui.TableColumn{ID: strconv.Itoa(i), Fixed: true, MinWidth: tableWideColumn}
+		columns[i] = ui.TableColumn{ID: strconv.Itoa(i), MinWidth: tableWideColumn}
 		if i < len(t.align) {
 			switch t.align[i] {
 			case parser.AlignCenter:
@@ -207,6 +200,19 @@ func viewFullTable(opts *markdown.Options, t tableData) {
 		return style.Start
 	}
 	cells := theme.NestedMarkdownOptions(opts, false)
+	layout := ui.NewSignalFunc(ui.TableLayout{}, ui.TableLayout.Equal)
+	columnRule := func(column int) style.Attr {
+		return style.Dynamic(func() style.Attr {
+			last := strconv.Itoa(len(t.text[0]) - 1)
+			if order := layout.Get().Order; len(order) == len(t.text[0]) {
+				last = order[len(order)-1]
+			}
+			if strconv.Itoa(column) == last {
+				return style.Of()
+			}
+			return style.Of(style.BorderWidth(0, 1, 0, 0), style.BorderColor(theme.BorderSubtle))
+		})
+	}
 	ui.Column().Style(style.Width(style.Fill), style.MinHeight(0), style.Shrink(1)).Children(func() {
 		ui.Box().Style(
 			style.Position(style.Absolute),
@@ -237,10 +243,10 @@ func viewFullTable(opts *markdown.Options, t tableData) {
 				}
 				markdown.View(source, cells)
 			})
-		}).RowHeight(0)
+		}).RowHeight(0).Columns(layout)
 		table.HeaderCell(func(cell ui.Element, column int) {
 			title := t.text[0][column]
-			cell.Label(title).Style(style.Padding(0, padX), style.Gap(0), columnRule(column))
+			cell.Label(title).Style(style.Padding(0, padX), style.Gap(0))
 			cell.Children(func() {
 				ui.Text(title).Style(
 					style.Font(look.Font),
