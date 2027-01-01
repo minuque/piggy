@@ -105,6 +105,9 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, bottomInset func() 
 		})
 		viewNoteLayer(ts, st, root)
 	})
+}
+
+func Dialogs(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	viewImageLightbox(ts, st)
 	viewTaskPreviewDialog(ts, st, hub)
 	kit.Confirm(st.ForkOpen, locales.ForkConfirmTitle(), locales.ForkConfirmBody(), locales.CommonCancel(), locales.CommonConfirm(), func() {

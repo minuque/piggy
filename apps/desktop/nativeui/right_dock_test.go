@@ -1,6 +1,7 @@
 package nativeui
 
 import (
+	"image"
 	"slices"
 	"testing"
 	"time"
@@ -326,5 +327,18 @@ func TestDockReopensMidSlide(t *testing.T) {
 	tt.Advance(time.Second)
 	if now := dockBounds(t, tt, locales.DockClose()); now != start || wb.currentDock() != dockTerminal {
 		t.Fatalf("滑出途中重新打开要回到原位：start=%v now=%v", start, now)
+	}
+}
+
+func TestFullDockStillShowsTheCaptureAnnotator(t *testing.T) {
+	wb, tt := newDockWorkbench(t, 1400)
+	wb.toggleDock(dockBoard)
+	tt.Advance(time.Second)
+	wb.dock.full.Set(true)
+	tt.Advance(time.Second)
+	wb.annotateCapture("画板", "board", ui.NewBitmap(image.NewRGBA(image.Rect(0, 0, 40, 30))))
+	tt.Advance(time.Second)
+	if _, ok := tt.Find(locales.LightboxClose()); !ok {
+		t.Fatal("annotating from a full dock must show the dialog: a dialog mounted inside the chat column hides with it")
 	}
 }

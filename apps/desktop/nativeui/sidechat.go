@@ -316,6 +316,7 @@ func (w *Workbench) viewSideChat() {
 		size := side.area.Size()
 		height := ui.NewSignal(float32(0))
 		transcript.View(w.themeState, side.transcript, side.hub, height.Get)
+		transcript.Dialogs(w.themeState, side.transcript, side.hub)
 		dock := ui.Column().Key("side-dock").Style(
 			style.Position(style.Absolute),
 			style.Left(theme.ScrollTrack),

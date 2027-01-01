@@ -91,6 +91,7 @@ func TestTranscriptURLImagesFetchRenderThumbnailAndOpenLightbox(t *testing.T) {
 
 	tt := ui.NewTester(func() {
 		View(ts, st, hub, func() float32 { return 0 })
+		Dialogs(ts, st, hub)
 	}, 1000, 800)
 	clickWhenShown(t, tt, "预览 issue101.png")
 	tt.Frame()
