@@ -6,6 +6,11 @@
   "license": "MIT",
   "out": "build",
   "resources": ["runtime"],
+  "linux": {
+    "comment": "Desktop client for the Pi coding agent",
+    "categories": ["Development"],
+    "formats": ["deb"]
+  },
   "i18n": {
     "dir": "locales",
     "source": "en"

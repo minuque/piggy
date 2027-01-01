@@ -7,11 +7,13 @@ import { pathToFileURL } from "node:url"
 
 import { ensureGatewayDist } from "../ensure-gateway-dist.mjs"
 import { run } from "../run.mjs"
+import { selectReleaseArtifacts } from "./artifacts.mjs"
 
 const root = resolve(import.meta.dirname, "../..")
 const desktop = join(root, "apps/desktop")
 const args = process.argv.slice(2)
 const withInstaller = args.includes("--installer")
+const unsigned = args.includes("--unsigned")
 const forceBuild = args.includes("--force")
 const outDir = resolve(args.find((arg) => !arg.startsWith("--")) ?? join(desktop, "build"))
 const runtimeDir = join(desktop, "runtime")
@@ -52,6 +54,7 @@ async function copyRuntimePackage(name, targetNodeModules) {
 }
 
 async function updaterKeyEnv() {
+  if (unsigned) return { MYGO_UPDATER_PRIVATE_KEY: undefined }
   if (process.env.MYGO_UPDATER_PRIVATE_KEY) return {}
   const keyFile = join(
     process.env.APPDATA ?? join(homedir(), ".config"),
@@ -133,19 +136,9 @@ try {
   await cp(join(platformOut, binName), join(outDir, binName), { recursive: true, force: true })
   await cp(runtimeDir, join(outDir, "runtime"), { recursive: true, force: true })
   if (withInstaller) {
-    const artifacts = (await readdir(platformOut)).filter(
-      (name) =>
-        name.includes("-setup-") ||
-        name.endsWith(".tar.gz") ||
-        name.endsWith(".delta") ||
-        /^update-.+\.json$/.test(name) ||
-        name === "install.ps1" ||
-        name === "SHA256SUMS",
-    )
-    if (!artifacts.some((name) => name.includes("-setup-")))
-      throw new Error(`mygo 没有产出 Windows 安装包：${platformOut}`)
-    if (!artifacts.some((name) => name.startsWith("update-") && name.endsWith(".json")))
-      throw new Error(`mygo 没有产出签名更新清单：${platformOut}`)
+    const artifacts = selectReleaseArtifacts(process.platform, await readdir(platformOut), {
+      signed: !unsigned,
+    })
     for (const name of artifacts)
       await cp(join(platformOut, name), join(dirname(outDir), name), {
         recursive: true,
