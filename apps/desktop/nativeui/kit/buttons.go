@@ -175,11 +175,15 @@ func SpinningReload(size float32, col s.Color, busy func() bool) ui.Element {
 
 func spinningReloadGlyph(size float32, col s.Color, busy func() bool) ui.Element {
 	svg := theme.GlyphSVG("rotate-cw")
-	return ui.Box().Role(ui.RoleNone).Style(
+	box := ui.Box().Role(ui.RoleNone).Style(
 		s.Width(size),
 		s.Height(size),
 		s.NoShrink(true),
-	).Draw(func(p *ui.Painter, r ui.Rect) {
+	)
+	if busy != nil {
+		ui.Effect(func() { busy(); box.Repaint() })
+	}
+	return box.Draw(func(p *ui.Painter, r ui.Rect) {
 		active := busy != nil && busy()
 		if !active || p.ReduceMotion() {
 			p.Icon(svg, r, col)
