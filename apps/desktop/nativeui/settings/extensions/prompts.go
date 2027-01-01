@@ -62,11 +62,17 @@ func viewPrompts(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions)
 	pui := st.PromptsUI
 	ui.Show(func() bool { return promptDrillOpen(st) }, func() {
 		shared.DrillPage("prompt-detail-page", 1, true, func() {
-			ui.Dynamic(func() {
-				st.DataRev.Get()
-				if row, ok := findPrompt(st.Prompts, pui.SelectedPath.Get()); ok {
-					viewPromptDetail(ts, st, hub, act, row)
+			ui.DynamicOn(pui.SelectedPath.Get, func(path string) {
+				if path == "" || hub.Client == nil {
+					return
 				}
+				file := loadPromptFile(st, hub, path)
+				ui.Dynamic(func() {
+					st.DataRev.Get()
+					if row, ok := findPrompt(st.Prompts, path); ok {
+						viewPromptDetail(ts, st, act, row, file)
+					}
+				})
 			})
 		})
 	}, func() {
@@ -88,7 +94,7 @@ func viewPromptsList(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 			query:   st.PromptsUI.Query,
 			own:     own,
 			inherit: inherited,
-			open:    func(path string) { openPromptDetail(st, hub, path) },
+			open:    st.PromptsUI.openDetail,
 		}, locales.PromptsSearch(), func() {
 			openDirButton(act, kit.SecondaryButton(""), "prompt-open-dir", firstRoot(st.Prompts.Roots), s.Palette.Text)
 			toolbarButton(kit.PrimaryButton(""), "prompt-new", "plus", locales.PromptNew(), s.Palette.AccentText, st.PromptsUI.openNew)
@@ -106,7 +112,7 @@ func viewPromptsTopActions(st *State, hub *session.Hub) {
 	})
 }
 
-func viewPromptDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, item resourceRow) {
+func viewPromptDetail(ts *theme.ThemeState, st *State, act Actions, item resourceRow, file *ui.Async[gateway.PromptFilePayload]) {
 	pui := st.PromptsUI
 	ui.Column().Key("prompt-detail:"+item.FilePath).Style(
 		s.Width(s.Fill),
@@ -116,36 +122,25 @@ func viewPromptDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Act
 		s.Gap(theme.Space3),
 	).Children(func() {
 		viewDetailMeta(ts, "prompt-open-loc", item.Description, item.FilePath, filepath.Dir(item.FilePath), act.OpenPath)
-		ui.Dynamic(func() {
-			pui.DetailRev.Get()
-			if pui.DetailLoading.Get() {
-				kit.Skeleton(kit.SkeletonCode)
-				return
-			}
-			if errText := pui.DetailError.Get(); errText != "" {
-				kit.EmptyState(kit.EmptyStateSpec{
-					Size:        kit.EmptyPage,
-					Kind:        kit.EmptyFailed,
-					Figure:      hairline.Query,
-					Title:       locales.EmptyDetailFailedTitle(),
-					Description: kit.FriendlyErrorDesc(errText, locales.EmptyDetailFailedDesc()),
-					Detail:      errText,
-					DetailLabel: locales.EmptyDetails(),
-					Primary: &kit.EmptyAction{
-						Label:   locales.CommonRetry(),
-						Retry:   true,
-						Busy:    pui.DetailLoading.Get,
-						OnClick: func() { openPromptDetail(st, hub, item.FilePath) },
-					},
+		ui.Errored(func(err error, reset func()) {
+			kit.EmptyState(kit.EmptyStateSpec{
+				Size:        kit.EmptyPage,
+				Kind:        kit.EmptyFailed,
+				Figure:      hairline.Query,
+				Title:       locales.EmptyDetailFailedTitle(),
+				Description: kit.FriendlyErrorDesc(err.Error(), locales.EmptyDetailFailedDesc()),
+				Detail:      err.Error(),
+				DetailLabel: locales.EmptyDetails(),
+				Primary:     &kit.EmptyAction{Label: locales.CommonRetry(), Key: "prompt-retry", Retry: true, OnClick: reset},
+			})
+		}, func() {
+			ui.Loading(func() { kit.Skeleton(kit.SkeletonCode) }, func() {
+				ui.Dynamic(func() {
+					raw := file.Get().Raw
+					pui.MdSource.Get()
+					shared.ViewDocReader(ts, act, &pui.ed, "prompt-file:"+item.FilePath, filepath.Base(item.FilePath), raw, pui.MdSource, false, "", false, false, nil)
 				})
-				return
-			}
-			detail := pui.Detail
-			if detail == nil {
-				return
-			}
-			pui.MdSource.Get()
-			shared.ViewDocReader(ts, act, &pui.ed, "prompt-file:"+item.FilePath, filepath.Base(item.FilePath), detail.Raw, pui.MdSource, false, "", false, false, nil)
+			})
 		})
 	})
 }

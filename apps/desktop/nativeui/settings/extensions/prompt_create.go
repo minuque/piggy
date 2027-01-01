@@ -100,7 +100,7 @@ func createPrompt(st *State, hub *session.Hub) {
 				st.Toast("settings-load", "error", listErr.Error(), "")
 				return
 			}
-			openPromptDetail(st, hub, created.FilePath)
+			pui.openDetail(created.FilePath)
 		})
 	}()
 }
