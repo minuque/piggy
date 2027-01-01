@@ -326,16 +326,13 @@ func viewModelSearchSlot(ts *theme.ThemeState, sp ModelPickerSpec) {
 	k := sp.KeyPrefix
 	ui.Row().Style(s.Width(s.Fill), s.Height(theme.ControlXL), s.Padding(0, theme.Space3), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 		theme.StaticIcon("search", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
-		kit.TextInput(sp.Filter).
+		ui.TextInputBase(sp.Filter).
 			Placeholder(locales.ModelSearchPlaceholder()).
 			Key(k+"model-filter").
 			Label(locales.ModelSearchLabel()).
 			Style(
 				s.Grow(1),
 				s.MinWidth(0),
-				s.BorderWidth(0),
-				s.BorderColor(s.Transparent),
-				s.Background(s.Transparent),
 				s.Padding(theme.Space1, 0),
 				theme.Text(theme.TextMD),
 			)

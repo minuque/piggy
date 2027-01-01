@@ -14,5 +14,6 @@ func Field() s.Attr {
 		s.BorderColor(FieldBorder),
 		s.Hover(s.Background(FieldBg), s.BorderColor(FieldHover)),
 		s.Focused(s.BorderColor(s.Palette.Accent)),
+		s.Invalid(s.BorderColor(s.Palette.Danger)),
 	)
 }

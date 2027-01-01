@@ -332,14 +332,26 @@ func fieldLabel(text string) {
 	ui.Text(text).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightSemibold))
 }
 
-func monoInput(act Actions, sig *ui.Signal[string], placeholder, key, label string) {
-	kit.TextInput(sig).Placeholder(placeholder).Key(key).Label(label).Style(
+func clearPingError(st *State) {
+	if st.ping.Peek().phase == "error" {
+		st.ping.Set(pingState{})
+	}
+}
+
+func missingField(st *State, sig *ui.Signal[string]) bool {
+	return st.ping.Get().phase == "error" && strings.TrimSpace(sig.Get()) == ""
+}
+
+func monoInput(st *State, act Actions, sig *ui.Signal[string], placeholder, key, label string) ui.Element {
+	field := kit.TextInput(sig).Placeholder(placeholder).Key(key).Label(label).Style(
 		s.Width(s.Fill),
 		s.Height(theme.ControlLG),
 		s.Radius(theme.RadiusMD),
 		s.Font(monoFont(act)),
 		theme.Text(theme.TextSM),
 	)
+	field.OnChange(func() { clearPingError(st) })
+	return field
 }
 
 func providerInputs(st *State, act Actions, p gateway.ProviderItem) {
@@ -357,11 +369,15 @@ func providerInputs(st *State, act Actions, p gateway.ProviderItem) {
 				if local {
 					placeholder = localDefault
 				}
-				monoInput(act, st.baseURLDraft, placeholder, "ob-baseurl", label)
+				monoInput(st, act, st.baseURLDraft, placeholder, "ob-baseurl", label).Invalid(func() bool {
+					return p.Kind == kindNewCustom && missingField(st, st.baseURLDraft)
+				})
 			})
 			ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
 				fieldLabel(locales.OnboardingModelID())
-				monoInput(act, st.modelDraft, "qwen3-coder", "ob-model-id", locales.OnboardingModelID())
+				monoInput(st, act, st.modelDraft, "qwen3-coder", "ob-model-id", locales.OnboardingModelID()).Invalid(func() bool {
+					return isNewProvider(p) && missingField(st, st.modelDraft)
+				})
 			})
 		}
 		ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
@@ -375,11 +391,13 @@ func providerInputs(st *State, act Actions, p gateway.ProviderItem) {
 				} else {
 					ui.Spacer()
 				}
-				pingButton(st, act, p)
+				ui.DynamicOn(st.ping.Get, func(ping pingState) { pingButton(st, act, p, ping) })
 			})
-			if ping := st.ping.Get(); ping.phase == "error" {
-				errorText(ping.text)
-			}
+			ui.DynamicOn(st.ping.Get, func(ping pingState) {
+				if ping.phase == "error" {
+					errorText(ping.text)
+				}
+			})
 		})
 	})
 }
@@ -390,6 +408,12 @@ func keyInput(st *State, act Actions, p gateway.ProviderItem) {
 	if p.Status.Hint != nil && *p.Status.Hint != "" {
 		placeholder = "••••••••••••" + *p.Status.Hint
 	}
+	invalid := func() bool {
+		if st.ping.Get().phase != "error" {
+			return false
+		}
+		return !isNewProvider(p) || strings.TrimSpace(st.modelDraft.Get()) != "" && (p.Kind == kindNewLocal || strings.TrimSpace(st.baseURLDraft.Get()) != "")
+	}
 	ui.Row().Style(
 		s.Grow(1),
 		s.MinWidth(0),
@@ -399,16 +423,21 @@ func keyInput(st *State, act Actions, p gateway.ProviderItem) {
 		s.Background(theme.SurfaceCard),
 		s.BorderWidth(1),
 		s.BorderColor(s.Palette.Border),
+		s.Hover(s.BorderColor(theme.FieldHover)),
+		s.FocusWithin(s.BorderColor(s.Palette.Accent)),
+		s.Invalid(s.BorderColor(s.Palette.Danger)),
 		s.Align(s.Center),
-	).Children(func() {
-		kit.TextInput(st.keyDraft).
+	).Invalid(invalid).Children(func() {
+		field := ui.TextInputBase(st.keyDraft).
 			Password(!visible).
 			Placeholder(placeholder).
 			OnSubmit(func() { connectProvider(st, act, p) }).
 			Key("ob-apikey-input").
 			Label(locales.ProviderApiKey()).
-			Style(s.Grow(1), s.MinWidth(0), s.Height(theme.ControlLG), s.Font(monoFont(act)), theme.Text(theme.TextMD), s.Background(s.Transparent), s.BorderWidth(0)).
+			Style(s.Grow(1), s.MinWidth(0), s.Height(theme.ControlLG), s.Padding(0, theme.Space2), s.Font(monoFont(act)), theme.Text(theme.TextMD)).
 			OnFocus(st.keyFocused.Set)
+		field.Invalid(invalid)
+		field.OnChange(func() { clearPingError(st) })
 		icon := "eye"
 		if visible {
 			icon = "eye-off"
@@ -419,8 +448,7 @@ func keyInput(st *State, act Actions, p gateway.ProviderItem) {
 	})
 }
 
-func pingButton(st *State, act Actions, p gateway.ProviderItem) {
-	ping := st.ping.Get()
+func pingButton(st *State, act Actions, p gateway.ProviderItem, ping pingState) {
 	label := locales.OnboardingConnect()
 	if p.Status.Configured {
 		label = locales.OnboardingPing()
