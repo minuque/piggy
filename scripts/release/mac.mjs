@@ -79,7 +79,7 @@ async function signUpdates() {
   try {
     await downloadArtifacts(runId, work)
     for (const arch of ARCHES) {
-      const source = join(work, `mac-${arch}`)
+      const source = join(work, `mac-${arch}`, version, `darwin-${arch}`)
       const dmg = `piggy-${version}-${arch}.dmg`
 
       if (!existsSync(join(source, dmg)))
