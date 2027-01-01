@@ -105,6 +105,15 @@ function initIcons() {
   })
 }
 
+function initMacDownload() {
+  if (!/Mac/.test(navigator.platform) || navigator.maxTouchPoints > 1) return
+  document.querySelectorAll<HTMLAnchorElement>("[data-mac-label]").forEach((link) => {
+    const label = link.querySelector("[data-label]")
+    if (label) label.textContent = link.dataset.macLabel ?? ""
+    link.href = "#download-title"
+  })
+}
+
 function initReveal() {
   const observer = new IntersectionObserver(
     (entries) => {
@@ -133,5 +142,6 @@ export function initLanding() {
   initTheme()
   initIcons()
   initNav()
+  initMacDownload()
   initReveal()
 }

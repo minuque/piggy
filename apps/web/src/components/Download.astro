@@ -3,7 +3,7 @@ import apple from "@phosphor-icons/core/regular/apple-logo.svg?raw"
 import linux from "@phosphor-icons/core/regular/linux-logo.svg?raw"
 import windows from "@phosphor-icons/core/regular/windows-logo.svg?raw"
 import DownloadIcon from "kubai-icons/line/icons/download"
-import { COPY, SETUP_URL, type Locale } from "../data/content"
+import { COPY, type Locale } from "../data/content"
 import KubaiIcon from "./KubaiIcon.astro"
 
 interface Props {
@@ -32,11 +32,21 @@ const OS_ICONS = { windows, macos: apple, linux }
             {platform.badge ? <span class="platform-badge">{platform.badge}</span> : null}
           </div>
           {platform.detail ? <p class="platform-detail">{platform.detail}</p> : null}
-          {platform.status === "available" ? (
-            <a class="btn btn-primary platform-cta" href={SETUP_URL} data-kubai-trigger>
-              <span data-kubai-icon="download"><KubaiIcon icon={DownloadIcon} size={16} strokeWidth={1.75} /></span>
-              <span>{t.download}</span>
-            </a>
+          {platform.command ? (
+            <div class="platform-command">
+              <p>{platform.command.note}</p>
+              <code>{platform.command.text}</code>
+            </div>
+          ) : null}
+          {platform.downloads ? (
+            <div class="platform-cta">
+              {platform.downloads.map(({ label, href }) => (
+                <a class="btn btn-primary" href={href} data-kubai-trigger>
+                  <span data-kubai-icon="download"><KubaiIcon icon={DownloadIcon} size={16} strokeWidth={1.75} /></span>
+                  <span>{label}</span>
+                </a>
+              ))}
+            </div>
           ) : null}
         </li>
       ))

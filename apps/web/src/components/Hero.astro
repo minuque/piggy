@@ -21,9 +21,9 @@ const lines = t.heroTitle.split("\n")
   </h1>
   <p class="hero-lede reveal">{t.heroLede}</p>
   <div class="hero-cta reveal">
-    <a class="btn btn-primary" href={SETUP_URL} data-kubai-trigger>
+    <a class="btn btn-primary" href={SETUP_URL} data-mac-label={t.downloadMac} data-kubai-trigger>
       <span data-kubai-icon="download"><KubaiIcon icon={Download} size={16} strokeWidth={1.75} /></span>
-      <span>{t.download}</span>
+      <span data-label>{t.download}</span>
     </a>
     <a class="btn btn-secondary" href={REPO_URL} target="_blank" rel="noreferrer">
       <GitHubMark size={16} />

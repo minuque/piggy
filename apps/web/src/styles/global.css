@@ -655,7 +655,29 @@ h3 {
 }
 
 .platform-cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-top: auto;
+}
+
+.platform-command {
+  width: 100%;
+  margin-bottom: 14px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.platform-command code {
+  display: block;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--code-bg);
+  color: var(--text);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  user-select: all;
 }
 
 .foot {
