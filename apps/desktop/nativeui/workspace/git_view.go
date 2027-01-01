@@ -165,30 +165,6 @@ func viewCommitsDrawer(ts *theme.ThemeState, st *State, hub *session.Hub, action
 					)
 				})
 
-				tipHash := ui.NewSignal("")
-				var tipWant string
-				var tipTimer *time.Timer
-				hoverTip := func(hash string, in bool) {
-					if tipTimer != nil {
-						tipTimer.Stop()
-					}
-					if !in || hub == nil {
-						if tipWant == hash || hash == "" {
-							tipWant = ""
-							tipHash.Set("")
-						}
-						return
-					}
-					tipWant = hash
-					tipTimer = time.AfterFunc(commitTipDelay, func() {
-						hub.RunUI(func() {
-							if tipWant == hash {
-								tipHash.Set(hash)
-							}
-						})
-					})
-				}
-				ui.OnCleanup(func() { hoverTip("", false) })
 				ui.Show(func() bool { return len(st.GitCommits.Get()) == 0 }, func() {
 					kit.EmptyState(kit.EmptyStateSpec{
 						Size:  kit.EmptyRow,
@@ -201,6 +177,7 @@ func viewCommitsDrawer(ts *theme.ThemeState, st *State, hub *session.Hub, action
 					func(c gateway.GitCommit) string { return c.Hash },
 					func(c gateway.GitCommit, _ ui.ListRow) {
 						commit := c
+						tipOpen := ui.NewSignal(false)
 						row := actions.dragCommit(ui.Column().Key("c:"+commit.Hash), commit).Style(
 							style.Width(style.Fill),
 							style.Padding(theme.Space1, theme.Space2),
@@ -215,16 +192,18 @@ func viewCommitsDrawer(ts *theme.ThemeState, st *State, hub *session.Hub, action
 								return style.Transparent
 							}),
 						).OnClick(func() {
-							hoverTip("", false)
+							tipOpen.Set(false)
 							st.SelectGitCommit(hub, commit.Hash)
-						}).OnHover(func(in bool) { hoverTip(commit.Hash, in) })
+						})
+						ui.PreviewCardBase(row, func(tip ui.Element) {
+							tip.Style(kit.PopoverMotion(ui.SideBottom))
+							viewCommitTip(ts, commit, tip)
+						}, ui.PreviewCardOptions{
+							Placement: ui.Placement{Side: ui.SideRight, Align: style.Start, Offset: 8},
+							Delay:     commitTipDelay,
+							Open:      tipOpen,
+						})
 						row.Children(func() {
-							ui.Show(func() bool { return tipHash.Get() == commit.Hash }, func() {
-								ui.AttachTo(row, ui.Placement{Side: ui.SideRight, Offset: 8}, func(tip ui.Element) {
-									tip.Style(kit.PopoverMotion(ui.SideBottom))
-									viewCommitTip(ts, commit, tip)
-								})
-							})
 							ui.Text(commit.Subject).Style(
 								theme.Text(theme.TextMD),
 								style.TextColor(style.Palette.Text),
