@@ -375,7 +375,7 @@ func viewScopeMenu(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 						kit.CutTip(ui.Text(p.Name).Style(style.FontSize(dirSz), style.MaxLines(1), style.Grow(1), style.MinWidth(0)))
 					})
 					if p.Cwd != "" && act.OpenProjectSettings != nil {
-						ui.Show(func() bool { return hovered.Get() || isChecked() }, func() {
+						ui.Show(hovered.Get, func() {
 							gear := kit.SquareButton(locales.SidebarProjectSettings(p.Name), theme.ControlSM).Key("proj-settings:" + p.Cwd).Style(style.Hover(style.Background(style.Palette.Border))).OnClick(func() {
 								st.ScopeMenuOpen.Set(false)
 								st.ScopeSearchQuery.Set("")
