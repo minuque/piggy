@@ -107,16 +107,14 @@ type mediaLoad[T any] struct {
 }
 
 func loadMedia[T any](kept *recentFiles[T], path string, read func(string) (T, error)) *ui.Signal[mediaLoad[T]] {
-	out := ui.NewSignalFunc(mediaLoad[T]{}, nil)
 	key, err := stampMediaFile(path)
 	if err != nil {
-		out.Set(mediaLoad[T]{err: err, done: true})
-		return out
+		return ui.NewSignalFunc(mediaLoad[T]{err: err, done: true}, nil)
 	}
 	if hit, ok := kept.byKey[key]; ok {
-		out.Set(mediaLoad[T]{value: hit, done: true})
-		return out
+		return ui.NewSignalFunc(mediaLoad[T]{value: hit, done: true}, nil)
 	}
+	out := ui.NewSignalFunc(mediaLoad[T]{}, nil)
 	c := ui.Current()
 	gone := false
 	ui.OnCleanup(func() { gone = true })

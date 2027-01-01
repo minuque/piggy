@@ -292,12 +292,11 @@ func (sh *labShell) reset() {
 
 func (sh *labShell) view() {
 	c := ui.Current()
-	ui.Effect(func() {
-		mode := sh.mode.Get()
+	ui.Watch(sh.mode.Get, func(mode, _ int) {
 		labTheme = []string{"auto", "light", "dark"}[mode]
 		sh.ts.ThemeOverride.Set(mode)
-		sh.ts.Apply(c)
 	})
+	ui.Effect(func() { sh.ts.Apply(c) })
 	ui.Watch(sh.searching, func(on, _ bool) {
 		if on {
 			sh.nav.Set("")

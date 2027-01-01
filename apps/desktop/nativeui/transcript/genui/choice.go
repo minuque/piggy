@@ -88,10 +88,11 @@ func viewChecks(c Context, p choiceProps) {
 }
 
 func viewRadios(c Context, p choiceProps) {
-	selected := ui.NewSignal("")
+	initial := ""
 	if picked := ui.Untrack(c.picked); len(picked) > 0 {
-		selected.Set(picked[0])
+		initial = picked[0]
 	}
+	selected := ui.NewSignal(initial)
 	ui.RadioGroup(func() {
 		for i, option := range p.Options {
 			el := ui.Radio(selected, option.Label, "")

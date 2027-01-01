@@ -444,8 +444,7 @@ func viewStackedNotice(ts *theme.ThemeState, t ui.Toast, items *ui.Signal[[]ui.T
 			toastCardBody(ts, t.ID, t.Type, t.Title, t.Description, t.Action, actionButton, closeButton)
 		})
 		size := content.Size()
-		ui.Effect(func() {
-			h := size.Get().Height
+		ui.Watch(func() float32 { return size.Get().Height }, func(h, _ float32) {
 			if h <= 0 {
 				return
 			}

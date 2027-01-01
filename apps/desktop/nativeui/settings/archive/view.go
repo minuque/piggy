@@ -86,13 +86,7 @@ func viewRailRow(st *State, group projectGroup) {
 
 func viewSessions(st *State, hub *session.Hub, act shared.Actions) {
 	rows := ui.NewMemoFunc(st.visible, slices.Equal[[]entry])
-	ui.Effect(func() {
-		list := rows.Get()
-		ui.Untrack(func() bool {
-			st.keepSelected(list)
-			return true
-		})
-	})
+	ui.WatchFunc(rows.Get, func(list, _ []entry) { st.keepSelected(list) }, nil)
 	ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill), shared.SplitPanePadding(), s.Gap(theme.Space3)).Children(func() {
 		ui.Show(func() bool { return st.selected.Len() > 0 }, func() {
 			viewSelectionBar(st, hub)

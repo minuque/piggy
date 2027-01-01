@@ -177,6 +177,18 @@ func settingsFileLink(act Actions, file string) func() {
 }
 
 func viewPi(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
+	ui.Watch(func() int {
+		key, seq := shared.RevealedAt()
+		if slices.ContainsFunc(piAdvancedRows(st), func(r piRow) bool { return r.key == key }) {
+			return seq
+		}
+		return 0
+	}, func(seq, _ int) {
+		if seq != 0 && seq != st.revealSeen {
+			st.revealSeen = seq
+			st.PiAdvancedOpen.Set(true)
+		}
+	})
 	ui.Dynamic(func() {
 		st.DataRev.Get()
 		ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
@@ -195,10 +207,6 @@ func viewPi(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 }
 
 func viewPiAdvanced(st *State, hub *session.Hub) {
-	if key, seq := shared.RevealedAt(); seq != st.revealSeen && slices.ContainsFunc(piAdvancedRows(st), func(r piRow) bool { return r.key == key }) {
-		st.revealSeen = seq
-		st.PiAdvancedOpen.Set(true)
-	}
 	ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
 		parts := ui.CollapsibleBase(st.PiAdvancedOpen)
 		parts.Trigger.Key("pi-advanced").Label(locales.PiAdvanced()).Style(

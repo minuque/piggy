@@ -65,19 +65,18 @@ func PreviewDialog(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			})
 		}
 
-		ui.Effect(func() {
-			if order.Get() == previewChanges && !hasChanges() {
+		ui.Watch(func() bool { return order.Get() == previewChanges && !hasChanges() }, func(stale, _ bool) {
+			if stale {
 				order.Set(previewInOrder)
 			}
 		})
-		ui.Effect(func() {
-			list := rows()
+		ui.WatchFunc(rows, func(list, _ []previewRow) {
 			cur := chosen.Peek()
 			if cur != -1 && slices.ContainsFunc(list, func(r previewRow) bool { return !r.header && r.key == cur }) {
 				return
 			}
 			chosen.Set(firstSelectableKey(list))
-		})
+		}, nil)
 		ui.Watch(chosen.Get, func(k, _ int) {
 			if it, ok := previewItem(preview.Peek(), k); ok {
 				detailMode.Set(defaultDetailMode(it))
