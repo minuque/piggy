@@ -33,9 +33,13 @@ func (a Actions) runUI(fn func()) {
 const (
 	sceneNarrow = 860
 	stageMargin = theme.Space8 * 2
+	stageAnchor = 480
 )
 
-var sceneTx = &ui.Transition{Animation: ui.Animation{Duration: theme.MotionSlow, Ease: ui.EaseOut}}
+var (
+	sceneTx = &ui.Transition{Animation: ui.Animation{Duration: theme.MotionSlow, Ease: ui.EaseOut}}
+	sheetTx = &ui.Transition{Animation: ui.Animation{Duration: theme.MotionBase, Ease: ui.EaseOut}, Height: true}
+)
 
 func View(st *State, act Actions) {
 	win := act.Window
@@ -92,8 +96,10 @@ func View(st *State, act Actions) {
 		).Children(func() {
 			ui.Column().Style(
 				s.Width(s.Fill),
-				s.Margin(s.AutoMargin),
-				s.Padding(theme.Space10*2, stageMargin),
+				s.Padding(func() s.Edges {
+					top := max(theme.Space10*2, (size.Get().Height-stageAnchor)/2)
+					return s.Pad(top, stageMargin, theme.Space10, stageMargin)
+				}),
 			).Children(func() {
 				ui.Dynamic(func() {
 					if !st.leaving.Get() {
@@ -125,6 +131,8 @@ func stage(st *State, act Actions, step string) {
 			s.Radius(theme.Radius2XL),
 			s.Background(s.Palette.Background),
 			s.Shadow(theme.ShadowDialog),
+			s.Overflow(s.Clip),
+			ui.Animate(sheetTx),
 		).Children(func() {
 			ui.Dynamic(func() {
 				ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space3)).Children(func() {
