@@ -4,6 +4,7 @@ import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 
 import { run } from "../run.mjs"
+import { downloadInParts } from "./download.mjs"
 import { assertStandaloneGatewaySurface } from "./gateway-surface.mjs"
 import { platformDir, pruneLocalReleases } from "./layout.mjs"
 
@@ -42,12 +43,41 @@ function findRun() {
   return String(runs[0].databaseId)
 }
 
+async function downloadArtifacts(runId, work) {
+  const token = run("gh", ["auth", "token"], { capture: true }).trim()
+  const { artifacts } = JSON.parse(
+    run("gh", ["api", `repos/${REPO}/actions/runs/${runId}/artifacts`], { capture: true }),
+  )
+  const unzip =
+    process.platform === "win32" ? join(process.env.SystemRoot, "System32/tar.exe") : "unzip"
+
+  for (const arch of ARCHES) {
+    const artifact = artifacts.find(({ name }) => name === `mac-${arch}`)
+
+    if (!artifact) throw new Error(`Mac 打包 ${runId} 里没有 mac-${arch}`)
+    const redirect = await fetch(artifact.archive_download_url, {
+      headers: { authorization: `Bearer ${token}` },
+      redirect: "manual",
+    })
+    const url = redirect.headers.get("location")
+
+    if (!url) throw new Error(`拿不到 mac-${arch} 的下载地址：HTTP ${redirect.status}`)
+    const source = join(work, `mac-${arch}`)
+    await mkdir(source)
+    console.info(`下载 mac-${arch}（${Math.round(artifact.size_in_bytes / 1e6)} MB）`)
+    await downloadInParts(url, artifact.size_in_bytes, join(source, "artifact.zip"))
+    run(unzip, [...(process.platform === "win32" ? ["-xf"] : ["-q"]), "artifact.zip"], {
+      cwd: source,
+    })
+  }
+}
+
 async function signUpdates() {
   const runId = findRun()
   const work = await mkdtemp(join(tmpdir(), "piggy-mac-"))
 
   try {
-    run("gh", ["run", "download", runId, "--repo", REPO, "--dir", work], { cwd: root })
+    await downloadArtifacts(runId, work)
     for (const arch of ARCHES) {
       const source = join(work, `mac-${arch}`)
       const dmg = `piggy-${version}-${arch}.dmg`

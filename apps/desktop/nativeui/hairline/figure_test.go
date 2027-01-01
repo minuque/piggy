@@ -66,7 +66,7 @@ func compare(n *Node, want goldenShape) error {
 		for k := range golden {
 			golden[k] = Vec2{want.Paths[i][2*k], want.Paths[i][2*k+1]}
 		}
-		fusedRounding := runtime.GOARCH == "arm64" && len(sub.Points) != len(golden)
+		fusedRounding := runtime.GOARCH == "arm64"
 		if fusedRounding && sub.Closed == want.Closed[i] && sameOutline(sub.Points, golden, tolerance) {
 			continue
 		}

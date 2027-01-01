@@ -505,7 +505,7 @@ export function createDriver(call, windowId) {
 }
 
 export async function createSandbox(prefix, { onboarded = true, suggestion = false } = {}) {
-  const dir = await mkdtemp(join(tmpdir(), `piggy-e2e-${prefix}-`))
+  const dir = await mkdtemp(join(tmpdir(), `pe-${prefix}-`))
   const sessionDir = join(dir, "sessions")
   const piggyHome = join(dir, "home")
   const agentDir = join(dir, "agent")
