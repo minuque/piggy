@@ -112,8 +112,7 @@ func viewTable(opts *markdown.Options, t tableData) {
 			diagramButton("table-fullscreen", "maximize-2", locales.TableFullscreen, func() { full.Set(true) })
 		})
 	})
-	Dialog(full, DialogLarge, func(panel ui.Element) {
-		panel.Style(style.Height(style.Auto))
+	Dialog(full, DialogLarge, func(ui.Element) {
 		DialogHeader("table-close", func() { full.Set(false) }, func() {
 			DialogTitle(locales.TableTitle()).Style(style.Grow(1))
 		})
@@ -124,7 +123,19 @@ func viewTable(opts *markdown.Options, t tableData) {
 const (
 	tableNarrowColumn = 360
 	tableWideColumn   = 240
+
+	tableCellPadX = 10
+	tableCellPadY = 6
+
+	tableHeadHeight = 32
 )
+
+func columnRule(column int) style.Attr {
+	if column == 0 {
+		return style.Of()
+	}
+	return style.Of(style.BorderWidth(0, 0, 0, 1), style.BorderColor(theme.BorderSubtle))
+}
 
 func (t tableData) columns(font float32) []ui.TableColumn {
 	columns := make([]ui.TableColumn, len(t.text[0]))
@@ -181,21 +192,43 @@ func viewFullTable(opts *markdown.Options, t tableData) {
 		font = opts.Theme.FontSize
 	}
 	cells := theme.NestedMarkdownOptions(opts, false)
-	table := ui.Table(rows, func(row int) int { return row }, t.columns(font), func(row, column int) {
-		if column >= len(t.source[row]) {
-			return
-		}
-		ui.Box().Style(style.Grow(1), style.MinWidth(0), style.NoWrap(false)).Children(func() {
-			source := t.source[row][column]
-			if d := parser.Parse(source); d.Len() > 1 && d.Block(1).Kind != parser.Paragraph {
-				ui.Text(source).Selectable()
+	ui.Column().Style(style.Width(style.Fill), style.MinHeight(0), style.Shrink(1)).Children(func() {
+		ui.Box().Style(
+			style.Position(style.Absolute),
+			style.Top(0),
+			style.Left(0),
+			style.Right(0),
+			style.Height(tableHeadHeight),
+			style.Background(style.Palette.Text.Alpha(0.04)),
+		)
+		table := ui.Table(rows, func(row int) int { return row }, t.columns(font), func(row, column int) {
+			if column >= len(t.source[row]) {
 				return
 			}
-			markdown.View(source, cells)
+			ui.Box().Style(
+				style.Grow(1),
+				style.AlignSelf(style.Stretch),
+				style.Justify(style.Center),
+				style.MinWidth(0),
+				style.NoWrap(false),
+				style.Margin(-tableCellPadY, -tableCellPadX),
+				style.Padding(tableCellPadY, tableCellPadX),
+				columnRule(column),
+			).Children(func() {
+				source := t.source[row][column]
+				if d := parser.Parse(source); d.Len() > 1 && d.Block(1).Kind != parser.Paragraph {
+					ui.Text(source).Selectable()
+					return
+				}
+				markdown.View(source, cells)
+			})
+		}).RowHeight(0)
+		table.HeaderCell(func(cell ui.Element, column int) {
+			cell.Style(columnRule(column))
 		})
-	}).RowHeight(0)
-	table.Rows.RowStyle(style.Of(style.BorderWidth(0, 0, 1, 0), style.BorderColor(theme.BorderSubtle)))
-	table.Label(locales.TableTitle()).Style(style.Width(style.Fill), style.MinHeight(0), style.Shrink(1))
+		table.Rows.RowStyle(style.Of(style.BorderWidth(0, 0, 1, 0), style.BorderColor(theme.BorderSubtle)))
+		table.Label(locales.TableTitle()).Style(style.Width(style.Fill), style.MinHeight(0), style.Shrink(1))
+	})
 }
 
 func tableCopyButton(t tableData) {
