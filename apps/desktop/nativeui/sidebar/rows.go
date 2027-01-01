@@ -251,12 +251,16 @@ func viewFolderSessionRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 	}
 	row := ui.Row().Style(attrs...).OnHover(hovered.Set)
 	if item.Indent > 0 || item.Draft || item.UnsentDraft {
+		var branch func(*ui.Painter, ui.Rect)
+		if item.Indent > 0 {
+			branch = treeBranch(ts, st, row, item.Key())
+		}
 		row.Draw(func(p *ui.Painter, r ui.Rect) {
 			if item.Draft || item.UnsentDraft {
 				p.StrokeDashed(r, theme.Line(style.Palette.Warning), 8, 1)
 			}
-			if item.Indent > 0 {
-				drawTreeBranch(p, r, leadIconSize(ts), !st.treeTails.Get()[item.Key()])
+			if branch != nil {
+				branch(p, r)
 			}
 		})
 	}

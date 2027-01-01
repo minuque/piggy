@@ -52,6 +52,17 @@ func archivedChild(hub *session.Hub, id string) bool {
 	return archived && id != hub.ActiveSessionID
 }
 
+func treeBranch(ts *theme.ThemeState, st *State, row ui.Element, key string) func(*ui.Painter, ui.Rect) {
+	last := ui.NewMemo(func() bool { return st.treeTails.Get()[key] })
+	lead := ui.NewMemo(func() float32 { return leadIconSize(ts) })
+	ui.Effect(func() {
+		last.Get()
+		lead.Get()
+		row.Repaint()
+	})
+	return func(p *ui.Painter, r ui.Rect) { drawTreeBranch(p, r, lead.Peek(), !last.Peek()) }
+}
+
 func drawTreeBranch(p *ui.Painter, r ui.Rect, leadSize float32, hasNext bool) {
 	col := theme.TextFaint
 	x := r.X + theme.Space2 + leadSize/2 - 0.5
@@ -107,9 +118,7 @@ func viewChildRow(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions
 		theme.SidebarHover(st.glass),
 		theme.RaisedLift(isActive),
 	).OnHover(hovered.Set)
-	row.Draw(func(p *ui.Painter, r ui.Rect) {
-		drawTreeBranch(p, r, leadIconSize(ts), !st.treeTails.Get()[item.Key()])
-	})
+	row.Draw(treeBranch(ts, st, row, item.Key()))
 	switch item.ChildKind {
 	case ChildSubagent:
 		attachSubagentContextMenu(row, st, hub, act, item)
