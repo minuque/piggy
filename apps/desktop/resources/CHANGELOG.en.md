@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.6.4
+
+### Added
+
+- First macOS release, for Apple silicon and Intel, on macOS 13 or later; the app isn't notarized by Apple yet, so installing with the Terminal command on the website is recommended
+- OpenCode Go joins the model list in onboarding
+
+### Improved
+
+- Onboarding shows model options in a single grid, animates height changes and no longer jumps at the top
+- Fullscreen tables have resizable columns and match the alignment, padding and header style of tables in the session
+- The pointer can move into the hover card of a commit in the workspace
+- Fixed the annotation popup disappearing with the chat column when the right panel is fullscreen; the annotation input now starts at three lines and keeps its background
+- Fixed spinners jumping back to the start when the view refreshes; refresh icons start and stop with loading
+- Fixed leftover connector lines in the sidebar after child sessions are removed
+- Fixed occasional state corruption while loading generated images
+- Inputs turn red when validation fails
+- Removed the preview from Appearance settings; the settings gear in the project menu shows only on hover
+
 ## 0.6.3
 
 ### Added
