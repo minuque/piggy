@@ -4,6 +4,9 @@ import { readdir, readFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
 import { pathToFileURL } from "node:url"
 
+import { platformDir } from "./layout.mjs"
+import { compareVersions, parseVersion } from "./version.mjs"
+
 const IMMUTABLE_CACHE = "public, max-age=31536000, immutable"
 const MUTABLE_CACHE = "public, max-age=60, must-revalidate"
 const REQUIRED_ENV_KEYS = ["R2_ENDPOINT", "R2_BUCKET", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"]
@@ -319,27 +322,6 @@ export async function deleteR2Object(config, key, fetchImpl = fetch) {
   }
 }
 
-function parseVersion(version) {
-  const match = /^(\d+(?:\.\d+)*)(?:-(.+))?$/.exec(String(version ?? "").trim())
-  if (!match) return null
-  return { nums: match[1].split(".").map(Number), pre: match[2] ?? "" }
-}
-
-export function compareVersions(a, b) {
-  const pa = parseVersion(a)
-  const pb = parseVersion(b)
-  if (!pa || !pb) return String(a).localeCompare(String(b))
-  const length = Math.max(pa.nums.length, pb.nums.length)
-  for (let index = 0; index < length; index += 1) {
-    const diff = (pa.nums[index] ?? 0) - (pb.nums[index] ?? 0)
-    if (diff !== 0) return diff
-  }
-  if (pa.pre === pb.pre) return 0
-  if (!pa.pre) return 1
-  if (!pb.pre) return -1
-  return pa.pre.localeCompare(pb.pre)
-}
-
 export function parseReleaseArtifact(name) {
   let match = /^piggy-setup-(.+)-amd64\.exe$/.exec(name)
   if (match) return { version: match[1] }
@@ -414,7 +396,7 @@ export async function pruneOldReleases({ config, version, manifest, fetchImpl = 
 export async function syncReleaseToR2({
   root,
   version,
-  releaseDir = join(root, "release"),
+  releaseDir = platformDir(root, version, "windows-amd64"),
   env = process.env,
   required = true,
   fetchImpl = fetch,

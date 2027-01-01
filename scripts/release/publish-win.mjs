@@ -5,6 +5,7 @@ import { join, resolve } from "node:path"
 import { pathToFileURL } from "node:url"
 
 import { run } from "../run.mjs"
+import { platformDir } from "./layout.mjs"
 import { syncReleaseToR2 } from "./sync-r2.mjs"
 
 const DEFAULT_MIRROR_BASE = "https://dl.pipiggy.com"
@@ -131,7 +132,7 @@ async function main() {
   const root = resolve(import.meta.dirname, "../..")
   const { version } = JSON.parse(await readFile(join(root, "package.json"), "utf8"))
   const tag = `v${version}`
-  const outputDir = join(root, "release")
+  const outputDir = platformDir(root, version, "windows-amd64")
 
   const sameTagReleases = () => {
     const releases = JSON.parse(
