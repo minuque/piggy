@@ -107,7 +107,9 @@ func (e *ExtensionsUIState) readmeOptions(ts *theme.ThemeState, t *ui.Theme) *ma
 	if e.readmeOpts == nil {
 		e.readmeOpts = &markdown.Options{
 			CodeBlock: codeBlock,
-			LoadImage: kit.DecodeDataURL,
+			LoadImage: func(_ context.Context, rawURL string) (ui.ImageSource, error) {
+				return kit.DecodeDataURL(rawURL)
+			},
 		}
 	}
 	e.readmeOpts.CodeBlock = codeBlock

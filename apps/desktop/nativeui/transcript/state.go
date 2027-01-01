@@ -198,8 +198,8 @@ func NewState(hub *session.Hub, openExternal func(string)) *State {
 		LinkMenu:  st.linkMenu,
 		LinkColor: partLinkColor,
 		LinkIcon:  partLinkIcon,
-		LoadImage: func(rawURL string) (ui.ImageSource, error) {
-			return loadMarkdownImage(hub, rawURL)
+		LoadImage: func(ctx context.Context, rawURL string) (ui.ImageSource, error) {
+			return loadMarkdownImage(ctx, hub, rawURL)
 		},
 	}
 	st.UserMDOpts = st.userMarkdownOptions()
@@ -476,9 +476,9 @@ func applyMarkdownTheme(c *ui.Context, ts *theme.ThemeState, st *State, key mdTh
 	}
 }
 
-func loadMarkdownImage(hub *session.Hub, rawURL string) (ui.ImageSource, error) {
+func loadMarkdownImage(ctx context.Context, hub *session.Hub, rawURL string) (ui.ImageSource, error) {
 	if strings.HasPrefix(rawURL, "/api/v1/") && hub != nil && hub.Client != nil {
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 		defer cancel()
 		data, mimeType, err := hub.Client.FetchBytes(ctx, rawURL)
 		if err != nil {

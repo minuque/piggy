@@ -1,6 +1,7 @@
 package transcript
 
 import (
+	"context"
 	"net/url"
 	"os"
 	"strings"
@@ -491,8 +492,8 @@ func (s *State) userMarkdownOptions() markdown.Options {
 	return markdown.Options{
 		ShareSelection: true,
 		CodeBlock:      s.viewCodeBlock,
-		LoadImage: func(rawURL string) (ui.ImageSource, error) {
-			return loadMarkdownImage(s.hub, rawURL)
+		LoadImage: func(ctx context.Context, rawURL string) (ui.ImageSource, error) {
+			return loadMarkdownImage(ctx, s.hub, rawURL)
 		},
 		OnLink:    s.onLink,
 		LinkMenu:  s.linkMenu,

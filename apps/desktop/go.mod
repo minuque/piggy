@@ -4,7 +4,7 @@ go 1.27.3
 
 require (
 	github.com/Broderick-Westrope/pele-go v0.2.0
-	github.com/egoist/mygo v1.0.0-beta.17
+	github.com/egoist/mygo v1.0.0-beta.20
 	github.com/tdewolff/font v0.0.0-20260822205238-d0d2f004b117
 	golang.org/x/image v0.46.0
 	golang.org/x/net v0.59.0
