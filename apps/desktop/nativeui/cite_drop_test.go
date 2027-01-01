@@ -158,7 +158,7 @@ func TestTextTypedOverAReferenceStaysText(t *testing.T) {
 				t.Fatal(err)
 			}
 			cited := strings.TrimSpace(wb.composer.Draft())
-			tt.Key(ui.Ctrl, ui.KeyA)
+			tt.Key(ui.Cmd, ui.KeyA)
 			if erase {
 				tt.Key(0, ui.KeyBackspace)
 			}
@@ -169,7 +169,7 @@ func TestTextTypedOverAReferenceStaysText(t *testing.T) {
 			}
 			restored := false
 			for range 4 {
-				tt.Key(ui.Ctrl, ui.KeyZ)
+				tt.Key(ui.Cmd, ui.KeyZ)
 				restored = restored || strings.TrimSpace(wb.composer.Draft()) == cited
 			}
 			if !restored {

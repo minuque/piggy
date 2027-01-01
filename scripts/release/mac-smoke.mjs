@@ -1,10 +1,12 @@
 import { existsSync, realpathSync } from "node:fs"
 import { homedir } from "node:os"
-import { join } from "node:path"
+import { join, resolve } from "node:path"
 import { pathToFileURL } from "node:url"
 
+import { ensureGatewayDist } from "../ensure-gateway-dist.mjs"
 import { run } from "../run.mjs"
 
+const root = resolve(import.meta.dirname, "../..")
 const APP = "/Applications/piggy.app"
 const TIMEOUT_MS = 60_000
 const [dmg, screenshot] = process.argv.slice(2)
@@ -20,11 +22,8 @@ if (dmg !== "--installed") {
   run("hdiutil", ["detach", volume])
 }
 
-run("codesign", ["--verify", "--deep", "--strict", "--verbose=2", APP])
-run("open", [APP])
-
-const dist = join(APP, "Contents/Resources/runtime/gateway/dist")
-const load = (path) => import(pathToFileURL(join(dist, path)).href)
+ensureGatewayDist(root)
+const load = (path) => import(pathToFileURL(join(root, "packages/gateway/dist", path)).href)
 const { controlAddress, requestControl } = await load("infra/control-channel.js")
 const { loadBrowserSecret } = await load("auth/browser-session.js")
 const home = join(homedir(), ".piggy")
@@ -49,6 +48,8 @@ async function waitForGateway() {
 }
 
 try {
+  run("codesign", ["--verify", "--deep", "--strict", "--verbose=2", APP])
+  run("open", [APP])
   const gateway = await waitForGateway()
 
   console.info(`网关就绪：Node ${gateway.nodePath}，Pi ${gateway.piVersion} ${gateway.piRoot}`)

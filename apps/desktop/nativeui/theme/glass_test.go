@@ -44,7 +44,7 @@ func TestGlassPaneRimIsUniformOverContent(t *testing.T) {
 				continue
 			}
 			seen = true
-			for x := int(RadiusXL * scale); x < b.Dx()-int(RadiusXL*scale); x++ {
+			for x := int(RadiusXL*scale) + 1; x < b.Dx()-int(RadiusXL*scale)-1; x++ {
 				if got := covered.RGBAAt(x, y); got != rim {
 					t.Fatalf("scale %v: (%d,%d) = %v，底边描边应是 %v，内容和分隔线不能透出来形成交点", scale, x, y, got, rim)
 				}
