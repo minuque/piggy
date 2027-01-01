@@ -6,6 +6,9 @@
   "license": "MIT",
   "out": "build",
   "resources": ["runtime"],
+  "macos": {
+    "signCommand": "node ../../scripts/build/sign-macos.mjs %1"
+  },
   "linux": {
     "comment": "Desktop client for the Pi coding agent",
     "categories": ["Development"],

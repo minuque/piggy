@@ -1,0 +1,86 @@
+name: mac
+
+on:
+  workflow_dispatch:
+    inputs:
+      published:
+        description: "只验证线上安装脚本"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.arch }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: arm64, os: macos-15 }
+          - { arch: amd64, os: macos-15-intel }
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: apps/desktop/go.mod
+          cache-dependency-path: apps/desktop/go.sum
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Install Pi and expose Node to login shells
+        run: |
+          version="$(node -p "require('./package.json').devDependencies['@earendil-works/pi-coding-agent']")"
+          npm install --global --ignore-scripts "@earendil-works/pi-coding-agent@$version"
+          line="export PATH=\"$(dirname "$(command -v node)"):\$PATH\""
+          for file in .zshrc .bash_profile; do echo "$line" >> "$HOME/$file"; done
+
+      - if: ${{ !inputs.published }}
+        run: pnpm --filter @piggy/extensions... build
+
+      - if: ${{ !inputs.published }}
+        run: go test ./...
+        working-directory: apps/desktop
+
+      - if: ${{ !inputs.published }}
+        run: pnpm release:mac
+
+      - if: ${{ !inputs.published }}
+        run: node scripts/release/mac-smoke.mjs release/*/darwin-${{ matrix.arch }}/*.dmg "$RUNNER_TEMP/piggy.png"
+
+      - if: ${{ inputs.published }}
+        run: |
+          curl -fsSL https://github.com/${{ github.repository }}/releases/latest/download/install.sh | PIGGY_NO_OPEN=1 sh
+          node scripts/release/mac-smoke.mjs --installed "$RUNNER_TEMP/piggy.png"
+
+      - if: ${{ !inputs.published }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: mac-${{ matrix.arch }}
+          path: |
+            release/*/darwin-${{ matrix.arch }}/*.dmg
+            release/*/darwin-${{ matrix.arch }}/piggy-app.tgz
+          if-no-files-found: error
+
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screen-${{ matrix.arch }}
+          path: ${{ runner.temp }}/piggy.png
+
+      - if: ${{ !inputs.published && !cancelled() }}
+        run: pnpm test:e2e
+        continue-on-error: true
+        env:
+          PIGGY_E2E_CONCURRENCY: 1

@@ -16,6 +16,7 @@
     "release:bump": "node scripts/release/bump.mjs",
     "release:win": "node scripts/release/win.mjs",
     "release:linux": "node scripts/release/linux.mjs",
+    "release:mac": "node scripts/release/mac.mjs",
     "release:sync": "node scripts/release/sync-r2.mjs",
     "release:publish": "node scripts/release/publish-win.mjs",
     "test": "vitest run && pnpm --filter @piggy/desktop test && node --test \"scripts/**/*.test.mjs\"",

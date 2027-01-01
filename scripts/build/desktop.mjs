@@ -67,12 +67,16 @@ async function updaterKeyEnv() {
   return { MYGO_UPDATER_PRIVATE_KEY: (await readFile(keyFile, "utf8")).trim() }
 }
 
-function goTarget() {
+function hostTarget() {
   const goos =
     process.platform === "win32" ? "windows" : process.platform === "darwin" ? "darwin" : "linux"
   const goarch = process.arch === "arm64" ? "arm64" : process.arch === "ia32" ? "386" : "amd64"
   return `${goos}/${goarch}`
 }
+
+const target = args.find((arg) => arg.startsWith("--target="))?.slice(9) ?? hostTarget()
+const targetOs = target.split("/")[0]
+const binName = { windows: "piggy.exe", darwin: "piggy.app" }[targetOs] ?? "piggy"
 
 if (forceBuild) run("pnpm", ["--filter", "@piggy/gateway", "build"], { cwd: root })
 else ensureGatewayDist(root)
@@ -101,7 +105,6 @@ if (!mygoMatch) {
 
 const mygoCli = `github.com/egoist/mygo/cmd/mygo@${mygoMatch[1]}`
 const stageDir = await mkdtemp(join(tmpdir(), "piggy-mygo-build-"))
-const target = goTarget()
 
 try {
   run(
@@ -114,8 +117,7 @@ try {
       target,
       "-version",
       version,
-      ...(withInstaller ? [] : ["-skip-installer"]),
-      "-skip-dmg",
+      ...(withInstaller ? [] : ["-skip-installer", "-skip-dmg"]),
       "-skip-notarize",
       "-o",
       stageDir,
@@ -127,17 +129,13 @@ try {
   )
 
   const platformOut = join(stageDir, target.replace("/", "-"))
-  const binName =
-    process.platform === "win32"
-      ? "piggy.exe"
-      : process.platform === "darwin"
-        ? "piggy.app"
-        : "piggy"
   await cp(join(platformOut, binName), join(outDir, binName), { recursive: true, force: true })
-  await cp(runtimeDir, join(outDir, "runtime"), { recursive: true, force: true })
+  if (targetOs !== "darwin")
+    await cp(runtimeDir, join(outDir, "runtime"), { recursive: true, force: true })
   if (withInstaller) {
-    const artifacts = selectReleaseArtifacts(process.platform, await readdir(platformOut), {
+    const artifacts = selectReleaseArtifacts(targetOs, await readdir(platformOut), {
       signed: !unsigned,
+      installer: target === hostTarget(),
     })
     for (const name of artifacts)
       await cp(join(platformOut, name), join(dirname(outDir), name), {
