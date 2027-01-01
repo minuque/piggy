@@ -43,12 +43,17 @@ func viewExtensions(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 	})
 	ui.Show(func() bool { return extensionDrillOpen(st) }, func() {
 		shared.DrillPage("ext-detail-page", 1, true, func() {
-			ui.Dynamic(func() {
-				st.DataRev.Get()
-				sel := eui.SelectedPath.Get()
-				if item, ok := findExtensionItem(st.Extensions, sel); ok {
-					viewExtensionDetail(ts, st, hub, act, item)
+			ui.DynamicOn(eui.SelectedPath.Get, func(path string) {
+				if path == "" || hub.Client == nil {
+					return
 				}
+				load := loadExtensionDetail(st, hub, path)
+				ui.Dynamic(func() {
+					st.DataRev.Get()
+					if item, ok := findExtensionItem(st.Extensions, path); ok {
+						viewExtensionDetail(ts, st, hub, act, item, load)
+					}
+				})
 			})
 		})
 	}, func() {
@@ -263,7 +268,7 @@ func viewExtListRow(ts *theme.ThemeState, st *State, hub *session.Hub, e gateway
 	cmdExpanded := func() bool { return eui.Expanded.Get() == e.Path && eui.ExpandedKind.Get() == "cmd" }
 	toolExpanded := func() bool { return eui.Expanded.Get() == e.Path && eui.ExpandedKind.Get() == "tool" }
 	title := extDisplayTitle(e)
-	open := func() { openExtensionDetail(st, hub, e) }
+	open := func() { st.ExtensionsUI.openDetail(e.Path) }
 	ui.Column().Key("ext-item:" + e.Path).Style(style.Width(style.Fill)).Children(func() {
 		row := listRow(extRowKey(e))
 		shared.Revealable(row, extRowKey(e))

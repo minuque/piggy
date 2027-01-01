@@ -1,7 +1,6 @@
 package extensions
 
 import (
-	"github.com/minuque/piggy/apps/desktop/nativeui/hairline"
 	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
 	"path/filepath"
 	"slices"
@@ -62,11 +61,18 @@ func viewSkills(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) 
 	sui := st.SkillsUI
 	ui.Show(func() bool { return skillDrillOpen(st) }, func() {
 		shared.DrillPage("skill-detail-page", 1, true, func() {
-			ui.Dynamic(func() {
-				st.DataRev.Get()
-				if row, ok := findSkill(st.Skills, sui.SelectedPath.Get()); ok {
-					viewSkillDetail(ts, st, hub, act, row)
+			ui.DynamicOn(sui.SelectedPath.Get, func(path string) {
+				if path == "" || hub.Client == nil {
+					return
 				}
+				detail := loadSkillFile(st, hub, path)
+				asset := loadSkillAsset(st, hub, path)
+				ui.Dynamic(func() {
+					st.DataRev.Get()
+					if row, ok := findSkill(st.Skills, path); ok {
+						viewSkillDetail(ts, st, act, row, detail, asset)
+					}
+				})
 			})
 		})
 	}, func() {
@@ -87,7 +93,7 @@ func viewSkillsList(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 			query:   st.SkillsUI.Query,
 			own:     own,
 			inherit: inherited,
-			open:    func(path string) { openSkillDetail(st, hub, path) },
+			open:    st.SkillsUI.openDetail,
 		}, locales.SkillsSearch(), func() {
 			openDirButton(act, kit.SecondaryButton(""), "skill-open-dir", firstRoot(st.Skills.Roots), s.Palette.Text)
 		})
@@ -118,7 +124,7 @@ func skillLocation(path string) string {
 	return path
 }
 
-func viewSkillDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, item resourceRow) {
+func viewSkillDetail(ts *theme.ThemeState, st *State, act Actions, item resourceRow, detail *ui.Async[gateway.SkillFilePayload], asset *ui.Async[skillAsset]) {
 	sui := st.SkillsUI
 	ui.Column().Key("skill-detail:"+item.FilePath).Style(
 		s.Width(s.Fill),
@@ -128,60 +134,31 @@ func viewSkillDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 		s.Gap(theme.Space3),
 	).Children(func() {
 		viewDetailMeta(ts, "skill-open-loc", item.Description, skillLocation(item.FilePath), filepath.Dir(item.FilePath), act.OpenPath)
-		ui.Dynamic(func() {
-			sui.DetailRev.Get()
-			if sui.DetailLoading.Get() {
-				kit.Skeleton(kit.SkeletonCode)
-				return
-			}
-			if errText := sui.DetailError.Get(); errText != "" {
-				kit.EmptyState(kit.EmptyStateSpec{
-					Size:        kit.EmptyPage,
-					Kind:        kit.EmptyFailed,
-					Figure:      hairline.Query,
-					Title:       locales.EmptyDetailFailedTitle(),
-					Description: kit.FriendlyErrorDesc(errText, locales.EmptyDetailFailedDesc()),
-					Detail:      errText,
-					DetailLabel: locales.EmptyDetails(),
-					Primary: &kit.EmptyAction{
-						Label:   locales.CommonRetry(),
-						Retry:   true,
-						Busy:    sui.DetailLoading.Get,
-						OnClick: func() { openSkillDetail(st, hub, item.FilePath) },
-					},
-				})
-				return
-			}
-			detail := sui.Detail
-			if detail == nil {
-				return
-			}
-			selected := sui.SelectedFile.Get()
-			sui.MdSource.Get()
-			var tabs func()
-			if len(detail.Files) > 0 {
-				tabs = func() { skillFileTabs(st, hub, item.FilePath, detail.Files, selected) }
-			}
-			if selected == "" {
-				shared.ViewDocReader(ts, act, &sui.ed, "skill-main:"+item.FilePath, skillMainFileLabel(item.FilePath), detail.Raw, sui.MdSource, false, "", false, false, tabs)
-				return
-			}
-			loading := sui.FileLoading.Get()
-			errText := sui.FileError.Get()
-			sui.FileRev.Get()
-			content := ""
-			binary, tooLarge := false, false
-			if fc := sui.FileContent; fc != nil {
-				content = fc.Content
-				binary = fc.Binary
-				tooLarge = fc.TooLarge
-			}
-			shared.ViewDocReader(ts, act, &sui.ed, "skill-asset:"+item.FilePath+":"+selected, selected, content, sui.MdSource, loading, errText, binary, tooLarge, tabs)
+		viewDetailLoad("skill", kit.SkeletonCode, func() {
+			ui.Dynamic(func() {
+				doc := detail.Get()
+				selected := sui.SelectedFile.Get()
+				sui.MdSource.Get()
+				var tabs func()
+				if len(doc.Files) > 0 {
+					tabs = func() { skillFileTabs(sui, item.FilePath, doc.Files, selected) }
+				}
+				if selected == "" {
+					shared.ViewDocReader(ts, act, &sui.ed, "skill-main:"+item.FilePath, skillMainFileLabel(item.FilePath), doc.Raw, sui.MdSource, false, "", false, false, tabs)
+					return
+				}
+				shown := asset.Get()
+				loading := shown.file != selected
+				if loading {
+					shown = skillAsset{}
+				}
+				shared.ViewDocReader(ts, act, &sui.ed, "skill-asset:"+item.FilePath+":"+selected, selected, shown.content.Content, sui.MdSource, loading, shown.err, shown.content.Binary, shown.content.TooLarge, tabs)
+			})
 		})
 	})
 }
 
-func skillFileTabs(st *State, hub *session.Hub, path string, files []string, selected string) {
+func skillFileTabs(sui *SkillsUIState, path string, files []string, selected string) {
 	choices := append([]string{""}, files...)
 	labels := make([]string, len(choices))
 	labels[0] = skillMainFileLabel(path)
@@ -191,7 +168,7 @@ func skillFileTabs(st *State, hub *session.Hub, path string, files []string, sel
 	index := ui.NewSignal(max(slices.Index(choices, selected), 0))
 	tabs := ui.Segmented(index, labels...)
 	tabs.Key("sk-files:" + path).Style(s.NoShrink(true)).OnChange(func() {
-		selectSkillFile(st, hub, path, choices[index.Peek()])
+		sui.selectFile(choices[index.Peek()])
 	})
 	if at := index.Peek(); at > 0 {
 		tabs.Choice(at).ScrollIntoView(ui.ScrollIntoViewOptions{NearestContainer: true})

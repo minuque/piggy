@@ -37,7 +37,7 @@ func TestExtensionListKeepsItsPlaceAfterDetail(t *testing.T) {
 	if at < 100 {
 		t.Fatalf("the list did not scroll: %v", at)
 	}
-	openExtensionDetail(st, hub, list[15])
+	st.ExtensionsUI.openDetail(list[15].Path)
 	tt.Advance(time.Second)
 	st.ExtensionsUI.backToList()
 	tt.Advance(time.Second)

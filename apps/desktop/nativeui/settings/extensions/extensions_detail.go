@@ -9,22 +9,20 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
-	"github.com/minuque/piggy/apps/desktop/nativeui/hairline"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-func viewExtensionDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, item gateway.ExtensionItem) {
+func viewExtensionDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, item gateway.ExtensionItem, load *ui.Async[gateway.ExtensionDetailPayload]) {
 	eui := st.ExtensionsUI
 	shared.ScrollPane("ext-detail-scroll:"+item.Path, func() {
 		ui.Dynamic(func() {
-			eui.DetailRev.Get()
-			detail := eui.Detail
+			detail := eui.Detail.Get()
 			errMsg := extError(item, detail)
 			label, target := extLocation(item, detail)
-			if eui.DetailError.Get() == "" && (detail == nil || len(detail.Settings) > 0) {
+			if load.Err() == nil && (detail == nil || len(detail.Settings) > 0) {
 				label, target = "", ""
 			}
 			viewDetailMeta(ts, "ext-open-loc:"+item.Path, item.Description, label, target, act.OpenPath)
@@ -40,54 +38,32 @@ func viewExtensionDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act 
 			}
 		})
 
-		ui.Dynamic(func() {
-			eui.DetailRev.Get()
-			if eui.DetailLoading.Get() {
-				kit.Skeleton(kit.SkeletonSettings)
-				return
-			}
-			if dErr := eui.DetailError.Get(); dErr != "" {
-				kit.EmptyState(kit.EmptyStateSpec{
-					Key:         "ext-detail-failed",
-					Size:        kit.EmptyPage,
-					Kind:        kit.EmptyFailed,
-					Figure:      hairline.Query,
-					Title:       locales.EmptyDetailFailedTitle(),
-					Description: kit.FriendlyErrorDesc(dErr, locales.EmptyDetailFailedDesc()),
-					Detail:      dErr,
-					DetailLabel: locales.EmptyDetails(),
-					Primary: &kit.EmptyAction{
-						Label:   locales.CommonRetry(),
-						Key:     "ext-detail-retry",
-						Retry:   true,
-						Busy:    eui.DetailLoading.Get,
-						OnClick: func() { openExtensionDetail(st, hub, item) },
-					},
-				})
-				return
-			}
-			detail := eui.Detail
-			if detail == nil {
-				return
-			}
-			failed := extError(item, detail) != ""
-			if len(detail.Settings) == 0 {
-				viewExtOverview(ts, eui, item, detail, failed)
-				return
-			}
-			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-				ui.Segmented(eui.ActiveTab, locales.ExtTabConfig(), locales.ExtTabReadme()).Key("ext-tabs:" + item.Path)
-				ui.Spacer()
-				label, target := extLocation(item, detail)
-				viewDetailLocation(ts, "ext-open-loc:"+item.Path, label, target, act.OpenPath)
-			})
-			ui.DynamicOn(eui.ActiveTab.Get, func(tabIdx int) {
-				if tabIdx == 0 {
-					viewExtConfigTab(ts, st, hub, act, item, detail)
-					viewExtCapabilities(ts, detail)
+		viewDetailLoad("ext-detail", kit.SkeletonSettings, func() {
+			ui.Dynamic(func() {
+				load.Get()
+				detail := eui.Detail.Get()
+				if detail == nil {
 					return
 				}
-				viewExtOverview(ts, eui, item, detail, failed)
+				failed := extError(item, detail) != ""
+				if len(detail.Settings) == 0 {
+					viewExtOverview(ts, eui, item, detail, failed)
+					return
+				}
+				ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.NoShrink(true)).Children(func() {
+					ui.Segmented(eui.ActiveTab, locales.ExtTabConfig(), locales.ExtTabReadme()).Key("ext-tabs:" + item.Path)
+					ui.Spacer()
+					label, target := extLocation(item, detail)
+					viewDetailLocation(ts, "ext-open-loc:"+item.Path, label, target, act.OpenPath)
+				})
+				ui.DynamicOn(eui.ActiveTab.Get, func(tabIdx int) {
+					if tabIdx == 0 {
+						viewExtConfigTab(ts, st, hub, act, item, detail)
+						viewExtCapabilities(ts, detail)
+						return
+					}
+					viewExtOverview(ts, eui, item, detail, failed)
+				})
 			})
 		})
 	})
@@ -170,8 +146,7 @@ func viewExtConfigTab(ts *theme.ThemeState, st *State, hub *session.Hub, act Act
 			f := field
 			rows = append(rows, func() {
 				showReset := func() bool {
-					eui.DetailRev.Get()
-					return extIsOverridden(eui.Detail, f.Key)
+					return extIsOverridden(eui.Detail.Get(), f.Key)
 				}
 				onReset := func() {
 					patchExtensionConfigValues(st, hub, item.Path, map[string]any{f.Key: nil})
@@ -220,11 +195,11 @@ func viewExtConfigControl(ts *theme.ThemeState, st *State, hub *session.Hub, act
 		if act.ModelPicker != nil {
 			open, filter := eui.modelSignals(item.Path + ":" + f.Key)
 			cur := func() gateway.ModelRef {
-				eui.DetailRev.Get()
-				if eui.Detail == nil {
+				detail := eui.Detail.Get()
+				if detail == nil {
 					return gateway.ModelRef{}
 				}
-				if ref := parseModelRefSpec(extConfigString(eui.Detail.Config, f.Key, f.Default)); ref.ID != "" {
+				if ref := parseModelRefSpec(extConfigString(detail.Config, f.Key, f.Default)); ref.ID != "" {
 					return ref
 				}
 				return hub.DefaultModel
@@ -234,7 +209,7 @@ func viewExtConfigControl(ts *theme.ThemeState, st *State, hub *session.Hub, act
 				Current:   cur,
 				Thinking:  func() string { return "" },
 				Levels:    func() []string { return nil },
-				Rev:       func() { eui.DetailRev.Get() },
+				Rev:       func() { eui.Detail.Get() },
 				Open:      open,
 				Filter:    filter,
 				OnPick: func(ref gateway.ModelRef) {
@@ -244,10 +219,10 @@ func viewExtConfigControl(ts *theme.ThemeState, st *State, hub *session.Hub, act
 					}
 					patchExtensionConfigValues(st, hub, item.Path, map[string]any{f.Key: val})
 				},
-				OnThinking: func(string) {},
-				Placement:  ui.Placement{Side: ui.SideBottom, Align: s.End, Offset: 6},
-				Field:      true,
-				Trigger:    []s.Attr{s.Width(shared.ControlWidth)},
+				OnThinking:  func(string) {},
+				Placement:   ui.Placement{Side: ui.SideBottom, Align: s.End, Offset: 6},
+				Field:       true,
+				Trigger:     []s.Attr{s.Width(shared.ControlWidth)},
 				TitleSize:   theme.TextMD,
 				TitleWeight: theme.WeightRegular,
 			})

@@ -1,7 +1,6 @@
 package extensions
 
 import (
-	"github.com/minuque/piggy/apps/desktop/nativeui/hairline"
 	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
 	"path/filepath"
 	"strings"
@@ -122,24 +121,11 @@ func viewPromptDetail(ts *theme.ThemeState, st *State, act Actions, item resourc
 		s.Gap(theme.Space3),
 	).Children(func() {
 		viewDetailMeta(ts, "prompt-open-loc", item.Description, item.FilePath, filepath.Dir(item.FilePath), act.OpenPath)
-		ui.Errored(func(err error, reset func()) {
-			kit.EmptyState(kit.EmptyStateSpec{
-				Size:        kit.EmptyPage,
-				Kind:        kit.EmptyFailed,
-				Figure:      hairline.Query,
-				Title:       locales.EmptyDetailFailedTitle(),
-				Description: kit.FriendlyErrorDesc(err.Error(), locales.EmptyDetailFailedDesc()),
-				Detail:      err.Error(),
-				DetailLabel: locales.EmptyDetails(),
-				Primary:     &kit.EmptyAction{Label: locales.CommonRetry(), Key: "prompt-retry", Retry: true, OnClick: reset},
-			})
-		}, func() {
-			ui.Loading(func() { kit.Skeleton(kit.SkeletonCode) }, func() {
-				ui.Dynamic(func() {
-					raw := file.Get().Raw
-					pui.MdSource.Get()
-					shared.ViewDocReader(ts, act, &pui.ed, "prompt-file:"+item.FilePath, filepath.Base(item.FilePath), raw, pui.MdSource, false, "", false, false, nil)
-				})
+		viewDetailLoad("prompt", kit.SkeletonCode, func() {
+			ui.Dynamic(func() {
+				raw := file.Get().Raw
+				pui.MdSource.Get()
+				shared.ViewDocReader(ts, act, &pui.ed, "prompt-file:"+item.FilePath, filepath.Base(item.FilePath), raw, pui.MdSource, false, "", false, false, nil)
 			})
 		})
 	})

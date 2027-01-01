@@ -2,9 +2,7 @@ package extensions
 
 import (
 	"context"
-	"net/http"
 	"net/url"
-	"time"
 
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
@@ -76,10 +74,6 @@ func loadPromptFile(st *State, hub *session.Hub, path string) *ui.Async[gateway.
 	client := hub.Client
 	q := url.Values{"scope": {st.Scope(hub)}, "path": {path}}
 	return ui.NewAsync(nil, func(ctx context.Context, _ struct{}) (gateway.PromptFilePayload, error) {
-		ctx, cancel := context.WithTimeout(ctx, 12*time.Second)
-		defer cancel()
-		var resp gateway.PromptFilePayload
-		err := client.DoJSON(ctx, http.MethodGet, "/api/v1/platform/prompt-settings/file?"+q.Encode(), nil, &resp)
-		return resp, err
+		return fetchDetail[gateway.PromptFilePayload](ctx, client, "/api/v1/platform/prompt-settings/file?"+q.Encode())
 	})
 }

@@ -8,7 +8,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/egoist/mygo/i18n"
@@ -29,15 +28,13 @@ type extDrawerState struct {
 }
 
 type ExtensionsUIState struct {
-	Query         *ui.Signal[string]
-	SelectedPath  *ui.Signal[string]
-	listEnter     bool
-	listScroll    *ui.ScrollState
-	ActiveTab     *ui.Signal[int]
-	DetailLoading *ui.Signal[bool]
-	DetailError   *ui.Signal[string]
-	DetailRev     *ui.Signal[uint64]
-	Detail        *gateway.ExtensionDetailPayload
+	Query        *ui.Signal[string]
+	SelectedPath *ui.Signal[string]
+	listEnter    bool
+	listScroll   *ui.ScrollState
+	ActiveTab    *ui.Signal[int]
+	Detail       *ui.Signal[*gateway.ExtensionDetailPayload]
+	detailAsk    *ui.Signal[int]
 
 	ConfigDrafts  map[string]*ui.Signal[string]
 	ModelMenuOpen map[string]*ui.Signal[bool]
@@ -53,8 +50,6 @@ type ExtensionsUIState struct {
 
 	OverviewUI *extOverviewState
 
-	mu         sync.Mutex
-	detailSeq  int
 	readmeOpts *markdown.Options
 }
 
@@ -64,9 +59,8 @@ func newExtensionsUIState() *ExtensionsUIState {
 		SelectedPath:  ui.NewSignal(""),
 		listScroll:    ui.NewScrollState(),
 		ActiveTab:     ui.NewSignal(0),
-		DetailLoading: ui.NewSignal(false),
-		DetailError:   ui.NewSignal(""),
-		DetailRev:     ui.NewSignal(uint64(0)),
+		Detail:        ui.NewSignal[*gateway.ExtensionDetailPayload](nil),
+		detailAsk:     ui.NewSignal(0),
 		ConfigDrafts:  make(map[string]*ui.Signal[string]),
 		ModelMenuOpen: make(map[string]*ui.Signal[bool]),
 		ModelFilter:   make(map[string]*ui.Signal[string]),
@@ -85,24 +79,29 @@ func (e *ExtensionsUIState) backToList() { e.clearDetail(true) }
 
 func (e *ExtensionsUIState) clearDetail(animateList bool) {
 	e.listEnter = animateList
-	e.SelectedPath.Set("")
+	e.selectDetail("")
+}
+
+func (e *ExtensionsUIState) openDetail(path string) {
+	shared.ClearReveal()
+	e.selectDetail(path)
+}
+
+func (e *ExtensionsUIState) selectDetail(path string) {
 	e.ActiveTab.Set(0)
-	e.DetailLoading.Set(false)
-	e.DetailError.Set("")
-	e.Detail = nil
+	e.Detail.Set(nil)
+	e.readmeOpts = nil
 	if e.OverviewUI != nil {
 		e.OverviewUI.reset()
 	}
-	e.mu.Lock()
-	e.detailSeq++
-	e.readmeOpts = nil
-	e.mu.Unlock()
-	e.DetailRev.Update(func(v uint64) uint64 { return v + 1 })
+	e.SelectedPath.Set(path)
+}
+
+func (e *ExtensionsUIState) refreshDetail() {
+	e.detailAsk.Update(func(v int) int { return v + 1 })
 }
 
 func (e *ExtensionsUIState) readmeOptions(ts *theme.ThemeState, t *ui.Theme) *markdown.Options {
-	e.mu.Lock()
-	defer e.mu.Unlock()
 	codeBlock := extMarkdownCodeBlock(e, ts)
 	if e.readmeOpts == nil {
 		e.readmeOpts = &markdown.Options{
@@ -231,9 +230,7 @@ func reloadExtensions(st *State, hub *session.Hub) {
 				return
 			}
 			st.ReloadTab(hub, true)
-			if item, ok := findExtensionItem(st.Extensions, eui.SelectedPath.Peek()); ok {
-				openExtensionDetail(st, hub, item)
-			}
+			eui.refreshDetail()
 		})
 	}()
 }
@@ -303,56 +300,30 @@ func loadExtensionDrawer(st *State, hub *session.Hub, extPath string) {
 	}()
 }
 
-func openExtensionDetail(st *State, hub *session.Hub, item gateway.ExtensionItem) {
+type extDetailKey struct {
+	ask   int
+	query string
+}
+
+func loadExtensionDetail(st *State, hub *session.Hub, path string) *ui.Async[gateway.ExtensionDetailPayload] {
 	eui := st.ExtensionsUI
-	if eui == nil {
-		return
-	}
-	shared.ClearReveal()
-	eui.SelectedPath.Set(item.Path)
-	eui.Detail = nil
-	if eui.OverviewUI != nil {
-		eui.OverviewUI.reset()
-	}
-	eui.DetailError.Set("")
-	eui.DetailLoading.Set(true)
-	eui.mu.Lock()
-	eui.detailSeq++
-	seq := eui.detailSeq
-	eui.readmeOpts = nil
-	eui.mu.Unlock()
-	eui.DetailRev.Update(func(v uint64) uint64 { return v + 1 })
-
-	if hub.Client == nil {
-		eui.DetailLoading.Set(false)
-		return
-	}
-	q := extDetailQuery(st, hub, item.Path)
-
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
-		defer cancel()
-		var resp gateway.ExtensionDetailPayload
-		err := hub.Client.DoJSON(ctx, http.MethodGet, "/api/v1/platform/extensions/detail?"+q.Encode(), nil, &resp)
-		hub.RunUI(func() {
-			eui.mu.Lock()
-			stale := seq != eui.detailSeq || eui.SelectedPath.Peek() != item.Path
-			eui.mu.Unlock()
-			if stale {
-				return
-			}
-			eui.DetailLoading.Set(false)
-			if err != nil {
-				eui.DetailError.Set(err.Error())
-				eui.DetailRev.Update(func(v uint64) uint64 { return v + 1 })
-				return
-			}
-			eui.Detail = &resp
-			eui.syncConfigDrafts(&resp)
-			eui.ActiveTab.Set(0)
-			eui.DetailRev.Update(func(v uint64) uint64 { return v + 1 })
-		})
-	}()
+	client := hub.Client
+	detail := ui.NewAsync(func() extDetailKey {
+		return extDetailKey{eui.detailAsk.Get(), extDetailQuery(st, hub, path).Encode()}
+	}, func(ctx context.Context, key extDetailKey) (gateway.ExtensionDetailPayload, error) {
+		return fetchDetail[gateway.ExtensionDetailPayload](ctx, client, "/api/v1/platform/extensions/detail?"+key.query)
+	})
+	ui.Watch(func() *gateway.ExtensionDetailPayload {
+		if detail.Err() != nil {
+			return nil
+		}
+		loaded := detail.Get()
+		return &loaded
+	}, func(loaded, _ *gateway.ExtensionDetailPayload) {
+		eui.Detail.Set(loaded)
+		eui.syncConfigDrafts(loaded)
+	})
+	return detail
 }
 
 func patchExtensionConfigValues(st *State, hub *session.Hub, extPath string, values map[string]any) {
@@ -377,13 +348,14 @@ func patchExtensionConfigValues(st *State, hub *session.Hub, extPath string, val
 				st.Toast("settings-ext-cfg", "error", err.Error(), "")
 				return
 			}
-			if eui.Detail != nil && eui.SelectedPath.Peek() == extPath && st.Scope(hub) == scope {
-				eui.Detail.Config = resp.Config
-				eui.Detail.InheritedConfig = resp.InheritedConfig
-				eui.Detail.Overridden = resp.Overridden
-				eui.Detail.ConfigFile = resp.ConfigFile
-				eui.syncConfigDrafts(eui.Detail)
-				eui.DetailRev.Update(func(v uint64) uint64 { return v + 1 })
+			if current := eui.Detail.Peek(); current != nil && eui.SelectedPath.Peek() == extPath && st.Scope(hub) == scope {
+				patched := *current
+				patched.Config = resp.Config
+				patched.InheritedConfig = resp.InheritedConfig
+				patched.Overridden = resp.Overridden
+				patched.ConfigFile = resp.ConfigFile
+				eui.Detail.Set(&patched)
+				eui.syncConfigDrafts(&patched)
 			}
 			st.Toast("settings-ext-cfg", "success", locales.SettingsSaved(), "")
 		})
@@ -410,10 +382,7 @@ func toggleExtensionEnabled(st *State, hub *session.Hub, extPath string, enabled
 			st.Toast("settings-scoped", "success", locales.SettingsSaved(), "")
 			st.ReloadTab(hub, true)
 			if st.ExtensionsUI != nil && st.ExtensionsUI.SelectedPath.Peek() == extPath {
-				if item, ok := findExtensionItem(st.Extensions, extPath); ok {
-					item.Enabled = enabled
-					openExtensionDetail(st, hub, item)
-				}
+				st.ExtensionsUI.refreshDetail()
 			}
 		})
 	}()

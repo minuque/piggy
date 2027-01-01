@@ -27,7 +27,7 @@ func TestSearchResultLeavesTheDetailAndScrollsToItsExtension(t *testing.T) {
 	})
 	defer tt.Close()
 	defer shared.ClearReveal()
-	openExtensionDetail(st, hub, st.Extensions.Piggy[0])
+	st.ExtensionsUI.openDetail(st.Extensions.Piggy[0].Path)
 	st.ExtensionsUI.Query.Set("ext-00")
 	tt.Advance(time.Second)
 	if err := tt.Click("reveal"); err != nil {
