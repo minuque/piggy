@@ -83,6 +83,7 @@ func labSettings() map[string]any {
 	deepseek := providerItem("deepseek", "DeepSeek", false, nil, nil, true, false, labModel{gateway.ModelMetadata{ID: "deepseek-v4-pro", Name: "DeepSeek V4 Pro", Reasoning: true, ContextWindow: 128000}})
 	kimi := providerItem("kimi-coding", "Kimi For Coding", false, nil, nil, true, true, labModel{gateway.ModelMetadata{ID: "kimi-k2.7-code", Name: "Kimi K2.7 Code", Reasoning: true, ContextWindow: 256000}})
 	minimax := providerItem("minimax-cn", "MiniMax CN", false, nil, nil, true, false, labModel{gateway.ModelMetadata{ID: "minimax-m3", Name: "MiniMax M3", Reasoning: true, ContextWindow: 200000}})
+	zai := providerItem("zai", "Z.AI", false, nil, nil, true, false, labModel{gateway.ModelMetadata{ID: "glm-5", Name: "GLM-5", Reasoning: true, ContextWindow: 200000}})
 	opencodeGo := providerItem("opencode-go", "OpenCode Go", false, nil, nil, true, false, labModel{gateway.ModelMetadata{ID: "kimi-k2.7-code", Name: "Kimi K2.7 Code", Reasoning: true, ContextWindow: 256000}})
 	groq := providerItem("groq", "Groq", false, nil, nil, true, false, labModel{gateway.ModelMetadata{ID: "qwen-3-32b", Name: "Qwen 3 32B", Reasoning: true, ContextWindow: 128000}})
 	mistral := providerItem("mistral", "Mistral", false, nil, nil, true, false, labModel{gateway.ModelMetadata{ID: "devstral-medium", Name: "Devstral Medium", ContextWindow: 128000}})
@@ -116,7 +117,7 @@ func labSettings() map[string]any {
 	piSettings.Codemode.Mode = "on"
 	return map[string]any{
 		"/api/v1/platform/providers": gateway.ProviderListPayload{
-			Providers:          []gateway.ProviderItem{anthropic, openai, openrouter, google, deepseek, kimi, minimax, opencodeGo, groq, mistral, customProv},
+			Providers:          []gateway.ProviderItem{anthropic, openai, openrouter, google, deepseek, kimi, minimax, zai, opencodeGo, groq, mistral, customProv},
 			DefaultModel:       &gateway.DefaultModelView{Provider: "anthropic", ID: "claude-opus-5-5", ThinkingLevel: "medium"},
 			CompactionDefaults: &gateway.CompactionDefaultsView{ReserveTokens: 16384, KeepRecentTokens: 20000},
 		},
