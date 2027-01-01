@@ -297,7 +297,7 @@ func viewCommentDraft(st *State, path string, actions Actions) {
 	}
 	commentBox(st, draft.id, "line-comment-draft", func() {
 		commentLines(draft.lines())
-		area := kit.TextArea(draft.text).Lines(2, 6).Placeholder(locales.LineCommentPlaceholder())
+		area := kit.TextArea(draft.text).Lines(3, 6).Placeholder(locales.LineCommentPlaceholder())
 		area.OnTextKey(func(k ui.TextKey) bool {
 			if area.Composing() {
 				return false

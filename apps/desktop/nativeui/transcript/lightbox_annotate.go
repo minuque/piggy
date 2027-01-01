@@ -482,7 +482,7 @@ func viewAnnotateOverlay(an *annotateSession, shownSrc ui.ImageSource) {
 					w, _ := layerDims()
 					return min(float32(220), max(float32(120), w-theme.Space4))
 				}
-				input := kit.TextInput(an.textValue)
+				input := ui.TextInputBase(an.textValue)
 				an.inputEl = input
 				input.Placeholder(locales.LightboxAnnotateTextPlaceholder()).
 					OnTextKey(func(k ui.TextKey) bool {

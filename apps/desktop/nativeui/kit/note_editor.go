@@ -73,7 +73,7 @@ func NoteEditor(ts *theme.ThemeState, anchor ui.Element, spec NoteEditorSpec) {
 			if spec.Header != nil {
 				spec.Header()
 			}
-			area := TextArea(spec.Text).Lines(2, 8).Placeholder(placeholder)
+			area := TextArea(spec.Text).Lines(3, 8).Placeholder(placeholder)
 			area.OnTextKey(func(k ui.TextKey) bool {
 				if area.Composing() {
 					return false
@@ -93,10 +93,9 @@ func NoteEditor(ts *theme.ThemeState, anchor ui.Element, spec NoteEditorSpec) {
 			area.Key("note-text").Label(placeholder).Style(
 				s.Width(s.Fill),
 				s.MinHeight(0),
-				s.Padding(theme.Space1),
+				s.Padding(theme.Space2),
+				s.Radius(theme.RadiusMD),
 				s.FontSize(ts.UISize),
-				s.Background(s.Transparent),
-				s.BorderWidth(0),
 			)
 			area.AutoFocus()
 			ui.Show(tooLong, func() {
