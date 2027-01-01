@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/egoist/mygo/plugins/loading"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
@@ -513,7 +512,7 @@ func viewContextFooter(ts *theme.ThemeState, st *State, hub *session.Hub, usage 
 		ui.DynamicOn(func() string { return contextFooterState(usage(), st.CompactingSig.Get()) }, func(state string) {
 			switch state {
 			case "busy":
-				loading.Ring(loading.Options{Size: 14, Color: theme.Cyan})
+				kit.Spinner(theme.IconMD, theme.Cyan)
 				text(func() string { return locales.ContextCompacting() }, theme.Cyan)
 			case "freed":
 				theme.StaticIcon("check", theme.IconMD, s.Palette.Success).Style(theme.TextIcon(theme.TextMD))
