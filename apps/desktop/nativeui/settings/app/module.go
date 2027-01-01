@@ -137,7 +137,7 @@ func AppearanceModule(host *shared.Host, st *State) shared.TabModule {
 			resetAppearance(st, hub)
 		},
 		Render: func(ts *theme.ThemeState, hub *session.Hub, act shared.Actions) {
-			viewAppearance(ts, st, hub, act)
+			viewAppearance(st, hub, act)
 		},
 	}
 }

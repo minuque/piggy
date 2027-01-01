@@ -10414,66 +10414,6 @@ func (msgs Messages) FontsNoMatch() string {
 	return Catalog.Format(msgs.locale, "fontsNoMatch", nil)
 }
 
-// AppearancePreview says "Preview"
-// in the language the app shows.
-func AppearancePreview() string {
-	return Catalog.Say("appearancePreview", nil)
-}
-
-// AppearancePreview says "Preview"
-// in the language of msgs.
-func (msgs Messages) AppearancePreview() string {
-	return Catalog.Format(msgs.locale, "appearancePreview", nil)
-}
-
-// AppearancePreviewUser says "Change `uiPx` to 14 and run the tests again"
-// in the language the app shows.
-func AppearancePreviewUser() string {
-	return Catalog.Say("appearancePreviewUser", nil)
-}
-
-// AppearancePreviewUser says "Change `uiPx` to 14 and run the tests again"
-// in the language of msgs.
-func (msgs Messages) AppearancePreviewUser() string {
-	return Catalog.Format(msgs.locale, "appearancePreviewUser", nil)
-}
-
-// AppearancePreviewThought says "Thought for 4s"
-// in the language the app shows.
-func AppearancePreviewThought() string {
-	return Catalog.Say("appearancePreviewThought", nil)
-}
-
-// AppearancePreviewThought says "Thought for 4s"
-// in the language of msgs.
-func (msgs Messages) AppearancePreviewThought() string {
-	return Catalog.Format(msgs.locale, "appearancePreviewThought", nil)
-}
-
-// AppearancePreviewTool says "Edit theme.go"
-// in the language the app shows.
-func AppearancePreviewTool() string {
-	return Catalog.Say("appearancePreviewTool", nil)
-}
-
-// AppearancePreviewTool says "Edit theme.go"
-// in the language of msgs.
-func (msgs Messages) AppearancePreviewTool() string {
-	return Catalog.Format(msgs.locale, "appearancePreviewTool", nil)
-}
-
-// AppearancePreviewBody says "Size went from `13px` to `14px` and **line height follows**. See [DESIGN.md](DESIGN.md).\n\n- English and 中文, 01234…"
-// in the language the app shows.
-func AppearancePreviewBody() string {
-	return Catalog.Say("appearancePreviewBody", nil)
-}
-
-// AppearancePreviewBody says "Size went from `13px` to `14px` and **line height follows**. See [DESIGN.md](DESIGN.md).\n\n- English and 中文, 01234…"
-// in the language of msgs.
-func (msgs Messages) AppearancePreviewBody() string {
-	return Catalog.Format(msgs.locale, "appearancePreviewBody", nil)
-}
-
 // LanguageSystem says "System"
 // in the language the app shows.
 func LanguageSystem() string {

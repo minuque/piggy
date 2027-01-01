@@ -10,7 +10,6 @@ import (
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"github.com/egoist/mygo/ui/markdown"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
@@ -25,7 +24,7 @@ var (
 	codeSizeOptions     = []string{"10px", "11px", "12px", "13px", "14px", "15px", "16px"}
 )
 
-func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
+func viewAppearance(st *State, hub *session.Hub, act Actions) {
 	theme.EnsureSystemFontsLoaded(func() {
 		hub.RunUI(func() {
 			st.FontsRev.Update(func(v uint64) uint64 { return v + 1 })
@@ -332,8 +331,6 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 			)
 		},
 	}, "")
-
-	viewAppearancePreview(ts)
 }
 
 const fontFieldWidth = 220
@@ -440,70 +437,6 @@ func filterFonts(list []string, query string, filtering bool) []string {
 		}
 	}
 	return append(starts, contains...)
-}
-
-const appearancePreviewCode = `func applyTheme(uiPx int) *ui.Theme {
-    return BuildTheme("light", uiPx) // 0O 1lI
-}`
-
-func viewAppearancePreview(ts *theme.ThemeState) {
-	ui.Column().Key("appearance-preview-section").Style(style.Width(style.Fill), style.Gap(theme.Space2)).Children(func() {
-		ui.Row().Style(style.Width(style.Fill), style.MinHeight(theme.ControlMD), style.Gap(theme.Space2), style.Align(style.Center)).Children(func() {
-			ui.Text(locales.AppearancePreview()).Style(theme.Text(theme.TextMD), style.FontWeight(theme.WeightMedium), style.TextColor(style.Palette.TextMuted))
-		})
-		ui.Column().Key("appearance-preview-card").Style(
-			style.Width(style.Fill),
-			style.Padding(theme.Space4),
-			style.Gap(theme.Space3),
-			style.Radius(theme.RadiusLG),
-			style.Background(theme.SurfaceCard),
-			style.BorderWidth(1),
-			style.BorderColor(style.Palette.Border),
-		).Children(func() {
-			c := ui.Current()
-			ui.Dynamic(func() {
-				options := ts.MarkdownOptions(c.Theme())
-				options.OnLink = func(string) bool { return true }
-				viewPreviewUser(locales.AppearancePreviewUser(), options)
-				viewPreviewProcess(ts)
-				markdown.View(locales.AppearancePreviewBody()+"\n\n```go\n"+appearancePreviewCode+"\n```", options)
-			})
-		})
-	})
-}
-
-func viewPreviewUser(text string, options *markdown.Options) {
-	ui.Column().Style(style.Width(style.Fill), style.Align(style.End)).Children(func() {
-		ui.Column().Style(
-			style.MaxWidth(style.Percent(85)),
-			style.Padding(theme.Space2, theme.Space4),
-			style.Radius(theme.RadiusXL),
-			style.Background(style.Palette.Surface),
-			style.BorderWidth(1),
-			style.BorderColor(theme.BorderSubtle),
-		).Children(func() {
-			markdown.View(text, options)
-		})
-	})
-}
-
-func viewPreviewProcess(ts *theme.ThemeState) {
-	line := func(icon, text string, trailing func()) {
-		ui.Row().Style(style.Align(style.Center), style.Gap(theme.Space2)).Children(func() {
-			theme.StaticIcon(icon, theme.IconMD, style.Palette.TextMuted).Style(theme.InlineIcon(ts.ProcessSize))
-			ui.Text(text).Style(style.Font(ts.BodyFont), style.FontSize(ts.ProcessSize), style.TextColor(style.Palette.TextMuted))
-			if trailing != nil {
-				trailing()
-			}
-		})
-	}
-	ui.Column().Style(style.Width(style.Fill), style.Gap(theme.Space1)).Children(func() {
-		line("brain", locales.AppearancePreviewThought(), nil)
-		line("file-code", locales.AppearancePreviewTool(), func() {
-			kit.DiffChip(ts, "+12", style.Palette.Success, theme.SuccessSubtle)
-			kit.DiffChip(ts, "-4", style.Palette.Danger, theme.DangerSubtle)
-		})
-	})
 }
 
 func normalizeSize(v, minV, maxV, fallback int) int {
