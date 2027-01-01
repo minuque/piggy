@@ -60,9 +60,9 @@ func modelsStep(st *State, act Actions) {
 }
 
 func providerGrid(st *State, act Actions, pills []gateway.ProviderItem, activeID string) {
-	var known, others []func()
+	var tiles []func()
 	for _, item := range pills {
-		tile := func() {
+		tiles = append(tiles, func() {
 			tile := gridTile("ob-prov:"+item.ID, item.Name, item.ID == activeID, func() {
 				selectProvider(st, act, item.ID)
 			})
@@ -73,27 +73,15 @@ func providerGrid(st *State, act Actions, pills []gateway.ProviderItem, activeID
 					theme.StaticIcon("check", theme.IconMD, s.Palette.Success).Style(theme.TextIcon(theme.TextMD))
 				}
 			})
-		}
-		if item.Kind == kindNewCustom {
-			others = append(others, tile)
-		} else {
-			known = append(known, tile)
-		}
+		})
 	}
-	others = append(others, func() {
+	tiles = append(tiles, func() {
 		gridTile("ob-providers-more", locales.OnboardingMoreProviders(), false, func() { st.providerPalette.Open.Set(true) }).Children(func() {
 			theme.StaticIcon("ellipsis", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
 			ui.Text(locales.OnboardingMoreProviders()).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
 		})
 	})
-	ui.Column().Key("ob-providers").Style(s.Width(s.Fill), s.Gap(theme.Space4)).Children(func() {
-		tileGroup(known)
-		tileGroup(others)
-	})
-}
-
-func tileGroup(tiles []func()) {
-	ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
+	ui.Column().Key("ob-providers").Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Margin(0, 0, theme.Space1, 0)).Children(func() {
 		for pair := range slices.Chunk(tiles, 2) {
 			ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
 				for _, tile := range pair {
