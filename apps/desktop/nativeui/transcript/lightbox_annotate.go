@@ -221,6 +221,9 @@ func viewAnnotateToolbar(ts *theme.ThemeState, st *State, c *ui.Context, an *ann
 								ui.Show(an.saving.Get, func() {
 									kit.Spinner(theme.IconSM, theme.White)
 								})
+								ui.Show(func() bool { return st.capturing() && !an.saving.Get() }, func() {
+									theme.StaticIcon("message-square-plus", theme.IconMD, theme.White).Style(theme.TextIcon(theme.TextSM))
+								})
 								ui.Text(func() string { return annotateDoneLabel(st) }).Style(
 									style.Font(ts.UIFont),
 									theme.Text(theme.TextSM),
