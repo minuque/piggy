@@ -12,10 +12,10 @@ permissions:
   contents: read
 
 jobs:
-  build:
-    name: ${{ matrix.arch }}
+  package:
+    name: package (${{ matrix.arch }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -47,13 +47,6 @@ jobs:
           for file in .zshrc .bash_profile; do echo "$line" >> "$HOME/$file"; done
 
       - if: ${{ !inputs.published }}
-        run: pnpm --filter @piggy/extensions... build
-
-      - if: ${{ !inputs.published }}
-        run: go test ./...
-        working-directory: apps/desktop
-
-      - if: ${{ !inputs.published }}
         run: pnpm release:mac
 
       - if: ${{ !inputs.published }}
@@ -79,8 +72,36 @@ jobs:
           name: screen-${{ matrix.arch }}
           path: ${{ runner.temp }}/piggy.png
 
-      - if: ${{ !inputs.published && !cancelled() }}
-        run: pnpm test:e2e
-        continue-on-error: true
+  test:
+    if: ${{ !inputs.published }}
+    name: test (${{ matrix.suite }})
+    runs-on: macos-15
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { suite: unit, run: "cd apps/desktop && go test ./..." }
+          - { suite: e2e, run: "pnpm test:e2e" }
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: apps/desktop/go.mod
+          cache-dependency-path: apps/desktop/go.sum
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - run: pnpm --filter @piggy/extensions... build
+
+      - run: ${{ matrix.run }}
         env:
           PIGGY_E2E_CONCURRENCY: 1
