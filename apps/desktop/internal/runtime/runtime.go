@@ -208,17 +208,25 @@ func (p RuntimePaths) Staged() RuntimePaths {
 	return p
 }
 
+func packagedGatewayEntry(exeDir string) (string, bool) {
+	for _, resources := range []string{exeDir, filepath.Join(filepath.Dir(exeDir), "Resources")} {
+		entry := filepath.Join(resources, "runtime", gatewayEntryPath)
+		if _, err := os.Stat(entry); err == nil {
+			return entry, true
+		}
+	}
+	return "", false
+}
+
 func ResolveRuntimePaths() (RuntimePaths, error) {
 	if envEntry := strings.TrimSpace(os.Getenv("PIGGY_GATEWAY_ENTRY")); envEntry != "" {
 		return RuntimePaths{GatewayEntry: envEntry, Packaged: false}, nil
 	}
 	exePath, err := os.Executable()
 	if err == nil {
-		exeDir := filepath.Dir(exePath)
-		packagedEntry := filepath.Join(exeDir, "runtime", gatewayEntryPath)
-		if _, statErr := os.Stat(packagedEntry); statErr == nil {
+		if entry, ok := packagedGatewayEntry(filepath.Dir(exePath)); ok {
 			return RuntimePaths{
-				GatewayEntry: packagedEntry,
+				GatewayEntry: entry,
 				Packaged:     true,
 			}, nil
 		}

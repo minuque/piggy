@@ -115,6 +115,31 @@ func TestInstallCommandsFor(t *testing.T) {
 	}
 }
 
+func TestPackagedGatewayEntry(t *testing.T) {
+	for name, layout := range map[string]struct{ exeDir, resources string }{
+		"可执行文件旁边":  {".", "."},
+		"macOS 应用包": {"Contents/MacOS", "Contents/Resources"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			root := t.TempDir()
+			exeDir := filepath.Join(root, layout.exeDir)
+			if _, ok := packagedGatewayEntry(exeDir); ok {
+				t.Fatal("没有 runtime 时不该找到网关入口")
+			}
+			want := filepath.Join(root, layout.resources, "runtime", gatewayEntryPath)
+			if err := os.MkdirAll(filepath.Dir(want), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(want, nil, 0o644); err != nil {
+				t.Fatal(err)
+			}
+			if got, ok := packagedGatewayEntry(exeDir); !ok || got != want {
+				t.Fatalf("entry = %q, want %q", got, want)
+			}
+		})
+	}
+}
+
 func TestStageRuntimeInto(t *testing.T) {
 	src := t.TempDir()
 	base := filepath.Join(t.TempDir(), "runtime")
