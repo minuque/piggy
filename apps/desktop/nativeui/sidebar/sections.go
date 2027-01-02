@@ -387,14 +387,14 @@ func (s *State) buildFolderRows(hub *session.Hub, pinned, active []gateway.Sessi
 		tail := ordered[cut:]
 		hiddenCount := 0
 		for _, r := range tail {
-			if r.Kind != "child" {
+			if !isTreeChild(r) {
 				hiddenCount++
 			}
 		}
 		for i, r := range tail {
 			if r.Kind == "session" && r.Session.ID == hub.ActiveSessionID {
 				end := i + 1
-				for end < len(tail) && tail[end].Kind == "child" {
+				for end < len(tail) && isTreeChild(tail[end]) {
 					end++
 				}
 				visible = append(slices.Clone(visible), tail[i:end]...)
@@ -416,10 +416,14 @@ func (s *State) buildFolderRows(hub *session.Hub, pinned, active []gateway.Sessi
 	return nextRows
 }
 
+func isTreeChild(r RowItem) bool {
+	return r.Kind == "child" || r.Indent > 0
+}
+
 func previewCut(rows []RowItem) int {
 	n := 0
 	for i := range rows {
-		if rows[i].Kind == "child" {
+		if isTreeChild(rows[i]) {
 			continue
 		}
 		if n == folderPreviewLimit {

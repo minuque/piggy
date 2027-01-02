@@ -81,3 +81,44 @@ func TestSideChatUsesMessagesIcon(t *testing.T) {
 		t.Fatalf("side badge group = %+v, want messages icon", groups)
 	}
 }
+
+func TestFoldedFolderKeepsActiveSessionForkWithTreeTail(t *testing.T) {
+	t.Setenv("PIGGY_HOME", t.TempDir())
+	st := NewState()
+	sessions := make([]gateway.SessionMetadata, 0, folderPreviewLimit+3)
+	for i := range folderPreviewLimit {
+		id := string(rune('a' + i))
+		sessions = append(sessions, gateway.SessionMetadata{ID: id, SessionName: id, Cwd: "/w/alpha", UpdatedAt: int64(100 - i)})
+	}
+	sessions = append(sessions,
+		gateway.SessionMetadata{ID: "parent", SessionName: "parent", Cwd: "/w/alpha", UpdatedAt: 10},
+		gateway.SessionMetadata{ID: "fork", SessionName: "fork", Cwd: "/w/alpha", ParentSessionID: "parent", UpdatedAt: 9},
+		gateway.SessionMetadata{ID: "sub", SessionName: "sub", Cwd: "/w/alpha", ParentSessionID: "parent", Subagent: true, UpdatedAt: 8},
+	)
+	hub := session.NewHub(nil, "", session.HubHooks{})
+	hub.ApplyServerSnapshot(gateway.ServerSnapshot{Sessions: sessions})
+	hub.ActiveSessionID = "parent"
+	st.Rebuild(hub)
+
+	var seenSub, seenFork, seenMore bool
+	for _, r := range st.Rows {
+		switch r.Key() {
+		case "sub":
+			seenSub = true
+		case "fork":
+			seenFork = true
+		}
+		if r.Kind == "more" {
+			seenMore = true
+		}
+	}
+	if !seenSub || !seenFork {
+		t.Fatalf("expected active session's subagent and fork both visible, got seenSub=%v seenFork=%v rows=%+v", seenSub, seenFork, st.Rows)
+	}
+	if seenMore {
+		t.Fatalf("expected no hidden sessions when only active parent+fork+sub sit past preview limit, rows=%+v", st.Rows)
+	}
+	if !st.treeTails.Peek()["fork"] {
+		t.Fatalf("expected fork to be marked as tree tail, got %v", st.treeTails.Peek())
+	}
+}
