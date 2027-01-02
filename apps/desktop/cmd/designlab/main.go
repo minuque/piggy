@@ -54,11 +54,13 @@ var updateStates = []updateState{
 var updateIdx = ui.NewSignal(0)
 
 var (
-	labTheme      = "auto"
-	labLightTheme string
-	labDarkTheme  string
-	labNoNotices  bool
-	startSession  = "s-rich"
+	labTheme       = "auto"
+	labLightTheme  string
+	labDarkTheme   string
+	labLocale      string
+	labSidebarMode string
+	labNoNotices   bool
+	startSession   = "s-rich"
 )
 
 func startFull(wb *nativeui.Workbench) {
@@ -269,8 +271,11 @@ func main() {
 	flag.StringVar(&labControl, "control", "", "自动化控制监听地址，如 tcp:127.0.0.1:12345")
 	flag.StringVar(&labLightTheme, "light-theme", theme.DefaultLightScheme, "浅色主题 id")
 	flag.StringVar(&labDarkTheme, "dark-theme", theme.DefaultDarkScheme, "深色主题 id")
+	flag.StringVar(&labLocale, "locale", "", "界面语言：zh-Hans 或 en")
+	flag.StringVar(&labSidebarMode, "sidebar-mode", "", "侧栏模式：folders 或 inbox")
 	freeze := flag.Bool("freeze-time", false, "假数据时间固定在 2026-06-15 14:30")
 	flag.Parse()
+	initLabLocaleEnv()
 	if *posX >= 0 || *posY >= 0 {
 		labHasPos = true
 		labX = max(*posX, 0)
@@ -328,6 +333,7 @@ func main() {
 	mygo.App.SetName("piggy-designlab")
 	mygo.App.OnWindowAllClosed(func() { mygo.App.Quit() })
 	mygo.App.WhenReady(func() {
+		applyLabLocale()
 		if *only != "" {
 			sc, ok := findScenario(*only)
 			if !ok {

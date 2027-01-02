@@ -641,6 +641,9 @@ func labPrefs() gateway.UserPreferences {
 	p.UserName = "Lab"
 	p.Theme = labTheme
 	p.LightTheme, p.DarkTheme = labLightTheme, labDarkTheme
+	if labSidebarMode == "folders" || labSidebarMode == "inbox" {
+		p.SidebarMode = labSidebarMode
+	}
 	p.Onboarded = true
 	if !labFrozenAt.IsZero() {
 		p.Notify = false
@@ -691,13 +694,15 @@ func fullWorld() labWorld {
 			}
 		}
 	}
-	return labWorld{
-		prefs:      labPrefs(),
-		settings:   labSettings(),
-		archives:   archives,
-		sessions:   sessions,
-		boards:     labBoards(),
+	w := labWorld{
+		prefs:    labPrefs(),
+		settings: labSettings(),
+		archives: archives,
+		sessions: sessions,
+		boards:   labBoards(),
 	}
+	localizeWorld(&w)
+	return w
 }
 
 func blankWorld() labWorld {

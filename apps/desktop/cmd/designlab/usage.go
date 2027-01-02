@@ -47,7 +47,7 @@ func (c *labClient) ensureUsageQuotasLocked(refresh bool) gateway.UsageQuotasRes
 					Windows: []gateway.UsageQuotaWindow{
 						{
 							ID:               "5h",
-							Label:            "5h 窗口",
+							Label:            labText("5h 窗口", "5h window"),
 							UsedPercent:      88,
 							RemainingPercent: 12,
 							ResetsAt:         &reset5h,
@@ -55,7 +55,7 @@ func (c *labClient) ensureUsageQuotasLocked(refresh bool) gateway.UsageQuotasRes
 						},
 						{
 							ID:               "7d",
-							Label:            "7d 窗口",
+							Label:            labText("7d 窗口", "7d window"),
 							UsedPercent:      42,
 							RemainingPercent: 58,
 							ResetsAt:         &reset7d,
@@ -73,7 +73,7 @@ func (c *labClient) ensureUsageQuotasLocked(refresh bool) gateway.UsageQuotasRes
 					Windows: []gateway.UsageQuotaWindow{
 						{
 							ID:               "5h",
-							Label:            "5h 窗口",
+							Label:            labText("5h 窗口", "5h window"),
 							UsedPercent:      96,
 							RemainingPercent: 4,
 							ResetsAt:         &resetOpenAI,
@@ -102,7 +102,7 @@ func (c *labClient) ensureUsageQuotasLocked(refresh bool) gateway.UsageQuotasRes
 					Refreshable: true,
 					Status:      "error",
 					UpdatedAt:   nowMs,
-					Error:       "未检测到可用配额凭据",
+					Error:       labText("未检测到可用配额凭据", "No quota credentials found"),
 				},
 			},
 		}
@@ -436,21 +436,21 @@ func (c *labClient) usageSummary(rawPath string) gateway.UsageSummaryResponse {
 
 	resp.TopSessions = []gateway.UsageSessionRow{
 		{
-			SessionID: "s-rich", Title: "Markdown 与工具调用全集", ProjectCwd: labCwdMain, ProjectName: "piggy",
+			SessionID: "s-rich", Title: labText("Markdown 与工具调用全集", "Markdown & tool calls"), ProjectCwd: labCwdMain, ProjectName: "piggy",
 			PrimaryModel: "claude-opus-5-5", PrimaryProvider: "anthropic", CostSource: "actual",
 			Turns: 18, Requests: 54, SubagentRequests: 6,
 			InputTokens: 162_000, OutputTokens: 72_000, CacheReadTokens: 1_120_000, CacheWriteTokens: 120_000,
 			TotalTokens: 1_474_000, BilledMicroUsd: 7_850_000, LastActivityAt: now.Add(-12 * time.Minute).UnixMilli(),
 		},
 		{
-			SessionID: "s-long", Title: "长会话（160 条消息）", ProjectCwd: labCwdOther, ProjectName: "piggy-mygo",
+			SessionID: "s-long", Title: labText("长会话（160 条消息）", "Long thread (160 messages)"), ProjectCwd: labCwdOther, ProjectName: "piggy-mygo",
 			PrimaryModel: "gpt-5.2", PrimaryProvider: "openai", CostSource: "equiv",
 			Turns: 34, Requests: 96, SubagentRequests: 11,
 			InputTokens: 210_000, OutputTokens: 84_000, CacheReadTokens: 980_000, CacheWriteTokens: 64_000,
 			TotalTokens: 1_338_000, EquivMicroUsd: 6_210_000, LastActivityAt: now.Add(-2 * time.Hour).UnixMilli(),
 		},
 		{
-			SessionID: "s-ask", Title: "提问：已回答记录与等待回答浮板", ProjectCwd: labCwdMain, ProjectName: "piggy",
+			SessionID: "s-ask", Title: labText("提问：已回答记录与等待回答浮板", "Design Lab architecture Q&A"), ProjectCwd: labCwdMain, ProjectName: "piggy",
 			PrimaryModel: "claude-sonnet-5-5", PrimaryProvider: "anthropic", CostSource: "actual",
 			Turns: 9, Requests: 26,
 			InputTokens: 78_000, OutputTokens: 29_000, CacheReadTokens: 320_000, CacheWriteTokens: 28_000,
