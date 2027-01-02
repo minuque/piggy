@@ -20074,13 +20074,13 @@ func (msgs Messages) UsageHeatmapMonth() string {
 	return Catalog.Format(msgs.locale, "usageHeatmapMonth", nil)
 }
 
-// UsageMonthShort says "M{month}"
+// UsageMonthShort says "{month, select, 1 {Jan} 2 {Feb} 3 {Mar} 4 {Apr} 5 {May} 6 {Jun} 7 {Jul} 8 {Aug} 9 {Sep} 10 {Oct} 11 {Nov} 12 {Dec} ot…"
 // in the language the app shows.
 func UsageMonthShort(month string) string {
 	return Catalog.Say("usageMonthShort", map[string]any{"month": month})
 }
 
-// UsageMonthShort says "M{month}"
+// UsageMonthShort says "{month, select, 1 {Jan} 2 {Feb} 3 {Mar} 4 {Apr} 5 {May} 6 {Jun} 7 {Jul} 8 {Aug} 9 {Sep} 10 {Oct} 11 {Nov} 12 {Dec} ot…"
 // in the language of msgs.
 func (msgs Messages) UsageMonthShort(month string) string {
 	return Catalog.Format(msgs.locale, "usageMonthShort", map[string]any{"month": month})
@@ -20926,13 +20926,13 @@ func (msgs Messages) TaskGenerating() string {
 	return Catalog.Format(msgs.locale, "taskGenerating", nil)
 }
 
-// WorkBarRunning says "{count} background tasks running"
+// WorkBarRunning says "{count, plural, one {# background task} other {# background tasks}} running"
 // in the language the app shows.
 func WorkBarRunning(count int) string {
 	return Catalog.Say("workBarRunning", map[string]any{"count": count})
 }
 
-// WorkBarRunning says "{count} background tasks running"
+// WorkBarRunning says "{count, plural, one {# background task} other {# background tasks}} running"
 // in the language of msgs.
 func (msgs Messages) WorkBarRunning(count int) string {
 	return Catalog.Format(msgs.locale, "workBarRunning", map[string]any{"count": count})

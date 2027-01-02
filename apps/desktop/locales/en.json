@@ -2792,7 +2792,7 @@
   "usageHeatmapTitle": "Activity",
   "usageHeatmapWeek": "12w",
   "usageHeatmapMonth": "Month",
-  "usageMonthShort": "M{month}",
+  "usageMonthShort": "{month, select, 1 {Jan} 2 {Feb} 3 {Mar} 4 {Apr} 5 {May} 6 {Jun} 7 {Jul} 8 {Aug} 9 {Sep} 10 {Oct} 11 {Nov} 12 {Dec} other {{month}}}",
   "usageMonthYear": "{year}-{month}",
   "usageMonthPrev": "Previous month",
   "usageMonthNext": "Next month",
@@ -2863,7 +2863,7 @@
   "taskOpenSession": "Open session",
   "taskSectionActivity": "Activity",
   "taskGenerating": "Generating",
-  "workBarRunning": "{count} background tasks running",
+  "workBarRunning": "{count, plural, one {# background task} other {# background tasks}} running",
   "@workBarRunning": {
     "placeholders": {
       "count": {
