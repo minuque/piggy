@@ -11,7 +11,8 @@ const downloadUrl = (file: string) =>
 export const SETUP_URL = downloadUrl(`piggy-setup-${VERSION}-amd64.exe`)
 const MAC_ARM_URL = downloadUrl(`piggy-${VERSION}-arm64.dmg`)
 const MAC_INTEL_URL = downloadUrl(`piggy-${VERSION}-amd64.dmg`)
-const MAC_INSTALL = `curl -fsSL ${DOWNLOAD_BASE || `${REPO_URL}/releases/latest/download`}/install.sh | sh`
+const LINUX_DEB_URL = downloadUrl(`piggy_${VERSION}_amd64.deb`)
+const UNIX_INSTALL = `curl -fsSL ${DOWNLOAD_BASE || `${REPO_URL}/releases/latest/download`}/install.sh | sh`
 export const ISSUES_URL = `${REPO_URL}/issues`
 
 export interface LanguageOption {
@@ -47,6 +48,7 @@ export interface Copy {
   heroLede: string
   download: string
   downloadMac: string
+  downloadLinux: string
   source: string
   shotAlt: string
   archAlt: string
@@ -82,6 +84,7 @@ export const COPY: Record<Locale, Copy> = {
     heroLede: "本地优先，Go 原生渲染。沿用你已装好的 Pi、模型与扩展。",
     download: "下载 Windows 版",
     downloadMac: "下载 macOS 版",
+    downloadLinux: "下载 Linux 版",
     source: "GitHub",
     shotAlt: "piggy 主窗口：会话列表、对话与模型选择",
     archAlt: "piggy 架构：Go 原生渲染层、本机网关与 Pi 代理运行时",
@@ -92,7 +95,7 @@ export const COPY: Record<Locale, Copy> = {
     ],
     slogan: ["There are many agent harnesses,", "but this one is ", "yours"],
     downloadTitle: "下载 piggy",
-    downloadLede: "MIT 许可，免费使用。提供 Windows 与 macOS 版本。",
+    downloadLede: "MIT 许可，免费使用。提供 Windows、macOS 与 Linux 版本。",
     platforms: [
       {
         os: "windows",
@@ -110,9 +113,16 @@ export const COPY: Record<Locale, Copy> = {
           { label: "Apple 芯片", href: MAC_ARM_URL },
           { label: "Intel", href: MAC_INTEL_URL },
         ],
-        command: { note: "推荐在终端安装，打开时不会被系统拦截", text: MAC_INSTALL },
+        command: { note: "推荐在终端安装，打开时不会被系统拦截", text: UNIX_INSTALL },
       },
-      { os: "linux", name: "Linux", status: "soon", badge: "即将推出" },
+      {
+        os: "linux",
+        name: "Linux",
+        status: "available",
+        detail: "x64（Ubuntu / Debian）",
+        downloads: [{ label: "下载 .deb 包", href: LINUX_DEB_URL }],
+        command: { note: "推荐在终端安装，支持应用内更新", text: UNIX_INSTALL },
+      },
     ],
     faqTitle: "常见问题",
     faq: [
@@ -120,7 +130,10 @@ export const COPY: Record<Locale, Copy> = {
       { q: "要另买 API 吗？", a: "不用，沿用 Pi 里已配置的模型与订阅。" },
       { q: "数据存在哪？", a: "全在本机。没有服务端，不收集使用数据。" },
       { q: "Pi 扩展能用吗？", a: "能。单独分组启停，不影响 Pi TUI。" },
-      { q: "支持 macOS / Linux 吗？", a: "macOS 支持 Apple 芯片与 Intel；Linux 还在准备。" },
+      {
+        q: "支持 macOS / Linux 吗？",
+        a: "macOS 支持 Apple 芯片与 Intel；Linux 提供 x64 安装包（.deb）与终端安装。",
+      },
       {
         q: "macOS 提示无法验证开发者？",
         a: "应用还没做苹果公证。到系统设置的“隐私与安全性”里点“仍要打开”，或改用终端命令安装。",
@@ -149,6 +162,7 @@ export const COPY: Record<Locale, Copy> = {
       "Local-first and natively rendered in Go. Uses the Pi, models and extensions you already have.",
     download: "Download for Windows",
     downloadMac: "Download for macOS",
+    downloadLinux: "Download for Linux",
     source: "GitHub",
     shotAlt: "piggy main window: session list, chat and model picker",
     archAlt: "piggy architecture: Go native shell, local gateway and Pi agent runtime",
@@ -159,7 +173,7 @@ export const COPY: Record<Locale, Copy> = {
     ],
     slogan: ["There are many agent harnesses,", "but this one is ", "yours"],
     downloadTitle: "Download piggy",
-    downloadLede: "Free under the MIT license. Available for Windows and macOS.",
+    downloadLede: "Free under the MIT license. Available for Windows, macOS, and Linux.",
     platforms: [
       {
         os: "windows",
@@ -179,10 +193,20 @@ export const COPY: Record<Locale, Copy> = {
         ],
         command: {
           note: "Recommended: install from Terminal to avoid the security prompt",
-          text: MAC_INSTALL,
+          text: UNIX_INSTALL,
         },
       },
-      { os: "linux", name: "Linux", status: "soon", badge: "Coming soon" },
+      {
+        os: "linux",
+        name: "Linux",
+        status: "available",
+        detail: "x64 (Ubuntu / Debian)",
+        downloads: [{ label: "Download .deb", href: LINUX_DEB_URL }],
+        command: {
+          note: "Recommended: install from Terminal for in-app updates",
+          text: UNIX_INSTALL,
+        },
+      },
     ],
     faqTitle: "FAQ",
     faq: [
@@ -193,7 +217,10 @@ export const COPY: Record<Locale, Copy> = {
       { q: "Another API plan?", a: "No. It uses the models and subscriptions set up in Pi." },
       { q: "Where is my data?", a: "On your machine. No server, no usage tracking." },
       { q: "Pi extensions?", a: "Supported, in their own group, independent of the Pi TUI." },
-      { q: "macOS / Linux?", a: "macOS runs on Apple silicon and Intel. Linux is in the works." },
+      {
+        q: "macOS / Linux?",
+        a: "macOS runs on Apple silicon and Intel. Linux ships as an x64 .deb package and a Terminal installer.",
+      },
       {
         q: "macOS can't verify the developer?",
         a: "The app isn't notarized by Apple yet. Choose Open Anyway under Privacy & Security in System Settings, or install from Terminal.",

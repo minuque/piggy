@@ -105,11 +105,15 @@ function initIcons() {
   })
 }
 
-function initMacDownload() {
-  if (!/Mac/.test(navigator.platform) || navigator.maxTouchPoints > 1) return
+function initPlatformDownload() {
+  const isMac = /Mac/.test(navigator.platform) && navigator.maxTouchPoints <= 1
+  const isLinux =
+    !isMac && !/Android/i.test(navigator.userAgent) && /Linux/.test(navigator.platform)
+  if (!isMac && !isLinux) return
   document.querySelectorAll<HTMLAnchorElement>("[data-mac-label]").forEach((link) => {
     const label = link.querySelector("[data-label]")
-    if (label) label.textContent = link.dataset.macLabel ?? ""
+    const text = isMac ? link.dataset.macLabel : link.dataset.linuxLabel
+    if (label && text) label.textContent = text
     link.href = "#download-title"
   })
 }
@@ -142,6 +146,6 @@ export function initLanding() {
   initTheme()
   initIcons()
   initNav()
-  initMacDownload()
+  initPlatformDownload()
   initReveal()
 }

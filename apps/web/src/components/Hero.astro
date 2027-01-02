@@ -21,7 +21,13 @@ const lines = t.heroTitle.split("\n")
   </h1>
   <p class="hero-lede reveal">{t.heroLede}</p>
   <div class="hero-cta reveal">
-    <a class="btn btn-primary" href={SETUP_URL} data-mac-label={t.downloadMac} data-kubai-trigger>
+    <a
+      class="btn btn-primary"
+      href={SETUP_URL}
+      data-mac-label={t.downloadMac}
+      data-linux-label={t.downloadLinux}
+      data-kubai-trigger
+    >
       <span data-kubai-icon="download"><KubaiIcon icon={Download} size={16} strokeWidth={1.75} /></span>
       <span data-label>{t.download}</span>
     </a>
