@@ -12,7 +12,9 @@ export const SETUP_URL = downloadUrl(`piggy-setup-${VERSION}-amd64.exe`)
 const MAC_ARM_URL = downloadUrl(`piggy-${VERSION}-arm64.dmg`)
 const MAC_INTEL_URL = downloadUrl(`piggy-${VERSION}-amd64.dmg`)
 const LINUX_DEB_URL = downloadUrl(`piggy_${VERSION}_amd64.deb`)
-const UNIX_INSTALL = `curl -fsSL ${DOWNLOAD_BASE || `${REPO_URL}/releases/latest/download`}/install.sh | sh`
+const SCRIPT_BASE = DOWNLOAD_BASE || `${REPO_URL}/releases/latest/download`
+const UNIX_INSTALL = `curl -fsSL ${SCRIPT_BASE}/install.sh | sh`
+const WIN_INSTALL = `irm ${SCRIPT_BASE}/install.ps1 | iex`
 export const ISSUES_URL = `${REPO_URL}/issues`
 
 export interface LanguageOption {
@@ -29,11 +31,23 @@ export interface Stat {
 export interface Platform {
   os: "windows" | "macos" | "linux"
   name: string
-  status: "available" | "soon"
-  detail?: string
-  badge?: string
-  downloads?: { label: string; href: string }[]
-  command?: { note: string; text: string }
+  detail: string
+  downloads: { label: string; href: string }[]
+}
+
+export interface CliTab {
+  id: "unix" | "win"
+  label: string
+  prompt: string
+  command: string
+  note: string
+}
+
+export interface CliInstall {
+  badge: string
+  copy: string
+  copied: string
+  tabs: CliTab[]
 }
 
 export interface Copy {
@@ -57,6 +71,7 @@ export interface Copy {
   downloadTitle: string
   downloadLede: string
   platforms: Platform[]
+  cli: CliInstall
   faqTitle: string
   faq: { q: string; a: string }[]
   footProject: string
@@ -95,35 +110,51 @@ export const COPY: Record<Locale, Copy> = {
     ],
     slogan: ["There are many agent harnesses,", "but this one is ", "yours"],
     downloadTitle: "下载 piggy",
-    downloadLede: "MIT 许可，免费使用。提供 Windows、macOS 与 Linux 版本。",
+    downloadLede: `MIT 许可，免费使用 · v${VERSION}`,
     platforms: [
       {
         os: "windows",
         name: "Windows",
-        status: "available",
-        detail: "x64 安装包（.exe）",
-        downloads: [{ label: "下载 Windows 版", href: SETUP_URL }],
+        detail: "Windows 10 / 11 · x64",
+        downloads: [{ label: "下载安装包 (.exe)", href: SETUP_URL }],
       },
       {
         os: "macos",
         name: "macOS",
-        status: "available",
-        detail: "macOS 13 及以上",
+        detail: "macOS 13+ · Apple 芯片 / Intel",
         downloads: [
           { label: "Apple 芯片", href: MAC_ARM_URL },
           { label: "Intel", href: MAC_INTEL_URL },
         ],
-        command: { note: "推荐在终端安装，打开时不会被系统拦截", text: UNIX_INSTALL },
       },
       {
         os: "linux",
         name: "Linux",
-        status: "available",
-        detail: "x64（Ubuntu / Debian）",
-        downloads: [{ label: "下载 .deb 包", href: LINUX_DEB_URL }],
-        command: { note: "推荐在终端安装，支持应用内更新", text: UNIX_INSTALL },
+        detail: "x64 · Ubuntu / Debian 及其他发行版",
+        downloads: [{ label: "下载 .deb", href: LINUX_DEB_URL }],
       },
     ],
+    cli: {
+      badge: "终端一键安装",
+      copy: "复制",
+      copied: "已复制",
+      tabs: [
+        {
+          id: "unix",
+          label: "macOS / Linux",
+          prompt: "$",
+          command: UNIX_INSTALL,
+          note: "自动匹配架构 · 免安全拦截 · 支持应用内更新",
+        },
+        {
+          id: "win",
+          label: "Windows",
+          prompt: ">",
+          command: WIN_INSTALL,
+          note: "PowerShell 静默安装 · 自动校验 SHA-256",
+        },
+      ],
+    },
     faqTitle: "常见问题",
     faq: [
       { q: "和 Pi CLI 什么关系？", a: "调用本机安装的 Pi，会话与终端里的 Pi 互通。" },
@@ -173,41 +204,51 @@ export const COPY: Record<Locale, Copy> = {
     ],
     slogan: ["There are many agent harnesses,", "but this one is ", "yours"],
     downloadTitle: "Download piggy",
-    downloadLede: "Free under the MIT license. Available for Windows, macOS, and Linux.",
+    downloadLede: `Free under the MIT license · v${VERSION}`,
     platforms: [
       {
         os: "windows",
         name: "Windows",
-        status: "available",
-        detail: "x64 installer (.exe)",
-        downloads: [{ label: "Download for Windows", href: SETUP_URL }],
+        detail: "Windows 10 / 11 · x64",
+        downloads: [{ label: "Download (.exe)", href: SETUP_URL }],
       },
       {
         os: "macos",
         name: "macOS",
-        status: "available",
-        detail: "macOS 13 or later",
+        detail: "macOS 13+ · Apple silicon / Intel",
         downloads: [
           { label: "Apple silicon", href: MAC_ARM_URL },
           { label: "Intel", href: MAC_INTEL_URL },
         ],
-        command: {
-          note: "Recommended: install from Terminal to avoid the security prompt",
-          text: UNIX_INSTALL,
-        },
       },
       {
         os: "linux",
         name: "Linux",
-        status: "available",
-        detail: "x64 (Ubuntu / Debian)",
+        detail: "x64 · Ubuntu / Debian & others",
         downloads: [{ label: "Download .deb", href: LINUX_DEB_URL }],
-        command: {
-          note: "Recommended: install from Terminal for in-app updates",
-          text: UNIX_INSTALL,
-        },
       },
     ],
+    cli: {
+      badge: "Install from Terminal",
+      copy: "Copy",
+      copied: "Copied",
+      tabs: [
+        {
+          id: "unix",
+          label: "macOS / Linux",
+          prompt: "$",
+          command: UNIX_INSTALL,
+          note: "Auto-detects architecture · No Gatekeeper prompt · In-app updates",
+        },
+        {
+          id: "win",
+          label: "Windows",
+          prompt: ">",
+          command: WIN_INSTALL,
+          note: "Silent PowerShell install · SHA-256 verified",
+        },
+      ],
+    },
     faqTitle: "FAQ",
     faq: [
       {

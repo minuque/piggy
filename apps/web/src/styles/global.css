@@ -585,40 +585,49 @@ h3 {
   text-align: center;
 }
 
-.platform-grid {
-  list-style: none;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-}
-
-.platform-card {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  min-height: 152px;
-  padding: 22px 22px 24px;
+.download-card {
+  max-width: 820px;
+  margin: 0 auto;
   border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--surface);
+  overflow: hidden;
 }
 
-.platform-head {
+.platform-list {
+  list-style: none;
+}
+
+.platform-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  width: 100%;
+  gap: 16px;
+  padding: 16px 20px;
+  flex-wrap: wrap;
 }
 
-.platform-name {
+.platform-row + .platform-row {
+  border-top: 1px solid var(--border);
+}
+
+.platform-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.platform-icon-box {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  font-size: 17px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
 .platform-icon {
@@ -627,30 +636,24 @@ h3 {
 }
 
 .platform-icon svg {
-  width: 22px;
-  height: 22px;
+  width: 19px;
+  height: 19px;
 }
 
-.is-soon .platform-icon {
-  color: var(--text-subtle);
+.platform-meta {
+  min-width: 0;
+}
+
+.platform-name {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
 }
 
 .platform-detail {
-  font-size: 14px;
-  color: var(--text-muted);
-}
-
-.platform-badge {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text-subtle);
-  padding: 2px 9px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  white-space: nowrap;
-}
-
-.platform-card.is-soon .platform-name {
+  font-size: 13px;
+  line-height: 1.4;
   color: var(--text-muted);
 }
 
@@ -658,26 +661,155 @@ h3 {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: auto;
 }
 
-.platform-command {
-  width: 100%;
-  margin-bottom: 14px;
-  font-size: 14px;
+.platform-cta .btn {
+  height: 36px;
+  padding: 0 14px;
+}
+
+.platform-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  white-space: nowrap;
+}
+
+.download-cli {
+  padding: 16px 20px;
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.download-cli-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 12px;
+  flex-wrap: wrap;
+}
+
+.download-cli-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.download-cli-note {
+  font-size: 13px;
   color: var(--text-muted);
 }
 
-.platform-command code {
-  display: block;
-  margin-top: 8px;
-  padding: 10px 12px;
-  border-radius: 8px;
+.download-cli-tabs {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 7px;
   background: var(--code-bg);
+  border: 1px solid var(--border);
+  gap: 2px;
+}
+
+.download-cli-tab {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 5px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  transition:
+    background 120ms ease,
+    color 120ms ease;
+}
+
+.download-cli-tab:hover {
   color: var(--text);
+}
+
+.download-cli-tab[aria-selected="true"] {
+  background: var(--hover);
+  color: var(--text);
+  font-weight: 500;
+}
+
+.download-cli-tab:focus-visible,
+.download-copy:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.download-cmd-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 8px 7px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--code-bg);
+}
+
+.download-cmd-prompt {
+  color: var(--text-subtle);
+  font-family: var(--font-mono);
   font-size: 13px;
-  overflow-wrap: anywhere;
+  user-select: none;
+}
+
+.download-cmd-bar code {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  white-space: nowrap;
+  color: var(--text);
   user-select: all;
+}
+
+.download-copy {
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 7px;
+  border: 1px solid var(--border-strong);
+  background: var(--btn-secondary-bg);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  transition:
+    background 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
+}
+
+.download-copy:hover {
+  background: var(--btn-secondary-hover);
+}
+
+.download-copy .copy-icon-done {
+  display: none;
+}
+
+.download-copy[data-copied="true"] {
+  border-color: var(--success);
+  color: var(--success);
+}
+
+.download-copy[data-copied="true"] .copy-icon-default {
+  display: none;
+}
+
+.download-copy[data-copied="true"] .copy-icon-done {
+  display: inline-flex;
 }
 
 .foot {
@@ -792,11 +924,12 @@ h3 {
   .showcase-frame {
     border-radius: 10px;
   }
-  .platform-grid {
-    grid-template-columns: 1fr;
+  .platform-row,
+  .download-cli {
+    padding: 14px 16px;
   }
-  .platform-card {
-    min-height: 0;
+  .platform-cta {
+    width: 100%;
   }
   .faq-grid {
     grid-template-columns: 1fr;

@@ -2,6 +2,8 @@
 import apple from "@phosphor-icons/core/regular/apple-logo.svg?raw"
 import linux from "@phosphor-icons/core/regular/linux-logo.svg?raw"
 import windows from "@phosphor-icons/core/regular/windows-logo.svg?raw"
+import CheckIcon from "kubai-icons/line/icons/check"
+import CopyIcon from "kubai-icons/line/icons/copy"
 import DownloadIcon from "kubai-icons/line/icons/download"
 import { COPY, type Locale } from "../data/content"
 import KubaiIcon from "./KubaiIcon.astro"
@@ -13,6 +15,7 @@ interface Props {
 const { locale } = Astro.props
 const t = COPY[locale]
 const OS_ICONS = { windows, macos: apple, linux }
+const defaultCli = t.cli.tabs[0]
 ---
 
 <section class="section shell download" aria-labelledby="download-title">
@@ -20,36 +23,81 @@ const OS_ICONS = { windows, macos: apple, linux }
     <h2 class="section-title" id="download-title">{t.downloadTitle}</h2>
     <p class="section-lede">{t.downloadLede}</p>
   </header>
-  <ul class="platform-grid" data-reveal>
-    {
-      t.platforms.map((platform) => (
-        <li class={`platform-card${platform.status === "soon" ? " is-soon" : ""}`}>
-          <div class="platform-head">
-            <h3 class="platform-name">
-              <span class="platform-icon" aria-hidden="true" set:html={OS_ICONS[platform.os]} />
-              {platform.name}
-            </h3>
-            {platform.badge ? <span class="platform-badge">{platform.badge}</span> : null}
-          </div>
-          {platform.detail ? <p class="platform-detail">{platform.detail}</p> : null}
-          {platform.command ? (
-            <div class="platform-command">
-              <p>{platform.command.note}</p>
-              <code>{platform.command.text}</code>
+  <div class="download-card" data-reveal>
+    <ul class="platform-list">
+      {
+        t.platforms.map((platform) => (
+          <li class="platform-row">
+            <div class="platform-left">
+              <span class="platform-icon-box" aria-hidden="true">
+                <span class="platform-icon" set:html={OS_ICONS[platform.os]} />
+              </span>
+              <div class="platform-meta">
+                <h3 class="platform-name">{platform.name}</h3>
+                <p class="platform-detail">{platform.detail}</p>
+              </div>
             </div>
-          ) : null}
-          {platform.downloads ? (
             <div class="platform-cta">
               {platform.downloads.map(({ label, href }) => (
-                <a class="btn btn-primary" href={href} data-kubai-trigger>
-                  <span data-kubai-icon="download"><KubaiIcon icon={DownloadIcon} size={16} strokeWidth={1.75} /></span>
+                <a class="btn btn-secondary" href={href} data-kubai-trigger>
+                  <span data-kubai-icon="download">
+                    <KubaiIcon icon={DownloadIcon} size={15} strokeWidth={1.75} />
+                  </span>
                   <span>{label}</span>
                 </a>
               ))}
             </div>
-          ) : null}
-        </li>
-      ))
-    }
-  </ul>
+          </li>
+        ))
+      }
+    </ul>
+    <div class="download-cli" data-download-cli>
+      <div class="download-cli-top">
+        <div class="download-cli-meta">
+          <span class="platform-badge">{t.cli.badge}</span>
+          <span class="download-cli-note" data-cli-note>{defaultCli.note}</span>
+        </div>
+        <div class="download-cli-tabs" role="tablist">
+          {
+            t.cli.tabs.map((tab, index) => (
+              <button
+                type="button"
+                role="tab"
+                class="download-cli-tab"
+                aria-selected={index === 0 ? "true" : "false"}
+                data-cli-tab={tab.id}
+                data-cli-prompt={tab.prompt}
+                data-cli-command={tab.command}
+                data-cli-note-text={tab.note}
+              >
+                {tab.label}
+              </button>
+            ))
+          }
+        </div>
+      </div>
+      <div class="download-cmd-bar">
+        <span class="download-cmd-prompt" aria-hidden="true" data-cli-prompt-el>
+          {defaultCli.prompt}
+        </span>
+        <code data-cli-code>{defaultCli.command}</code>
+        <button
+          type="button"
+          class="download-copy"
+          data-cli-copy
+          data-copy-label={t.cli.copy}
+          data-copied-label={t.cli.copied}
+          data-kubai-trigger
+        >
+          <span class="copy-icon-default" data-kubai-icon="copy">
+            <KubaiIcon icon={CopyIcon} size={14} strokeWidth={1.75} />
+          </span>
+          <span class="copy-icon-done" aria-hidden="true">
+            <KubaiIcon icon={CheckIcon} size={14} strokeWidth={2} />
+          </span>
+          <span data-copy-text>{t.cli.copy}</span>
+        </button>
+      </div>
+    </div>
+  </div>
 </section>

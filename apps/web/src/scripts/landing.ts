@@ -1,5 +1,6 @@
 import Moon from "kubai-icons/duotone/icons/moon"
 import Sun from "kubai-icons/duotone/icons/sun"
+import Copy from "kubai-icons/line/icons/copy"
 import Download from "kubai-icons/line/icons/download"
 import Languages from "kubai-icons/line/icons/languages"
 import { animate, bindTrigger, type KubaiIconData } from "kubai-icons/runtime"
@@ -7,6 +8,7 @@ import { animate, bindTrigger, type KubaiIconData } from "kubai-icons/runtime"
 const ICONS: Record<string, KubaiIconData> = {
   languages: Languages,
   download: Download,
+  copy: Copy,
   moon: Moon,
   sun: Sun,
 }
@@ -140,6 +142,52 @@ function initNav() {
   window.addEventListener("scroll", update, { passive: true })
 }
 
+function initDownloadCli() {
+  const root = document.querySelector<HTMLElement>("[data-download-cli]")
+  if (!root) return
+  const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-cli-tab]"))
+  const noteEl = root.querySelector<HTMLElement>("[data-cli-note]")
+  const promptEl = root.querySelector<HTMLElement>("[data-cli-prompt-el]")
+  const codeEl = root.querySelector<HTMLElement>("[data-cli-code]")
+  const copyBtn = root.querySelector<HTMLButtonElement>("[data-cli-copy]")
+  const copyText = copyBtn?.querySelector<HTMLElement>("[data-copy-text]")
+  if (!tabs.length || !codeEl || !copyBtn) return
+
+  let currentCommand = codeEl.textContent?.trim() ?? ""
+  let resetTimer: number | undefined
+
+  const resetCopy = () => {
+    clearTimeout(resetTimer)
+    copyBtn.dataset.copied = "false"
+    if (copyText) copyText.textContent = copyBtn.dataset.copyLabel ?? ""
+  }
+
+  const selectTab = (id: string) => {
+    const active = tabs.find((tab) => tab.dataset.cliTab === id) ?? tabs[0]
+    if (!active) return
+    tabs.forEach((tab) => tab.setAttribute("aria-selected", String(tab === active)))
+    currentCommand = active.dataset.cliCommand ?? ""
+    codeEl.textContent = currentCommand
+    if (promptEl) promptEl.textContent = active.dataset.cliPrompt ?? "$"
+    if (noteEl) noteEl.textContent = active.dataset.cliNoteText ?? ""
+    resetCopy()
+  }
+
+  tabs.forEach((tab) => {
+    tab.addEventListener("click", () => selectTab(tab.dataset.cliTab ?? "unix"))
+  })
+
+  copyBtn.addEventListener("click", () => {
+    navigator.clipboard?.writeText(currentCommand).catch(() => {})
+    clearTimeout(resetTimer)
+    copyBtn.dataset.copied = "true"
+    if (copyText) copyText.textContent = copyBtn.dataset.copiedLabel ?? ""
+    resetTimer = window.setTimeout(resetCopy, 1500)
+  })
+
+  if (/Win/.test(navigator.platform)) selectTab("win")
+}
+
 export function initLanding() {
   initLangChoice()
   initLangMenu()
@@ -147,5 +195,6 @@ export function initLanding() {
   initIcons()
   initNav()
   initPlatformDownload()
+  initDownloadCli()
   initReveal()
 }
