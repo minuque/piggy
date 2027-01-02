@@ -1,4 +1,5 @@
-import { readdir, readFile } from "node:fs/promises"
+import { createHash } from "node:crypto"
+import { readdir, readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 
 const macAssets = (arch) => ({
@@ -13,6 +14,10 @@ const TARGETS = {
   },
   "darwin-arm64": macAssets("arm64"),
   "darwin-amd64": macAssets("amd64"),
+  "linux-amd64": {
+    installer: (version) => `piggy_${version}_amd64.deb`,
+    script: "install.sh",
+  },
 }
 
 export const RELEASE_TARGETS = Object.keys(TARGETS)
@@ -34,11 +39,38 @@ export function archiveName(target, version) {
   return `piggy-${version}-${target}.tar.gz`
 }
 
+function isManifestName(name) {
+  return name.startsWith("update-") && name.endsWith(".json")
+}
+
+export async function fileSha256(filePath) {
+  return createHash("sha256")
+    .update(await readFile(filePath))
+    .digest("hex")
+}
+
+export async function formatReleaseChecksums(files) {
+  const rows = await Promise.all(
+    files
+      .filter(({ name }) => name !== "SHA256SUMS" && !isManifestName(name))
+      .map(async ({ name, filePath, content }) => ({
+        name,
+        sum: content
+          ? createHash("sha256").update(content).digest("hex")
+          : await fileSha256(filePath),
+      })),
+  )
+
+  rows.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+  return rows.map(({ sum, name }) => `${sum}  ${name}\n`).join("")
+}
+
 /**
  * @param {Record<string, string>} dirs
  * @param {string} version
+ * @param {{ checksumsPath?: string }} [options]
  */
-export async function collectReleaseFiles(dirs, version) {
+export async function collectReleaseFiles(dirs, version, { checksumsPath } = {}) {
   const files = new Map()
 
   for (const [target, dir] of Object.entries(dirs)) {
@@ -59,9 +91,8 @@ export async function collectReleaseFiles(dirs, version) {
         (name) => name.startsWith("piggy-") && name.endsWith(`-to-${version}-${target}.delta`),
       )
       .sort()
-    const sums = target.startsWith("windows-") && entries.has("SHA256SUMS") ? ["SHA256SUMS"] : []
 
-    for (const name of [...required, ...deltas, ...sums, ...mutable]) {
+    for (const name of [...required, ...deltas, ...mutable]) {
       const filePath = join(dir, name)
       const existing = files.get(name)
 
@@ -71,9 +102,20 @@ export async function collectReleaseFiles(dirs, version) {
     }
   }
   const list = [...files].map(([name, filePath]) => ({ name, filePath }))
+  const immutable = list.filter(({ name }) => !MUTABLE_ASSETS.has(name))
+  const scripts = list.filter(
+    ({ name }) => MUTABLE_ASSETS.has(name) && !isManifestName(name) && name !== "SHA256SUMS",
+  )
+  const manifests = list.filter(({ name }) => isManifestName(name))
+  const checksumsText = await formatReleaseChecksums([...immutable, ...scripts])
+  let checksumsEntry
 
-  return [
-    ...list.filter(({ name }) => !MUTABLE_ASSETS.has(name)),
-    ...list.filter(({ name }) => MUTABLE_ASSETS.has(name)),
-  ]
+  if (checksumsPath) {
+    await writeFile(checksumsPath, checksumsText, "utf8")
+    checksumsEntry = { name: "SHA256SUMS", filePath: checksumsPath }
+  } else {
+    checksumsEntry = { name: "SHA256SUMS", content: Buffer.from(checksumsText, "utf8") }
+  }
+
+  return [...immutable, ...scripts, checksumsEntry, ...manifests]
 }

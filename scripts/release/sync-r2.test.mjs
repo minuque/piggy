@@ -125,7 +125,6 @@ test("syncReleaseToR2 uploads binaries before manifests with expected cache head
     await writeFile(join(dir, "piggy-setup-0.4.5-amd64.exe"), "exe-bytes")
     await writeFile(join(dir, "piggy-0.4.5-windows-amd64.tar.gz"), "tar-bytes")
     await writeFile(join(dir, "piggy-0.4.4-to-0.4.5-windows-amd64.delta"), "delta-bytes")
-    await writeFile(join(dir, "SHA256SUMS"), "sums")
     await writeFile(join(dir, "install.ps1"), "ps1")
     await writeFile(join(dir, "update-windows-amd64.json"), '{"version":"0.4.5"}')
 
@@ -149,12 +148,14 @@ test("syncReleaseToR2 uploads binaries before manifests with expected cache head
         "/piggy-downloads/piggy-setup-0.4.5-amd64.exe",
         "/piggy-downloads/piggy-0.4.5-windows-amd64.tar.gz",
         "/piggy-downloads/piggy-0.4.4-to-0.4.5-windows-amd64.delta",
-        "/piggy-downloads/SHA256SUMS",
         "/piggy-downloads/install.ps1",
+        "/piggy-downloads/SHA256SUMS",
         "/piggy-downloads/update-windows-amd64.json",
       ],
     )
     assert.equal(received[0].cacheControl, "public, max-age=31536000, immutable")
+    assert.equal(received[4].cacheControl, "public, max-age=60, must-revalidate")
+    assert.match(received[4].body, /^[0-9a-f]{64}  piggy-setup-0\.4\.5-amd64\.exe$/m)
     assert.equal(received[5].cacheControl, "public, max-age=60, must-revalidate")
     assert.equal(received[5].body, '{"version":"0.4.5"}')
     assert.match(received[0].auth, /^AWS4-HMAC-SHA256 /)
@@ -176,6 +177,8 @@ test("selectStaleReleaseObjects keeps recent versions, mutable files and manifes
       "piggy-0.4.3-windows-amd64.tar.gz",
       "piggy-setup-0.4.2-amd64.exe",
       "piggy-0.4.2-windows-amd64.tar.gz",
+      "piggy_0.4.2_amd64.deb",
+      "piggy-0.4.2-linux-amd64.tar.gz",
       "piggy-0.4.2-windows-amd64.tar.gz.bak",
       "piggy-0.4.0-windows-amd64.tar.gz",
       "piggy-0.4.1-to-0.4.2-windows-amd64.delta",
@@ -206,10 +209,12 @@ test("selectStaleReleaseObjects keeps recent versions, mutable files and manifes
 
   assert.deepEqual(stale, [
     "piggy-0.4.1-to-0.4.2-windows-amd64.delta",
+    "piggy-0.4.2-linux-amd64.tar.gz",
     "piggy-0.4.2-windows-amd64.tar.gz",
     "piggy-0.4.3-windows-amd64.tar.gz",
     "piggy-setup-0.4.2-amd64.exe",
     "piggy-setup-0.4.3-amd64.exe",
+    "piggy_0.4.2_amd64.deb",
   ])
 })
 

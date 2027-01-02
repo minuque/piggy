@@ -135,13 +135,19 @@ try {
   if (withInstaller) {
     const artifacts = selectReleaseArtifacts(targetOs, await readdir(platformOut), {
       signed: !unsigned,
-      installer: target === hostTarget(),
+      installer: targetOs === "linux" || target === hostTarget(),
     })
+    const releaseDir = dirname(outDir)
     for (const name of artifacts)
-      await cp(join(platformOut, name), join(dirname(outDir), name), {
+      await cp(join(platformOut, name), join(releaseDir, name), {
         recursive: true,
         force: true,
       })
+    const sumsPath = join(stageDir, "SHA256SUMS")
+    if (existsSync(sumsPath)) {
+      await cp(sumsPath, join(releaseDir, "SHA256SUMS"), { force: true })
+      artifacts.push("SHA256SUMS")
+    }
     console.info(`Release artifacts: ${artifacts.join(", ")}`)
   }
 } finally {

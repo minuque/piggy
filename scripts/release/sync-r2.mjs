@@ -94,6 +94,7 @@ export function parseKeepVersions(raw) {
 export function contentTypeFor(name) {
   if (name.endsWith(".exe")) return "application/vnd.microsoft.portable-executable"
   if (name.endsWith(".dmg")) return "application/x-apple-diskimage"
+  if (name.endsWith(".deb")) return "application/vnd.debian.binary-package"
   if (name.endsWith(".tar.gz")) return "application/gzip"
   if (name.endsWith(".json")) return "application/json; charset=utf-8"
   if (name.endsWith(".ps1") || name.endsWith(".sh") || name === "SHA256SUMS")
@@ -173,7 +174,7 @@ export function signS3PutRequest({
 }
 
 export async function putObject(config, item, fetchImpl = fetch) {
-  const body = await readFile(item.filePath)
+  const body = item.content ?? (await readFile(item.filePath))
   const signed = signS3PutRequest({
     config,
     key: item.name,
@@ -292,10 +293,11 @@ export async function deleteR2Object(config, key, fetchImpl = fetch) {
 }
 
 const ARTIFACT_PATTERNS = [
-  /^piggy-(?<from>.+?)-to-(?<version>.+)-(?:windows|darwin)-(?:amd64|arm64)\.delta$/,
+  /^piggy-(?<from>.+?)-to-(?<version>.+)-(?:windows|darwin|linux)-(?:amd64|arm64)\.delta$/,
   /^piggy-setup-(?<version>.+)-amd64\.exe$/,
-  /^piggy-(?<version>.+)-(?:windows|darwin)-(?:amd64|arm64)\.tar\.gz$/,
+  /^piggy-(?<version>.+)-(?:windows|darwin|linux)-(?:amd64|arm64)\.tar\.gz$/,
   /^piggy-(?<version>.+)-(?:amd64|arm64)\.dmg$/,
+  /^piggy_(?<version>.+)_(?:amd64|arm64)\.deb$/,
 ]
 
 export function parseReleaseArtifact(name) {

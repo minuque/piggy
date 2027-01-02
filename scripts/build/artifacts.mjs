@@ -3,7 +3,7 @@ const PLATFORMS = {
   windows: {
     installer: /-setup-.+\.exe$/,
     installerName: "Windows 安装包",
-    extra: [/^install\.ps1$/, /^SHA256SUMS$/],
+    extra: [/^install\.ps1$/],
   },
   darwin: {
     installer: /\.dmg$/,

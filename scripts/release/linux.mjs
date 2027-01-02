@@ -7,18 +7,17 @@ import { platformDir, pruneLocalReleases } from "./layout.mjs"
 
 const root = resolve(import.meta.dirname, "../..")
 const unsigned = process.argv.includes("--unsigned")
+const arch =
+  process.argv.find((arg) => arg.startsWith("--arch="))?.slice(7) ??
+  (process.platform === "linux" && process.arch === "arm64" ? "arm64" : "amd64")
 
-if (process.platform !== "linux") {
-  throw new Error("pnpm release:linux 只支持在 Linux 上构建桌面产物")
+if (arch !== "amd64" && arch !== "arm64") {
+  throw new Error(`不支持的 Linux 架构：${arch}`)
 }
 
 const { version } = JSON.parse(await readFile(join(root, "package.json"), "utf8"))
 
-const outputDir = platformDir(
-  root,
-  version,
-  `linux-${process.arch === "arm64" ? "arm64" : "amd64"}`,
-)
+const outputDir = platformDir(root, version, `linux-${arch}`)
 const unpackedDir = join(outputDir, "unpacked")
 
 await rm(outputDir, { recursive: true, force: true })
@@ -28,6 +27,7 @@ run(
     join(root, "scripts/build/desktop.mjs"),
     unpackedDir,
     "--installer",
+    `--target=linux/${arch}`,
     ...(unsigned ? ["--unsigned"] : []),
   ],
   { cwd: root },

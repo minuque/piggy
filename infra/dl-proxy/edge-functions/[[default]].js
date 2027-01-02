@@ -13,7 +13,13 @@ const FORWARD_RESPONSE_HEADERS = [
 ]
 
 function isImmutableAsset(pathname) {
-  return pathname.endsWith(".exe") || pathname.endsWith(".tar.gz") || pathname.endsWith(".delta")
+  return (
+    pathname.endsWith(".exe") ||
+    pathname.endsWith(".dmg") ||
+    pathname.endsWith(".deb") ||
+    pathname.endsWith(".tar.gz") ||
+    pathname.endsWith(".delta")
+  )
 }
 
 export async function onRequest(context) {

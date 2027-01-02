@@ -7,6 +7,7 @@ import { run } from "../run.mjs"
 import {
   archiveName,
   collectReleaseFiles,
+  fileSha256,
   installerName,
   manifestName,
   RELEASE_TARGETS,
@@ -59,11 +60,33 @@ async function assertDownloadable(url, { expectedSize, fetchImpl }) {
   }
 }
 
+async function fetchChecksums(url, { installer, expectedSha256, fetchImpl }) {
+  const response = await fetchImpl(url, {
+    headers: { "cache-control": "no-cache" },
+  })
+  if (!response.ok) {
+    throw new Error(`${url} 返回 HTTP ${response.status}`)
+  }
+  const sums = new Map()
+  for (const line of (await response.text()).replaceAll("\r\n", "\n").split("\n")) {
+    const match = /^([0-9a-fA-F]{64}) [ *](.+)$/.exec(line.trimEnd())
+    if (match) sums.set(match[2], match[1].toLowerCase())
+  }
+  const actual = sums.get(installer)
+  if (!actual) {
+    throw new Error(`${url} 缺少 ${installer} 的校验条目`)
+  }
+  if (expectedSha256 && actual !== expectedSha256.toLowerCase()) {
+    throw new Error(`${url} 中 ${installer} 的 SHA-256 与本地产物不一致`)
+  }
+}
+
 export async function verifyPublishedRelease({
   version,
   target = "windows-amd64",
   mirrorSynced = false,
   expectedSignature = "",
+  expectedInstallerSha256 = "",
   mirrorBase = DEFAULT_MIRROR_BASE,
   releaseBase = DEFAULT_RELEASE_BASE,
   fetchImpl = fetch,
@@ -75,6 +98,7 @@ export async function verifyPublishedRelease({
   const setupName = installerName(target, version)
   const cleanReleaseBase = releaseBase.replace(/\/+$/, "")
   const releaseManifestUrl = `${cleanReleaseBase}/${tag}/${manifestName(target)}`
+  const releaseChecksumsUrl = `${cleanReleaseBase}/${tag}/SHA256SUMS`
 
   const releaseManifest = await retryAsync(
     () => fetchManifest(releaseManifestUrl, { version, expectedSignature, fetchImpl }),
@@ -89,14 +113,25 @@ export async function verifyPublishedRelease({
     sleep,
   )
   await retryAsync(() => assertDownloadable(releaseSetupUrl, { fetchImpl }), retryDelaysMs, sleep)
+  await retryAsync(
+    () =>
+      fetchChecksums(releaseChecksumsUrl, {
+        installer: setupName,
+        expectedSha256: expectedInstallerSha256,
+        fetchImpl,
+      }),
+    retryDelaysMs,
+    sleep,
+  )
 
-  const checked = [releaseManifestUrl, releaseTarUrl, releaseSetupUrl]
+  const checked = [releaseManifestUrl, releaseTarUrl, releaseSetupUrl, releaseChecksumsUrl]
 
   if (mirrorSynced) {
     const cleanMirrorBase = mirrorBase.replace(/\/+$/, "")
     const mirrorManifestUrl = `${cleanMirrorBase}/${manifestName(target)}`
     const mirrorTarUrl = `${cleanMirrorBase}/${tarName}`
     const mirrorSetupUrl = `${cleanMirrorBase}/${setupName}`
+    const mirrorChecksumsUrl = `${cleanMirrorBase}/SHA256SUMS`
 
     const mirrorManifest = await retryAsync(
       () => fetchManifest(mirrorManifestUrl, { version, expectedSignature, fetchImpl }),
@@ -109,7 +144,17 @@ export async function verifyPublishedRelease({
       sleep,
     )
     await retryAsync(() => assertDownloadable(mirrorSetupUrl, { fetchImpl }), retryDelaysMs, sleep)
-    checked.push(mirrorManifestUrl, mirrorTarUrl, mirrorSetupUrl)
+    await retryAsync(
+      () =>
+        fetchChecksums(mirrorChecksumsUrl, {
+          installer: setupName,
+          expectedSha256: expectedInstallerSha256,
+          fetchImpl,
+        }),
+      retryDelaysMs,
+      sleep,
+    )
+    checked.push(mirrorManifestUrl, mirrorTarUrl, mirrorSetupUrl, mirrorChecksumsUrl)
   }
 
   return { checked }
@@ -120,7 +165,8 @@ async function main() {
   const { version } = JSON.parse(await readFile(join(root, "package.json"), "utf8"))
   const tag = `v${version}`
   const dirs = releaseDirs(root, version)
-  const { "windows-amd64": _, ...macDirs } = dirs
+  const { "windows-amd64": _, "linux-amd64": __, ...macDirs } = dirs
+  const checksumsPath = join(root, "release", version, "SHA256SUMS")
 
   const sameTagReleases = () => {
     const releases = JSON.parse(
@@ -146,7 +192,7 @@ async function main() {
   }
 
   const uploadAssets = async (target, notesFile) => {
-    const outputs = await collectReleaseFiles(dirs, version)
+    const outputs = await collectReleaseFiles(dirs, version, { checksumsPath })
     const files = outputs.map(({ filePath }) => filePath)
     if (singleRelease()) {
       run("gh", ["release", "upload", tag, ...files, "--repo", "minuque/piggy", "--clobber"], {
@@ -202,6 +248,7 @@ async function main() {
   run("pnpm", ["check:touched"], { cwd: root })
   run("pnpm", ["test:e2e"], { cwd: root })
   run("node", [join(root, "scripts/release/win.mjs")], { cwd: root })
+  run("node", [join(root, "scripts/release/linux.mjs")], { cwd: root })
 
   const dir = await mkdtemp(join(tmpdir(), "piggy-release-"))
   const notesFile = join(dir, "notes.md")
@@ -248,11 +295,15 @@ async function main() {
     const manifest = JSON.parse(
       await readFile(join(dirs[published], manifestName(published)), "utf8"),
     )
+    const expectedInstallerSha256 = await fileSha256(
+      join(dirs[published], installerName(published, version)),
+    )
     const { checked } = await verifyPublishedRelease({
       version,
       target: published,
       mirrorSynced: mirror.synced,
       expectedSignature: manifest.signature,
+      expectedInstallerSha256,
     })
     console.info(`${published} 发版后线上验活通过（${checked.length} 项）`)
   }

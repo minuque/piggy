@@ -17,11 +17,10 @@ const WINDOWS = [
   "piggy-0.6.3-to-0.7.0-windows-amd64.delta",
   "update-windows-amd64.json",
   "install.ps1",
-  "SHA256SUMS",
 ]
 
-test("Windows 发布产物保持原来的那几样", () => {
-  assert.deepEqual(selectReleaseArtifacts("windows", WINDOWS), WINDOWS.slice(1))
+test("Windows 发布产物保持原来的那几样，平台目录外生成的校验文件不在这里匹配", () => {
+  assert.deepEqual(selectReleaseArtifacts("windows", [...WINDOWS, "SHA256SUMS"]), WINDOWS.slice(1))
 })
 
 test("Linux 只收 deb、压缩包、安装脚本和更新清单，不带会与 Windows 重名的校验文件", () => {
