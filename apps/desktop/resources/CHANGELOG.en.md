@@ -13,6 +13,7 @@
 - Traffic lights, sidebar buttons and session titles share one center line on macOS
 - English UI uses abbreviated months and no longer pluralizes single background tasks
 - Website scene screenshots follow the UI language and add an inbox sidebar scene
+- Folding a project keeps forked child sessions and fixes dangling tree lines and counts; durations share one format that keeps minutes; codemode status sits on the right and the sidebar shows subagent model icons
 
 ## 0.6.4
 
