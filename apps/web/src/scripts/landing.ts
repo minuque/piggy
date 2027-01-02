@@ -14,6 +14,13 @@ const ICONS: Record<string, KubaiIconData> = {
 }
 const THEME_KEY = "piggy-theme"
 
+function detectPlatform(): "windows" | "macos" | "linux" {
+  const isMac = /Mac/.test(navigator.platform) && navigator.maxTouchPoints <= 1
+  if (isMac) return "macos"
+  const isLinux = !/Android/i.test(navigator.userAgent) && /Linux/.test(navigator.platform)
+  return isLinux ? "linux" : "windows"
+}
+
 function initLangChoice() {
   document.querySelectorAll<HTMLAnchorElement>("[data-lang]").forEach((link) => {
     link.addEventListener("click", () => {
@@ -107,14 +114,73 @@ function initIcons() {
   })
 }
 
+function initShowcaseTour() {
+  const root = document.querySelector<HTMLElement>("[data-showcase-tour]")
+  if (!root) return
+  const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-scene-tab]"))
+  const panels = Array.from(root.querySelectorAll<HTMLElement>("[data-scene-panel]"))
+  if (!tabs.length || !panels.length) return
+
+  const warmPanelImages = (scope: ParentNode) => {
+    const themeClass =
+      document.documentElement.dataset.theme === "light" ? ".theme-light" : ".theme-dark"
+    scope.querySelectorAll<HTMLImageElement>(`img${themeClass}`).forEach((img) => {
+      img.loading = "eager"
+    })
+  }
+
+  const selectScene = (id: string, focusTab = false) => {
+    const active = tabs.find((tab) => tab.dataset.sceneTab === id) ?? tabs[0]
+    if (!active) return
+    const targetId = active.dataset.sceneTab
+    tabs.forEach((tab) => {
+      const selected = tab === active
+      tab.setAttribute("aria-selected", String(selected))
+      tab.tabIndex = selected ? 0 : -1
+    })
+    panels.forEach((panel) => {
+      const matched = panel.dataset.scenePanel === targetId
+      if (matched) warmPanelImages(panel)
+      panel.classList.toggle("is-active", matched)
+      panel.setAttribute("aria-hidden", String(!matched))
+    })
+    if (focusTab) active.focus()
+  }
+
+  tabs.forEach((tab, index) => {
+    tab.addEventListener("click", () => selectScene(tab.dataset.sceneTab ?? ""))
+    tab.addEventListener("keydown", (event) => {
+      let nextIndex = -1
+      if (event.key === "ArrowRight") nextIndex = (index + 1) % tabs.length
+      else if (event.key === "ArrowLeft") nextIndex = (index - 1 + tabs.length) % tabs.length
+      else if (event.key === "Home") nextIndex = 0
+      else if (event.key === "End") nextIndex = tabs.length - 1
+      if (nextIndex < 0) return
+      event.preventDefault()
+      selectScene(tabs[nextIndex]?.dataset.sceneTab ?? "", true)
+    })
+  })
+
+  const warmRest = () => warmPanelImages(root)
+  const idle = window.requestIdleCallback as
+    | ((cb: () => void, opts?: { timeout: number }) => number)
+    | undefined
+  if (idle) {
+    idle(warmRest, { timeout: 1500 })
+  } else {
+    setTimeout(warmRest, 600)
+  }
+}
+
 function initPlatformDownload() {
-  const isMac = /Mac/.test(navigator.platform) && navigator.maxTouchPoints <= 1
-  const isLinux =
-    !isMac && !/Android/i.test(navigator.userAgent) && /Linux/.test(navigator.platform)
-  if (!isMac && !isLinux) return
+  const platform = detectPlatform()
+  document.querySelectorAll<HTMLElement>(".platform-row[data-os]").forEach((row) => {
+    row.classList.toggle("is-current", row.dataset.os === platform)
+  })
+  if (platform === "windows") return
   document.querySelectorAll<HTMLAnchorElement>("[data-mac-label]").forEach((link) => {
     const label = link.querySelector("[data-label]")
-    const text = isMac ? link.dataset.macLabel : link.dataset.linuxLabel
+    const text = platform === "macos" ? link.dataset.macLabel : link.dataset.linuxLabel
     if (label && text) label.textContent = text
     link.href = "#download-title"
   })
@@ -129,7 +195,7 @@ function initReveal() {
         observer.unobserve(entry.target)
       })
     },
-    { rootMargin: "0px 0px -12% 0px" },
+    { rootMargin: "0px 0px -10% 0px" },
   )
   document.querySelectorAll("[data-reveal]").forEach((target) => observer.observe(target))
 }
@@ -146,7 +212,7 @@ function initDownloadCli() {
   const root = document.querySelector<HTMLElement>("[data-download-cli]")
   if (!root) return
   const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-cli-tab]"))
-  const noteEl = root.querySelector<HTMLElement>("[data-cli-note]")
+  const notesEl = root.querySelector<HTMLElement>("[data-cli-notes-el]")
   const promptEl = root.querySelector<HTMLElement>("[data-cli-prompt-el]")
   const codeEl = root.querySelector<HTMLElement>("[data-cli-code]")
   const copyBtn = root.querySelector<HTMLButtonElement>("[data-cli-copy]")
@@ -162,19 +228,44 @@ function initDownloadCli() {
     if (copyText) copyText.textContent = copyBtn.dataset.copyLabel ?? ""
   }
 
-  const selectTab = (id: string) => {
+  const renderNotes = (raw: string | undefined) => {
+    if (!notesEl || !raw) return
+    try {
+      const list = JSON.parse(raw) as string[]
+      notesEl.replaceChildren(
+        ...list.map((text) => {
+          const span = document.createElement("span")
+          span.textContent = text
+          return span
+        }),
+      )
+    } catch {}
+  }
+
+  const selectTab = (id: string, focusTab = false) => {
     const active = tabs.find((tab) => tab.dataset.cliTab === id) ?? tabs[0]
     if (!active) return
-    tabs.forEach((tab) => tab.setAttribute("aria-selected", String(tab === active)))
+    tabs.forEach((tab) => {
+      const selected = tab === active
+      tab.setAttribute("aria-selected", String(selected))
+      tab.tabIndex = selected ? 0 : -1
+    })
     currentCommand = active.dataset.cliCommand ?? ""
     codeEl.textContent = currentCommand
     if (promptEl) promptEl.textContent = active.dataset.cliPrompt ?? "$"
-    if (noteEl) noteEl.textContent = active.dataset.cliNoteText ?? ""
+    renderNotes(active.dataset.cliNotes)
     resetCopy()
+    if (focusTab) active.focus()
   }
 
-  tabs.forEach((tab) => {
+  tabs.forEach((tab, index) => {
     tab.addEventListener("click", () => selectTab(tab.dataset.cliTab ?? "unix"))
+    tab.addEventListener("keydown", (event) => {
+      if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return
+      event.preventDefault()
+      const next = tabs[(index + (event.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length]
+      selectTab(next?.dataset.cliTab ?? "unix", true)
+    })
   })
 
   copyBtn.addEventListener("click", () => {
@@ -185,7 +276,7 @@ function initDownloadCli() {
     resetTimer = window.setTimeout(resetCopy, 1500)
   })
 
-  if (/Win/.test(navigator.platform)) selectTab("win")
+  if (detectPlatform() === "windows") selectTab("win")
 }
 
 export function initLanding() {
@@ -194,6 +285,7 @@ export function initLanding() {
   initTheme()
   initIcons()
   initNav()
+  initShowcaseTour()
   initPlatformDownload()
   initDownloadCli()
   initReveal()

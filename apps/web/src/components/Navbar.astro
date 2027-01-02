@@ -17,18 +17,19 @@ const t = COPY[locale]
 const hrefOf = (code: Locale) => (code === "zh" ? baseUrl : `${baseUrl}en/`)
 ---
 
-<div class="nav-shell">
-  <nav class="shell nav-bar" aria-label="Main">
+<header class="nav-shell">
+  <nav class="shell nav-bar" aria-label={t.navLabel}>
     <a class="nav-brand" href="#top">
-      <PiggyMark id="nav-mark" size={22} />
+      <PiggyMark id="nav-mark" size={24} />
       <span>piggy</span>
-      <span class="nav-ver">v{VERSION}</span>
+      <span class="nav-ver num">v{VERSION}</span>
     </a>
 
     <div class="nav-right">
+      <a class="nav-link-pill" href="#download-title">{t.navDownload}</a>
       <button
         type="button"
-        class="nav-cell nav-icon-cell"
+        class="nav-icon-btn"
         popovertarget="lang-menu"
         aria-haspopup="menu"
         aria-expanded="false"
@@ -42,7 +43,7 @@ const hrefOf = (code: Locale) => (code === "zh" ? baseUrl : `${baseUrl}en/`)
       </button>
       <button
         type="button"
-        class="nav-cell nav-icon-cell"
+        class="nav-icon-btn"
         aria-label={t.themeToLight}
         title={t.themeToLight}
         data-theme-toggle
@@ -50,15 +51,15 @@ const hrefOf = (code: Locale) => (code === "zh" ? baseUrl : `${baseUrl}en/`)
         data-label-light={t.themeToDark}
         data-kubai-trigger
       >
-        <span class="theme-icon theme-icon-dark" data-kubai-icon="moon"><KubaiIcon icon={Moon} size={16} color="#5393FF" /></span>
-        <span class="theme-icon theme-icon-light" data-kubai-icon="sun"><KubaiIcon icon={Sun} size={16} color="#F97316" /></span>
+        <span class="theme-icon theme-icon-dark" data-kubai-icon="moon"><KubaiIcon icon={Moon} size={16} color="#9BA8F2" /></span>
+        <span class="theme-icon theme-icon-light" data-kubai-icon="sun"><KubaiIcon icon={Sun} size={16} color="#D97736" /></span>
       </button>
-      <a class="nav-cell nav-icon-cell" href={REPO_URL} target="_blank" rel="noreferrer" aria-label="GitHub" title="GitHub">
+      <a class="nav-icon-btn" href={REPO_URL} target="_blank" rel="noreferrer" aria-label="GitHub" title="GitHub">
         <GitHubMark size={16} />
       </a>
     </div>
   </nav>
-</div>
+</header>
 
 <div id="lang-menu" class="lang-menu" popover role="menu" aria-label={t.langLabel}>
   {

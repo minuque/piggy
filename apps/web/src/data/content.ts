@@ -23,6 +23,14 @@ export interface LanguageOption {
   hreflang: string
 }
 
+export interface SceneItem {
+  id: string
+  label: string
+  alt: string
+  darkImg: string
+  lightImg: string
+}
+
 export interface Stat {
   value: string
   caption: string
@@ -31,7 +39,7 @@ export interface Stat {
 export interface Platform {
   os: "windows" | "macos" | "linux"
   name: string
-  detail: string
+  details: string[]
   downloads: { label: string; href: string }[]
 }
 
@@ -40,7 +48,7 @@ export interface CliTab {
   label: string
   prompt: string
   command: string
-  note: string
+  notes: string[]
 }
 
 export interface CliInstall {
@@ -54,6 +62,8 @@ export interface Copy {
   htmlLang: string
   pageTitle: string
   description: string
+  navLabel: string
+  navDownload: string
   langLabel: string
   languages: LanguageOption[]
   themeToLight: string
@@ -64,12 +74,13 @@ export interface Copy {
   downloadMac: string
   downloadLinux: string
   source: string
-  shotAlt: string
+  scenesLabel: string
+  scenes: SceneItem[]
   archAlt: string
   stats: Stat[]
   slogan: [string, string, string]
   downloadTitle: string
-  downloadLede: string
+  downloadLicense: string
   platforms: Platform[]
   cli: CliInstall
   faqTitle: string
@@ -91,6 +102,8 @@ export const COPY: Record<Locale, Copy> = {
     pageTitle: "piggy — Pi 的原生桌面端",
     description:
       "本地优先、Go 原生渲染的 Pi coding agent 桌面客户端，沿用你已装好的 Pi、模型与扩展。",
+    navLabel: "主导航",
+    navDownload: "下载",
     langLabel: "选择语言",
     languages: LANGUAGES,
     themeToLight: "切换到浅色主题",
@@ -101,7 +114,44 @@ export const COPY: Record<Locale, Copy> = {
     downloadMac: "下载 macOS 版",
     downloadLinux: "下载 Linux 版",
     source: "GitHub",
-    shotAlt: "piggy 主窗口：会话列表、对话与模型选择",
+    scenesLabel: "界面场景预览",
+    scenes: [
+      {
+        id: "chat",
+        label: "对话与工具",
+        alt: "piggy 主窗口：会话列表、工具调用、Shell 命令与模型切换",
+        darkImg: "img/scene-chat-dark.webp",
+        lightImg: "img/scene-chat-light.webp",
+      },
+      {
+        id: "genui",
+        label: "生成式 UI",
+        alt: "piggy 生成式 UI：原生渲染的数据指标卡、柱状图、折线图与堆叠图",
+        darkImg: "img/scene-genui-dark.webp",
+        lightImg: "img/scene-genui-light.webp",
+      },
+      {
+        id: "diff",
+        label: "Git Diff",
+        alt: "piggy 工作区与 Git Diff：对话旁展开实时代码变更对比",
+        darkImg: "img/scene-diff-dark.webp",
+        lightImg: "img/scene-diff-light.webp",
+      },
+      {
+        id: "usage",
+        label: "用量统计",
+        alt: "piggy 用量统计：多供应商额度、费用汇总、趋势折线与活跃日历",
+        darkImg: "img/scene-usage-dark.webp",
+        lightImg: "img/scene-usage-light.webp",
+      },
+      {
+        id: "themes",
+        label: "多套主题",
+        alt: "piggy 外观设置：8 套浅色与 8 套深色内置原生主题",
+        darkImg: "img/scene-themes-dark.webp",
+        lightImg: "img/scene-themes-light.webp",
+      },
+    ],
     archAlt: "piggy 架构：Go 原生渲染层、本机网关与 Pi 代理运行时",
     stats: [
       { value: "Go", caption: "原生渲染" },
@@ -110,18 +160,18 @@ export const COPY: Record<Locale, Copy> = {
     ],
     slogan: ["There are many agent harnesses,", "but this one is ", "yours"],
     downloadTitle: "下载 piggy",
-    downloadLede: `MIT 许可，免费使用 · v${VERSION}`,
+    downloadLicense: "MIT 许可，免费使用",
     platforms: [
       {
         os: "windows",
         name: "Windows",
-        detail: "Windows 10 / 11 · x64",
+        details: ["Windows 10 / 11", "x64"],
         downloads: [{ label: "下载安装包 (.exe)", href: SETUP_URL }],
       },
       {
         os: "macos",
         name: "macOS",
-        detail: "macOS 13+ · Apple 芯片 / Intel",
+        details: ["macOS 13+", "Apple 芯片 / Intel"],
         downloads: [
           { label: "Apple 芯片", href: MAC_ARM_URL },
           { label: "Intel", href: MAC_INTEL_URL },
@@ -130,7 +180,7 @@ export const COPY: Record<Locale, Copy> = {
       {
         os: "linux",
         name: "Linux",
-        detail: "x64 · Ubuntu / Debian 及其他发行版",
+        details: ["x64", "Ubuntu / Debian 及其他发行版"],
         downloads: [{ label: "下载 .deb", href: LINUX_DEB_URL }],
       },
     ],
@@ -144,14 +194,14 @@ export const COPY: Record<Locale, Copy> = {
           label: "macOS / Linux",
           prompt: "$",
           command: UNIX_INSTALL,
-          note: "自动匹配架构 · 免安全拦截 · 支持应用内更新",
+          notes: ["自动匹配架构", "免安全拦截", "支持应用内更新"],
         },
         {
           id: "win",
           label: "Windows",
           prompt: ">",
           command: WIN_INSTALL,
-          note: "PowerShell 静默安装 · 自动校验 SHA-256",
+          notes: ["PowerShell 静默安装", "自动校验 SHA-256"],
         },
       ],
     },
@@ -184,6 +234,8 @@ export const COPY: Record<Locale, Copy> = {
     pageTitle: "piggy — a native desktop app for Pi",
     description:
       "A local-first, natively rendered desktop client for the Pi coding agent. Uses the Pi, models and extensions you already have.",
+    navLabel: "Main navigation",
+    navDownload: "Download",
     langLabel: "Choose language",
     languages: LANGUAGES,
     themeToLight: "Switch to light theme",
@@ -195,7 +247,44 @@ export const COPY: Record<Locale, Copy> = {
     downloadMac: "Download for macOS",
     downloadLinux: "Download for Linux",
     source: "GitHub",
-    shotAlt: "piggy main window: session list, chat and model picker",
+    scenesLabel: "Product preview scenes",
+    scenes: [
+      {
+        id: "chat",
+        label: "Chat & tools",
+        alt: "piggy main window: sessions, tool calls, shell runs and model switcher",
+        darkImg: "img/scene-chat-dark.webp",
+        lightImg: "img/scene-chat-light.webp",
+      },
+      {
+        id: "genui",
+        label: "Generative UI",
+        alt: "piggy generative UI: native stats, bar charts, line charts and stacked bars",
+        darkImg: "img/scene-genui-dark.webp",
+        lightImg: "img/scene-genui-light.webp",
+      },
+      {
+        id: "diff",
+        label: "Git Diff",
+        alt: "piggy workspace and Git diff drawer beside the conversation",
+        darkImg: "img/scene-diff-dark.webp",
+        lightImg: "img/scene-diff-light.webp",
+      },
+      {
+        id: "usage",
+        label: "Usage",
+        alt: "piggy usage overview: provider quotas, cost summary, trend chart and activity calendar",
+        darkImg: "img/scene-usage-dark.webp",
+        lightImg: "img/scene-usage-light.webp",
+      },
+      {
+        id: "themes",
+        label: "Themes",
+        alt: "piggy appearance settings: 8 light and 8 dark native color schemes",
+        darkImg: "img/scene-themes-dark.webp",
+        lightImg: "img/scene-themes-light.webp",
+      },
+    ],
     archAlt: "piggy architecture: Go native shell, local gateway and Pi agent runtime",
     stats: [
       { value: "Go", caption: "native rendering" },
@@ -204,18 +293,18 @@ export const COPY: Record<Locale, Copy> = {
     ],
     slogan: ["There are many agent harnesses,", "but this one is ", "yours"],
     downloadTitle: "Download piggy",
-    downloadLede: `Free under the MIT license · v${VERSION}`,
+    downloadLicense: "Free under the MIT license",
     platforms: [
       {
         os: "windows",
         name: "Windows",
-        detail: "Windows 10 / 11 · x64",
+        details: ["Windows 10 / 11", "x64"],
         downloads: [{ label: "Download (.exe)", href: SETUP_URL }],
       },
       {
         os: "macos",
         name: "macOS",
-        detail: "macOS 13+ · Apple silicon / Intel",
+        details: ["macOS 13+", "Apple silicon / Intel"],
         downloads: [
           { label: "Apple silicon", href: MAC_ARM_URL },
           { label: "Intel", href: MAC_INTEL_URL },
@@ -224,7 +313,7 @@ export const COPY: Record<Locale, Copy> = {
       {
         os: "linux",
         name: "Linux",
-        detail: "x64 · Ubuntu / Debian & others",
+        details: ["x64", "Ubuntu / Debian & others"],
         downloads: [{ label: "Download .deb", href: LINUX_DEB_URL }],
       },
     ],
@@ -238,14 +327,14 @@ export const COPY: Record<Locale, Copy> = {
           label: "macOS / Linux",
           prompt: "$",
           command: UNIX_INSTALL,
-          note: "Auto-detects architecture · No Gatekeeper prompt · In-app updates",
+          notes: ["Auto-detects architecture", "No Gatekeeper prompt", "In-app updates"],
         },
         {
           id: "win",
           label: "Windows",
           prompt: ">",
           command: WIN_INSTALL,
-          note: "Silent PowerShell install · SHA-256 verified",
+          notes: ["Silent PowerShell install", "SHA-256 verified"],
         },
       ],
     },

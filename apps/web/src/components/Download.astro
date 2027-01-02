@@ -5,7 +5,7 @@ import windows from "@phosphor-icons/core/regular/windows-logo.svg?raw"
 import CheckIcon from "kubai-icons/line/icons/check"
 import CopyIcon from "kubai-icons/line/icons/copy"
 import DownloadIcon from "kubai-icons/line/icons/download"
-import { COPY, type Locale } from "../data/content"
+import { COPY, VERSION, type Locale } from "../data/content"
 import KubaiIcon from "./KubaiIcon.astro"
 
 interface Props {
@@ -21,25 +21,32 @@ const defaultCli = t.cli.tabs[0]
 <section class="section shell download" aria-labelledby="download-title">
   <header class="section-head" data-reveal>
     <h2 class="section-title" id="download-title">{t.downloadTitle}</h2>
-    <p class="section-lede">{t.downloadLede}</p>
+    <div class="section-meta">
+      <span>{t.downloadLicense}</span>
+      <span class="version-tag num">v{VERSION}</span>
+    </div>
   </header>
-  <div class="download-card" data-reveal>
+  <div class="ledger-glass" data-reveal>
     <ul class="platform-list">
       {
         t.platforms.map((platform) => (
-          <li class="platform-row">
+          <li class="platform-row" data-os={platform.os}>
             <div class="platform-left">
               <span class="platform-icon-box" aria-hidden="true">
                 <span class="platform-icon" set:html={OS_ICONS[platform.os]} />
               </span>
               <div class="platform-meta">
                 <h3 class="platform-name">{platform.name}</h3>
-                <p class="platform-detail">{platform.detail}</p>
+                <div class="platform-detail">
+                  {platform.details.map((part) => (
+                    <span>{part}</span>
+                  ))}
+                </div>
               </div>
             </div>
             <div class="platform-cta">
               {platform.downloads.map(({ label, href }) => (
-                <a class="btn btn-secondary" href={href} data-kubai-trigger>
+                <a class="row-btn" href={href} data-kubai-trigger>
                   <span data-kubai-icon="download">
                     <KubaiIcon icon={DownloadIcon} size={15} strokeWidth={1.75} />
                   </span>
@@ -51,39 +58,34 @@ const defaultCli = t.cli.tabs[0]
         ))
       }
     </ul>
-    <div class="download-cli" data-download-cli>
-      <div class="download-cli-top">
-        <div class="download-cli-meta">
-          <span class="platform-badge">{t.cli.badge}</span>
-          <span class="download-cli-note" data-cli-note>{defaultCli.note}</span>
+    <div class="cli-strip" data-download-cli>
+      <div class="cli-head">
+        <div class="cli-head-left">
+          <span class="cli-label">{t.cli.badge}</span>
+          <div class="cli-tabs" role="tablist" aria-label={t.cli.badge}>
+            {
+              t.cli.tabs.map((tab, index) => (
+                <button
+                  type="button"
+                  role="tab"
+                  class="cli-tab"
+                  aria-selected={index === 0 ? "true" : "false"}
+                  tabindex={index === 0 ? 0 : -1}
+                  data-cli-tab={tab.id}
+                  data-cli-prompt={tab.prompt}
+                  data-cli-command={tab.command}
+                  data-cli-notes={JSON.stringify(tab.notes)}
+                >
+                  <span class="cli-tab-dot" aria-hidden="true" />
+                  <span>{tab.label}</span>
+                </button>
+              ))
+            }
+          </div>
         </div>
-        <div class="download-cli-tabs" role="tablist">
-          {
-            t.cli.tabs.map((tab, index) => (
-              <button
-                type="button"
-                role="tab"
-                class="download-cli-tab"
-                aria-selected={index === 0 ? "true" : "false"}
-                data-cli-tab={tab.id}
-                data-cli-prompt={tab.prompt}
-                data-cli-command={tab.command}
-                data-cli-note-text={tab.note}
-              >
-                {tab.label}
-              </button>
-            ))
-          }
-        </div>
-      </div>
-      <div class="download-cmd-bar">
-        <span class="download-cmd-prompt" aria-hidden="true" data-cli-prompt-el>
-          {defaultCli.prompt}
-        </span>
-        <code data-cli-code>{defaultCli.command}</code>
         <button
           type="button"
-          class="download-copy"
+          class="copy-btn"
           data-cli-copy
           data-copy-label={t.cli.copy}
           data-copied-label={t.cli.copied}
@@ -97,6 +99,15 @@ const defaultCli = t.cli.tabs[0]
           </span>
           <span data-copy-text>{t.cli.copy}</span>
         </button>
+      </div>
+      <div class="cli-cmd-bar">
+        <span class="cli-cmd-prompt" aria-hidden="true" data-cli-prompt-el>
+          {defaultCli.prompt}
+        </span>
+        <code class="cli-cmd-code" data-cli-code>{defaultCli.command}</code>
+      </div>
+      <div class="cli-notes" data-cli-notes-el>
+        {defaultCli.notes.map((item) => <span>{item}</span>)}
       </div>
     </div>
   </div>

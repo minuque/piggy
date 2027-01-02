@@ -30,7 +30,7 @@ const ogImage = new URL(`${baseUrl}img/og.png`, Astro.site).href
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="color-scheme" content="light dark" />
+    <meta name="color-scheme" content="dark light" />
     <title>{t.pageTitle}</title>
     <meta name="description" content={t.description} />
     <link rel="canonical" href={canonical} />
@@ -80,14 +80,16 @@ const ogImage = new URL(`${baseUrl}img/og.png`, Astro.site).href
   <body>
     <Navbar locale={locale} baseUrl={baseUrl} />
     <main>
-      <Hero locale={locale} />
-      <Showcase locale={locale} baseUrl={baseUrl} />
+      <div class="hero-band">
+        <Hero locale={locale} />
+        <Showcase locale={locale} baseUrl={baseUrl} />
+      </div>
       <Native locale={locale} baseUrl={baseUrl} />
       <Slogan locale={locale} />
       <Download locale={locale} />
     </main>
     <footer class="shell foot">
-      <section class="foot-faq" aria-labelledby="faq-title">
+      <section class="foot-faq" id="faq" aria-labelledby="faq-title">
         <h2 class="foot-label" id="faq-title">{t.faqTitle}</h2>
         <dl class="faq-grid">
           {
@@ -103,7 +105,9 @@ const ogImage = new URL(`${baseUrl}img/og.png`, Astro.site).href
       <div class="foot-bar">
         <div class="foot-brand">
           <PiggyMark id="foot-mark" size={20} />
-          <span class="mono">piggy · v{VERSION} · MIT</span>
+          <span class="foot-name">piggy</span>
+          <span class="version-tag num">v{VERSION}</span>
+          <span class="foot-license">MIT</span>
         </div>
         <div class="foot-nav">
           <nav class="foot-links" aria-label={t.footProject}>

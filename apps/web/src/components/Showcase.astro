@@ -10,25 +10,62 @@ const { locale, baseUrl } = Astro.props
 const t = COPY[locale]
 ---
 
-<section class="showcase shell">
-  <figure class="showcase-frame">
-    <img
-      class="theme-dark"
-      src={`${baseUrl}img/dark-dashboard.webp`}
-      alt={t.shotAlt}
-      width="2656"
-      height="1819"
-      loading="lazy"
-      decoding="async"
-    />
-    <img
-      class="theme-light"
-      src={`${baseUrl}img/light-dashboard.webp`}
-      alt={t.shotAlt}
-      width="2656"
-      height="1819"
-      loading="lazy"
-      decoding="async"
-    />
-  </figure>
+<section class="showcase shell rise" style="--d: 150ms" aria-label={t.scenesLabel}>
+  <div class="showcase-tour" data-showcase-tour>
+    <div class="scene-tabs" role="tablist" aria-label={t.scenesLabel}>
+      {
+        t.scenes.map((scene, index) => (
+          <button
+            type="button"
+            role="tab"
+            class="scene-tab"
+            id={`scene-tab-${scene.id}`}
+            aria-selected={index === 0 ? "true" : "false"}
+            aria-controls={`scene-panel-${scene.id}`}
+            tabindex={index === 0 ? 0 : -1}
+            data-scene-tab={scene.id}
+          >
+            <span class="scene-dot" aria-hidden="true" />
+            <span>{scene.label}</span>
+          </button>
+        ))
+      }
+    </div>
+
+    <div class="glass-frame showcase-stage">
+      {
+        t.scenes.map((scene, index) => (
+          <figure
+            class:list={["scene-panel", index === 0 && "is-active"]}
+            role="tabpanel"
+            id={`scene-panel-${scene.id}`}
+            aria-labelledby={`scene-tab-${scene.id}`}
+            aria-hidden={index === 0 ? "false" : "true"}
+            data-scene-panel={scene.id}
+          >
+            <img
+              class="theme-dark"
+              src={`${baseUrl}${scene.darkImg}`}
+              alt={scene.alt}
+              width="2656"
+              height="1820"
+              loading={index === 0 ? "eager" : "lazy"}
+              fetchpriority={index === 0 ? "high" : undefined}
+              decoding="async"
+            />
+            <img
+              class="theme-light"
+              src={`${baseUrl}${scene.lightImg}`}
+              alt={scene.alt}
+              width="2656"
+              height="1820"
+              loading={index === 0 ? "eager" : "lazy"}
+              fetchpriority={index === 0 ? "high" : undefined}
+              decoding="async"
+            />
+          </figure>
+        ))
+      }
+    </div>
+  </div>
 </section>
