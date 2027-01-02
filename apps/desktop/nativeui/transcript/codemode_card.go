@@ -26,7 +26,6 @@ func viewCodemodeCall(ts *theme.ThemeState, call session.CodemodeCall) {
 		detail, detailColor = session.FirstLine(call.Error), style.Palette.Danger
 	}
 	ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(theme.Space2), style.Padding(theme.Space1, 0)).Children(func() {
-		taskIndicator(codemodeCallStates[call.Status])
 		ui.Text(call.Name).Style(
 			style.Font(ts.BodyFont),
 			style.FontSize(ts.ProcessSize),
@@ -43,5 +42,6 @@ func viewCodemodeCall(ts *theme.ThemeState, call session.CodemodeCall) {
 			style.MinWidth(0),
 		))
 		viewStepDuration(ts, func() string { return formatStepDuration(int64(call.DurationMs)) })
+		taskIndicator(codemodeCallStates[call.Status])
 	})
 }

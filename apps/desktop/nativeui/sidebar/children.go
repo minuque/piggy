@@ -6,6 +6,7 @@ import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
@@ -126,12 +127,22 @@ func viewChildRow(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions
 		attachSideChatContextMenu(row, st, hub, act, item)
 	}
 	row.Children(func() {
-		theme.GlyphFunc(func() string { return childIcon(item.ChildKind) }, theme.IconLG, func() style.Color {
-			if isActive() || hovered.Get() {
-				return style.Palette.Text
+		var model *gateway.ModelRef
+		if item.ChildKind == ChildSubagent {
+			if sub, ok := hub.SessionByID(item.ChildID); ok && sub.SubagentInfo != nil {
+				model = sub.SubagentInfo.Model
 			}
-			return style.Palette.TextMuted
-		}).Style(theme.GlyphInlineIcon(func() float32 { return bodyFontSize(ts) }))
+		}
+		if model != nil && theme.HasModelLogo(model.Provider, model.ID) {
+			theme.ModelLogo(model.Provider, model.ID, theme.IconMD).Style(theme.InlineIcon(func() float32 { return bodyFontSize(ts) }))
+		} else {
+			theme.GlyphFunc(func() string { return childIcon(item.ChildKind) }, theme.IconLG, func() style.Color {
+				if isActive() || hovered.Get() {
+					return style.Palette.Text
+				}
+				return style.Palette.TextMuted
+			}).Style(theme.GlyphInlineIcon(func() float32 { return bodyFontSize(ts) }))
+		}
 		textColor := func() style.Color {
 			if isActive() || hovered.Get() {
 				return style.Palette.Text

@@ -280,6 +280,16 @@ func matchesOpenAIOReasoning(name string) bool {
 	return len(name) == 2 || name[2] == '-' || name[2] == '.'
 }
 
+func HasModelLogo(provider, modelID string) bool {
+	if fam := modelVendorFamily(modelID); fam != "" {
+		if svg, _ := lookupVendorSVG(fam); svg != nil {
+			return true
+		}
+	}
+	svg, _ := lookupVendorSVG(provider)
+	return svg != nil
+}
+
 func ModelLogo(provider, modelID string, size float32) ui.Element {
 	if fam := modelVendorFamily(modelID); fam != "" {
 		return VendorLogo(fam, size)

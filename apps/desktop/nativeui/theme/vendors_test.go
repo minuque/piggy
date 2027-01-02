@@ -47,3 +47,15 @@ func TestModelVendorFamily(t *testing.T) {
 		}
 	}
 }
+
+func TestHasModelLogo(t *testing.T) {
+	if !HasModelLogo("anthropic", "claude-opus-5-5") {
+		t.Error("expected anthropic claude model to have logo")
+	}
+	if !HasModelLogo("custom", "gpt-5") {
+		t.Error("expected gpt-5 model family to have logo")
+	}
+	if HasModelLogo("unknown-provider", "faux-1") {
+		t.Error("expected unknown provider/model to fall back without logo")
+	}
+}

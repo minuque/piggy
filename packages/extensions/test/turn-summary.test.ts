@@ -125,6 +125,54 @@ describe("turn-summary", () => {
     ])
   })
 
+  it("Git 仓库内已暂存或本轮已提交的文件仍统计真实增删行数", async () => {
+    const cwd = await makeTempDir("piggy-turn-summary-committed-")
+    execFileSync("git", ["init"], { cwd, windowsHide: true })
+    execFileSync("git", ["config", "user.email", "test@example.com"], { cwd, windowsHide: true })
+    execFileSync("git", ["config", "user.name", "Test"], { cwd, windowsHide: true })
+    await writeFile(join(cwd, "a.md"), "old1\nold2\n")
+    await writeFile(join(cwd, "b.md"), "keep\n")
+    execFileSync("git", ["add", "a.md", "b.md"], { cwd, windowsHide: true })
+    execFileSync("git", ["commit", "-m", "init"], { cwd, windowsHide: true })
+
+    const h = harness(cwd)
+    await h.emit("agent_start")
+    await writeFile(join(cwd, "a.md"), "old1\nnew2\nnew3\n")
+    await writeFile(join(cwd, "b.md"), "keep\nadded\n")
+    await writeFile(join(cwd, "c.mjs"), "console.log(1)\nconsole.log(2)\n")
+    execFileSync("git", ["add", "a.md", "c.mjs"], { cwd, windowsHide: true })
+    execFileSync("git", ["commit", "-m", "turn changes"], { cwd, windowsHide: true })
+    execFileSync("git", ["add", "b.md"], { cwd, windowsHide: true })
+
+    await h.emit("tool_result", { toolName: "edit", input: { path: "a.md" }, isError: false })
+    await h.emit("tool_result", { toolName: "edit", input: { path: "b.md" }, isError: false })
+    await h.emit("tool_result", { toolName: "write", input: { path: "c.mjs" }, isError: false })
+    await h.emit("agent_end")
+
+    expect(h.sendMessage).toHaveBeenCalledTimes(1)
+    expect(h.sendMessage.mock.calls[0]![0].details.piggyUi.files).toEqual([
+      { path: "a.md", add: 2, del: 1 },
+      { path: "b.md", add: 1, del: 0 },
+      { path: "c.mjs", add: 2, del: 0 },
+    ])
+  })
+
+  it("无 HEAD 的新建仓库暂存新文件也统计新增行数", async () => {
+    const cwd = await makeTempDir("piggy-turn-summary-unborn-")
+    execFileSync("git", ["init"], { cwd, windowsHide: true })
+    const h = harness(cwd)
+    await h.emit("agent_start")
+    await writeFile(join(cwd, "first.ts"), "x\ny\nz\n")
+    execFileSync("git", ["add", "first.ts"], { cwd, windowsHide: true })
+    await h.emit("tool_result", { toolName: "write", input: { path: "first.ts" }, isError: false })
+    await h.emit("agent_end")
+
+    expect(h.sendMessage).toHaveBeenCalledTimes(1)
+    expect(h.sendMessage.mock.calls[0]![0].details.piggyUi.files).toEqual([
+      { path: "first.ts", add: 3, del: 0 },
+    ])
+  })
+
   it("收集并去重 generate_images 图片与画板写入产物", async () => {
     const cwd = await makeTempDir("piggy-turn-summary-artifacts-")
     const imgPath = join(cwd, "out", "hero.png")

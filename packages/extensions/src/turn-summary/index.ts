@@ -215,28 +215,70 @@ async function isGitWorkTree(cwd: string): Promise<boolean> {
   }
 }
 
-async function readGitLineStats(
-  cwd: string,
-  entry: TrackedFile,
-): Promise<{ add: number; del: number }> {
-  if (!entry.insideCwd) return { add: 0, del: 0 }
-
+async function readGitHead(cwd: string): Promise<string | null> {
   try {
-    const { stdout } = await execFileAsync("git", ["diff", "--numstat", "--", entry.display], {
+    const { stdout } = await execFileAsync("git", ["rev-parse", "--verify", "HEAD"], {
       cwd,
       encoding: "utf8",
       timeout: GIT_TIMEOUT_MS,
       windowsHide: true,
     })
-    const line = stdout.split(/\r?\n/).find((item) => item.trim().length > 0)
-    if (line) {
-      const [addRaw = "", delRaw = ""] = line.split("\t")
-      if (/^\d+$/.test(addRaw) && /^\d+$/.test(delRaw)) {
-        return { add: Number(addRaw), del: Number(delRaw) }
-      }
-      return { add: 0, del: 0 }
-    }
+    const head = stdout.trim()
+    return head || null
+  } catch {
+    return null
+  }
+}
 
+function parseNumstatLine(stdout: string): { add: number; del: number } | null {
+  const line = stdout.split(/\r?\n/).find((item) => item.trim().length > 0)
+  if (!line) return null
+  const [addRaw = "", delRaw = ""] = line.split("\t")
+  if (/^\d+$/.test(addRaw) && /^\d+$/.test(delRaw)) {
+    return { add: Number(addRaw), del: Number(delRaw) }
+  }
+  return { add: 0, del: 0 }
+}
+
+async function runGitNumstat(
+  cwd: string,
+  args: string[],
+): Promise<{ add: number; del: number } | null> {
+  try {
+    const { stdout } = await execFileAsync("git", ["diff", "--numstat", ...args], {
+      cwd,
+      encoding: "utf8",
+      timeout: GIT_TIMEOUT_MS,
+      windowsHide: true,
+    })
+    return parseNumstatLine(stdout)
+  } catch {
+    return null
+  }
+}
+
+async function readGitLineStats(
+  cwd: string,
+  entry: TrackedFile,
+  baseRef: string | null,
+): Promise<{ add: number; del: number }> {
+  if (!entry.insideCwd) return { add: 0, del: 0 }
+
+  if (baseRef) {
+    const vsBase = await runGitNumstat(cwd, [baseRef, "--", entry.display])
+    if (vsBase) return vsBase
+  }
+
+  const vsHead = await runGitNumstat(cwd, ["HEAD", "--", entry.display])
+  if (vsHead) return vsHead
+
+  const unstaged = await runGitNumstat(cwd, ["--", entry.display])
+  if (unstaged) return unstaged
+
+  const staged = await runGitNumstat(cwd, ["--cached", "--", entry.display])
+  if (staged) return staged
+
+  try {
     const untracked = await execFileAsync(
       "git",
       ["ls-files", "--others", "--exclude-standard", "--", entry.display],
@@ -277,10 +319,12 @@ function buildFallbackText(files: PiggyUiDiffFile[], artifacts: PiggyUiTurnArtif
 export default function turnSummary(pi: ExtensionAPI) {
   const files = new Map<string, TrackedFile>()
   const artifacts = new Map<string, PiggyUiTurnArtifact>()
+  let startHeadPromise: Promise<string | null> = Promise.resolve(null)
 
   const reset = () => {
     files.clear()
     artifacts.clear()
+    startHeadPromise = Promise.resolve(null)
   }
 
   const addFile = (cwd: string, rawPath: string) => {
@@ -302,8 +346,10 @@ export default function turnSummary(pi: ExtensionAPI) {
     addArtifact({ kind, label, target: target.display })
   }
 
-  pi.on("agent_start", () => {
+  pi.on("agent_start", async (_event, ctx) => {
     reset()
+    startHeadPromise = readGitHead(ctx.cwd)
+    await startHeadPromise
   })
 
   pi.on("tool_result", (event, ctx) => {
@@ -377,12 +423,14 @@ export default function turnSummary(pi: ExtensionAPI) {
 
     const turnFiles = [...files.values()]
     const turnArtifacts = [...artifacts.values()]
+    const headPromise = startHeadPromise
     reset()
 
     const inGit = turnFiles.length > 0 && (await isGitWorkTree(ctx.cwd))
+    const baseRef = inGit ? await headPromise : null
     const resolvedFiles: PiggyUiDiffFile[] = await Promise.all(
       turnFiles.map(async (entry) => {
-        const stats = inGit ? await readGitLineStats(ctx.cwd, entry) : { add: 0, del: 0 }
+        const stats = inGit ? await readGitLineStats(ctx.cwd, entry, baseRef) : { add: 0, del: 0 }
         return { path: entry.display, add: stats.add, del: stats.del }
       }),
     )
