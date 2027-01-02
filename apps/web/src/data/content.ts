@@ -76,6 +76,7 @@ export interface Copy {
   source: string
   scenesLabel: string
   scenes: SceneItem[]
+  showcaseCaption: string
   archAlt: string
   stats: Stat[]
   slogan: [string, string, string]
@@ -158,6 +159,7 @@ export const COPY: Record<Locale, Copy> = {
         lightImg: "img/scene-usage-light.webp",
       },
     ],
+    showcaseCaption: "以 Pi 为最小可塑内核，能力靠扩展按需长出来。",
     archAlt: "piggy 架构：Go 原生渲染层、本机网关与 Pi 代理运行时",
     stats: [
       { value: "Go", caption: "原生渲染" },
@@ -297,6 +299,8 @@ export const COPY: Record<Locale, Copy> = {
         lightImg: "img/scene-usage-light.webp",
       },
     ],
+    showcaseCaption:
+      "Pi as a minimal, malleable core — capabilities grow on demand through extensions.",
     archAlt: "piggy architecture: Go native shell, local gateway and Pi agent runtime",
     stats: [
       { value: "Go", caption: "native rendering" },

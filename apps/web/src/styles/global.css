@@ -634,6 +634,14 @@ p {
   object-fit: cover;
 }
 
+.showcase-caption {
+  margin-top: var(--space-sm);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  color: var(--color-muted);
+  text-align: center;
+}
+
 .native {
   padding-block: clamp(3.5rem, 8vh, 6rem);
   border-top: var(--rule-hair) solid var(--color-rule);
