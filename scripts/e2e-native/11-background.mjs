@@ -15,8 +15,23 @@ const SESSION = "后台任务会话"
 const OUTDATED = "旧版本还有任务在运行"
 const QUIT = "关闭 piggy？"
 
-const pressClose = (app) =>
-  process.platform === "darwin" ? app.key("Cmd+W") : app.pressKey("window-close")
+const closeMenus = [
+  ["File", "Close Window"],
+  ["文件", "关闭窗口"],
+]
+
+const pressClose = async (app) => {
+  if (process.platform !== "darwin") return app.pressKey("window-close")
+  let error
+  for (const path of closeMenus) {
+    try {
+      return await app.call("menu", { window: app.windowId, path })
+    } catch (err) {
+      error = err
+    }
+  }
+  throw error
+}
 
 async function until(read, accept, label, timeoutMs = 20_000) {
   const deadline = performance.now() + timeoutMs
