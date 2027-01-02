@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.6.5
+
+### Added
+
+- Workspace commit history loads in pages; the compare base menu is searchable
+- Website redesigned in Dusk style with an interactive tour of five scenes
+- Website download section adds macOS and Linux with one Terminal install bar
+
+### Improved
+
+- Traffic lights, sidebar buttons and session titles share one center line on macOS
+- English UI uses abbreviated months and no longer pluralizes single background tasks
+- Website scene screenshots follow the UI language and add an inbox sidebar scene
+
 ## 0.6.4
 
 ### Added
