@@ -2,6 +2,7 @@ package workspace
 
 import (
 	"strconv"
+	"strings"
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -251,6 +252,11 @@ func scopeLabel(st *State) string {
 }
 
 func viewScopeButton(ts *theme.ThemeState, st *State, hub *session.Hub) {
+	ui.Watch(st.ScopeMenuOpen.Get, func(open, _ bool) {
+		if !open {
+			st.ScopeMenuQuery.Set("")
+		}
+	})
 	btn := ui.ButtonBase().Key("ws-scope-btn").Label(func() string { return scopeLabel(st) }).Style(
 		style.Height(theme.ControlMD),
 		style.Padding(0, theme.Space2),
@@ -276,63 +282,103 @@ func viewScopeButton(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		))
 		theme.StaticIcon("chevron-down", theme.IconMD, style.Palette.TextMuted).Style(theme.TextIcon(theme.TextSM))
 	})
-	ui.Popover(btn, st.ScopeMenuOpen, func(panel ui.Element) {
-		panel.Style(style.Radius(theme.RadiusXL), style.Padding(theme.Space1), kit.PopoverMotion(ui.SideBottom))
+	ui.PopoverBase(btn, st.ScopeMenuOpen, func(panel ui.Element) {
+		panel.Key("ws-scope-popover").Style(
+			style.Width(280),
+			style.MaxHeight(360),
+			theme.PopoverSurface(),
+			kit.PopoverMotion(ui.SideBottom),
+			style.Overflow(style.Clip),
+		)
 		viewScopePopover(ts, st, hub)
-	})
+	}, ui.Placement{Side: ui.SideBottom, Align: style.Start, Offset: 6})
 }
 
 func viewScopePopover(ts *theme.ThemeState, st *State, hub *session.Hub) {
-	ui.Column().Style(style.Width(280), style.MaxHeight(340), style.Gap(theme.SpaceHalf)).Children(func() {
-		allActive := func() bool { return st.GitCommit.Get() == "" }
-		viewPopoverRow("scope-all", locales.WorkspaceAllChanges(), func() string {
-			ref := st.GitBase.Get()
-			if ref == "" {
-				if d := st.GitDiff.Get(); d != nil && d.Base != nil && *d.Base != "" {
-					ref = *d.Base
-				} else {
-					ref = "HEAD"
-				}
+	currentRef := func() string {
+		ref := st.GitBase.Get()
+		if ref == "" {
+			if d := st.GitDiff.Get(); d != nil && d.Base != nil && *d.Base != "" {
+				ref = *d.Base
+			} else {
+				ref = "HEAD"
 			}
-			return locales.WorkspaceVsRef(ref)
-		}, allActive, func() {
-			st.SelectGitCommit(hub, "")
-		})
-
-		ui.Box().Style(style.Width(style.Fill), style.Height(1), style.Background(theme.BorderSubtle), style.Margin(theme.Space1, theme.Space2))
-		ui.Text(locales.WorkspaceCompareAgainst()).Style(
-			theme.Text(theme.TextSM),
-			style.FontWeight(theme.WeightSemibold),
-			style.TextColor(style.Palette.TextMuted),
-			style.Padding(theme.Space1, theme.Space2, theme.SpaceHalf, theme.Space2),
-		)
-
-		ui.ScrollView().Style(style.Width(style.Fill), style.MaxHeight(180)).Children(func() {
-			ui.Column().Style(style.Width(style.Fill), style.Gap(theme.SpaceHalf)).Children(func() {
-				ui.Dynamic(func() {
-					refs := st.GitRefs.Get()
-					if len(refs) == 0 {
-						refs = []string{"HEAD"}
-					}
-					curBase := st.GitBase.Get()
-					curCommit := st.GitCommit.Get()
-					for _, ref := range refs {
-						r := ref
-						active := curCommit == "" && curBase == r
-						viewPopoverRow("ref:"+r, r, func() string { return "" }, func() bool { return active }, func() {
-							st.SelectGitBase(hub, r)
-						})
-					}
-				})
+		}
+		return ref
+	}
+	ui.Column().Style(style.Width(style.Fill)).Children(func() {
+		kit.PopoverSearch(st.ScopeMenuQuery, locales.WorkspaceSearchRefs(), locales.WorkspaceCompareAgainst(), "ws-scope-search")
+		kit.PopoverList(238, func() {
+			ui.Text(locales.WorkspaceCompareAgainst()).Style(
+				theme.Text(theme.TextSM),
+				style.TextColor(style.Palette.TextMuted),
+				style.Padding(theme.SpaceHalf, theme.Space2),
+			)
+			viewScopeRow(ts, "scope-all", locales.WorkspaceAllChanges(), false, func() string {
+				return locales.WorkspaceVsRef(currentRef())
+			}, func() bool { return st.GitCommit.Get() == "" }, func() {
+				st.SelectGitCommit(hub, "")
 			})
+			q := strings.ToLower(strings.TrimSpace(st.ScopeMenuQuery.Get()))
+			refs := st.GitRefs.Get()
+			if len(refs) == 0 {
+				refs = []string{"HEAD"}
+			}
+			curBase := st.GitBase.Get()
+			curCommit := st.GitCommit.Get()
+			shown := 0
+			for _, ref := range refs {
+				r := ref
+				if q != "" && !strings.Contains(strings.ToLower(r), q) {
+					continue
+				}
+				shown++
+				active := curCommit == "" && curBase == r
+				viewScopeRow(ts, "ref:"+r, r, true, func() string { return "" }, func() bool { return active }, func() {
+					st.SelectGitBase(hub, r)
+				})
+			}
+			if shown == 0 {
+				kit.EmptyState(kit.EmptyStateSpec{
+					Size:  kit.EmptyMenu,
+					Kind:  kit.EmptyNoResults,
+					Title: locales.EmptyGitRefNoMatch(strings.TrimSpace(st.ScopeMenuQuery.Get())),
+				})
+			}
 		})
-
-		ui.Box().Style(style.Width(style.Fill), style.Height(1), style.Background(theme.BorderSubtle), style.Margin(theme.Space1, theme.Space2))
-		viewPopoverRow("scope-commits", locales.WorkspaceCommits(), func() string {
-			return strconv.Itoa(st.GitCommitsTotal.Get())
-		}, func() bool { return false }, func() {
-			st.ScopeMenuOpen.Set(false)
-			st.CommitsOpen.Set(true)
+		ui.Column().Style(
+			style.Width(style.Fill),
+			style.Padding(theme.Space1),
+			style.BorderWidth(1, 0, 0, 0),
+			style.BorderColor(style.Palette.Border),
+			style.NoShrink(true),
+		).Children(func() {
+			row := ui.ButtonBase().Key("scope-commits").Label(locales.WorkspaceCommits()).Style(
+				kit.PopoverRow(),
+				style.Height(theme.ControlLG),
+				style.Padding(0, theme.Space2),
+				style.Cursor(style.CursorPointer),
+				style.Hover(style.Background(theme.HoverBg)),
+			).OnClick(func() {
+				st.ScopeMenuOpen.Set(false)
+				st.CommitsOpen.Set(true)
+			})
+			row.Children(func() {
+				ui.Text(locales.WorkspaceCommits()).Style(
+					theme.Text(theme.TextMD),
+					style.TextColor(style.Palette.Text),
+					style.MaxLines(1),
+					style.Grow(1),
+					style.MinWidth(0),
+				)
+				ui.Text(func() string { return strconv.Itoa(st.GitCommitsTotal.Get()) }).Style(
+					style.Font(ts.MonoFont),
+					theme.Text(theme.TextXS),
+					style.TextColor(style.Palette.TextMuted),
+					style.NoShrink(true),
+				)
+				theme.StaticIcon("chevron-right", theme.IconMD, style.Palette.TextMuted).Style(theme.TextIcon(theme.TextSM))
+			})
 		})
 	})
 }
@@ -377,32 +423,38 @@ func viewFilesRefresh(st *State, hub *session.Hub) {
 	})
 }
 
-func viewPopoverRow(key, label string, detailFn func() string, checkedFn func() bool, onClick func()) {
-	ui.Row().Key(key).Style(
-		style.Width(style.Fill),
-		style.Padding(theme.Space2, theme.Space2),
-		style.Radius(theme.RadiusMD),
-		style.Gap(theme.Space2),
-		style.Align(style.Center),
+func viewScopeRow(ts *theme.ThemeState, key, label string, mono bool, detailFn func() string, checkedFn func() bool, onClick func()) {
+	row := ui.ButtonBase().Key(key).Label(label).Style(
+		kit.PopoverRow(),
+		style.Height(theme.ControlLG),
+		style.Padding(0, theme.Space2),
 		style.Cursor(style.CursorPointer),
 		style.Hover(style.Background(theme.HoverBg)),
-	).OnClick(onClick).Children(func() {
-		ui.Show(checkedFn, func() {
-			theme.StaticIcon("check", theme.IconMD, theme.AccentInk).Style(theme.TextIcon(theme.TextMD))
-		})
-		kit.CutTip(ui.Text(label).Style(
-			theme.Text(theme.TextMD),
+	).OnClick(onClick)
+	row.Children(func() {
+		textStyle := []style.Attr{
 			style.TextColor(style.Palette.Text),
 			style.MaxLines(1),
 			style.Grow(1),
 			style.MinWidth(0),
-		))
+		}
+		if mono {
+			textStyle = append(textStyle, style.Font(ts.MonoFont), theme.Text(theme.TextMD))
+		} else {
+			textStyle = append(textStyle, theme.Text(theme.TextMD))
+		}
+		kit.CutTip(ui.Text(label).Style(textStyle...))
 		ui.Show(func() bool { return detailFn() != "" }, func() {
 			ui.Text(detailFn).Style(
 				theme.Text(theme.TextSM),
 				style.TextColor(style.Palette.TextMuted),
 				style.NoShrink(true),
 			)
+		})
+		ui.Box().Style(style.Width(theme.IconMD), style.Height(theme.IconMD), style.NoShrink(true)).Children(func() {
+			ui.Show(checkedFn, func() {
+				theme.StaticIcon("check", theme.IconMD, theme.AccentInk).Style(theme.TextIcon(theme.TextMD))
+			})
 		})
 	})
 }

@@ -528,9 +528,11 @@ export async function readGitDiff(
 export async function readGitCommits(
   cwd: string,
   limit = 60,
+  offset = 0,
   git: GitRun = runGit,
 ): Promise<GitCommitsResponse> {
   const safeLimit = Math.max(1, Math.min(200, Math.floor(limit || 60)))
+  const safeOffset = Math.max(0, Math.floor(offset || 0))
   const local: LocalGitState =
     git === runGit ? await resolveLocalGitState(cwd) : { kind: "fallback" }
   if (local.kind === "not-repo") {
@@ -544,6 +546,7 @@ export async function readGitCommits(
         "log",
         "-n",
         String(safeLimit),
+        ...(safeOffset > 0 ? [`--skip=${safeOffset}`] : []),
         "--format=%H%x1f%h%x1f%s%x1f%an%x1f%ct%x1f%b%x1e",
       ],
       cwd,

@@ -128,7 +128,7 @@ export interface PlatformHttpRoutes {
     response: { diff: GitDiff | null }
   }
   "GET /api/v1/platform/git/commits": {
-    query: { cwd: string; limit?: string }
+    query: { cwd: string; limit?: string; offset?: string }
     response: GitCommitsResponse
   }
   "GET /api/v1/platform/git/file": {

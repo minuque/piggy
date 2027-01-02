@@ -369,12 +369,15 @@ func (c *WSGatewayClient) GitDiffWithOptions(ctx context.Context, cwd, base, com
 	return resp.Diff, nil
 }
 
-func (c *WSGatewayClient) GitCommits(ctx context.Context, cwd string, limit int) (*GitCommitsResponse, error) {
+func (c *WSGatewayClient) GitCommits(ctx context.Context, cwd string, limit, offset int) (*GitCommitsResponse, error) {
 	var resp GitCommitsResponse
 	q := url.Values{}
 	q.Set("cwd", cwd)
 	if limit > 0 {
 		q.Set("limit", fmt.Sprintf("%d", limit))
+	}
+	if offset > 0 {
+		q.Set("offset", fmt.Sprintf("%d", offset))
 	}
 	path := "/api/v1/platform/git/commits?" + q.Encode()
 	if err := c.DoJSON(ctx, http.MethodGet, path, nil, &resp); err != nil {

@@ -138,32 +138,44 @@ func viewCommitsDrawer(ts *theme.ThemeState, st *State, hub *session.Hub, action
 					}
 					return style.Px(h)
 				}),
-				style.Padding(theme.Space1),
-				style.Gap(theme.SpaceHalf),
 				style.Overflow(style.Clip),
 				kit.CollapseMotion(),
 			).Children(func() {
-				ui.Row().Key("commit-all").Style(
+				ui.Column().Style(
 					style.Width(style.Fill),
-					style.Padding(theme.Space1, theme.Space2),
-					style.Radius(theme.RadiusSM),
-					style.Cursor(style.CursorPointer),
-					style.Hover(style.Background(theme.HoverBg)),
-					style.Background(func() style.Color {
-						if st.GitCommit.Get() == "" {
-							return theme.SelectedBg
-						}
-						return style.Transparent
-					}),
-				).OnClick(func() {
-					st.SelectGitCommit(hub, "")
-				}).Children(func() {
-					ui.Text(locales.WorkspaceAllChanges()).Style(
-						theme.Text(theme.TextMD),
-						style.FontWeight(theme.WeightMedium),
-						style.TextColor(style.Palette.Text),
-					)
+					style.Padding(theme.Space1),
+					style.NoShrink(true),
+				).Children(func() {
+					ui.Row().Key("commit-all").Style(
+						style.Width(style.Fill),
+						style.Padding(theme.Space1, theme.Space2),
+						style.Radius(theme.RadiusSM),
+						style.Cursor(style.CursorPointer),
+						style.Hover(style.Background(theme.HoverBg)),
+						style.Background(func() style.Color {
+							if st.GitCommit.Get() == "" {
+								return theme.SelectedBg
+							}
+							return style.Transparent
+						}),
+					).OnClick(func() {
+						st.SelectGitCommit(hub, "")
+					}).Children(func() {
+						ui.Text(locales.WorkspaceAllChanges()).Style(
+							theme.Text(theme.TextMD),
+							style.FontWeight(theme.WeightMedium),
+							style.TextColor(style.Palette.Text),
+						)
+					})
 				})
+
+				ui.Box().Style(
+					style.Width(style.Fill),
+					style.Height(1),
+					style.Margin(0, theme.Space1),
+					style.Background(theme.BorderSubtle),
+					style.NoShrink(true),
+				)
 
 				ui.Show(func() bool { return len(st.GitCommits.Get()) == 0 }, func() {
 					kit.EmptyState(kit.EmptyStateSpec{
@@ -225,7 +237,33 @@ func viewCommitsDrawer(ts *theme.ThemeState, st *State, hub *session.Hub, action
 						})
 					},
 				)
-				list.Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0), style.Gap(theme.SpaceHalf))
+				list.NearEnd(8).EndReached(func(int) {
+					st.LoadMoreGitCommits(hub)
+				})
+				list.Style(
+					style.Width(style.Fill),
+					style.Grow(1),
+					style.MinHeight(0),
+					style.Padding(theme.SpaceHalf, theme.Space1, theme.Space1, theme.Space1),
+					style.Gap(theme.SpaceHalf),
+				)
+				ui.Show(st.GitCommitsLoading.Get, func() {
+					loaded := strconv.Itoa(len(st.GitCommits.Get()))
+					total := strconv.Itoa(st.GitCommitsTotal.Get())
+					ui.Row().Style(
+						style.Width(style.Fill),
+						style.Padding(theme.Space1, theme.Space2),
+						style.Gap(theme.Space2),
+						style.Align(style.Center),
+						style.NoShrink(true),
+					).Children(func() {
+						kit.Spinner(theme.IconSM, theme.Cyan)
+						ui.Text(locales.WorkspaceCommitsLoading(loaded, total)).Style(
+							theme.Text(theme.TextXS),
+							style.TextColor(style.Palette.TextMuted),
+						)
+					})
+				})
 			})
 		})
 	})
@@ -384,7 +422,6 @@ func viewGitDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, actions 
 			ui.Text(base).Style(
 				style.Font(ts.MonoFont),
 				theme.Text(theme.TextMD),
-				style.FontWeight(theme.WeightSemibold),
 				style.TextColor(style.Palette.Text),
 				style.NoShrink(true),
 			)

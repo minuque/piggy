@@ -458,18 +458,29 @@ func (c *labClient) GitDiffWithOptions(_ context.Context, cwd, base, commit stri
 	}, nil
 }
 
-func (c *labClient) GitCommits(context.Context, string, int) (*gateway.GitCommitsResponse, error) {
+func (c *labClient) GitCommits(_ context.Context, _ string, limit, offset int) (*gateway.GitCommitsResponse, error) {
 	if c.world.blank || c.world.failReads {
 		return &gateway.GitCommitsResponse{}, nil
 	}
 	now := labNow().UnixMilli()
+	all := []gateway.GitCommit{
+		{Hash: "7c8eea95", ShortHash: "7c8eea9", Subject: "feat(desktop): workspace drawer", Body: "左栏改为文件树与提交抽屉并排，提交行悬停显示完整说明。\n\nCo-Authored-By: piggy <piggy@example.com>", Author: "piggy", TimestampMs: now - 4*60*1000},
+		{Hash: "362c1344", ShortHash: "362c134", Subject: "docs: DESIGN polish", Author: "piggy", TimestampMs: now - 25*60*1000},
+	}
+	if offset < 0 {
+		offset = 0
+	}
+	if offset >= len(all) {
+		return &gateway.GitCommitsResponse{Total: len(all), Refs: []string{"origin/main", "HEAD", "main"}}, nil
+	}
+	if limit <= 0 {
+		limit = len(all)
+	}
+	end := min(offset+limit, len(all))
 	return &gateway.GitCommitsResponse{
-		Total: 2,
-		Refs:  []string{"origin/main", "HEAD", "main"},
-		Commits: []gateway.GitCommit{
-			{Hash: "7c8eea95", ShortHash: "7c8eea9", Subject: "feat(desktop): workspace drawer", Body: "左栏改为文件树与提交抽屉并排，提交行悬停显示完整说明。\n\nCo-Authored-By: piggy <piggy@example.com>", Author: "piggy", TimestampMs: now - 4*60*1000},
-			{Hash: "362c1344", ShortHash: "362c134", Subject: "docs: DESIGN polish", Author: "piggy", TimestampMs: now - 25*60*1000},
-		},
+		Total:   len(all),
+		Refs:    []string{"origin/main", "HEAD", "main"},
+		Commits: all[offset:end],
 	}, nil
 }
 

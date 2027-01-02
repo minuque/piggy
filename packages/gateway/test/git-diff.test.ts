@@ -171,6 +171,10 @@ describe("readGitCommits & readGitFileDiff", () => {
     expect(result.commits[1]?.body).toBe("")
     expect(result.refs).toContain("HEAD")
     expect(result.refs).toContain("main")
+
+    const page = await readGitCommits(dir, 1, 1)
+    expect(page.total).toBe(2)
+    expect(page.commits.map((c) => c.subject)).toEqual(["init"])
   })
 
   it("读取工作区与指定提交的文件双文本并拒绝越界路径", async () => {

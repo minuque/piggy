@@ -11638,6 +11638,30 @@ func (msgs Messages) WorkspaceCommits() string {
 	return Catalog.Format(msgs.locale, "workspaceCommits", nil)
 }
 
+// WorkspaceCommitsLoading says "Loading… {loaded} of {total} loaded"
+// in the language the app shows.
+func WorkspaceCommitsLoading(loaded string, total string) string {
+	return Catalog.Say("workspaceCommitsLoading", map[string]any{"loaded": loaded, "total": total})
+}
+
+// WorkspaceCommitsLoading says "Loading… {loaded} of {total} loaded"
+// in the language of msgs.
+func (msgs Messages) WorkspaceCommitsLoading(loaded string, total string) string {
+	return Catalog.Format(msgs.locale, "workspaceCommitsLoading", map[string]any{"loaded": loaded, "total": total})
+}
+
+// WorkspaceSearchRefs says "Search compare refs…"
+// in the language the app shows.
+func WorkspaceSearchRefs() string {
+	return Catalog.Say("workspaceSearchRefs", nil)
+}
+
+// WorkspaceSearchRefs says "Search compare refs…"
+// in the language of msgs.
+func (msgs Messages) WorkspaceSearchRefs() string {
+	return Catalog.Format(msgs.locale, "workspaceSearchRefs", nil)
+}
+
 // WorkspaceMore says "More options"
 // in the language the app shows.
 func WorkspaceMore() string {
@@ -18908,6 +18932,18 @@ func EmptyGitCommitsEmpty() string {
 // in the language of msgs.
 func (msgs Messages) EmptyGitCommitsEmpty() string {
 	return Catalog.Format(msgs.locale, "emptyGitCommitsEmpty", nil)
+}
+
+// EmptyGitRefNoMatch says "No refs match “{query}”"
+// in the language the app shows.
+func EmptyGitRefNoMatch(query string) string {
+	return Catalog.Say("emptyGitRefNoMatch", map[string]any{"query": query})
+}
+
+// EmptyGitRefNoMatch says "No refs match “{query}”"
+// in the language of msgs.
+func (msgs Messages) EmptyGitRefNoMatch(query string) string {
+	return Catalog.Format(msgs.locale, "emptyGitRefNoMatch", map[string]any{"query": query})
 }
 
 // EmptyTerminalDesc says "Start a terminal in this folder to run commands and cite output into chat."

@@ -33,7 +33,7 @@ func (c *loadClient) GitDiffWithOptions(context.Context, string, string, string,
 	return c.diff, c.gitErr
 }
 
-func (c *loadClient) GitCommits(context.Context, string, int) (*gateway.GitCommitsResponse, error) {
+func (c *loadClient) GitCommits(context.Context, string, int, int) (*gateway.GitCommitsResponse, error) {
 	return nil, c.gitErr
 }
 

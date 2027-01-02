@@ -82,28 +82,30 @@ type State struct {
 	TreeResizing *ui.Signal[bool]
 	Cwd          *ui.Signal[string]
 
-	ScopeMenuOpen *ui.Signal[bool]
+	ScopeMenuOpen  *ui.Signal[bool]
+	ScopeMenuQuery *ui.Signal[string]
 
-	GitDiff         *ui.Signal[*gateway.GitDiff]
-	GitLoading      *ui.Signal[bool]
-	GitError        *ui.Signal[string]
-	GitRepo         *ui.Signal[bool]
-	GitUnreadable   *ui.Signal[bool]
-	GitBase         *ui.Signal[string]
-	GitCommit       *ui.Signal[string]
-	GitCommits      *ui.Signal[[]gateway.GitCommit]
-	GitCommitsTotal *ui.Signal[int]
-	GitRefs         *ui.Signal[[]string]
-	CommitsOpen     *ui.Signal[bool]
-	CommitsHeight   *ui.Signal[float32]
-	GitDiffSplit    *ui.Signal[bool]
-	GitSearchOpen   *ui.Signal[bool]
-	GitSearchQuery  *ui.Signal[string]
-	GitSelectedPath *ui.Signal[string]
-	GitExpanded     *ui.Signal[*ui.Set[string]]
-	GitTreeExpanded *ui.Signal[*ui.Set[string]]
-	GitTreeChosen   *ui.Signal[string]
-	GitFileCacheRev *ui.Signal[uint64]
+	GitDiff           *ui.Signal[*gateway.GitDiff]
+	GitLoading        *ui.Signal[bool]
+	GitError          *ui.Signal[string]
+	GitRepo           *ui.Signal[bool]
+	GitUnreadable     *ui.Signal[bool]
+	GitBase           *ui.Signal[string]
+	GitCommit         *ui.Signal[string]
+	GitCommits        *ui.Signal[[]gateway.GitCommit]
+	GitCommitsTotal   *ui.Signal[int]
+	GitCommitsLoading *ui.Signal[bool]
+	GitRefs           *ui.Signal[[]string]
+	CommitsOpen       *ui.Signal[bool]
+	CommitsHeight     *ui.Signal[float32]
+	GitDiffSplit      *ui.Signal[bool]
+	GitSearchOpen     *ui.Signal[bool]
+	GitSearchQuery    *ui.Signal[string]
+	GitSelectedPath   *ui.Signal[string]
+	GitExpanded       *ui.Signal[*ui.Set[string]]
+	GitTreeExpanded   *ui.Signal[*ui.Set[string]]
+	GitTreeChosen     *ui.Signal[string]
+	GitFileCacheRev   *ui.Signal[uint64]
 
 	FileFilter        *ui.Signal[string]
 	FileSearchOpen    *ui.Signal[bool]
@@ -217,6 +219,7 @@ func NewState() *State {
 		TreeResizing:      ui.NewSignal(false),
 		Cwd:               ui.NewSignal(""),
 		ScopeMenuOpen:     ui.NewSignal(false),
+		ScopeMenuQuery:    ui.NewSignal(""),
 		GitDiff:           ui.NewSignalFunc((*gateway.GitDiff)(nil), nil),
 		GitLoading:        ui.NewSignal(false),
 		GitError:          ui.NewSignal(""),
@@ -226,6 +229,7 @@ func NewState() *State {
 		GitCommit:         ui.NewSignal(""),
 		GitCommits:        ui.NewSignalFunc([]gateway.GitCommit(nil), nil),
 		GitCommitsTotal:   ui.NewSignal(0),
+		GitCommitsLoading: ui.NewSignal(false),
 		GitRefs:           ui.NewSignalFunc([]string(nil), nil),
 		CommitsOpen:       ui.NewSignal(true),
 		CommitsHeight:     ui.NewSignal(DefaultCommitsH),
@@ -279,6 +283,8 @@ func (s *State) SyncWorkspace(hub *session.Hub, cwd string) {
 	s.gitNotRepo = false
 	s.GitCommits.Set(nil)
 	s.GitCommitsTotal.Set(0)
+	s.GitCommitsLoading.Set(false)
+	s.ScopeMenuQuery.Set("")
 	s.GitRefs.Set(nil)
 	s.GitExpanded.Set(ui.NewSet[string]())
 	s.GitTreeExpanded.Set(ui.NewSet[string]())
@@ -454,6 +460,8 @@ func (s *State) seedGitTreeExpansion(diff *gateway.GitDiff) {
 	walk(s.gitIndexOf(diff).roots(""))
 }
 
+const commitsPageSize = 60
+
 func (s *State) LoadGitCommits(hub *session.Hub) {
 	if hub == nil || hub.Client == nil {
 		return
@@ -466,11 +474,12 @@ func (s *State) LoadGitCommits(hub *session.Hub) {
 	s.commitSeq++
 	seq := s.commitSeq
 	s.mu.Unlock()
+	s.GitCommitsLoading.Set(false)
 
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
 		defer cancel()
-		resp, err := hub.Client.GitCommits(ctx, cwd, 60)
+		resp, err := hub.Client.GitCommits(ctx, cwd, commitsPageSize, 0)
 		hub.RunUI(func() {
 			s.mu.Lock()
 			stale := seq != s.commitSeq || cwd != s.Cwd.Peek()
@@ -481,6 +490,58 @@ func (s *State) LoadGitCommits(hub *session.Hub) {
 			s.GitCommits.Set(resp.Commits)
 			s.GitCommitsTotal.Set(resp.Total)
 			s.GitRefs.Set(resp.Refs)
+		})
+	}()
+}
+
+func (s *State) LoadMoreGitCommits(hub *session.Hub) {
+	if hub == nil || hub.Client == nil || s.GitCommitsLoading.Peek() {
+		return
+	}
+	cwd := s.Cwd.Peek()
+	if cwd == "" {
+		return
+	}
+	loaded := len(s.GitCommits.Peek())
+	if total := s.GitCommitsTotal.Peek(); total > 0 && loaded >= total {
+		return
+	}
+	s.mu.Lock()
+	seq := s.commitSeq
+	s.mu.Unlock()
+	s.GitCommitsLoading.Set(true)
+
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
+		defer cancel()
+		resp, err := hub.Client.GitCommits(ctx, cwd, commitsPageSize, loaded)
+		hub.RunUI(func() {
+			s.mu.Lock()
+			stale := seq != s.commitSeq || cwd != s.Cwd.Peek()
+			s.mu.Unlock()
+			if stale {
+				return
+			}
+			s.GitCommitsLoading.Set(false)
+			if err != nil || resp == nil || len(resp.Commits) == 0 {
+				return
+			}
+			cur := s.GitCommits.Peek()
+			seen := make(map[string]bool, len(cur))
+			for _, c := range cur {
+				seen[c.Hash] = true
+			}
+			next := append([]gateway.GitCommit(nil), cur...)
+			for _, c := range resp.Commits {
+				if !seen[c.Hash] {
+					seen[c.Hash] = true
+					next = append(next, c)
+				}
+			}
+			s.GitCommits.Set(next)
+			if resp.Total > 0 {
+				s.GitCommitsTotal.Set(resp.Total)
+			}
 		})
 	}()
 }

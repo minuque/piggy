@@ -279,7 +279,9 @@ const platformRoutes = {
       throw new HttpError(403, "FORBIDDEN")
     const rawLimit = Number(url.searchParams.get("limit") ?? "")
     const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? rawLimit : 60
-    return readGitCommits(cwd, limit)
+    const rawOffset = Number(url.searchParams.get("offset") ?? "")
+    const offset = Number.isFinite(rawOffset) && rawOffset > 0 ? rawOffset : 0
+    return readGitCommits(cwd, limit, offset)
   },
 
   "GET /api/v1/platform/git/file": async ({ url, deps }) => {
