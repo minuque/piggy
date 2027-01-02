@@ -334,7 +334,7 @@ func viewKpiCards(st *State) {
 					return
 				}
 				t := d.Totals
-				ui.Text(locales.UsageKpiSessions(formatCount(t.Sessions))).
+				ui.Text(locales.UsageKpiSessions(t.Sessions)).
 					Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
 				if t.MedianTps != nil && *t.MedianTps > 0 {
 					ui.Text(locales.UsageKpiMedianTps(formatCount(*t.MedianTps))).

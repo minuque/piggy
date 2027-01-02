@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"context"
 	"net/http"
-	"strconv"
 	"strings"
 	"time"
 
@@ -173,7 +172,7 @@ func (w *Workbench) deleteProject(cwd string) {
 		}
 		if failed > 0 {
 			w.sidebar.Rebuild(w.hub)
-			w.settings.NotifyProjectChanged(locales.ProjectDeletePartialError(strconv.Itoa(failed)), true)
+			w.settings.NotifyProjectChanged(locales.ProjectDeletePartialError(failed), true)
 			return
 		}
 		w.sidebar.ClearProjectState(cwd)

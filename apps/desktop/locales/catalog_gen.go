@@ -1126,25 +1126,25 @@ func (msgs Messages) ComposerGitNoChanges() string {
 	return Catalog.Format(msgs.locale, "composerGitNoChanges", nil)
 }
 
-// ComposerGitAhead says "Ahead {count} commits"
+// ComposerGitAhead says "{count, plural, one {Ahead # commit} other {Ahead # commits}}"
 // in the language the app shows.
 func ComposerGitAhead(count int) string {
 	return Catalog.Say("composerGitAhead", map[string]any{"count": count})
 }
 
-// ComposerGitAhead says "Ahead {count} commits"
+// ComposerGitAhead says "{count, plural, one {Ahead # commit} other {Ahead # commits}}"
 // in the language of msgs.
 func (msgs Messages) ComposerGitAhead(count int) string {
 	return Catalog.Format(msgs.locale, "composerGitAhead", map[string]any{"count": count})
 }
 
-// ComposerGitBehind says "Behind {count} commits"
+// ComposerGitBehind says "{count, plural, one {Behind # commit} other {Behind # commits}}"
 // in the language the app shows.
 func ComposerGitBehind(count int) string {
 	return Catalog.Say("composerGitBehind", map[string]any{"count": count})
 }
 
-// ComposerGitBehind says "Behind {count} commits"
+// ComposerGitBehind says "{count, plural, one {Behind # commit} other {Behind # commits}}"
 // in the language of msgs.
 func (msgs Messages) ComposerGitBehind(count int) string {
 	return Catalog.Format(msgs.locale, "composerGitBehind", map[string]any{"count": count})
@@ -2458,25 +2458,25 @@ func (msgs Messages) OnboardingBack() string {
 	return Catalog.Format(msgs.locale, "onboardingBack", nil)
 }
 
-// OnboardingScan says "Found Pi · {providers} providers · {sessions} sessions"
+// OnboardingScan says "Found Pi · {providers, plural, one {# provider} other {# providers}} · {sessions, plural, one {# session} other {# …"
 // in the language the app shows.
 func OnboardingScan(providers int, sessions int) string {
 	return Catalog.Say("onboardingScan", map[string]any{"providers": providers, "sessions": sessions})
 }
 
-// OnboardingScan says "Found Pi · {providers} providers · {sessions} sessions"
+// OnboardingScan says "Found Pi · {providers, plural, one {# provider} other {# providers}} · {sessions, plural, one {# session} other {# …"
 // in the language of msgs.
 func (msgs Messages) OnboardingScan(providers int, sessions int) string {
 	return Catalog.Format(msgs.locale, "onboardingScan", map[string]any{"providers": providers, "sessions": sessions})
 }
 
-// OnboardingScanWithVersion says "Found Pi {version} · {providers} providers · {sessions} sessions"
+// OnboardingScanWithVersion says "Found Pi {version} · {providers, plural, one {# provider} other {# providers}} · {sessions, plural, one {# session}…"
 // in the language the app shows.
 func OnboardingScanWithVersion(version string, providers int, sessions int) string {
 	return Catalog.Say("onboardingScanWithVersion", map[string]any{"version": version, "providers": providers, "sessions": sessions})
 }
 
-// OnboardingScanWithVersion says "Found Pi {version} · {providers} providers · {sessions} sessions"
+// OnboardingScanWithVersion says "Found Pi {version} · {providers, plural, one {# provider} other {# providers}} · {sessions, plural, one {# session}…"
 // in the language of msgs.
 func (msgs Messages) OnboardingScanWithVersion(version string, providers int, sessions int) string {
 	return Catalog.Format(msgs.locale, "onboardingScanWithVersion", map[string]any{"version": version, "providers": providers, "sessions": sessions})
@@ -2830,13 +2830,13 @@ func (msgs Messages) OnboardingEnter() string {
 	return Catalog.Format(msgs.locale, "onboardingEnter", nil)
 }
 
-// OnboardingSessionCount says "{count} sessions"
+// OnboardingSessionCount says "{count, plural, one {# session} other {# sessions}}"
 // in the language the app shows.
 func OnboardingSessionCount(count int) string {
 	return Catalog.Say("onboardingSessionCount", map[string]any{"count": count})
 }
 
-// OnboardingSessionCount says "{count} sessions"
+// OnboardingSessionCount says "{count, plural, one {# session} other {# sessions}}"
 // in the language of msgs.
 func (msgs Messages) OnboardingSessionCount(count int) string {
 	return Catalog.Format(msgs.locale, "onboardingSessionCount", map[string]any{"count": count})
@@ -3430,25 +3430,25 @@ func (msgs Messages) ActivityRetryIn(seconds int) string {
 	return Catalog.Format(msgs.locale, "activityRetryIn", map[string]any{"seconds": seconds})
 }
 
-// RetryRecovered says "Recovered after {count} retries"
+// RetryRecovered says "{count, plural, one {Recovered after # retry} other {Recovered after # retries}}"
 // in the language the app shows.
 func RetryRecovered(count int) string {
 	return Catalog.Say("retryRecovered", map[string]any{"count": count})
 }
 
-// RetryRecovered says "Recovered after {count} retries"
+// RetryRecovered says "{count, plural, one {Recovered after # retry} other {Recovered after # retries}}"
 // in the language of msgs.
 func (msgs Messages) RetryRecovered(count int) string {
 	return Catalog.Format(msgs.locale, "retryRecovered", map[string]any{"count": count})
 }
 
-// RetryFailed says "Still failing after {count} retries"
+// RetryFailed says "{count, plural, one {Still failing after # retry} other {Still failing after # retries}}"
 // in the language the app shows.
 func RetryFailed(count int) string {
 	return Catalog.Say("retryFailed", map[string]any{"count": count})
 }
 
-// RetryFailed says "Still failing after {count} retries"
+// RetryFailed says "{count, plural, one {Still failing after # retry} other {Still failing after # retries}}"
 // in the language of msgs.
 func (msgs Messages) RetryFailed(count int) string {
 	return Catalog.Format(msgs.locale, "retryFailed", map[string]any{"count": count})
@@ -10654,15 +10654,15 @@ func (msgs Messages) ProjectDeleted(name string) string {
 	return Catalog.Format(msgs.locale, "projectDeleted", map[string]any{"name": name})
 }
 
-// ProjectDeletePartialError says "Failed to delete {count} sessions. Please retry"
+// ProjectDeletePartialError says "{count, plural, one {Failed to delete # session. Please retry} other {Failed to delete # sessions. Please retry}}"
 // in the language the app shows.
-func ProjectDeletePartialError(count string) string {
+func ProjectDeletePartialError(count int) string {
 	return Catalog.Say("projectDeletePartialError", map[string]any{"count": count})
 }
 
-// ProjectDeletePartialError says "Failed to delete {count} sessions. Please retry"
+// ProjectDeletePartialError says "{count, plural, one {Failed to delete # session. Please retry} other {Failed to delete # sessions. Please retry}}"
 // in the language of msgs.
-func (msgs Messages) ProjectDeletePartialError(count string) string {
+func (msgs Messages) ProjectDeletePartialError(count int) string {
 	return Catalog.Format(msgs.locale, "projectDeletePartialError", map[string]any{"count": count})
 }
 
@@ -12178,13 +12178,13 @@ func (msgs Messages) TurnSummaryArtifactsGroup() string {
 	return Catalog.Format(msgs.locale, "turnSummaryArtifactsGroup", nil)
 }
 
-// TurnSummaryItemCount says "{count} items"
+// TurnSummaryItemCount says "{count, plural, one {# item} other {# items}}"
 // in the language the app shows.
 func TurnSummaryItemCount(count int) string {
 	return Catalog.Say("turnSummaryItemCount", map[string]any{"count": count})
 }
 
-// TurnSummaryItemCount says "{count} items"
+// TurnSummaryItemCount says "{count, plural, one {# item} other {# items}}"
 // in the language of msgs.
 func (msgs Messages) TurnSummaryItemCount(count int) string {
 	return Catalog.Format(msgs.locale, "turnSummaryItemCount", map[string]any{"count": count})
@@ -13150,13 +13150,13 @@ func (msgs Messages) ProviderLevelMax() string {
 	return Catalog.Format(msgs.locale, "providerLevelMax", nil)
 }
 
-// ProviderModelsTotal says "{count} models"
+// ProviderModelsTotal says "{count, plural, one {# model} other {# models}}"
 // in the language the app shows.
 func ProviderModelsTotal(count int) string {
 	return Catalog.Say("providerModelsTotal", map[string]any{"count": count})
 }
 
-// ProviderModelsTotal says "{count} models"
+// ProviderModelsTotal says "{count, plural, one {# model} other {# models}}"
 // in the language of msgs.
 func (msgs Messages) ProviderModelsTotal(count int) string {
 	return Catalog.Format(msgs.locale, "providerModelsTotal", map[string]any{"count": count})
@@ -13342,13 +13342,13 @@ func (msgs Messages) ProviderFetchGateway() string {
 	return Catalog.Format(msgs.locale, "providerFetchGateway", nil)
 }
 
-// ProviderSaveModels says "Save {count} models"
+// ProviderSaveModels says "{count, plural, one {Save # model} other {Save # models}}"
 // in the language the app shows.
 func ProviderSaveModels(count int) string {
 	return Catalog.Say("providerSaveModels", map[string]any{"count": count})
 }
 
-// ProviderSaveModels says "Save {count} models"
+// ProviderSaveModels says "{count, plural, one {Save # model} other {Save # models}}"
 // in the language of msgs.
 func (msgs Messages) ProviderSaveModels(count int) string {
 	return Catalog.Format(msgs.locale, "providerSaveModels", map[string]any{"count": count})
@@ -14674,13 +14674,13 @@ func (msgs Messages) McpInvalidBadge() string {
 	return Catalog.Format(msgs.locale, "mcpInvalidBadge", nil)
 }
 
-// McpStatusConnected says "Connected · {count} tools"
+// McpStatusConnected says "{count, plural, one {Connected · # tool} other {Connected · # tools}}"
 // in the language the app shows.
 func McpStatusConnected(count int) string {
 	return Catalog.Say("mcpStatusConnected", map[string]any{"count": count})
 }
 
-// McpStatusConnected says "Connected · {count} tools"
+// McpStatusConnected says "{count, plural, one {Connected · # tool} other {Connected · # tools}}"
 // in the language of msgs.
 func (msgs Messages) McpStatusConnected(count int) string {
 	return Catalog.Format(msgs.locale, "mcpStatusConnected", map[string]any{"count": count})
@@ -15130,13 +15130,13 @@ func (msgs Messages) McpJsonInvalid(error string) string {
 	return Catalog.Format(msgs.locale, "mcpJsonInvalid", map[string]any{"error": error})
 }
 
-// McpImportedCount says "Saved {count} MCP server(s)"
+// McpImportedCount says "{count, plural, one {Saved # MCP server} other {Saved # MCP servers}}"
 // in the language the app shows.
 func McpImportedCount(count int) string {
 	return Catalog.Say("mcpImportedCount", map[string]any{"count": count})
 }
 
-// McpImportedCount says "Saved {count} MCP server(s)"
+// McpImportedCount says "{count, plural, one {Saved # MCP server} other {Saved # MCP servers}}"
 // in the language of msgs.
 func (msgs Messages) McpImportedCount(count int) string {
 	return Catalog.Format(msgs.locale, "mcpImportedCount", map[string]any{"count": count})
@@ -18178,61 +18178,61 @@ func (msgs Messages) ContextPreviewRequestTurn(turn int) string {
 	return Catalog.Format(msgs.locale, "contextPreviewRequestTurn", map[string]any{"turn": turn})
 }
 
-// ContextPreviewChars says "{count} chars"
+// ContextPreviewChars says "{count, plural, one {# char} other {# chars}}"
 // in the language the app shows.
 func ContextPreviewChars(count int) string {
 	return Catalog.Say("contextPreviewChars", map[string]any{"count": count})
 }
 
-// ContextPreviewChars says "{count} chars"
+// ContextPreviewChars says "{count, plural, one {# char} other {# chars}}"
 // in the language of msgs.
 func (msgs Messages) ContextPreviewChars(count int) string {
 	return Catalog.Format(msgs.locale, "contextPreviewChars", map[string]any{"count": count})
 }
 
-// ContextCountFiles says "{count} files"
+// ContextCountFiles says "{count, plural, one {# file} other {# files}}"
 // in the language the app shows.
 func ContextCountFiles(count int) string {
 	return Catalog.Say("contextCountFiles", map[string]any{"count": count})
 }
 
-// ContextCountFiles says "{count} files"
+// ContextCountFiles says "{count, plural, one {# file} other {# files}}"
 // in the language of msgs.
 func (msgs Messages) ContextCountFiles(count int) string {
 	return Catalog.Format(msgs.locale, "contextCountFiles", map[string]any{"count": count})
 }
 
-// ContextCountItems says "{count} items"
+// ContextCountItems says "{count, plural, one {# item} other {# items}}"
 // in the language the app shows.
 func ContextCountItems(count int) string {
 	return Catalog.Say("contextCountItems", map[string]any{"count": count})
 }
 
-// ContextCountItems says "{count} items"
+// ContextCountItems says "{count, plural, one {# item} other {# items}}"
 // in the language of msgs.
 func (msgs Messages) ContextCountItems(count int) string {
 	return Catalog.Format(msgs.locale, "contextCountItems", map[string]any{"count": count})
 }
 
-// ContextCountTools says "{count} tools"
+// ContextCountTools says "{count, plural, one {# tool} other {# tools}}"
 // in the language the app shows.
 func ContextCountTools(count int) string {
 	return Catalog.Say("contextCountTools", map[string]any{"count": count})
 }
 
-// ContextCountTools says "{count} tools"
+// ContextCountTools says "{count, plural, one {# tool} other {# tools}}"
 // in the language of msgs.
 func (msgs Messages) ContextCountTools(count int) string {
 	return Catalog.Format(msgs.locale, "contextCountTools", map[string]any{"count": count})
 }
 
-// ContextCountMessages says "{count} msgs"
+// ContextCountMessages says "{count, plural, one {# msg} other {# msgs}}"
 // in the language the app shows.
 func ContextCountMessages(count int) string {
 	return Catalog.Say("contextCountMessages", map[string]any{"count": count})
 }
 
-// ContextCountMessages says "{count} msgs"
+// ContextCountMessages says "{count, plural, one {# msg} other {# msgs}}"
 // in the language of msgs.
 func (msgs Messages) ContextCountMessages(count int) string {
 	return Catalog.Format(msgs.locale, "contextCountMessages", map[string]any{"count": count})
@@ -18406,13 +18406,13 @@ func (msgs Messages) ContextStatsTitle() string {
 	return Catalog.Format(msgs.locale, "contextStatsTitle", nil)
 }
 
-// ContextTurnsSteps says "{turns} turns {steps} steps"
+// ContextTurnsSteps says "{turns, plural, one {# turn} other {# turns}} {steps, plural, one {# step} other {# steps}}"
 // in the language the app shows.
 func ContextTurnsSteps(turns int, steps int) string {
 	return Catalog.Say("contextTurnsSteps", map[string]any{"turns": turns, "steps": steps})
 }
 
-// ContextTurnsSteps says "{turns} turns {steps} steps"
+// ContextTurnsSteps says "{turns, plural, one {# turn} other {# turns}} {steps, plural, one {# step} other {# steps}}"
 // in the language of msgs.
 func (msgs Messages) ContextTurnsSteps(turns int, steps int) string {
 	return Catalog.Format(msgs.locale, "contextTurnsSteps", map[string]any{"turns": turns, "steps": steps})
@@ -18454,13 +18454,13 @@ func (msgs Messages) ContextTotalTokens(tokens string) string {
 	return Catalog.Format(msgs.locale, "contextTotalTokens", map[string]any{"tokens": tokens})
 }
 
-// ContextTokensExact says "{count} tokens"
+// ContextTokensExact says "{count, plural, one {# token} other {# tokens}}"
 // in the language the app shows.
 func ContextTokensExact(count int) string {
 	return Catalog.Say("contextTokensExact", map[string]any{"count": count})
 }
 
-// ContextTokensExact says "{count} tokens"
+// ContextTokensExact says "{count, plural, one {# token} other {# tokens}}"
 // in the language of msgs.
 func (msgs Messages) ContextTokensExact(count int) string {
 	return Catalog.Format(msgs.locale, "contextTokensExact", map[string]any{"count": count})
@@ -19846,15 +19846,15 @@ func (msgs Messages) UsageKpiRequests() string {
 	return Catalog.Format(msgs.locale, "usageKpiRequests", nil)
 }
 
-// UsageKpiSessions says "{count} sessions"
+// UsageKpiSessions says "{count, plural, one {# session} other {# sessions}}"
 // in the language the app shows.
-func UsageKpiSessions(count string) string {
+func UsageKpiSessions(count int) string {
 	return Catalog.Say("usageKpiSessions", map[string]any{"count": count})
 }
 
-// UsageKpiSessions says "{count} sessions"
+// UsageKpiSessions says "{count, plural, one {# session} other {# sessions}}"
 // in the language of msgs.
-func (msgs Messages) UsageKpiSessions(count string) string {
+func (msgs Messages) UsageKpiSessions(count int) string {
 	return Catalog.Format(msgs.locale, "usageKpiSessions", map[string]any{"count": count})
 }
 
@@ -20218,15 +20218,15 @@ func (msgs Messages) UsageHeatmapStreak(days string) string {
 	return Catalog.Format(msgs.locale, "usageHeatmapStreak", map[string]any{"days": days})
 }
 
-// UsageHeatmapActiveDays says "{days} active days"
+// UsageHeatmapActiveDays says "{days, plural, one {# active day} other {# active days}}"
 // in the language the app shows.
-func UsageHeatmapActiveDays(days string) string {
+func UsageHeatmapActiveDays(days int) string {
 	return Catalog.Say("usageHeatmapActiveDays", map[string]any{"days": days})
 }
 
-// UsageHeatmapActiveDays says "{days} active days"
+// UsageHeatmapActiveDays says "{days, plural, one {# active day} other {# active days}}"
 // in the language of msgs.
-func (msgs Messages) UsageHeatmapActiveDays(days string) string {
+func (msgs Messages) UsageHeatmapActiveDays(days int) string {
 	return Catalog.Format(msgs.locale, "usageHeatmapActiveDays", map[string]any{"days": days})
 }
 
@@ -20530,15 +20530,15 @@ func (msgs Messages) UsageRowCacheHit(rate string) string {
 	return Catalog.Format(msgs.locale, "usageRowCacheHit", map[string]any{"rate": rate})
 }
 
-// UsageRowTurns says "{count} turns"
+// UsageRowTurns says "{count, plural, one {# turn} other {# turns}}"
 // in the language the app shows.
-func UsageRowTurns(count string) string {
+func UsageRowTurns(count int) string {
 	return Catalog.Say("usageRowTurns", map[string]any{"count": count})
 }
 
-// UsageRowTurns says "{count} turns"
+// UsageRowTurns says "{count, plural, one {# turn} other {# turns}}"
 // in the language of msgs.
-func (msgs Messages) UsageRowTurns(count string) string {
+func (msgs Messages) UsageRowTurns(count int) string {
 	return Catalog.Format(msgs.locale, "usageRowTurns", map[string]any{"count": count})
 }
 
@@ -21022,13 +21022,13 @@ func (msgs Messages) WorkStopTerminalHint() string {
 	return Catalog.Format(msgs.locale, "workStopTerminalHint", nil)
 }
 
-// WorkBarStopConfirm says "Stop {count} background tasks?"
+// WorkBarStopConfirm says "{count, plural, one {Stop # background task?} other {Stop # background tasks?}}"
 // in the language the app shows.
 func WorkBarStopConfirm(count int) string {
 	return Catalog.Say("workBarStopConfirm", map[string]any{"count": count})
 }
 
-// WorkBarStopConfirm says "Stop {count} background tasks?"
+// WorkBarStopConfirm says "{count, plural, one {Stop # background task?} other {Stop # background tasks?}}"
 // in the language of msgs.
 func (msgs Messages) WorkBarStopConfirm(count int) string {
 	return Catalog.Format(msgs.locale, "workBarStopConfirm", map[string]any{"count": count})
@@ -21154,13 +21154,13 @@ func (msgs Messages) GenuiMediaMissing() string {
 	return Catalog.Format(msgs.locale, "genuiMediaMissing", nil)
 }
 
-// GenuiShowAllRows says "Show all {count} rows"
+// GenuiShowAllRows says "{count, plural, one {Show # row} other {Show all # rows}}"
 // in the language the app shows.
 func GenuiShowAllRows(count int) string {
 	return Catalog.Say("genuiShowAllRows", map[string]any{"count": count})
 }
 
-// GenuiShowAllRows says "Show all {count} rows"
+// GenuiShowAllRows says "{count, plural, one {Show # row} other {Show all # rows}}"
 // in the language of msgs.
 func (msgs Messages) GenuiShowAllRows(count int) string {
 	return Catalog.Format(msgs.locale, "genuiShowAllRows", map[string]any{"count": count})

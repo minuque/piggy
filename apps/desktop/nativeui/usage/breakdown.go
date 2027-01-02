@@ -159,7 +159,7 @@ func viewGroupRowIcon(hub *session.Hub, kind string, row gateway.UsageGroupRow) 
 
 func groupRowDetail(kind string, row gateway.UsageGroupRow) string {
 	if kind == "project" {
-		text := locales.UsageKpiSessions(formatCount(row.Sessions))
+		text := locales.UsageKpiSessions(row.Sessions)
 		if row.ActiveSeconds > 0 {
 			text += " · " + formatDuration(row.ActiveSeconds)
 		}
@@ -240,7 +240,7 @@ func viewSessionsTable(st *State, hub *session.Hub, rows []gateway.UsageSessionR
 		r := row
 		pctShare := shareRatio(r.TotalTokens, denom)
 		barFill := shareRatio(r.TotalTokens, topTok)
-		detail := locales.UsageRowTurns(formatCount(r.Turns)) + " · " + locales.UsageRowRequests(formatCount(r.Requests))
+		detail := locales.UsageRowTurns(r.Turns) + " · " + locales.UsageRowRequests(formatCount(r.Requests))
 		title := r.Title
 		if title == "" {
 			title = r.SessionID

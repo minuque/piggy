@@ -210,7 +210,7 @@ func viewHeatmapCard(st *State) {
 						return
 					}
 					kit.NumberText(kit.NumberPushed, func() string {
-						return locales.UsageHeatmapActiveDays(formatCount(data.Totals.ActiveDays))
+						return locales.UsageHeatmapActiveDays(data.Totals.ActiveDays)
 					}).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.NoWrap(true))
 				})
 			})
@@ -443,7 +443,7 @@ func viewHeatmapMonthly(st *State, data *gateway.UsageSummaryResponse, currency 
 			ui.Spacer()
 			costStr := bucketCostLabelIn(data.CostMode, sum.billed, sum.equiv, currency, cnyRate)
 			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(theme.Space2)).Children(func() {
-				ui.Text(locales.UsageHeatmapActiveDays(formatCount(sum.activeDays))).
+				ui.Text(locales.UsageHeatmapActiveDays(sum.activeDays)).
 					Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.NoWrap(true))
 				ui.Spacer()
 				ui.Text(formatTokens(sum.tokens)+" · "+costStr).
