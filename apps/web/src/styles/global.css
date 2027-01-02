@@ -644,9 +644,9 @@ p {
   margin-inline: auto;
 }
 
-.arch-glass {
-  padding: 12px;
-  box-shadow: var(--glass-hi), var(--shadow-card);
+.arch-wrap img {
+  width: 100%;
+  height: auto;
 }
 
 .tally {
