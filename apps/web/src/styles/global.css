@@ -1,5 +1,5 @@
-/* Hallmark · v2.0.0 · theme: dusk (by request) · dusk: slate/periwinkle-apricot/glass · genre: modern-minimal · shape: Stage + Interactive 5-Scene Tour + Bone Well + Ruled Glass Ledger · hero: Stage · signature: smoked glass dashboard bezel with lit top edge, 5-scene ruled switcher with periwinkle active dot, warm bone slogan well, and apricot-tinted unified terminal strip */
-/* critique: Dusk holds deep slate calm, smoked glass lit-edge elevation, warm bone well contrast for the slogan, periwinkle focus signals and apricot attention marks, plus a harmonious Dusk light mode — zero eyebrows, zero middle dots, zero nested cards, zero purple-blue gradients. */
+/* Hallmark · v2.0.0 · theme: dusk (by request) · dusk: slate/periwinkle-apricot/glass · genre: modern-minimal · shape: Stage + Interactive 6-Scene Tour + Ruled Slogan + Ruled Glass Ledger · hero: Stage · signature: smoked glass dashboard bezel with lit top edge, 6-scene ruled switcher with periwinkle active dot, ruled same-surface slogan band, and apricot-tinted unified terminal strip */
+/* critique: Dusk holds deep slate calm, smoked glass lit-edge elevation, same-surface ruled slogan typography without inverted card glare, periwinkle focus signals and apricot attention marks, plus a harmonious Dusk light mode — zero eyebrows, zero middle dots, zero nested cards, zero purple-blue gradients. */
 /* waive: PiggyMark inline SVG retains its original brand rounded clipPath and blue gradient stops because official brand marks are preserved unchanged across redesigns. */
 
 :root {
@@ -23,11 +23,6 @@
   --color-accent-2-rule: oklch(72% 0.125 60);
 
   --color-fog: oklch(94% 0.012 70);
-  --color-well: oklch(95.5% 0.008 75);
-  --color-well-ink: oklch(21% 0.016 268);
-  --color-well-rule: oklch(87.5% 0.009 75);
-  --color-well-accent: var(--color-accent-deep);
-  --color-well-underline: var(--color-accent-2-rule);
 
   --glass: oklch(22% 0.018 268 / 0.58);
   --glass-nav: oklch(17.5% 0.014 268 / 0.78);
@@ -42,7 +37,6 @@
   --glass-hi: inset 0 1px 0 oklch(100% 0 0 / 0.12), inset 0 0 0 1px oklch(100% 0 0 / 0.06);
   --glass-bezel-hi: inset 0 1px 0 oklch(100% 0 0 / 0.16), inset 0 0 0 1px oklch(100% 0 0 / 0.07);
   --shadow-card: 0 1px 0 oklch(100% 0 0 / 0.06) inset, 0 40px 80px -32px oklch(8% 0.02 268 / 0.72);
-  --shadow-well: 0 28px 60px -32px oklch(8% 0.02 268 / 0.55), inset 0 1px 0 oklch(100% 0 0 / 0.8);
   --shadow-btn: inset 0 1px 0 color-mix(in oklab, var(--color-light) 38%, transparent);
   --shadow-btn-hover:
     inset 0 1px 0 color-mix(in oklab, var(--color-light) 46%, transparent),
@@ -122,13 +116,7 @@
   --color-accent-deep: oklch(77% 0.1 274);
   --color-focus: oklch(48% 0.14 274);
   --color-accent-2: oklch(54% 0.125 58);
-  --color-accent-2-rule: oklch(74% 0.12 60);
-
-  --color-well: oklch(20% 0.015 268);
-  --color-well-ink: oklch(96% 0.006 75);
-  --color-well-rule: oklch(28% 0.016 268);
-  --color-well-accent: oklch(79% 0.1 274);
-  --color-well-underline: oklch(78% 0.11 62);
+  --color-accent-2-rule: oklch(72% 0.125 60);
 
   --glass: oklch(99.5% 0.003 75 / 0.84);
   --glass-nav: oklch(96.4% 0.007 75 / 0.82);
@@ -143,7 +131,6 @@
   --glass-bezel-hi: inset 0 1px 0 oklch(100% 0 0 / 0.96), inset 0 0 0 1px oklch(85.5% 0.01 75);
   --shadow-card:
     0 28px 60px -34px oklch(24% 0.025 268 / 0.18), 0 4px 14px -8px oklch(24% 0.025 268 / 0.08);
-  --shadow-well: 0 30px 64px -32px oklch(15% 0.02 268 / 0.32), inset 0 1px 0 oklch(100% 0 0 / 0.1);
   --shadow-btn: inset 0 1px 0 oklch(100% 0 0 / 0.22);
   --shadow-btn-hover:
     inset 0 1px 0 oklch(100% 0 0 / 0.28),
@@ -706,16 +693,17 @@ p {
 }
 
 .slogan {
-  padding-block: clamp(2rem, 5vh, 3.5rem);
+  border-top: var(--rule-hair) solid var(--color-rule);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+  background-image: radial-gradient(
+    ellipse 62% 72% at 50% 50%,
+    var(--color-hero-sheen),
+    transparent 76%
+  );
 }
 
-.bone-well {
-  background-color: var(--color-well);
-  color: var(--color-well-ink);
-  border-radius: var(--radius-card);
-  padding: clamp(3.25rem, 7.5vw, 5.75rem) clamp(1.75rem, 5vw, 4.5rem);
-  box-shadow: var(--shadow-well);
-  border: var(--rule-hair) solid var(--color-well-rule);
+.slogan-inner {
+  padding-block: clamp(3.75rem, 8.5vw, 6.25rem);
 }
 
 .slogan-text {
@@ -724,7 +712,7 @@ p {
   font-size: var(--text-slogan);
   line-height: 1.18;
   letter-spacing: var(--tracking-display);
-  color: var(--color-well-ink);
+  color: var(--color-ink);
   max-width: 34ch;
   margin-inline: auto;
   text-align: center;
@@ -736,9 +724,9 @@ p {
 
 .slogan-accent {
   font-style: normal;
-  color: var(--color-well-accent);
+  color: var(--color-accent);
   text-decoration-line: underline;
-  text-decoration-color: var(--color-well-underline);
+  text-decoration-color: var(--color-accent-2-rule);
   text-decoration-thickness: 3px;
   text-underline-offset: 0.16em;
 }
@@ -1146,13 +1134,6 @@ p {
   font-size: var(--text-code);
 }
 
-.foot-nav {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-md) var(--space-xl);
-}
-
 .foot-links {
   display: inline-flex;
   align-items: center;
@@ -1167,11 +1148,6 @@ p {
 
 .foot-links a:hover {
   color: var(--color-ink);
-}
-
-.foot-links a[aria-current="page"] {
-  color: var(--color-accent);
-  font-weight: 500;
 }
 
 @keyframes rise-settle {

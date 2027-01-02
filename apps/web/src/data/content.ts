@@ -86,7 +86,6 @@ export interface Copy {
   faqTitle: string
   faq: { q: string; a: string }[]
   footProject: string
-  footLanguage: string
   changelogUrl: string
   footLinks: { source: string; changelog: string; issues: string }
 }
@@ -124,11 +123,18 @@ export const COPY: Record<Locale, Copy> = {
         lightImg: "img/scene-chat-light.webp",
       },
       {
-        id: "genui",
-        label: "生成式 UI",
-        alt: "piggy 生成式 UI：原生渲染的数据指标卡、柱状图、折线图与堆叠图",
-        darkImg: "img/scene-genui-dark.webp",
-        lightImg: "img/scene-genui-light.webp",
+        id: "tasks",
+        label: "子代理与任务",
+        alt: "piggy 子代理与后台任务：并行子代理会话、后台命令状态与实时进度条",
+        darkImg: "img/scene-tasks-dark.webp",
+        lightImg: "img/scene-tasks-light.webp",
+      },
+      {
+        id: "ask",
+        label: "结构化提问",
+        alt: "piggy 提问交互：已回答记录卡、附件引用与多步选择浮板",
+        darkImg: "img/scene-ask-dark.webp",
+        lightImg: "img/scene-ask-light.webp",
       },
       {
         id: "diff",
@@ -138,18 +144,18 @@ export const COPY: Record<Locale, Copy> = {
         lightImg: "img/scene-diff-light.webp",
       },
       {
+        id: "context",
+        label: "上下文透视",
+        alt: "piggy 上下文透视：系统提示、工具、消息占比拆解与会话统计",
+        darkImg: "img/scene-context-dark.webp",
+        lightImg: "img/scene-context-light.webp",
+      },
+      {
         id: "usage",
         label: "用量统计",
         alt: "piggy 用量统计：多供应商额度、费用汇总、趋势折线与活跃日历",
         darkImg: "img/scene-usage-dark.webp",
         lightImg: "img/scene-usage-light.webp",
-      },
-      {
-        id: "themes",
-        label: "多套主题",
-        alt: "piggy 外观设置：8 套浅色与 8 套深色内置原生主题",
-        darkImg: "img/scene-themes-dark.webp",
-        lightImg: "img/scene-themes-light.webp",
       },
     ],
     archAlt: "piggy 架构：Go 原生渲染层、本机网关与 Pi 代理运行时",
@@ -221,7 +227,6 @@ export const COPY: Record<Locale, Copy> = {
       },
     ],
     footProject: "项目",
-    footLanguage: "语言",
     changelogUrl: `${REPO_URL}/blob/main/apps/desktop/resources/CHANGELOG.md`,
     footLinks: {
       source: "GitHub",
@@ -257,11 +262,18 @@ export const COPY: Record<Locale, Copy> = {
         lightImg: "img/scene-chat-light.webp",
       },
       {
-        id: "genui",
-        label: "Generative UI",
-        alt: "piggy generative UI: native stats, bar charts, line charts and stacked bars",
-        darkImg: "img/scene-genui-dark.webp",
-        lightImg: "img/scene-genui-light.webp",
+        id: "tasks",
+        label: "Subagents",
+        alt: "piggy subagents and background tasks: parallel agent sessions, live command runs and progress bar",
+        darkImg: "img/scene-tasks-dark.webp",
+        lightImg: "img/scene-tasks-light.webp",
+      },
+      {
+        id: "ask",
+        label: "Guided Q&A",
+        alt: "piggy structured questions: answered decision cards, file attachments and multi-step choice tray",
+        darkImg: "img/scene-ask-dark.webp",
+        lightImg: "img/scene-ask-light.webp",
       },
       {
         id: "diff",
@@ -271,18 +283,18 @@ export const COPY: Record<Locale, Copy> = {
         lightImg: "img/scene-diff-light.webp",
       },
       {
+        id: "context",
+        label: "Context",
+        alt: "piggy context inspector: breakdown of system prompt, tools, messages and live session stats",
+        darkImg: "img/scene-context-dark.webp",
+        lightImg: "img/scene-context-light.webp",
+      },
+      {
         id: "usage",
         label: "Usage",
         alt: "piggy usage overview: provider quotas, cost summary, trend chart and activity calendar",
         darkImg: "img/scene-usage-dark.webp",
         lightImg: "img/scene-usage-light.webp",
-      },
-      {
-        id: "themes",
-        label: "Themes",
-        alt: "piggy appearance settings: 8 light and 8 dark native color schemes",
-        darkImg: "img/scene-themes-dark.webp",
-        lightImg: "img/scene-themes-light.webp",
       },
     ],
     archAlt: "piggy architecture: Go native shell, local gateway and Pi agent runtime",
@@ -357,7 +369,6 @@ export const COPY: Record<Locale, Copy> = {
       },
     ],
     footProject: "Project",
-    footLanguage: "Language",
     changelogUrl: `${REPO_URL}/blob/main/apps/desktop/resources/CHANGELOG.en.md`,
     footLinks: {
       source: "GitHub",
