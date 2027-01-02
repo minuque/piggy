@@ -1,5 +1,6 @@
 ---
 import { COPY, type Locale } from "../data/content"
+import { versionedAsset } from "../lib/asset-url"
 
 interface Props {
   locale: Locale
@@ -45,7 +46,7 @@ const t = COPY[locale]
           >
             <img
               class="theme-dark"
-              src={`${baseUrl}${scene.darkImg}`}
+              src={versionedAsset(baseUrl, scene.darkImg)}
               alt={scene.alt}
               width="2656"
               height="1820"
@@ -55,7 +56,7 @@ const t = COPY[locale]
             />
             <img
               class="theme-light"
-              src={`${baseUrl}${scene.lightImg}`}
+              src={versionedAsset(baseUrl, scene.lightImg)}
               alt={scene.alt}
               width="2656"
               height="1820"

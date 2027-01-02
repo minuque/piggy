@@ -160,12 +160,16 @@ func TestFormatResetCountdown(t *testing.T) {
 		{80 * 60, "1h 20m"},
 		{2 * 86400, "2d"},
 		{2*86400 + 5*3600, "2d 05h"},
+		{2*86400 + 5*3600 + 30*60, "2d 05h 30m"},
 	}
 	for _, tc := range cases {
 		dur, soon := formatResetCountdown(mk(tc.sec), now)
 		if soon || dur != tc.want {
 			t.Errorf("formatResetCountdown(+%ds) = (%q, %v), want (%q, false)", tc.sec, dur, soon, tc.want)
 		}
+	}
+	if got := formatDuration(4825*3600 + 49*60); got != "201d\u00A001h\u00A049m" {
+		t.Errorf("formatDuration = %q, want 201d 01h 49m", got)
 	}
 }
 

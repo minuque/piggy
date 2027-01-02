@@ -405,17 +405,17 @@ func FormatElapsedShort(startedAt, nowMs int64) string {
 	if startedAt <= 0 {
 		return ""
 	}
-	return formatSeconds(max(int64(0), (nowMs-startedAt)/1000))
+	return FormatSecondsShort(max(int64(0), (nowMs-startedAt)/1000))
 }
 
 func FormatDurationShort(ms int64) string {
 	if ms < 1000 {
 		return "<1s"
 	}
-	return formatSeconds(ms / 1000)
+	return FormatSecondsShort(ms / 1000)
 }
 
-func formatSeconds(sec int64) string {
+func FormatSecondsShort(sec int64) string {
 	switch {
 	case sec < 60:
 		return fmt.Sprintf("%ds", sec)
@@ -424,7 +424,7 @@ func formatSeconds(sec int64) string {
 	case sec < 86400:
 		return fmt.Sprintf("%dh\u00A0%02dm", sec/3600, sec/60%60)
 	default:
-		return fmt.Sprintf("%dd\u00A0%02dh", sec/86400, (sec%86400)/3600)
+		return fmt.Sprintf("%dd\u00A0%02dh\u00A0%02dm", sec/86400, (sec%86400)/3600, sec/60%60)
 	}
 }
 

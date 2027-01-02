@@ -475,11 +475,14 @@ func TestThinkingDurationFromCompletedAtAndSubSecondFormat(t *testing.T) {
 	if got := FormatDurationShort((23*3600 + 59*60) * 1000); got != "23h\u00A059m" {
 		t.Fatalf("expected 23h 59m, got %q", got)
 	}
-	if got := FormatDurationShort(86400 * 1000); got != "1d\u00A000h" {
-		t.Fatalf("expected 1d 00h, got %q", got)
+	if got := FormatDurationShort(86400 * 1000); got != "1d\u00A000h\u00A000m" {
+		t.Fatalf("expected 1d 00h 00m, got %q", got)
 	}
-	if got := FormatDurationShort((4825*3600 + 49*60) * 1000); got != "201d\u00A001h" {
-		t.Fatalf("expected 201d 01h, got %q", got)
+	if got := FormatDurationShort((4825*3600 + 49*60) * 1000); got != "201d\u00A001h\u00A049m" {
+		t.Fatalf("expected 201d 01h 49m, got %q", got)
+	}
+	if got := FormatSecondsShort(4825*3600 + 49*60); got != "201d\u00A001h\u00A049m" {
+		t.Fatalf("expected FormatSecondsShort 201d 01h 49m, got %q", got)
 	}
 
 	items := []gateway.TranscriptItem{

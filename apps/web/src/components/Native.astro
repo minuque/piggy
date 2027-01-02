@@ -1,5 +1,6 @@
 ---
 import { COPY, type Locale } from "../data/content"
+import { versionedAsset } from "../lib/asset-url"
 
 interface Props {
   locale: Locale
@@ -15,7 +16,7 @@ const t = COPY[locale]
     <figure class="arch-wrap" data-reveal>
       <img
         class="theme-dark"
-        src={`${baseUrl}img/dark-arch.webp`}
+        src={versionedAsset(baseUrl, "img/dark-arch.webp")}
         alt={t.archAlt}
         width="2000"
         height="1125"
@@ -24,7 +25,7 @@ const t = COPY[locale]
       />
       <img
         class="theme-light"
-        src={`${baseUrl}img/light-arch.webp`}
+        src={versionedAsset(baseUrl, "img/light-arch.webp")}
         alt={t.archAlt}
         width="2000"
         height="1125"

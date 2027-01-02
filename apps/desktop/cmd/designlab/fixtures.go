@@ -462,6 +462,21 @@ func historyFailedSession() *labSession {
 	}
 }
 
+func codemodeSession() *labSession {
+	call, res := toolPair("c-cm", "codemode", ts(61), map[string]any{
+		"code": "const r = await tools.bash({ command: \"go test ./nativeui/session\" });\nconsole.log(r.output);",
+	}, "Script completed\nWall time 0.5 seconds\nOutput:\nok github.com/minuque/piggy/apps/desktop/nativeui/session", false)
+	res.Details = json.RawMessage(`{"calls":[{"name":"bash","args":"{\"command\":\"go test ./nativeui/session\"}","status":"ok","durationMs":420},{"name":"grep","args":"{\"pattern\":\"FormatSecondsShort\"}","status":"error","error":"no match in docs/","durationMs":85},{"name":"read","args":"{\"path\":\"apps/desktop/nativeui/session/timeline_helpers.go\"}","status":"running","durationMs":120}]}`)
+	return &labSession{
+		meta: meta("s-codemode", "Codemode 调用状态", labCwdMain, 8),
+		history: []gateway.TranscriptItem{
+			userAt("cm-u1", ts(60), "并行跑一下测试和搜索"),
+			assistantAt("cm-a1", ts(61), text("正在通过 codemode 执行。"), call),
+			res,
+		},
+	}
+}
+
 func tasksSession() *labSession {
 	exit0, exit1 := 0, 1
 	now := time.Now().UnixMilli()
@@ -677,6 +692,7 @@ func fullWorld() labWorld {
 		contextAutoOffSession(),
 		contextFreedSession(),
 		tasksSession(),
+		codemodeSession(),
 		forkSession(),
 		noProjectSession(),
 		extensionSession(),

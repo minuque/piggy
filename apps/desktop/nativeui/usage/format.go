@@ -11,6 +11,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
@@ -219,19 +220,7 @@ func formatDuration(seconds int) string {
 	if seconds <= 0 {
 		return "—"
 	}
-	if seconds < 60 {
-		return fmt.Sprintf("%ds", seconds)
-	}
-	mins := seconds / 60
-	if mins < 60 {
-		return fmt.Sprintf("%dm", mins)
-	}
-	hrs := mins / 60
-	rem := mins % 60
-	if rem == 0 {
-		return fmt.Sprintf("%dh", hrs)
-	}
-	return fmt.Sprintf("%dh %02dm", hrs, rem)
+	return session.FormatSecondsShort(int64(seconds))
 }
 
 func formatResetCountdown(resetsAt *int64, nowMs int64) (string, bool) {
@@ -259,10 +248,13 @@ func formatResetCountdown(resetsAt *int64, nowMs int64) (string, bool) {
 	}
 	days := hrs / 24
 	remHrs := hrs % 24
-	if remHrs == 0 {
+	if remHrs == 0 && remMins == 0 {
 		return fmt.Sprintf("%dd", days), false
 	}
-	return fmt.Sprintf("%dd %02dh", days, remHrs), false
+	if remMins == 0 {
+		return fmt.Sprintf("%dd %02dh", days, remHrs), false
+	}
+	return fmt.Sprintf("%dd %02dh %02dm", days, remHrs, remMins), false
 }
 
 func formatResetLabel(resetsAt *int64, nowMs int64) string {
