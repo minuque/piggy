@@ -1,8 +1,10 @@
 ---
 import "@callmebill/lxgw-wenkai-web/lxgwwenkai-medium/result.css"
 import "../styles/global.css"
+import Plus from "kubai-icons/line/icons/plus"
 import Download from "../components/Download.astro"
 import Hero from "../components/Hero.astro"
+import KubaiIcon from "../components/KubaiIcon.astro"
 import Native from "../components/Native.astro"
 import Navbar from "../components/Navbar.astro"
 import PiggyMark from "../components/PiggyMark.astro"
@@ -90,17 +92,24 @@ const ogImage = new URL(`${baseUrl}img/og.png`, Astro.site).href
     </main>
     <footer class="shell foot">
       <section class="foot-faq" id="faq" aria-labelledby="faq-title">
-        <h2 class="foot-label" id="faq-title">{t.faqTitle}</h2>
-        <dl class="faq-grid">
+        <div class="faq-aside">
+          <h2 class="foot-label" id="faq-title">{t.faqTitle}</h2>
+        </div>
+        <div class="faq-list">
           {
             t.faq.map((item) => (
-              <div class="faq-item">
-                <dt>{item.q}</dt>
-                <dd>{item.a}</dd>
-              </div>
+              <details class="faq-item">
+                <summary class="faq-summary">
+                  <span>{item.q}</span>
+                  <span class="faq-icon" aria-hidden="true">
+                    <KubaiIcon icon={Plus} size={18} strokeWidth={1.6} />
+                  </span>
+                </summary>
+                <p class="faq-answer">{item.a}</p>
+              </details>
             ))
           }
-        </dl>
+        </div>
       </section>
       <div class="foot-bar">
         <div class="foot-brand">

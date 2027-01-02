@@ -1067,10 +1067,15 @@ p {
 
 .foot-faq {
   display: grid;
-  grid-template-columns: minmax(0, 0.56fr) minmax(0, 1.64fr);
+  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.5fr);
   align-items: start;
   gap: clamp(2rem, 5vw, 4rem);
   padding-bottom: clamp(3rem, 6vh, 4.5rem);
+}
+
+.faq-aside {
+  position: sticky;
+  top: calc(var(--nav-h) + var(--space-xl));
 }
 
 .foot-label {
@@ -1078,31 +1083,63 @@ p {
   line-height: 1.1;
 }
 
-.faq-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: var(--space-xl);
+.faq-list {
   border-top: var(--rule-hair) solid var(--color-rule);
 }
 
 .faq-item {
-  padding-block: var(--space-lg);
   border-bottom: var(--rule-hair) solid var(--color-rule);
 }
 
-.faq-item dt {
-  font-family: var(--font-display);
-  font-weight: 500;
-  font-size: var(--text-base);
-  line-height: 1.4;
+.faq-summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-lg);
+  padding-block: var(--space-lg);
   color: var(--color-ink);
-  margin-bottom: var(--space-xs);
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: 500;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: color var(--dur-micro) var(--ease-out);
 }
 
-.faq-item dd {
-  font-size: var(--text-sm);
-  line-height: 1.65;
+.faq-summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq-summary:hover {
+  color: var(--color-accent-hi);
+}
+
+.faq-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
   color: var(--color-muted);
+  transition:
+    transform var(--dur-short) var(--ease-out),
+    color var(--dur-short) var(--ease-out);
+}
+
+.faq-item[open] .faq-icon {
+  transform: rotate(45deg);
+  color: var(--color-accent-2);
+}
+
+.faq-answer {
+  padding-bottom: var(--space-lg);
+  padding-right: var(--space-xl);
+  font-size: var(--text-base);
+  line-height: 1.65;
+  color: var(--color-ink-2);
+  max-width: 60ch;
 }
 
 .foot-bar {
@@ -1205,7 +1242,9 @@ p {
   .row-btn,
   .cli-tab,
   .cli-tab-dot,
-  .copy-btn {
+  .copy-btn,
+  .faq-summary,
+  .faq-icon {
     transition: none;
   }
 }
@@ -1223,6 +1262,10 @@ p {
   .foot-faq {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-lg);
+  }
+
+  .faq-aside {
+    position: static;
   }
 }
 
@@ -1266,9 +1309,5 @@ p {
   .platform-row,
   .cli-strip {
     padding-inline: var(--space-lg);
-  }
-
-  .faq-grid {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
