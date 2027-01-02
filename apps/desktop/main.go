@@ -328,8 +328,8 @@ func (a *AppController) createNativeWindow(origin, token string) *nativeui.Workb
 				_ = mygo.Shell.OpenExternal(raw)
 			}
 		},
-		OpenPath:   openLocalPathSafely,
-		RevealPath: revealLocalPathSafely,
+		OpenPath:       openLocalPathSafely,
+		RevealPath:     revealLocalPathSafely,
 		DefaultCwd:     cwd,
 		OnCloseGuard:   a.setCloseGuard,
 		ForceClose:     a.forceClose,
@@ -342,25 +342,25 @@ func (a *AppController) createNativeWindow(origin, token string) *nativeui.Workb
 	})
 
 	titleBarStyle := mygo.TitleBarHidden
-	var trafficLight *mygo.Point
+	titleBarHeight := 0
 	if runtime.GOOS == "darwin" {
 		titleBarStyle = mygo.TitleBarHiddenInset
-		trafficLight = &mygo.Point{X: 14, Y: 14}
+		titleBarHeight = nativeui.WindowTitleBarHeight
 	}
 
 	win := mygo.NewWindow(mygo.WindowOptions{
-		Title:                appName,
-		Width:                1200,
-		Height:               800,
-		MinWidth:             800,
-		MinHeight:            560,
-		StateKey:             "main",
-		TitleBarStyle:        titleBarStyle,
-		Vibrancy:             nativeui.WindowVibrancy,
-		HideWindowButtons:    runtime.GOOS != "darwin",
-		TrafficLightPosition: trafficLight,
-		Hidden:               platform.StartHidden,
-		Content:              ui.View(wb.View),
+		Title:             appName,
+		Width:             1200,
+		Height:            800,
+		MinWidth:          800,
+		MinHeight:         560,
+		StateKey:          "main",
+		TitleBarStyle:     titleBarStyle,
+		Vibrancy:          nativeui.WindowVibrancy,
+		HideWindowButtons: runtime.GOOS != "darwin",
+		TitleBarHeight:    titleBarHeight,
+		Hidden:            platform.StartHidden,
+		Content:           ui.View(wb.View),
 	})
 	if !mygo.App.IsPackaged() {
 		_ = platform.ApplyWindowIcon(win, resources.AppIconPNG())

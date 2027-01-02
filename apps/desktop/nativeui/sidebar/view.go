@@ -101,11 +101,11 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	ui.Column().Style(
 		style.Width(style.Fill),
 		style.Height(style.Fill),
-		style.Padding(0, contentInset, 0, 0),
+		style.Padding(theme.PaneBorder, contentInset, 0, 0),
 	).Children(func() {
 		var filterBtn ui.Element
 		ui.Row().Style(
-			style.Height(func() style.Length { return style.Px(max(bar.Get().Height, float32(42))) }),
+			style.Height(theme.PaneBarHeight),
 			style.Padding(func() style.Edges {
 				return style.Pad(0, 0, 0, bar.Get().Left+st.ToggleWidth.Get())
 			}),

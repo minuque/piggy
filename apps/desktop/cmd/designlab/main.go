@@ -460,17 +460,17 @@ func openScenario(sc scenario) {
 	wb, rt := newLabWorkbench(sc)
 
 	titleBarStyle := mygo.TitleBarHidden
-	var trafficLight *mygo.Point
+	titleBarHeight := 0
 	if runtime.GOOS == "darwin" {
 		titleBarStyle = mygo.TitleBarHiddenInset
-		trafficLight = &mygo.Point{X: 14, Y: 14}
+		titleBarHeight = nativeui.WindowTitleBarHeight
 	}
 	winOpts := labWindow(sc.key, 1200, 800, 800, 560)
 	winOpts.Title = labWindowTitle("Design Lab · " + sc.title)
 	winOpts.TitleBarStyle = titleBarStyle
 	winOpts.Vibrancy = nativeui.WindowVibrancy
 	winOpts.HideWindowButtons = runtime.GOOS != "darwin"
-	winOpts.TrafficLightPosition = trafficLight
+	winOpts.TitleBarHeight = titleBarHeight
 	winOpts.Content = labContent(wb.View)
 	win := mygo.NewWindow(winOpts)
 	wb.AttachWindow(win)

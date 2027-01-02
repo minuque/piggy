@@ -60,7 +60,10 @@ func GroundColor(showing func() bool) func() s.Color {
 	}
 }
 
-const PaneBorder = 1
+const (
+	PaneBorder    = 1
+	PaneBarHeight = 42
+)
 
 func GlassPane(pane ui.Element, radius float32, material func() bool) ui.Element {
 	ui.Watch(material, func(_, _ bool) { pane.Repaint() })

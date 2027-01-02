@@ -98,7 +98,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	rowW := row.Size()
 	folded := func() bool { return rowW.Get().Width < FoldWidth }
 	row.Style(
-		style.Height(func() style.Length { return style.Px(max(bar.Get().Height, float32(42))) }),
+		style.Height(theme.PaneBarHeight),
 		style.Padding(func() style.Edges {
 			b := bar.Get()
 			return style.Pad(0, b.Right+theme.Space2, 0, act.LeftPad(b))

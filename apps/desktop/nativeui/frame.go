@@ -20,7 +20,10 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/workspace"
 )
 
-const WindowVibrancy = mygo.VibrancyGlass
+const (
+	WindowVibrancy       = mygo.VibrancyGlass
+	WindowTitleBarHeight = theme.PaneBarHeight + 2*(framePad+theme.PaneBorder)
+)
 
 const (
 	dockFade    = 40
@@ -200,7 +203,7 @@ func (w *Workbench) viewFrame(slotAnim *ui.Animated) {
 			style.Position(style.Absolute),
 			style.Left(func() style.Length { return style.Px(w.toggleLeft(bar.Get())) }),
 			style.Top(framePad+theme.PaneBorder),
-			style.Height(func() style.Length { return style.Px(max(bar.Get().Height, float32(42))) }),
+			style.Height(theme.PaneBarHeight),
 			style.ZIndex(30),
 		)
 		toggleSize := toggle.Size()
@@ -218,7 +221,10 @@ func (w *Workbench) sidebarSlot() float32 {
 }
 
 func (w *Workbench) toggleLeft(bar ui.TitleBar) float32 {
-	return framePad + theme.PaneBorder + bar.Left + toggleInset
+	if bar.Left > 0 {
+		return bar.Left + theme.Space2
+	}
+	return framePad + theme.PaneBorder + toggleInset
 }
 
 func (w *Workbench) viewCloseConfirm() {
